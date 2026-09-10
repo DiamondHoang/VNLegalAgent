@@ -37,7 +37,11 @@ def main() -> None:
         path = input_dir / filename
         if not path.is_file():
             raise FileNotFoundError(f"Thiếu file Parquet cần thiết: {path}")
-        report_nulls(path, include_column_details=filename != "relationships.parquet")
+        report_nulls(
+            path,
+            include_column_details=filename == "metadata.parquet",
+            include_html_summary=filename == "content.parquet",
+        )
 
 
 if __name__ == "__main__":

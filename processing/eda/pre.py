@@ -58,6 +58,7 @@ def report_nulls(
     path: Path,
     *,
     include_column_details: bool = True,
+    include_html_summary: bool = False,
     excluded_columns: AbstractSet[str] = frozenset(),
 ) -> None:
     """In kích thước bảng và tùy chọn thống kê giá trị rỗng của một Parquet."""
@@ -69,28 +70,26 @@ def report_nulls(
     print(f"\n{'=' * 72}\nFile: {path.name}")
     print(f"Rows: {total_rows:,}")
     print(f"Columns: {table.num_columns:,}\n")
-    if not include_column_details:
-        return
+    if include_column_details:
+        print(f"{'Column':<32} {'Null count':>12} {'Total':>12} {'Null rate':>11}")
+        print("-" * 71)
 
-    print(f"{'Column':<32} {'Null count':>12} {'Total':>12} {'Null rate':>11}")
-    print("-" * 71)
+        for column_name in table.column_names:
+            null_count = pc.sum(pc.is_null(table[column_name])).as_py() or 0
+            null_rate = (null_count / total_rows * 100) if total_rows else 0
+            print(f"{column_name:<32} {null_count:>12,} {total_rows:>12,} {null_rate:>10.2f}%")
 
-    for column_name in table.column_names:
-        null_count = pc.sum(pc.is_null(table[column_name])).as_py() or 0
-        null_rate = (null_count / total_rows * 100) if total_rows else 0
-        print(f"{column_name:<32} {null_count:>12,} {total_rows:>12,} {null_rate:>10.2f}%")
-
-    status_column = "tinh_trang_hieu_luc"
-    if status_column in table.column_names:
-        status_counts = Counter(
-            value for value in table[status_column].to_pylist() if value is not None
-        )
-        print(f"\nUnique non-null values in '{status_column}': {len(status_counts):,}")
-        for value, count in status_counts.most_common():
-            print(f"  {value}: {count:,}")
+        status_column = "tinh_trang_hieu_luc"
+        if status_column in table.column_names:
+            status_counts = Counter(
+                value for value in table[status_column].to_pylist() if value is not None
+            )
+            print(f"\nUnique non-null values in '{status_column}': {len(status_counts):,}")
+            for value, count in status_counts.most_common():
+                print(f"  {value}: {count:,}")
 
     html_column = "content_html"
-    if html_column in table.column_names:
+    if include_html_summary and html_column in table.column_names:
         textless_html_ids = [
             str(document_id)
             for document_id, value in zip(
@@ -104,10 +103,6 @@ def report_nulls(
             f"\nHTML with no visible text content: "
             f"{textless_html_count:,} ({textless_html_rate:.2f}%)"
         )
-        if textless_html_ids:
-            print("Document IDs with no visible text content:")
-            for document_id in textless_html_ids:
-                print(f"  {document_id}")
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -127,7 +122,8 @@ def main() -> None:
             raise FileNotFoundError(f"Thiếu file Parquet cần thiết: {path}")
         report_nulls(
             path,
-            include_column_details=filename != "relationships.parquet",
+            include_column_details=filename == "metadata.parquet",
+            include_html_summary=filename == "content.parquet",
             excluded_columns=LEGACY_METADATA_FIELDS if filename == "metadata.parquet" else frozenset(),
         )
 

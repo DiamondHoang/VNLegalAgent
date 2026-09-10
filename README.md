@@ -1,5 +1,9 @@
 # VNLegalAgent
 
+## Dữ liệu
+
+Truy cập và tải dữ liệu của dự án từ [thư mục Google Drive](https://drive.google.com/drive/folders/1I3vzTAizTtOmZQSP6VEQRjMskaqeg14R?usp=sharing).
+
 ## Quy tắc Git bắt buộc
 
 **Không commit trực tiếp vào branch `main`.** Mọi thay đổi phải được thực hiện
