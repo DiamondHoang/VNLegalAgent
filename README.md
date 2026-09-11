@@ -9,6 +9,36 @@ Truy cập và tải dữ liệu của dự án từ [thư mục Google Drive](h
 **Không commit trực tiếp vào branch `main`.** Mọi thay đổi phải được thực hiện
 trên một branch riêng, sau đó tạo Pull Request để review và merge vào `main`.
 
+## Quy ước commit message
+
+Dự án sử dụng định dạng [Conventional Commits](https://www.conventionalcommits.org/):
+
+```text
+<type>(<scope>): <mô tả ngắn>
+```
+
+`scope` là tùy chọn. Một số `type` thường dùng:
+
+- `feat`: thêm tính năng mới.
+- `fix`: sửa lỗi.
+- `docs`: chỉ thay đổi tài liệu.
+- `refactor`: tái cấu trúc code nhưng không thay đổi hành vi.
+- `test`: thêm hoặc sửa kiểm thử.
+- `perf`: cải thiện hiệu năng.
+- `chore`: công việc bảo trì, cấu hình hoặc dependency.
+
+Viết mô tả ngắn gọn, dùng chữ thường và không đặt dấu chấm ở cuối. Ví dụ:
+
+```text
+feat(crawler): add document detail parser
+fix(processing): preserve chunk hierarchy
+docs: add commit conventions
+refactor(embedding): move imports to module level
+```
+
+Với thay đổi không tương thích ngược, thêm `!` sau `type` hoặc `scope`, ví dụ:
+`feat(api)!: change document response schema`.
+
 ## Quy trình commit
 
 1. Đồng bộ branch `main`:
