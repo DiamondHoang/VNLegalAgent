@@ -25,6 +25,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import torch
+from FlagEmbedding import BGEM3FlagModel
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data" / "processed" / "document_chunks.json"
@@ -104,8 +107,6 @@ def load_checkpoint(path: Path) -> dict[str, Any] | None:
 
 
 def resolve_device(requested: str) -> str:
-    import torch
-
     if requested == "auto":
         return "cuda:0" if torch.cuda.is_available() else "cpu"
     if requested.startswith("cuda") and not torch.cuda.is_available():
@@ -114,8 +115,6 @@ def resolve_device(requested: str) -> str:
 
 
 def load_model(model_name: str, device: str):
-    from FlagEmbedding import BGEM3FlagModel
-
     return BGEM3FlagModel(
         model_name,
         use_fp16=device.startswith("cuda"),
