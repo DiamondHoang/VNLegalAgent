@@ -1,4 +1,4 @@
-"""Điểm vào CLI tương thích ngược cho trình thu thập VBPL 2026."""
+"""Backward-compatible CLI entry point for the VBPL 2026 crawler."""
 
 from __future__ import annotations
 

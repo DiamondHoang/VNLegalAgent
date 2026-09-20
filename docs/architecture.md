@@ -1,0 +1,662 @@
+# Kiến trúc Multi-Agent cho VNLegalAgent
+
+## Tổng quan dữ liệu trong ba database
+
+### PostgreSQL
+
+#### Bảng `documents`
+
+| Field | Kiểu dữ liệu |
+|---|---|
+| `id` | `text`, primary key |
+| `title` | `text` |
+| `so_ky_hieu` | `text` |
+| `ngay_ban_hanh` | `date` |
+| `loai_van_ban` | `text` |
+| `ngay_co_hieu_luc` | `date` |
+| `ngay_het_hieu_luc` | `date` |
+| `nganh` | `text` |
+| `linh_vuc` | `text` |
+| `co_quan_ban_hanh` | `text` |
+| `chuc_danh` | `text` |
+| `nguoi_ky` | `text` |
+| `pham_vi` | `text` |
+| `tinh_trang_hieu_luc` | `text` |
+| `has_relationship` | `boolean`, not null, default `false` |
+
+#### Bảng `document_chunks`
+
+| Field | Kiểu dữ liệu |
+|---|---|
+| `id` | `bigint`, identity, primary key |
+| `qdrant_id` | `uuid`, unique, not null |
+| `chunk_id` | `text`, unique, not null |
+| `doc_id` | `text`, not null |
+| `chunk_type` | `text` |
+| `hierarchy_path` | `jsonb`, not null, default `{}` |
+| `content_text` | `text`, not null |
+
+### Qdrant
+
+#### Collection `document_chunks`
+
+| Field | Kiểu dữ liệu |
+|---|---|
+| `id` | UUID v5 sinh từ `chunk_id` |
+| `vector` | `float16[1024]`, cosine distance |
+| `payload.chunk_id` | `string` |
+| `payload.doc_id` | `keyword` |
+
+### Neo4j
+
+#### Node `Document`
+
+| Property | Kiểu dữ liệu |
+|---|---|
+| `id` | `string`, unique |
+| `title` | `string` |
+| `so_ky_hieu` | `string` |
+| `ngay_ban_hanh` | `string` |
+| `loai_van_ban` | `string` |
+| `ngay_co_hieu_luc` | `string` |
+| `ngay_het_hieu_luc` | `string` |
+| `nganh` | `string` |
+| `linh_vuc` | `string` |
+| `co_quan_ban_hanh` | `string` |
+| `chuc_danh` | `string` |
+| `nguoi_ky` | `string` |
+| `pham_vi` | `string` |
+| `tinh_trang_hieu_luc` | `string` |
+
+#### Relationship
+
+| Thành phần | Giá trị |
+|---|---|
+| Node nguồn | `Document {id: doc_id}` |
+| Node đích | `Document {id: other_doc_id}` |
+| Property | `name` |
+| Type | `BAI_BO` |
+| Type | `DINH_CHI_THI_HANH` |
+| Type | `DINH_CHINH` |
+| Type | `SUA_DOI_BO_SUNG` |
+| Type | `TAM_NGUNG_HIEU_LUC` |
+| Type | `THAY_THE` |
+| Type | `BO_SUNG` |
+
+## Các agent trong hệ thống
+
+Tên agent thể hiện năng lực nghiệp vụ, không gắn agent với một công nghệ lưu trữ
+cụ thể. Database là dependency nội bộ và có thể được thay thế mà không làm thay
+đổi vai trò của agent.
+
+| Agent | Trách nhiệm | Hạ tầng chính |
+|---|---|---|
+| **Query Planning Agent** | Lập initial plan cho Legal Document Retrieval và Semantic Retrieval; chỉ nối thêm Legal Relationship khi document trả `has_relationship = true` | Capability catalog của ba retrieval agent |
+| **Legal Document Retrieval Agent** | Truy xuất chính xác metadata và nguyên văn chunk; cung cấp evidence chính thức cho các agent sau | PostgreSQL |
+| **Semantic Retrieval Agent** | Tìm các chunk ứng viên theo ngữ nghĩa khi câu hỏi không chứa định danh chính xác | Qdrant |
+| **Legal Relationship Agent** | Từ văn bản gốc, truy ngược toàn bộ chuỗi văn bản đang tác động đến nó theo chiều incoming | Neo4j |
+| **Evidence Fusion Agent** | Hợp nhất kết quả retrieval, đối chiếu ứng viên semantic với nội dung chính thức và loại trùng | Không sở hữu database |
+| **Legal Change Extraction Agent** | Trích xuất thay đổi cụ thể từ văn bản sửa đổi, bổ sung, thay thế hoặc bãi bỏ | LLM |
+| **Temporal Validity Agent** | Xác định trạng thái và nội dung có hiệu lực tại một thời điểm bằng rule engine | Không phụ thuộc database |
+| **Grounded Answer Agent** | Kiểm chứng từng claim bằng evidence, loại kết luận không đủ căn cứ và tổng hợp câu trả lời kèm trích dẫn | PostgreSQL thông qua evidence |
+
+### Query Planning Agent
+
+Query Planning Agent điều phối ba retrieval agent, nhưng initial plan chỉ được
+chọn một hoặc cả hai agent sau:
+
+- Legal Document Retrieval Agent.
+- Semantic Retrieval Agent.
+
+Legal Relationship Agent không được đưa vào initial plan vì tại thời điểm này hệ
+thống chưa biết văn bản có relationship hay không.
+
+Agent không truy cập database trực tiếp. Nó nhận một capability catalog mô tả cho
+từng retrieval agent:
+
+- Dữ liệu agent có thể truy xuất.
+- Các action được hỗ trợ.
+- Input bắt buộc và tùy chọn.
+- Structured output trả về.
+- Điều kiện và chi phí thực thi.
+
+Từ câu hỏi người dùng và capability catalog, Query Planning Agent tạo initial
+plan theo một trong ba dạng:
+
+- Chỉ Legal Document Retrieval.
+- Chỉ Semantic Retrieval.
+- Legal Document Retrieval và Semantic Retrieval.
+
+Nếu initial plan chỉ chạy Semantic Retrieval, các `chunk_id` hoặc `doc_id` tìm
+được phải được chuyển sang Legal Document Retrieval để lấy dữ liệu chính thức.
+
+Sau mỗi lần Legal Document Retrieval hoàn tất, Query Planning Agent đọc
+`documents[].has_relationship`:
+
+- Nếu tất cả đều là `false`, không chạy Legal Relationship Agent.
+- Nếu có ít nhất một document là `true`, nối Legal Relationship Agent vào phần
+  plan còn lại với các document ID tương ứng.
+- Sau Legal Relationship Agent, nối thêm Legal Document Retrieval để lấy metadata
+  và nội dung cho tất cả document ID xuất hiện trong cây `affected_by`.
+
+Vì vậy, pipeline hoàn chỉnh có thể được mở rộng động thành:
+
+- Legal Document Retrieval → Legal Relationship → Legal Document Retrieval.
+- Semantic Retrieval → Legal Document Retrieval.
+- Semantic Retrieval → Legal Document Retrieval → Legal Relationship → Legal
+  Document Retrieval.
+- Legal Document Retrieval và Semantic Retrieval chạy song song → Legal
+  Relationship → Legal Document Retrieval.
+
+Sau mỗi bước, Query Planning Agent đọc structured output để quyết định:
+
+- Kết thúc retrieval.
+- Chạy bước tiếp theo đã lập kế hoạch.
+- Bổ sung Legal Document Retrieval sau Semantic Retrieval.
+- Bổ sung Legal Relationship và lần Legal Document Retrieval tiếp theo khi
+  `has_relationship = true`.
+
+#### Output fields: `RetrievalPlan`
+
+```json
+{
+  "query": null,
+  "steps": [
+    {
+      "agent": null,
+      "output": {}
+    }
+  ]
+}
+```
+
+| JSON field | Kiểu | Ý nghĩa |
+|---|---|---|
+| `query` | `string` | Câu hỏi gốc của người dùng. |
+| `steps` | `array<object>` | Các bước theo đúng thứ tự thực thi trong retrieval pipeline. |
+| `steps[].agent` | `string` | Retrieval agent thực hiện bước. |
+| `steps[].output` | `object` | Structured output đầy đủ mà retrieval agent trả về ở bước đó, theo đúng output contract của agent tương ứng. |
+
+Query Planning Agent chỉ chịu trách nhiệm đến khi hoàn tất retrieval plan. Nó
+không điều phối Evidence Fusion Agent, Legal Change Extraction Agent, Temporal
+Validity Agent hoặc Grounded Answer Agent.
+
+### Legal Document Retrieval Agent
+
+Legal Document Retrieval Agent truy cập PostgreSQL để lấy dữ liệu có cấu trúc và
+nguyên văn pháp lý. Agent hỗ trợ các nhóm truy vấn:
+
+- Tìm văn bản bằng `id`, `so_ky_hieu`, tiêu đề hoặc metadata liên quan.
+- Lấy chunk theo `doc_id` và `hierarchy_path`.
+- Lấy lại chunk chính thức bằng `chunk_id` do Semantic Retrieval Agent trả về.
+- Lấy metadata cho các document ID do Legal Relationship Agent trả về.
+- Đọc `has_relationship` để Query Planning Agent quyết định có cần truy vấn graph.
+
+Agent sinh truy vấn SQL có tham số và trả structured output gồm:
+
+- Danh sách văn bản khớp và metadata của chúng.
+- Danh sách chunk cùng `content_text` và `hierarchy_path`.
+- Trạng thái `has_relationship` của từng văn bản.
+
+#### Output fields: `DocumentEvidence`
+
+```json
+{
+  "documents": [
+    {
+      "id": null,
+      "title": null,
+      "so_ky_hieu": null,
+      "ngay_ban_hanh": null,
+      "loai_van_ban": null,
+      "ngay_co_hieu_luc": null,
+      "ngay_het_hieu_luc": null,
+      "nganh": null,
+      "linh_vuc": null,
+      "co_quan_ban_hanh": null,
+      "chuc_danh": null,
+      "nguoi_ky": null,
+      "pham_vi": null,
+      "tinh_trang_hieu_luc": null,
+      "has_relationship": null
+    }
+  ],
+  "document_chunks": [
+    {
+      "id": null,
+      "qdrant_id": null,
+      "chunk_id": null,
+      "doc_id": null,
+      "chunk_type": null,
+      "hierarchy_path": {},
+      "content_text": null
+    }
+  ]
+}
+```
+
+| JSON field | Kiểu | Ý nghĩa |
+|---|---|---|
+| `documents` | `array<object>` | Các văn bản khớp với điều kiện truy vấn. |
+| `documents[].id` | `string` | ID văn bản. |
+| `documents[].title` | `string \| null` | Tên văn bản. |
+| `documents[].so_ky_hieu` | `string \| null` | Số ký hiệu văn bản. |
+| `documents[].ngay_ban_hanh` | `date \| null` | Ngày ban hành văn bản. |
+| `documents[].loai_van_ban` | `string \| null` | Loại văn bản. |
+| `documents[].ngay_co_hieu_luc` | `date \| null` | Ngày văn bản bắt đầu có hiệu lực. |
+| `documents[].ngay_het_hieu_luc` | `date \| null` | Ngày văn bản hết hiệu lực. |
+| `documents[].nganh` | `string \| null` | Ngành của văn bản. |
+| `documents[].linh_vuc` | `string \| null` | Lĩnh vực của văn bản. |
+| `documents[].co_quan_ban_hanh` | `string \| null` | Cơ quan ban hành văn bản. |
+| `documents[].chuc_danh` | `string \| null` | Chức danh người ký. |
+| `documents[].nguoi_ky` | `string \| null` | Người ký văn bản. |
+| `documents[].pham_vi` | `string \| null` | Phạm vi áp dụng. |
+| `documents[].tinh_trang_hieu_luc` | `string \| null` | Trạng thái hiệu lực trong metadata. |
+| `documents[].has_relationship` | `boolean` | Văn bản có incoming legal-effect relationship hay không. |
+| `document_chunks` | `array<object>` | Các row từ bảng `document_chunks`. |
+| `document_chunks[].id` | `integer` | Khóa chính nội bộ của row. |
+| `document_chunks[].qdrant_id` | `string` | UUID liên kết với point trong Qdrant. |
+| `document_chunks[].chunk_id` | `string` | ID duy nhất của chunk. |
+| `document_chunks[].doc_id` | `string` | ID văn bản sở hữu chunk. |
+| `document_chunks[].chunk_type` | `string \| null` | Loại cấu trúc của chunk. |
+| `document_chunks[].hierarchy_path` | `object` | Đường dẫn phân cấp của chunk trong văn bản. |
+| `document_chunks[].content_text` | `string` | Nội dung nguyên văn của chunk. |
+
+Đây là nguồn nội dung chính thức của hệ thống. Agent không tìm kiếm ngữ nghĩa,
+không duyệt graph và không tự đưa ra kết luận về hiệu lực pháp lý.
+
+### Semantic Retrieval Agent
+
+Semantic Retrieval Agent truy cập Qdrant để tìm chunk gần nghĩa với câu hỏi.
+Agent nhận:
+
+- Câu truy vấn ngữ nghĩa.
+- Bộ lọc `doc_id` nếu đã xác định được phạm vi văn bản.
+- `top_k` và ngưỡng điểm tối thiểu.
+
+Agent tạo embedding cho câu hỏi, tìm kiếm trong collection `document_chunks` và
+trả về:
+
+- `qdrant_id`.
+- `chunk_id`.
+- `doc_id`.
+- Điểm tương đồng và thứ hạng.
+
+#### Output fields: `SemanticCandidates`
+
+```json
+{
+  "matches": [
+    {
+      "rank": null,
+      "qdrant_id": null,
+      "chunk_id": null,
+      "doc_id": null,
+      "score": null
+    }
+  ]
+}
+```
+
+| JSON field | Kiểu | Ý nghĩa |
+|---|---|---|
+| `matches` | `array<object>` | Danh sách chunk ứng viên theo thứ tự liên quan. |
+| `matches[].rank` | `integer` | Thứ hạng của ứng viên. |
+| `matches[].qdrant_id` | `string` | Point ID trong Qdrant. |
+| `matches[].chunk_id` | `string` | ID dùng để lấy lại chunk từ PostgreSQL. |
+| `matches[].doc_id` | `string` | ID văn bản chứa chunk. |
+| `matches[].score` | `number` | Điểm tương đồng cosine. |
+
+Kết quả chỉ là danh sách ứng viên. Agent không trả nội dung làm evidence chính
+thức, không kết luận pháp lý và không tự mở rộng sang Neo4j. Các `chunk_id` được
+chọn phải quay lại Legal Document Retrieval Agent để lấy nguyên văn.
+
+### Legal Relationship Agent
+
+Legal Relationship Agent truy cập Neo4j để tìm các văn bản đang tác động đến văn
+bản gốc. Agent chỉ được Query Planning Agent nối vào pipeline sau khi Legal
+Document Retrieval Agent trả `has_relationship = true`. Agent chỉ duyệt theo
+chiều incoming và nhận:
+
+- Một hoặc nhiều document ID gốc.
+- Danh sách loại quan hệ cần lọc.
+- Độ sâu tối đa.
+
+Agent chỉ truy vấn bảy loại relationship được lưu trong Neo4j. Sau khi tìm thấy
+một văn bản gây tác động, agent tiếp tục truy ngược các văn bản đang tác động đến
+văn bản đó cho tới `max_depth`.
+
+Ví dụ, nếu A bị B tác động, B bị C và E tác động, E bị F tác động thì traversal
+phải biểu diễn được toàn bộ cây:
+
+```text
+B → A
+C → B
+E → B
+F → E
+```
+
+Mỗi document chứa danh sách `affected_by`. Mỗi phần tử trong danh sách là một
+document đang tác động đến document cha, kèm loại quan hệ và danh sách
+`affected_by` của chính nó.
+
+#### Output fields: `LegalRelationships`
+
+```json
+{
+  "documents": [
+    {
+      "document_id": null,
+      "affected_by": [
+        {
+          "document_id": null,
+          "relationship": null,
+          "affected_by": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+| JSON field | Kiểu | Ý nghĩa |
+|---|---|---|
+| `documents` | `array<object>` | Danh sách cây quan hệ, mỗi cây tương ứng với một root document. |
+| `documents[].document_id` | `string` | ID của root document. |
+| `documents[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
+| `affected_by[].document_id` | `string` | ID văn bản gây tác động. |
+| `affected_by[].relationship` | `string` | Loại quan hệ từ văn bản này đến document cha. |
+| `affected_by[].affected_by` | `array<object>` | Các văn bản tiếp tục tác động đến văn bản này; cấu trúc được lặp đệ quy. |
+
+Agent không tạo relationship mới, không trích xuất nội dung thay đổi và không tự
+kết luận trạng thái hiệu lực. Agent phải chống lặp khi graph có cycle; khi gặp
+lại một document trong cùng nhánh, agent giữ node đó nhưng không mở rộng tiếp
+`affected_by`. Agent không được duyệt quá `max_depth`. Tất cả document ID trong
+cây phải được chuyển cho Legal Document Retrieval Agent để lấy nội dung chính
+thức.
+
+### Evidence Fusion Agent
+
+Evidence Fusion Agent nhận structured output của tất cả step đã thực sự chạy sau
+khi retrieval plan hoàn tất. Agent không yêu cầu cả ba retrieval agent đều phải
+có output. Agent chỉ combine và deduplicate kết quả:
+
+- Gộp `documents` từ mọi lần chạy Legal Document Retrieval Agent và loại trùng
+  theo `id`.
+- Gộp `document_chunks` và loại trùng theo `chunk_id`.
+- Ghép `score` từ Semantic Retrieval Agent vào `document_chunks` theo `chunk_id`;
+  nếu một chunk có nhiều score thì giữ score cao nhất.
+- Gộp các cây từ Legal Relationship Agent theo root `document_id`.
+- Trong cùng một `affected_by`, node chỉ được xem là trùng khi có cùng
+  `document_id` và `relationship`; các relationship khác nhau giữa cùng hai văn
+  bản vẫn được giữ lại.
+- Merge `affected_by` đệ quy cho các node trùng nhau.
+
+#### Output fields: `RetrievalContext`
+
+```json
+{
+  "documents": [
+    {
+      "id": null,
+      "title": null,
+      "so_ky_hieu": null,
+      "ngay_ban_hanh": null,
+      "loai_van_ban": null,
+      "ngay_co_hieu_luc": null,
+      "ngay_het_hieu_luc": null,
+      "nganh": null,
+      "linh_vuc": null,
+      "co_quan_ban_hanh": null,
+      "chuc_danh": null,
+      "nguoi_ky": null,
+      "pham_vi": null,
+      "tinh_trang_hieu_luc": null,
+      "has_relationship": null
+    }
+  ],
+  "document_chunks": [
+    {
+      "id": null,
+      "qdrant_id": null,
+      "chunk_id": null,
+      "doc_id": null,
+      "chunk_type": null,
+      "hierarchy_path": {},
+      "content_text": null,
+      "semantic_score": null
+    }
+  ],
+  "relationship_trees": [
+    {
+      "document_id": null,
+      "affected_by": [
+        {
+          "document_id": null,
+          "relationship": null,
+          "affected_by": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+| JSON field | Kiểu | Ý nghĩa |
+|---|---|---|
+| `documents` | `array<object>` | Các document đã được hợp nhất; field giữ nguyên như `DocumentEvidence.documents`. |
+| `document_chunks` | `array<object>` | Các chunk chính thức đã được hợp nhất; field giữ nguyên như `DocumentEvidence.document_chunks`. |
+| `document_chunks[].semantic_score` | `number \| null` | Score cao nhất được ghép từ Semantic Retrieval Agent; `null` nếu chunk không đến từ semantic search. |
+| `relationship_trees` | `array<object>` | Các cây quan hệ đã hợp nhất theo root document. |
+| `relationship_trees[].document_id` | `string` | ID của root document. |
+| `relationship_trees[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
+| `affected_by[].document_id` | `string` | ID văn bản gây tác động. |
+| `affected_by[].relationship` | `string` | Loại quan hệ từ văn bản này đến document cha. |
+| `affected_by[].affected_by` | `array<object>` | Các quan hệ ở cấp tiếp theo, lặp đệ quy. |
+
+Agent không truy cập database, không tự tạo document, chunk hoặc relationship và
+không flatten cây quan hệ. Output chỉ là kết quả combine và deduplicate từ các
+retrieval step đã chạy.
+
+### Legal Change Extraction Agent
+
+Legal Change Extraction Agent đọc nội dung của văn bản nguồn gây tác động để
+trích xuất thay đổi cụ thể đối với văn bản đích. Agent nhận từ Evidence Fusion
+Agent:
+
+- Các cây `relationship_trees`.
+- Metadata trong `documents`.
+- Nội dung chính thức trong `document_chunks`.
+
+Agent xác định:
+
+- Hành động pháp lý như bãi bỏ, thay thế, đình chỉ, đính chính hoặc sửa đổi.
+- `hierarchy_path` bị tác động.
+- Nội dung cũ và nội dung mới nếu văn bản thể hiện rõ.
+- Ngày bắt đầu và kết thúc hiệu lực của thay đổi nếu có.
+- Chunk nguồn hỗ trợ cho từng thay đổi.
+- Mức độ tin cậy của kết quả trích xuất.
+
+#### Output fields: `DocumentChangeResult`
+
+```json
+{
+  "document_change_trees": [
+    {
+      "document_id": null,
+      "affected_by": [
+        {
+          "document_id": null,
+          "relationship": null,
+          "changes": [
+            {
+              "action": null,
+              "target_hierarchy_path": {},
+              "old_text": null,
+              "new_text": null,
+              "effective_from": null,
+              "effective_to": null,
+              "source_chunk_ids": [],
+              "confidence": null
+            }
+          ],
+          "affected_by": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+| JSON field | Kiểu | Ý nghĩa |
+|---|---|---|
+| `document_change_trees` | `array<object>` | Các cây relationship đã được bổ sung kết quả trích xuất thay đổi. |
+| `document_change_trees[].document_id` | `string` | ID của root document. |
+| `document_change_trees[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
+| `affected_by[].document_id` | `string` | ID văn bản gây tác động; đây là source document của các `changes`. |
+| `affected_by[].relationship` | `string` | Loại quan hệ từ văn bản này đến document cha. |
+| `affected_by[].changes` | `array<object>` | Các thay đổi mà văn bản này tạo ra đối với document cha. |
+| `changes[].action` | `string` | Hành động cụ thể được trích xuất từ nội dung. |
+| `changes[].target_hierarchy_path` | `object \| null` | Vị trí phân cấp bị tác động. |
+| `changes[].old_text` | `string \| null` | Nội dung cũ nếu xác định được. |
+| `changes[].new_text` | `string \| null` | Nội dung mới nếu xác định được. |
+| `changes[].effective_from` | `date \| null` | Ngày thay đổi bắt đầu có hiệu lực. |
+| `changes[].effective_to` | `date \| null` | Ngày thay đổi chấm dứt hiệu lực. |
+| `changes[].source_chunk_ids` | `array<string>` | Các chunk nguồn hỗ trợ thay đổi. |
+| `changes[].confidence` | `number` | Mức độ tin cậy của kết quả trích xuất. |
+| `affected_by[].affected_by` | `array<object>` | Các văn bản tiếp tục tác động đến văn bản này; cấu trúc lặp đệ quy. |
+
+Trong mỗi node `affected_by`, source document là `document_id` của node và target
+document là `document_id` của node cha. Agent chỉ được trích xuất thay đổi trong
+phạm vi cây relationship đầu vào. Agent không được tự tạo quan hệ mới, tự suy
+đoán văn bản đích hoặc quyết định nội dung nào đang có hiệu lực tại ngày người
+dùng hỏi.
+
+### Temporal Validity Agent
+
+Temporal Validity Agent dùng rule engine để xác định trạng thái pháp lý tại thời
+điểm người dùng yêu cầu. Agent nhận:
+
+- Ngày cần đánh giá.
+- Metadata hiệu lực của văn bản.
+- Nội dung gốc.
+- Các thay đổi đã được Legal Change Extraction Agent trích xuất.
+
+Agent sắp xếp sự kiện theo thời gian, lọc sự kiện chưa có hiệu lực hoặc đã hết
+hiệu lực và áp dụng thay đổi theo thứ tự. Agent trả về:
+
+- Trạng thái hiệu lực của từng văn bản.
+- Nội dung có hiệu lực tương ứng với từng `hierarchy_path` tại ngày được hỏi.
+- Danh sách thay đổi đã áp dụng.
+- Xung đột, ngày hiệu lực bị thiếu và trường hợp không thể xác định.
+
+#### Output fields: `ValidityDecision`
+
+```json
+{
+  "as_of_date": null,
+  "document_results": [
+    {
+      "doc_id": null,
+      "status": null
+    }
+  ],
+  "hierarchy_results": [
+    {
+      "doc_id": null,
+      "hierarchy_path": {},
+      "status": null,
+      "effective_text": null,
+      "valid_from": null,
+      "valid_to": null,
+      "applied_source_chunk_ids": []
+    }
+  ],
+  "conflicts": [],
+  "missing_effective_dates": []
+}
+```
+
+| JSON field | Kiểu | Ý nghĩa |
+|---|---|---|
+| `as_of_date` | `date` | Ngày được dùng để xác định hiệu lực. |
+| `document_results` | `array<object>` | Kết quả hiệu lực ở cấp văn bản. |
+| `document_results[].doc_id` | `string` | ID văn bản được đánh giá. |
+| `document_results[].status` | `string` | Trạng thái của văn bản tại `as_of_date`. |
+| `hierarchy_results` | `array<object>` | Kết quả hiệu lực theo từng `hierarchy_path`. |
+| `hierarchy_results[].doc_id` | `string` | ID văn bản chứa hierarchy. |
+| `hierarchy_results[].hierarchy_path` | `object` | Đường dẫn phân cấp được đánh giá. |
+| `hierarchy_results[].status` | `string` | Trạng thái của nội dung tại `as_of_date`. |
+| `hierarchy_results[].effective_text` | `string \| null` | Nội dung có hiệu lực tại ngày được hỏi. |
+| `hierarchy_results[].valid_from` | `date \| null` | Ngày nội dung bắt đầu có hiệu lực. |
+| `hierarchy_results[].valid_to` | `date \| null` | Ngày nội dung chấm dứt hiệu lực. |
+| `hierarchy_results[].applied_source_chunk_ids` | `array<string>` | Các chunk nguồn của những thay đổi đã được áp dụng để tạo kết quả. |
+| `conflicts` | `array<object>` | Các thay đổi xung đột chưa giải quyết. |
+| `missing_effective_dates` | `array<object>` | Sự kiện thiếu dữ liệu thời gian cần thiết. |
+
+Quyết định của rule engine không được LLM thay đổi. Khi dữ liệu thời gian không
+đủ hoặc có xung đột chưa giải quyết, agent phải trả trạng thái không xác định
+hoặc một phần thay vì tự suy đoán.
+
+### Grounded Answer Agent
+
+Grounded Answer Agent kiểm chứng evidence và tạo câu trả lời cuối. Agent nhận:
+
+- Câu hỏi gốc và ngày cần đánh giá.
+- Retrieval context đã hợp nhất.
+- Kết quả trích xuất thay đổi.
+- Kết quả xác định hiệu lực theo thời gian.
+
+Agent thực hiện:
+
+- Tách câu trả lời dự kiến thành các claim có thể kiểm chứng.
+- Gắn mỗi claim với document ID và chunk nguồn.
+- Loại claim không có evidence hoặc mâu thuẫn với kết quả rule engine.
+- Tổng hợp câu trả lời chỉ từ các claim đã được chấp nhận.
+- Gắn trích dẫn và trạng thái hiệu lực cho các claim được chấp nhận.
+
+#### Output fields: `GroundedLegalAnswer`
+
+```json
+{
+  "answer": null,
+  "as_of_date": null,
+  "supported_claims": [
+    {
+      "claim_id": null,
+      "claim": null,
+      "doc_ids": [],
+      "source_chunk_ids": []
+    }
+  ],
+  "citations": [
+    {
+      "citation_id": null,
+      "doc_id": null,
+      "chunk_id": null,
+      "quote": null
+    }
+  ],
+  "rejected_claims": []
+}
+```
+
+| JSON field | Kiểu | Ý nghĩa |
+|---|---|---|
+| `answer` | `string \| null` | Câu trả lời cuối đã được kiểm chứng. |
+| `as_of_date` | `date \| null` | Ngày hiệu lực được dùng trong câu trả lời. |
+| `supported_claims` | `array<object>` | Các claim có đủ evidence hỗ trợ. |
+| `supported_claims[].claim_id` | `string` | ID duy nhất của claim. |
+| `supported_claims[].claim` | `string` | Nội dung claim đã được kiểm chứng. |
+| `supported_claims[].doc_ids` | `array<string>` | Các văn bản hỗ trợ claim. |
+| `supported_claims[].source_chunk_ids` | `array<string>` | Các chunk hỗ trợ claim. |
+| `citations` | `array<object>` | Trích dẫn được dùng trong câu trả lời. |
+| `citations[].citation_id` | `string` | ID duy nhất của trích dẫn. |
+| `citations[].doc_id` | `string` | ID văn bản được trích dẫn. |
+| `citations[].chunk_id` | `string` | ID chunk chứa nội dung trích dẫn. |
+| `citations[].quote` | `string` | Đoạn nguyên văn hỗ trợ claim. |
+| `rejected_claims` | `array<object>` | Claim bị loại và lý do bị loại. |
+
+Agent không được tạo thêm căn cứ pháp lý, relationship hoặc quyết định hiệu lực
+mới. Nếu evidence không đủ, `answer` phải để `null` và claim cùng lý do bị loại
+phải được ghi trong `rejected_claims`.

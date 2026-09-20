@@ -1,14 +1,14 @@
-"""Xuất một file Parquet được chọn thành mảng JSON UTF-8.
+"""Export a selected Parquet file as a UTF-8 JSON array.
 
-Lệnh chạy mẫu:
+Example commands:
 
-    # Xuất metadata để nạp PostgreSQL.
+    # Export metadata for loading into PostgreSQL.
     .\\.venv\\Scripts\\python.exe .\\processing\\export_parquet_json.py
 
-    # Tự chọn file nguồn và tên file JSON đầu ra.
+    # Automatically select the source file and output JSON filename.
     .\\.venv\\Scripts\\python.exe .\\processing\\export_parquet_json.py --input .\\data\\cleaned\\relationships.parquet --output .\\data\\export\\relationships.json
 
-    # Chỉ xuất các cột được chỉ định.
+    # Export only the specified columns.
     .\\.venv\\Scripts\\python.exe .\\processing\\export_parquet_json.py --columns id title loai_van_ban
 """
 

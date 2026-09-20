@@ -12,5 +12,15 @@ CREATE TABLE IF NOT EXISTS documents (
     chuc_danh text,
     nguoi_ky text,
     pham_vi text,
-    tinh_trang_hieu_luc text
+    tinh_trang_hieu_luc text,
+    has_relationship boolean NOT NULL DEFAULT false
 );
+
+-- Keep the script safe to rerun against databases created before this column
+-- was introduced.
+ALTER TABLE documents
+    ADD COLUMN IF NOT EXISTS has_relationship boolean NOT NULL DEFAULT false;
+
+CREATE INDEX IF NOT EXISTS documents_has_relationship_idx
+    ON documents (id)
+    WHERE has_relationship;

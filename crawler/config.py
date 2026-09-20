@@ -1,12 +1,10 @@
-"""Cấu hình và giới hạn truy cập cho VBPL 2026."""
+"""Access settings and limits for the VBPL 2026 crawler."""
 
 CATALOG_URL = "https://vbpl.vn/van-ban/trung-uong"
 DETAIL_URL = "https://vbpl-bientap-gateway.moj.gov.vn/api/qtdc/public/doc/{}"
 DEFAULT_CATALOG_ACTION = "c529d164f28418e5898a834422629e64c6816af1"
 
 SPIDER_SETTINGS = {
-    # A modestly higher ceiling improves detail-fetch throughput while
-    # AutoThrottle immediately backs off when either VBPL host slows down.
     "CONCURRENT_REQUESTS": 12,
     "CONCURRENT_REQUESTS_PER_DOMAIN": 6,
     "DOWNLOAD_DELAY": 0.25,

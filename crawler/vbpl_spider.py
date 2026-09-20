@@ -1,4 +1,4 @@
-"""Scrapy spider cho catalog Next.js và gateway detail của VBPL."""
+"""Scrapy spider for the VBPL Next.js catalog and detail gateway."""
 
 from __future__ import annotations
 

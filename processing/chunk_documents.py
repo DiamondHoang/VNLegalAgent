@@ -1,12 +1,12 @@
-"""Tách văn bản pháp luật theo text thành mảng JSON theo cơ chế streaming.
+"""Split legal documents by text into a JSON array using streaming.
 
-Lệnh chạy:
+Run:
 
     .\\.venv\\Scripts\\python.exe .\\processing\\chunk_documents.py
 
-Chỉ chương, mục, tiểu_mục, điều, khoản và điểm tạo thành cây hierarchy.
-Nội dung ngoài hierarchy dùng hierarchy rỗng. Bảng được giữ ở dạng HTML đã
-làm sạch; ảnh và link ảnh bị loại bỏ.
+Only chapters, sections, subsections, articles, clauses, and points form the hierarchy.
+Content outside the hierarchy uses an empty hierarchy. Tables remain as sanitized
+HTML; images and image links are removed.
 """
 
 from __future__ import annotations
@@ -196,7 +196,7 @@ def hierarchy_json(current: dict[str, dict[str, str]]) -> dict[str, object]:
 
 
 def start_index(blocks: list[Block], document_type: str) -> int:
-    """Trả về block nội dung đầu tiên nằm sau title block của văn bản."""
+    """Return the first content block after the document title block."""
     expected = normalize_text(document_type).casefold()
     title_index: int | None = None
     for index, block in enumerate(blocks[:150]):

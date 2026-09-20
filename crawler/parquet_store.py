@@ -1,4 +1,4 @@
-"""Đọc, upsert có log thay đổi, và ghi ba bảng Parquet VBPL."""
+"""Read, change-log upsert, and write the three VBPL Parquet tables."""
 
 from __future__ import annotations
 

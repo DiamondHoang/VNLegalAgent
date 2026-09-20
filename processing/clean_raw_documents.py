@@ -1,11 +1,11 @@
-"""Lọc các văn bản VBPL thô không thể chunk từ ba bảng Parquet.
+"""Filter raw VBPL documents that cannot be chunked from three Parquet tables.
 
-Lệnh chạy:
+Run:
 
     .\\.venv\\Scripts\\python.exe .\\processing\\clean_raw_documents.py
 
-HTML nguồn được giữ nguyên. Việc lấy text để chunk thuộc bước sau; thay đổi HTML
-ở đây sẽ làm mất bảng và các tín hiệu cấu trúc của văn bản pháp luật.
+Source HTML remains unchanged. Text extraction for chunking happens later; changing
+HTML here would lose tables and structural signals from legal documents.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def nonempty(value: Any) -> bool:
 
 
 class VisibleTextExtractor(HTMLParser):
-    """Thu thập text không nằm trong phần tử HTML không hiển thị."""
+    """Collect text outside non-visible HTML elements."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -58,7 +58,7 @@ class VisibleTextExtractor(HTMLParser):
 
 
 def has_visible_text(html_source: Any) -> bool:
-    """Trả về liệu HTML có text hiển thị khác khoảng trắng hay không."""
+    """Return whether the HTML contains visible non-whitespace text."""
     if not isinstance(html_source, str):
         return False
     extractor = VisibleTextExtractor()
@@ -78,7 +78,7 @@ def write(path: Path, table: pa.Table) -> None:
 
 
 def without_fields(schema: pa.Schema, fields: frozenset[str]) -> pa.Schema:
-    """Trả về schema metadata không có các trường nguồn không cung cấp."""
+    """Return the metadata schema without fields unavailable from the source."""
     return pa.schema(
         [field for field in schema if field.name not in fields],
         metadata=schema.metadata,
@@ -135,8 +135,8 @@ def main() -> None:
         for row in content_rows
         if str(row.get("id")) in kept_ids and has_visible_text(row.get("content_html"))
     ]
-    # Giữ target nằm ngoài đợt crawl này, nhưng bỏ liên kết có source hoặc target
-    # đã biết không đạt tiêu chí làm sạch.
+    # Keep targets outside this crawl, but remove links whose source or target
+    # is known to have failed the cleaning criteria.
     cleaned_relationships = [
         row
         for row in relationship_rows

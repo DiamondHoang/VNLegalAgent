@@ -1,6 +1,6 @@
-"""Báo cáo số lượng giá trị rỗng của từng cột trong Parquet đã làm sạch.
+"""Report null counts for each column in cleaned Parquet data.
 
-Lệnh chạy:
+Run:
 
     .\\.venv\\Scripts\\python.exe .\\processing\\eda\\post.py
 """

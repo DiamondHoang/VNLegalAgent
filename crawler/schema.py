@@ -1,4 +1,4 @@
-"""Schema đầu ra và các hàm chuẩn hóa payload từ gateway VBPL."""
+"""Output schema and normalization helpers for VBPL gateway payloads."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def unwrap_catalog(text: str) -> dict[str, Any] | None:
 
 
 def document_item(document: dict[str, Any], fallback_id: str) -> dict[str, Any]:
-    """Chuyển payload detail thành một item trung gian để ghi Parquet."""
+    """Convert a detail payload into an intermediate item for Parquet output."""
     doc_id = str(document.get("id") or fallback_id)
     issues, majors = document.get("documentIssues") or [], document.get("documentMajors") or []
     fields, references = document.get("documentFields") or [], document.get("references") or []

@@ -14,10 +14,10 @@ trên một branch riêng, sau đó tạo Pull Request để review và merge v�
 Dự án sử dụng định dạng [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```text
-<type>(<scope>): <mô tả ngắn>
+<type>: <mô tả ngắn>
 ```
 
-`scope` là tùy chọn. Một số `type` thường dùng:
+Một số `type` thường dùng:
 
 - `feat`: thêm tính năng mới.
 - `fix`: sửa lỗi.
@@ -30,14 +30,14 @@ Dự án sử dụng định dạng [Conventional Commits](https://www.conventio
 Viết mô tả ngắn gọn, dùng chữ thường và không đặt dấu chấm ở cuối. Ví dụ:
 
 ```text
-feat(crawler): add document detail parser
-fix(processing): preserve chunk hierarchy
+feat: add document detail parser
+fix: preserve chunk hierarchy
 docs: add commit conventions
-refactor(embedding): move imports to module level
+refactor: move imports to module level
 ```
 
-Với thay đổi không tương thích ngược, thêm `!` sau `type` hoặc `scope`, ví dụ:
-`feat(api)!: change document response schema`.
+Với thay đổi không tương thích ngược, thêm `!` sau `type`, ví dụ:
+`feat!: change document response schema`.
 
 ## Quy trình commit
 
@@ -93,3 +93,114 @@ git diff main...HEAD
 - Không đưa `.venv`, file checkpoint, embedding output hoặc dữ liệu sinh ra vào commit.
 - Không dùng `git add .` nếu chưa kiểm tra `git status`.
 - Không dùng `git push origin main`.
+
+## Chạy Docker Compose với CPU hoặc GPU
+
+Image Python cài toàn bộ dependency trong `requirements.txt`, bao gồm Scrapy,
+PyArrow, FlagEmbedding, PyTorch và Neo4j driver. Chỉ chọn một trong hai cấu hình
+dưới đây để PyTorch dùng đúng loại wheel.
+
+### CPU
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d --build
+```
+
+Cấu hình này cài PyTorch CPU từ `https://download.pytorch.org/whl/cpu` và không
+tải các thư viện NVIDIA CUDA.
+
+### NVIDIA GPU
+
+Máy chạy cần có NVIDIA driver, Docker Desktop hỗ trợ GPU và NVIDIA Container
+Toolkit. Sau đó chạy:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+```
+
+Cấu hình này cài PyTorch CUDA 12.8 và cấp toàn bộ GPU NVIDIA cho container
+`neo4j-import`.
+
+Không ghép đồng thời cả `docker-compose.cpu.yml` và `docker-compose.gpu.yml` trong
+cùng một lệnh. Lần tải dependency đầu tiên có thể mất nhiều thời gian; `pip` được
+cấu hình timeout 600 giây và thử lại tối đa 10 lần.
+
+## PostgreSQL và Qdrant
+
+PostgreSQL lưu metadata, hierarchy và nội dung của chunk. Qdrant lưu embedding
+`Float16(1024)` và HNSW index. Hai nơi dùng chung `qdrant_id`, là UUID v5 được tạo
+ổn định từ `chunk_id` với namespace của dự án.
+
+Khi chạy Docker Compose trên volume mới:
+
+1. PostgreSQL nạp `document_chunks.json` vào bảng `document_chunks`.
+2. `qdrant-import` đọc streaming `document_chunk_embeddings.jsonl`.
+3. Qdrant tạm tắt vector indexing trong khi bulk upload.
+4. Sau khi upload xong, Qdrant bật HNSW indexing chạy nền.
+
+Theo dõi quá trình upload:
+
+```powershell
+docker compose logs -f qdrant-import
+```
+
+Theo dõi Qdrant:
+
+```powershell
+docker compose logs -f qdrant
+```
+
+Qdrant HTTP API và dashboard được mở tại `http://127.0.0.1:6333`. Có thể kiểm tra
+collection bằng:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:6333/collections/document_chunks
+```
+
+Kết quả vector search trả về UUID point. Ứng dụng dùng UUID đó để lấy nội dung
+từ PostgreSQL:
+
+```sql
+SELECT chunk_id, doc_id, chunk_type, hierarchy_path, content_text
+FROM document_chunks
+WHERE qdrant_id = ANY(:qdrant_ids);
+```
+
+## Chạy thử nhóm retrieval và xuất JSON
+
+Chạy Query Planning Agent với một câu hỏi, sau đó chạy các Retrieval Agent được
+gọi theo plan và ghi output của từng lần gọi thành một file JSON riêng:
+
+```powershell
+python -m src.tests.test_retrieval_agents `
+    --query "Văn bản gốc hiện còn hiệu lực không?" `
+    --output-dir src/tests/outputs/retrieval
+```
+
+Với các repository adapter hiện tại, thư mục output tối thiểu gồm:
+
+```text
+01_query_planning.json
+02_legal_document_retrieval.json
+03_semantic_retrieval.json
+```
+
+Chỉ agent thực sự được gọi mới sinh file JSON. Nếu không có document nào đặt
+`has_relationship = true` thì không sinh output của Legal Relationship Agent.
+Các repository production cần được kết nối với PostgreSQL, Qdrant và Neo4j để
+trả dữ liệu thật; adapter mặc định hiện trả danh sách rỗng.
+
+Thêm `--use-llm` nếu muốn Query Planning Agent gọi Ollama:
+
+```powershell
+python -m src.tests.test_retrieval_agents `
+    --query "Văn bản gốc hiện còn hiệu lực không?" `
+    --output-dir src/tests/outputs/retrieval `
+    --use-llm
+```
+
+Chạy các assertion của integration test:
+
+```powershell
+python -m unittest src.tests.test_retrieval_agents -v
+```

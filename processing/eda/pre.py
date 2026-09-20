@@ -1,6 +1,6 @@
-"""Báo cáo số lượng giá trị rỗng của từng cột trong các bảng Parquet thô.
+"""Report null counts for each column in raw Parquet tables.
 
-Lệnh chạy:
+Run:
 
     .\\.venv\\Scripts\\python.exe .\\processing\\eda\\pre.py
 """
@@ -21,13 +21,13 @@ import pyarrow.parquet as pq
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT_DIR = ROOT / "data" / "raw"
 NON_VISIBLE_TEXT_TAGS = frozenset({"head", "script", "style", "template"})
-# Chỉ có trong Parquet do crawler phiên bản cũ ghi ra. Crawler hiện tại không
-# xuất các trường này vì VBPL gateway không cung cấp dữ liệu.
+# These fields only exist in Parquet files written by the legacy crawler. The
+# current crawler does not emit them because the VBPL gateway does not provide them.
 LEGACY_METADATA_FIELDS = frozenset({"nguon_thu_thap", "thong_tin_ap_dung"})
 
 
 class VisibleTextExtractor(HTMLParser):
-    """Thu thập text không nằm trong phần tử HTML không hiển thị."""
+    """Collect text outside non-visible HTML elements."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -61,7 +61,7 @@ def report_nulls(
     include_html_summary: bool = False,
     excluded_columns: AbstractSet[str] = frozenset(),
 ) -> None:
-    """In kích thước bảng và tùy chọn thống kê giá trị rỗng của một Parquet."""
+    """Print table dimensions and optional null statistics for a Parquet file."""
     table = pq.read_table(path)
     selected_columns = [name for name in table.column_names if name not in excluded_columns]
     table = table.select(selected_columns)

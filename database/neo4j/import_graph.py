@@ -14,23 +14,31 @@ from neo4j import GraphDatabase
 DATA_DIR = Path("/data/export")
 BATCH_SIZE = int(os.getenv("IMPORT_BATCH_SIZE", "1000"))
 
-# Stable Cypher relationship names corresponding to crawler/schema.py REFERENCE_TYPES.
+# Only relationships that can change a document's legal text or effect belong in
+# the legal-effect graph. Other references (for example, "Căn cứ" and
+# "Dẫn chiếu") remain available in the source dataset but are not imported.
 RELATIONSHIP_TYPES = {
     "Bãi bỏ": "BAI_BO",
-    "Bản dịch": "BAN_DICH",
-    "Căn cứ": "CAN_CU",
-    "Dẫn chiếu": "DAN_CHIEU",
     "Đình chỉ thi hành": "DINH_CHI_THI_HANH",
     "Đính chính": "DINH_CHINH",
-    "Hợp nhất": "HOP_NHAT",
-    "Hướng dẫn áp dụng": "HUONG_DAN_AP_DUNG",
-    "Quy định chi tiết, hướng dẫn thi hành": "QUY_DINH_CHI_TIET_HUONG_DAN_THI_HANH",
     "Sửa đổi, bổ sung": "SUA_DOI_BO_SUNG",
     "Tạm ngưng hiệu lực": "TAM_NGUNG_HIEU_LUC",
     "Thay thế": "THAY_THE",
     "Bổ sung": "BO_SUNG",
-    "Giải thích": "GIAI_THICH",
-    "Công bố": "CONG_BO",
+}
+
+# Relationship types created by older versions of this importer but excluded
+# from the legal-effect graph now. Removing them makes reruns converge to the
+# same result as a fresh import.
+EXCLUDED_RELATIONSHIP_TYPES = {
+    "BAN_DICH",
+    "CAN_CU",
+    "DAN_CHIEU",
+    "HOP_NHAT",
+    "HUONG_DAN_AP_DUNG",
+    "QUY_DINH_CHI_TIET_HUONG_DAN_THI_HANH",
+    "GIAI_THICH",
+    "CONG_BO",
 }
 
 
@@ -50,19 +58,16 @@ def main() -> None:
         relationships = json.load(stream)
 
     grouped: dict[str, list[dict]] = defaultdict(list)
-    unknown_types: set[str] = set()
+    skipped_edges = 0
     for row in relationships:
         name = row["relationship"]
         rel_type = RELATIONSHIP_TYPES.get(name)
         if rel_type is None:
-            unknown_types.add(name)
+            skipped_edges += 1
             continue
         grouped[rel_type].append(
             {"source_id": str(row["doc_id"]), "target_id": str(row["other_doc_id"]), "name": name}
         )
-    if unknown_types:
-        raise ValueError(f"Unknown relationship types: {sorted(unknown_types)}")
-
     driver = GraphDatabase.driver(
         os.environ["NEO4J_URI"], auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"])
     )
@@ -72,6 +77,15 @@ def main() -> None:
             "CREATE CONSTRAINT document_id_unique IF NOT EXISTS "
             "FOR (document:Document) REQUIRE document.id IS UNIQUE"
         ).consume()
+
+        removed_edges = 0
+        for rel_type in EXCLUDED_RELATIONSHIP_TYPES:
+            result = session.run(
+                f"MATCH ()-[relation:`{rel_type}`]->() "
+                "DELETE relation RETURN count(*) AS removed"
+            ).single()
+            if result is not None:
+                removed_edges += result["removed"]
 
         for batch in batches(metadata, BATCH_SIZE):
             session.run(
@@ -95,7 +109,11 @@ def main() -> None:
                 imported_edges += len(batch)
 
     driver.close()
-    print(f"Imported {len(metadata)} metadata rows and {imported_edges} relationships.")
+    print(
+        f"Imported {len(metadata)} metadata rows and {imported_edges} legal-effect "
+        f"relationships; skipped {skipped_edges} other relationships and removed "
+        f"{removed_edges} previously imported excluded relationships."
+    )
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./database/postgres/init:/docker-entrypoint-initdb.d:ro
       - ./data/export:/data/export:ro
+      - ./data/processed:/data/processed:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -60,7 +61,10 @@ services:
       retries: 12
 
   neo4j-import:
-    build: .
+    build:
+      context: .
+      args:
+        PYTORCH_INDEX_URL: ${PYTORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
     container_name: vnlegal-neo4j-import
     restart: "no"
     command: ["python", "database/neo4j/import_graph.py"]
@@ -75,8 +79,40 @@ services:
       neo4j:
         condition: service_healthy
 
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: vnlegal-qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${QDRANT_HTTP_PORT:-6333}:6333"
+      - "127.0.0.1:${QDRANT_GRPC_PORT:-6334}:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  qdrant-import:
+    build:
+      context: .
+      args:
+        PYTORCH_INDEX_URL: ${PYTORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
+    container_name: vnlegal-qdrant-import
+    restart: "no"
+    command: ["python", "database/qdrant/import_embeddings.py"]
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-document_chunks}
+      QDRANT_IMPORT_BATCH_SIZE: ${QDRANT_IMPORT_BATCH_SIZE:-256}
+      QDRANT_IMPORT_PARALLEL: ${QDRANT_IMPORT_PARALLEL:-2}
+      QDRANT_INDEXING_THRESHOLD_KB: ${QDRANT_INDEXING_THRESHOLD_KB:-10000}
+      QDRANT_RECREATE_COLLECTION: ${QDRANT_RECREATE_COLLECTION:-false}
+    volumes:
+      - ./data/processed:/data/processed:ro
+    depends_on:
+      qdrant:
+        condition: service_started
+
 volumes:
   postgres_data:
   pgadmin_data:
   neo4j_data:
   neo4j_logs:
+  qdrant_data:

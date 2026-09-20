@@ -1,15 +1,15 @@
-"""Tạo embedding cho chunks bằng CUDA hoặc CPU, có thể tiếp tục khi bị dừng.
+"""Create chunk embeddings with CUDA or CPU and support resuming after interruption.
 
-Lệnh chạy tự chọn GPU nếu có, không thì CPU:
+Run with automatic GPU selection, falling back to CPU:
 
     .\\.venv\\Scripts\\python.exe .\\processing\\embed_document_chunks.py
 
-Ép chạy CPU:
+Force CPU execution:
 
     .\\.venv\\Scripts\\python.exe .\\processing\\embed_document_chunks.py --device cpu
 
-Input là mảng JSON từ ``chunk_documents.py``. Output JSONL được ghi theo batch
-để checkpoint có thể tiếp tục mà không phải ghi lại cả file lớn.
+The input is the JSON array from ``chunk_documents.py``. JSONL output is written in
+batches so checkpoints can resume without rewriting the entire large file.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ DEFAULT_MODEL = "BAAI/bge-m3"
 
 
 def iter_json_array(path: Path, read_size: int = 1 << 20) -> Iterator[dict[str, Any]]:
-    """Trả từng object từ mảng JSON mà không nạp toàn bộ file vào RAM."""
+    """Yield objects from a JSON array without loading the entire file into RAM."""
     decoder = json.JSONDecoder()
     buffer = ""
     started = False
@@ -75,7 +75,7 @@ def iter_json_array(path: Path, read_size: int = 1 << 20) -> Iterator[dict[str, 
                 try:
                     value, end = decoder.raw_decode(buffer, offset)
                 except json.JSONDecodeError:
-                    # Object kế tiếp bị tách giữa hai lần đọc file.
+                    # The next object is split across two file reads.
                     buffer = buffer[offset:]
                     break
                 if not isinstance(value, dict):
