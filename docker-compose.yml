@@ -15,10 +15,18 @@ services:
       - ./data/export:/data/export:ro
       - ./data/processed:/data/processed:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # The image starts a temporary Unix-socket-only PostgreSQL server while
+      # running /docker-entrypoint-initdb.d. Checking TCP avoids marking that
+      # temporary server healthy before it is stopped and replaced by the
+      # final PostgreSQL process.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
+      # Initial loading imports hundreds of thousands of chunks. Failures are
+      # ignored during this grace period, but a successful check still marks
+      # the service healthy immediately.
+      start_period: 10m
   pgadmin:
     image: dpage/pgadmin4:latest
     container_name: vnlegal-pgadmin

@@ -91,7 +91,7 @@ cụ thể. Database là dependency nội bộ và có thể được thay thế
 
 | Agent | Trách nhiệm | Hạ tầng chính |
 |---|---|---|
-| **Query Planning Agent** | Lập initial plan cho Legal Document Retrieval và Semantic Retrieval; chỉ nối thêm Legal Relationship khi document trả `has_relationship = true` | Capability catalog của ba retrieval agent |
+| **Query Planning Agent** | Chọn đúng một entry agent là Legal Document Retrieval hoặc Semantic Retrieval; nối các bước sau theo structured output | Capability catalog của ba retrieval agent |
 | **Legal Document Retrieval Agent** | Truy xuất chính xác metadata và nguyên văn chunk; cung cấp evidence chính thức cho các agent sau | PostgreSQL |
 | **Semantic Retrieval Agent** | Tìm các chunk ứng viên theo ngữ nghĩa khi câu hỏi không chứa định danh chính xác | Qdrant |
 | **Legal Relationship Agent** | Từ văn bản gốc, truy ngược toàn bộ chuỗi văn bản đang tác động đến nó theo chiều incoming | Neo4j |
@@ -102,8 +102,8 @@ cụ thể. Database là dependency nội bộ và có thể được thay thế
 
 ### Query Planning Agent
 
-Query Planning Agent điều phối ba retrieval agent, nhưng initial plan chỉ được
-chọn một hoặc cả hai agent sau:
+Query Planning Agent điều phối ba retrieval agent, nhưng initial plan phải chọn
+đúng một trong hai agent làm điểm bắt đầu:
 
 - Legal Document Retrieval Agent.
 - Semantic Retrieval Agent.
@@ -121,14 +121,17 @@ từng retrieval agent:
 - Điều kiện và chi phí thực thi.
 
 Từ câu hỏi người dùng và capability catalog, Query Planning Agent tạo initial
-plan theo một trong ba dạng:
+plan theo một trong hai dạng:
 
 - Chỉ Legal Document Retrieval.
 - Chỉ Semantic Retrieval.
-- Legal Document Retrieval và Semantic Retrieval.
 
-Nếu initial plan chỉ chạy Semantic Retrieval, các `chunk_id` hoặc `doc_id` tìm
+Nếu initial plan chạy Semantic Retrieval, các `chunk_id` hoặc `doc_id` tìm
 được phải được chuyển sang Legal Document Retrieval để lấy dữ liệu chính thức.
+Hai agent không được chọn đồng thời để chạy độc lập. Khi đã biết chính xác văn
+bản nhưng chưa biết điều khoản chứa nội dung cần tìm, pipeline chạy tuần tự:
+Legal Document Retrieval xác định `doc_id`, Semantic Retrieval tìm với bộ lọc
+`doc_id`, rồi Legal Document Retrieval lấy nguyên văn theo `chunk_id`.
 
 Sau mỗi lần Legal Document Retrieval hoàn tất, Query Planning Agent đọc
 `documents[].has_relationship`:
@@ -145,8 +148,8 @@ Vì vậy, pipeline hoàn chỉnh có thể được mở rộng động thành:
 - Semantic Retrieval → Legal Document Retrieval.
 - Semantic Retrieval → Legal Document Retrieval → Legal Relationship → Legal
   Document Retrieval.
-- Legal Document Retrieval và Semantic Retrieval chạy song song → Legal
-  Relationship → Legal Document Retrieval.
+- Legal Document Retrieval → Semantic Retrieval (lọc theo `doc_id`) → Legal
+  Document Retrieval.
 
 Sau mỗi bước, Query Planning Agent đọc structured output để quyết định:
 
