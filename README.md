@@ -1,5 +1,13 @@
 # VNLegalAgent
 
+## Chạy test
+
+Chạy toàn bộ contract, unit và integration test đã có bằng một lệnh:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\test.py
+```
+
 ## Dữ liệu
 
 Truy cập và tải dữ liệu của dự án từ [thư mục Google Drive](https://drive.google.com/drive/folders/1I3vzTAizTtOmZQSP6VEQRjMskaqeg14R?usp=sharing).
@@ -96,34 +104,26 @@ git diff main...HEAD
 
 ## Chạy Docker Compose với CPU hoặc GPU
 
-Image Python cài toàn bộ dependency trong `requirements.txt`, bao gồm Scrapy,
-PyArrow, FlagEmbedding, PyTorch và Neo4j driver. Chỉ chọn một trong hai cấu hình
-dưới đây để PyTorch dùng đúng loại wheel.
-
-### CPU
+Mặc định chạy với CPU:
 
 ```powershell
-docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d --build
+docker compose up -d --build
 ```
 
-Cấu hình này cài PyTorch CPU từ `https://download.pytorch.org/whl/cpu` và không
-tải các thư viện NVIDIA CUDA.
-
-### NVIDIA GPU
-
-Máy chạy cần có NVIDIA driver, Docker Desktop hỗ trợ GPU và NVIDIA Container
-Toolkit. Sau đó chạy:
+Để chạy với NVIDIA GPU (CUDA 12.8):
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 ```
 
-Cấu hình này cài PyTorch CUDA 12.8 và cấp toàn bộ GPU NVIDIA cho container
-`neo4j-import`.
+Docker Compose hiện chỉ dựng các cơ sở dữ liệu PostgreSQL, Qdrant và Neo4j (kèm
+các job import dữ liệu), chưa chạy ứng dụng/API.
 
-Không ghép đồng thời cả `docker-compose.cpu.yml` và `docker-compose.gpu.yml` trong
-cùng một lệnh. Lần tải dependency đầu tiên có thể mất nhiều thời gian; `pip` được
-cấu hình timeout 600 giây và thử lại tối đa 10 lần.
+Sau khi khởi động, có thể truy cập:
+
+- PostgreSQL qua pgAdmin: `http://127.0.0.1:5050`
+- Qdrant Dashboard: `http://127.0.0.1:6333/dashboard`
+- Neo4j Browser: `http://127.0.0.1:7474`
 
 ## PostgreSQL và Qdrant
 
@@ -164,43 +164,4 @@ từ PostgreSQL:
 SELECT chunk_id, doc_id, chunk_type, hierarchy_path, content_text
 FROM document_chunks
 WHERE qdrant_id = ANY(:qdrant_ids);
-```
-
-## Chạy thử nhóm retrieval và xuất JSON
-
-Chạy Query Planning Agent với một câu hỏi, sau đó chạy các Retrieval Agent được
-gọi theo plan và ghi output của từng lần gọi thành một file JSON riêng:
-
-```powershell
-python -m src.tests.test_retrieval_agents `
-    --query "Văn bản gốc hiện còn hiệu lực không?" `
-    --output-dir src/tests/outputs/retrieval
-```
-
-Với các repository adapter hiện tại, thư mục output tối thiểu gồm:
-
-```text
-01_query_planning.json
-02_legal_document_retrieval.json
-03_semantic_retrieval.json
-```
-
-Chỉ agent thực sự được gọi mới sinh file JSON. Nếu không có document nào đặt
-`has_relationship = true` thì không sinh output của Legal Relationship Agent.
-Các repository production cần được kết nối với PostgreSQL, Qdrant và Neo4j để
-trả dữ liệu thật; adapter mặc định hiện trả danh sách rỗng.
-
-Thêm `--use-llm` nếu muốn Query Planning Agent gọi Ollama:
-
-```powershell
-python -m src.tests.test_retrieval_agents `
-    --query "Văn bản gốc hiện còn hiệu lực không?" `
-    --output-dir src/tests/outputs/retrieval `
-    --use-llm
-```
-
-Chạy các assertion của integration test:
-
-```powershell
-python -m unittest src.tests.test_retrieval_agents -v
 ```

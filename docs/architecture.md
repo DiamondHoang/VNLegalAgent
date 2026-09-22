@@ -177,7 +177,7 @@ Sau mỗi bước, Query Planning Agent đọc structured output để quyết �
 |---|---|---|
 | `query` | `string` | Câu hỏi gốc của người dùng. |
 | `steps` | `array<object>` | Các bước theo đúng thứ tự thực thi trong retrieval pipeline. |
-| `steps[].agent` | `string` | Retrieval agent thực hiện bước. |
+| `steps[].agent` | `AgentName` | Retrieval agent thực hiện bước. Initial plan chỉ được chọn `LEGAL_DOCUMENT_RETRIEVAL` hoặc `SEMANTIC_RETRIEVAL`. |
 | `steps[].output` | `object` | Structured output đầy đủ mà retrieval agent trả về ở bước đó, theo đúng output contract của agent tương ứng. |
 
 Query Planning Agent chỉ chịu trách nhiệm đến khi hoàn tất retrieval plan. Nó
@@ -368,7 +368,7 @@ document đang tác động đến document cha, kèm loại quan hệ và danh 
 | `documents[].document_id` | `string` | ID của root document. |
 | `documents[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
 | `affected_by[].document_id` | `string` | ID văn bản gây tác động. |
-| `affected_by[].relationship` | `string` | Loại quan hệ từ văn bản này đến document cha. |
+| `affected_by[].relationship` | `RelationshipType` | Loại quan hệ từ văn bản này đến document cha. |
 | `affected_by[].affected_by` | `array<object>` | Các văn bản tiếp tục tác động đến văn bản này; cấu trúc được lặp đệ quy. |
 
 Agent không tạo relationship mới, không trích xuất nội dung thay đổi và không tự
@@ -454,7 +454,7 @@ có output. Agent chỉ combine và deduplicate kết quả:
 | `relationship_trees[].document_id` | `string` | ID của root document. |
 | `relationship_trees[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
 | `affected_by[].document_id` | `string` | ID văn bản gây tác động. |
-| `affected_by[].relationship` | `string` | Loại quan hệ từ văn bản này đến document cha. |
+| `affected_by[].relationship` | `RelationshipType` | Loại quan hệ từ văn bản này đến document cha. |
 | `affected_by[].affected_by` | `array<object>` | Các quan hệ ở cấp tiếp theo, lặp đệ quy. |
 
 Agent không truy cập database, không tự tạo document, chunk hoặc relationship và
@@ -517,9 +517,9 @@ Agent xác định:
 | `document_change_trees[].document_id` | `string` | ID của root document. |
 | `document_change_trees[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
 | `affected_by[].document_id` | `string` | ID văn bản gây tác động; đây là source document của các `changes`. |
-| `affected_by[].relationship` | `string` | Loại quan hệ từ văn bản này đến document cha. |
+| `affected_by[].relationship` | `RelationshipType` | Loại quan hệ từ văn bản này đến document cha. |
 | `affected_by[].changes` | `array<object>` | Các thay đổi mà văn bản này tạo ra đối với document cha. |
-| `changes[].action` | `string` | Hành động cụ thể được trích xuất từ nội dung. |
+| `changes[].action` | `ChangeAction` | Hành động cụ thể được trích xuất từ nội dung. |
 | `changes[].target_hierarchy_path` | `object \| null` | Vị trí phân cấp bị tác động. |
 | `changes[].old_text` | `string \| null` | Nội dung cũ nếu xác định được. |
 | `changes[].new_text` | `string \| null` | Nội dung mới nếu xác định được. |
@@ -575,8 +575,22 @@ hiệu lực và áp dụng thay đổi theo thứ tự. Agent trả về:
       "applied_source_chunk_ids": []
     }
   ],
-  "conflicts": [],
-  "missing_effective_dates": []
+  "conflicts": [
+    {
+      "doc_id": null,
+      "hierarchy_path": null,
+      "source_chunk_ids": [],
+      "reason": null
+    }
+  ],
+  "missing_effective_dates": [
+    {
+      "doc_id": null,
+      "source_chunk_ids": [],
+      "missing_fields": [],
+      "reason": null
+    }
+  ]
 }
 ```
 
@@ -585,17 +599,25 @@ hiệu lực và áp dụng thay đổi theo thứ tự. Agent trả về:
 | `as_of_date` | `date` | Ngày được dùng để xác định hiệu lực. |
 | `document_results` | `array<object>` | Kết quả hiệu lực ở cấp văn bản. |
 | `document_results[].doc_id` | `string` | ID văn bản được đánh giá. |
-| `document_results[].status` | `string` | Trạng thái của văn bản tại `as_of_date`. |
+| `document_results[].status` | `ValidityStatus` | Trạng thái của văn bản tại `as_of_date`. |
 | `hierarchy_results` | `array<object>` | Kết quả hiệu lực theo từng `hierarchy_path`. |
 | `hierarchy_results[].doc_id` | `string` | ID văn bản chứa hierarchy. |
 | `hierarchy_results[].hierarchy_path` | `object` | Đường dẫn phân cấp được đánh giá. |
-| `hierarchy_results[].status` | `string` | Trạng thái của nội dung tại `as_of_date`. |
+| `hierarchy_results[].status` | `ValidityStatus` | Trạng thái của nội dung tại `as_of_date`. |
 | `hierarchy_results[].effective_text` | `string \| null` | Nội dung có hiệu lực tại ngày được hỏi. |
 | `hierarchy_results[].valid_from` | `date \| null` | Ngày nội dung bắt đầu có hiệu lực. |
 | `hierarchy_results[].valid_to` | `date \| null` | Ngày nội dung chấm dứt hiệu lực. |
 | `hierarchy_results[].applied_source_chunk_ids` | `array<string>` | Các chunk nguồn của những thay đổi đã được áp dụng để tạo kết quả. |
-| `conflicts` | `array<object>` | Các thay đổi xung đột chưa giải quyết. |
-| `missing_effective_dates` | `array<object>` | Sự kiện thiếu dữ liệu thời gian cần thiết. |
+| `conflicts` | `array<ValidityConflict>` | Các thay đổi xung đột chưa giải quyết. |
+| `conflicts[].doc_id` | `string` | ID văn bản có thay đổi xung đột. |
+| `conflicts[].hierarchy_path` | `object \| null` | Vị trí nội dung xảy ra xung đột; `null` nếu xung đột ở cấp văn bản. |
+| `conflicts[].source_chunk_ids` | `array<string>` | Các chunk nguồn tạo ra xung đột. |
+| `conflicts[].reason` | `string` | Lý do rule engine không thể tự giải quyết xung đột. |
+| `missing_effective_dates` | `array<MissingEffectiveDate>` | Sự kiện thiếu dữ liệu thời gian cần thiết. |
+| `missing_effective_dates[].doc_id` | `string` | ID văn bản chịu tác động của sự kiện. |
+| `missing_effective_dates[].source_chunk_ids` | `array<string>` | Các chunk nguồn mô tả sự kiện. |
+| `missing_effective_dates[].missing_fields` | `array<string>` | Các trường ngày bị thiếu, ví dụ `effective_from` hoặc `effective_to`. |
+| `missing_effective_dates[].reason` | `string` | Giải thích vì sao dữ liệu thời gian là bắt buộc cho quyết định. |
 
 Quyết định của rule engine không được LLM thay đổi. Khi dữ liệu thời gian không
 đủ hoặc có xung đột chưa giải quyết, agent phải trả trạng thái không xác định
@@ -640,7 +662,15 @@ Agent thực hiện:
       "quote": null
     }
   ],
-  "rejected_claims": []
+  "rejected_claims": [
+    {
+      "claim_id": null,
+      "claim": null,
+      "reason": null,
+      "doc_ids": [],
+      "source_chunk_ids": []
+    }
+  ]
 }
 ```
 
@@ -658,8 +688,136 @@ Agent thực hiện:
 | `citations[].doc_id` | `string` | ID văn bản được trích dẫn. |
 | `citations[].chunk_id` | `string` | ID chunk chứa nội dung trích dẫn. |
 | `citations[].quote` | `string` | Đoạn nguyên văn hỗ trợ claim. |
-| `rejected_claims` | `array<object>` | Claim bị loại và lý do bị loại. |
+| `rejected_claims` | `array<RejectedClaim>` | Claim bị loại và lý do bị loại. |
+| `rejected_claims[].claim_id` | `string` | ID duy nhất của claim bị loại. |
+| `rejected_claims[].claim` | `string` | Nội dung claim bị loại. |
+| `rejected_claims[].reason` | `string` | Lý do claim không được đưa vào câu trả lời cuối. |
+| `rejected_claims[].doc_ids` | `array<string>` | Các document đã được xem xét khi kiểm chứng claim. |
+| `rejected_claims[].source_chunk_ids` | `array<string>` | Các chunk đã được xem xét khi kiểm chứng claim. |
 
 Agent không được tạo thêm căn cứ pháp lý, relationship hoặc quyết định hiệu lực
 mới. Nếu evidence không đủ, `answer` phải để `null` và claim cùng lý do bị loại
 phải được ghi trong `rejected_claims`.
+
+## Enum dùng chung
+
+Các enum được truyền dưới dạng chuỗi JSON ổn định. Tên tiếng Việt chỉ dùng để
+hiển thị; các agent không được tự tạo thêm giá trị ngoài danh sách dưới đây.
+
+### `AgentName`
+
+- `QUERY_PLANNING`
+- `LEGAL_DOCUMENT_RETRIEVAL`
+- `SEMANTIC_RETRIEVAL`
+- `LEGAL_RELATIONSHIP`
+- `EVIDENCE_FUSION`
+- `LEGAL_CHANGE_EXTRACTION`
+- `TEMPORAL_VALIDITY`
+- `GROUNDED_ANSWER`
+
+### `RelationshipType`
+
+- `BAI_BO`
+- `DINH_CHI_THI_HANH`
+- `DINH_CHINH`
+- `SUA_DOI_BO_SUNG`
+- `TAM_NGUNG_HIEU_LUC`
+- `THAY_THE`
+- `BO_SUNG`
+
+### `ChangeAction`
+
+`ChangeAction` dùng cùng bảy mã giá trị như `RelationshipType`, nhưng là kiểu
+riêng vì relationship từ graph và hành động trích xuất từ nội dung có nguồn dữ
+liệu và ý nghĩa kiểm chứng khác nhau.
+
+### `ValidityStatus`
+
+- `CHUA_CO_HIEU_LUC`
+- `CON_HIEU_LUC`
+- `HET_HIEU_LUC_MOT_PHAN`
+- `HET_HIEU_LUC_TOAN_BO`
+- `TAM_NGUNG_HIEU_LUC`
+- `KHONG_XAC_DINH`
+
+### `DocumentRetrievalAction`
+
+- `FIND_DOCUMENTS`
+- `GET_DOCUMENTS_BY_IDS`
+- `GET_CHUNKS_BY_DOCUMENT`
+- `GET_CHUNKS_BY_IDS`
+
+## Input contracts
+
+### `QueryPlanningRequest`
+
+| Field | Kiểu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `query` | `string` | Có | Câu hỏi gốc của người dùng. |
+| `capability_catalog` | `array<RetrievalCapability>` | Có | Danh mục khả năng của các retrieval agent. |
+
+Mỗi `RetrievalCapability` gồm `agent`, `description`, `actions`,
+`required_inputs`, `optional_inputs`, `output_contract`, `execution_conditions`
+và `estimated_cost`. Catalog chỉ mô tả retrieval agent; planner không được dùng
+nó để điều phối các agent reasoning sau retrieval.
+
+### `DocumentRetrievalRequest`
+
+| Field | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `action` | `DocumentRetrievalAction` | Bắt buộc | Thao tác truy xuất cần thực hiện. |
+| `document_ids` | `array<string>` | `[]` | ID văn bản cần lấy. |
+| `so_ky_hieu` | `string \| null` | `null` | Số ký hiệu cần tìm chính xác. |
+| `title` | `string \| null` | `null` | Tiêu đề hoặc cụm tiêu đề cần tìm. |
+| `metadata_filters` | `object` | `{}` | Bộ lọc metadata có cấu trúc. |
+| `chunk_ids` | `array<string>` | `[]` | Chunk ID cần lấy nguyên văn. |
+| `hierarchy_path` | `object \| null` | `null` | Giới hạn hierarchy trong một văn bản. |
+
+### `SemanticRetrievalRequest`
+
+| Field | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `query` | `string` | Bắt buộc | Câu truy vấn dùng để tạo embedding. |
+| `doc_ids` | `array<string> \| null` | `null` | Giới hạn tìm kiếm trong các văn bản đã xác định. |
+| `top_k` | `integer >= 1` | `10` | Số ứng viên tối đa. |
+| `min_score` | `number [-1, 1] \| null` | `null` | Ngưỡng cosine tối thiểu. |
+
+### `RelationshipRetrievalRequest`
+
+| Field | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `document_ids` | `array<string>` không rỗng | Bắt buộc | Các root document cần duyệt incoming. |
+| `relationship_types` | `array<RelationshipType>` | Toàn bộ bảy loại | Các loại quan hệ được phép duyệt. |
+| `max_depth` | `integer >= 1` | `5` | Độ sâu traversal tối đa. |
+
+### `EvidenceFusionRequest`
+
+| Field | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `document_evidence` | `array<DocumentEvidence>` | `[]` | Output của mọi lần chạy Legal Document Retrieval. |
+| `semantic_candidates` | `array<SemanticCandidates>` | `[]` | Output của mọi lần chạy Semantic Retrieval. |
+| `legal_relationships` | `array<LegalRelationships>` | `[]` | Output của mọi lần chạy Legal Relationship. |
+
+### `ChangeExtractionRequest`
+
+| Field | Kiểu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `retrieval_context` | `RetrievalContext` | Có | Evidence đã hợp nhất để trích xuất thay đổi. |
+
+### `TemporalValidityRequest`
+
+| Field | Kiểu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `as_of_date` | `date` | Có | Ngày cần xác định hiệu lực. |
+| `retrieval_context` | `RetrievalContext` | Có | Metadata và nội dung gốc chính thức. |
+| `document_changes` | `DocumentChangeResult` | Có | Các thay đổi đã được trích xuất. |
+
+### `GroundedAnswerRequest`
+
+| Field | Kiểu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `query` | `string` | Có | Câu hỏi gốc của người dùng. |
+| `as_of_date` | `date \| null` | Có | Ngày đánh giá hoặc `null` nếu câu hỏi không phụ thuộc thời gian. |
+| `retrieval_context` | `RetrievalContext` | Có | Evidence chính thức đã hợp nhất. |
+| `document_changes` | `DocumentChangeResult` | Có | Cây thay đổi pháp lý. |
+| `validity_decision` | `ValidityDecision` | Có | Kết quả bắt buộc từ temporal rule engine. |
