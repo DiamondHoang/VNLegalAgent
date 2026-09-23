@@ -18,12 +18,20 @@ affected_documents AS (
     )
     WHERE relationship.relationship IN (
         'Bãi bỏ',
+        'Bản dịch',
+        'Căn cứ',
+        'Dẫn chiếu',
         'Đình chỉ thi hành',
         'Đính chính',
+        'Hợp nhất',
+        'Hướng dẫn áp dụng',
+        'Quy định chi tiết, hướng dẫn thi hành',
         'Sửa đổi, bổ sung',
         'Tạm ngưng hiệu lực',
         'Thay thế',
-        'Bổ sung'
+        'Bổ sung',
+        'Giải thích',
+        'Công bố'
     )
 )
 INSERT INTO documents (

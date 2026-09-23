@@ -95,10 +95,11 @@ class InputModelTests(unittest.TestCase):
         self.assertEqual(document_request.chunk_ids, [chunk.chunk_id])
         self.assertEqual(semantic_request.doc_ids, [document.id])
 
-    def test_relationship_request_defaults_to_all_legal_types(self) -> None:
+    def test_relationship_request_defaults_to_all_known_types(self) -> None:
         request = RelationshipRetrievalRequest(document_ids=["171984"])
 
         self.assertEqual(set(request.relationship_types), set(RelationshipType))
+        self.assertEqual(len(request.relationship_types), 15)
 
     def test_reasoning_requests_connect_output_contracts(self) -> None:
         fusion = EvidenceFusionRequest(document_evidence=[self.evidence])
@@ -125,7 +126,7 @@ class InputModelTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             RelationshipRetrievalRequest(
                 document_ids=["171984"],
-                relationship_types=["CAN_CU"],
+                relationship_types=["KHONG_TON_TAI"],
             )
 
 

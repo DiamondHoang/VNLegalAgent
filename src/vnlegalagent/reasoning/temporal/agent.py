@@ -9,7 +9,18 @@ from vnlegalagent.orchestration.tool_agent import ToolCallingAgent
 
 class TemporalValidityAgent:
     def __init__(self, llm: BaseChatModel) -> None:
-        self._agent = ToolCallingAgent(llm, system_prompt="Always call the temporal rule engine. Never change its validity decision.")
+        self._agent = ToolCallingAgent(
+            llm,
+            system_prompt=(
+                "Always call the temporal rule engine for every retrieved document, "
+                "including documents whose relationship nodes have no extracted "
+                "changes. Never change its validity decision."
+            ),
+        )
 
     async def run(self, request: TemporalValidityRequest) -> ValidityDecision:
-        return await self._agent.run(request.model_dump_json(), tools=temporal_validity_tools(), output_model=ValidityDecision)
+        return await self._agent.run(
+            request.model_dump_json(),
+            tools=temporal_validity_tools(),
+            output_model=ValidityDecision,
+        )

@@ -15,6 +15,11 @@ class GroundedAnswerAgent:
     async def run(self, request: GroundedAnswerRequest) -> GroundedLegalAnswer:
         return await self._agent.run(
             request.model_dump_json(),
-            tools=grounded_answer_tools(request.retrieval_context, request.validity_decision, as_of_date=request.as_of_date),
+            tools=grounded_answer_tools(
+                request.retrieval_context,
+                request.document_changes,
+                request.validity_decision,
+                as_of_date=request.as_of_date,
+            ),
             output_model=GroundedLegalAnswer,
         )

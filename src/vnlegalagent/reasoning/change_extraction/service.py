@@ -1,4 +1,8 @@
-"""Legal change extraction and output validation use cases (member C)."""
+"""Legal change extraction and output validation use cases (member C).
+
+The output preserves the complete relationship tree. Legal-effect nodes may gain
+``changes``; all other nodes pass through unchanged with an empty list.
+"""
 
 from vnlegalagent.contracts import ChangeExtractionRequest, DocumentChangeResult
 from vnlegalagent.ports import LLMProvider

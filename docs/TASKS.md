@@ -143,7 +143,8 @@ tests/integration/neo4j/
 ### Chức năng bắt buộc
 
 - Chỉ duyệt incoming relationship.
-- Chỉ chấp nhận bảy giá trị trong `RelationshipType`.
+- Chấp nhận đủ 15 giá trị trong `RelationshipType`.
+- Giữ nguyên các quan hệ informational trong cây.
 - Giới hạn traversal bằng `max_depth`.
 - Chống cycle theo từng nhánh nhưng vẫn giữ node lặp cuối cùng.
 - Fusion loại trùng document theo `id` và chunk theo `chunk_id`.
@@ -241,6 +242,9 @@ configuration và end-to-end test.
   sau khi chốt trong implementation.
 - LangGraph quyết định agent/node nào được chạy; LLM chỉ chọn tool bên trong node.
 - Change extraction không được tạo relationship ngoài input tree.
+- Quan hệ informational phải đi qua Change Extraction với `changes=[]`.
+- Temporal đánh giá hiệu lực cơ sở cho mọi document, kể cả node có `changes=[]`.
+- Phần tử trong `changes` chỉ bổ sung sự kiện thay đổi vào timeline.
 - Mỗi thay đổi phải truy vết được tới `source_chunk_ids`.
 - Mỗi accepted claim phải có document và chunk evidence.
 - Claim mâu thuẫn temporal decision phải bị loại.

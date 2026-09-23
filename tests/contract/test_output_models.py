@@ -8,6 +8,7 @@ import unittest
 from pydantic import ValidationError
 
 from vnlegalagent.contracts import (
+    ChangeNode,
     DocumentChangeResult,
     DocumentEvidence,
     GroundedLegalAnswer,
@@ -106,6 +107,19 @@ class OutputModelTests(unittest.TestCase):
         self.assertEqual(root.document_id, "171984")
         self.assertEqual(root.affected_by[0].document_id, "179576")
         self.assertEqual(root.affected_by[0].affected_by[0].document_id, "183754")
+
+    def test_informational_relationship_is_preserved_without_changes(self) -> None:
+        node = ChangeNode.model_validate(
+            {
+                "document_id": "translation-document",
+                "relationship": "BAN_DICH",
+                "changes": [],
+                "affected_by": [],
+            }
+        )
+
+        self.assertEqual(node.relationship, "BAN_DICH")
+        self.assertEqual(node.changes, [])
 
     def test_undocumented_fields_are_rejected(self) -> None:
         chunk = self.real_evidence_payload["document_chunks"][0]

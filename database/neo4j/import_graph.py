@@ -14,31 +14,35 @@ from neo4j import GraphDatabase
 DATA_DIR = Path("/data/export")
 BATCH_SIZE = int(os.getenv("IMPORT_BATCH_SIZE", "1000"))
 
-# Only relationships that can change a document's legal text or effect belong in
-# the legal-effect graph. Other references (for example, "Căn cứ" and
-# "Dẫn chiếu") remain available in the source dataset but are not imported.
+# Store every known source relationship in Neo4j. ``changes_document`` lets the
+# reasoning pipeline preserve informational edges without treating them as
+# textual or temporal changes.
 RELATIONSHIP_TYPES = {
     "Bãi bỏ": "BAI_BO",
+    "Bản dịch": "BAN_DICH",
+    "Căn cứ": "CAN_CU",
+    "Dẫn chiếu": "DAN_CHIEU",
     "Đình chỉ thi hành": "DINH_CHI_THI_HANH",
     "Đính chính": "DINH_CHINH",
+    "Hợp nhất": "HOP_NHAT",
+    "Hướng dẫn áp dụng": "HUONG_DAN_AP_DUNG",
+    "Quy định chi tiết, hướng dẫn thi hành": "QUY_DINH_CHI_TIET_HUONG_DAN_THI_HANH",
     "Sửa đổi, bổ sung": "SUA_DOI_BO_SUNG",
     "Tạm ngưng hiệu lực": "TAM_NGUNG_HIEU_LUC",
     "Thay thế": "THAY_THE",
     "Bổ sung": "BO_SUNG",
+    "Giải thích": "GIAI_THICH",
+    "Công bố": "CONG_BO",
 }
 
-# Relationship types created by older versions of this importer but excluded
-# from the legal-effect graph now. Removing them makes reruns converge to the
-# same result as a fresh import.
-EXCLUDED_RELATIONSHIP_TYPES = {
-    "BAN_DICH",
-    "CAN_CU",
-    "DAN_CHIEU",
-    "HOP_NHAT",
-    "HUONG_DAN_AP_DUNG",
-    "QUY_DINH_CHI_TIET_HUONG_DAN_THI_HANH",
-    "GIAI_THICH",
-    "CONG_BO",
+LEGAL_EFFECT_TYPES = {
+    "BAI_BO",
+    "DINH_CHI_THI_HANH",
+    "DINH_CHINH",
+    "SUA_DOI_BO_SUNG",
+    "TAM_NGUNG_HIEU_LUC",
+    "THAY_THE",
+    "BO_SUNG",
 }
 
 
@@ -66,7 +70,17 @@ def main() -> None:
             skipped_edges += 1
             continue
         grouped[rel_type].append(
-            {"source_id": str(row["doc_id"]), "target_id": str(row["other_doc_id"]), "name": name}
+            {
+                "source_id": str(row["doc_id"]),
+                "target_id": str(row["other_doc_id"]),
+                "name": name,
+                "changes_document": rel_type in LEGAL_EFFECT_TYPES,
+                "category": (
+                    "LEGAL_EFFECT"
+                    if rel_type in LEGAL_EFFECT_TYPES
+                    else "INFORMATIONAL"
+                ),
+            }
         )
     driver = GraphDatabase.driver(
         os.environ["NEO4J_URI"], auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"])
@@ -77,15 +91,6 @@ def main() -> None:
             "CREATE CONSTRAINT document_id_unique IF NOT EXISTS "
             "FOR (document:Document) REQUIRE document.id IS UNIQUE"
         ).consume()
-
-        removed_edges = 0
-        for rel_type in EXCLUDED_RELATIONSHIP_TYPES:
-            result = session.run(
-                f"MATCH ()-[relation:`{rel_type}`]->() "
-                "DELETE relation RETURN count(*) AS removed"
-            ).single()
-            if result is not None:
-                removed_edges += result["removed"]
 
         for batch in batches(metadata, BATCH_SIZE):
             session.run(
@@ -102,7 +107,9 @@ def main() -> None:
                 "MERGE (source:Document {id: row.source_id}) "
                 "MERGE (target:Document {id: row.target_id}) "
                 f"MERGE (source)-[relation:`{rel_type}`]->(target) "
-                "SET relation.name = row.name"
+                "SET relation.name = row.name, "
+                "relation.changes_document = row.changes_document, "
+                "relation.category = row.category"
             )
             for batch in batches(rows, BATCH_SIZE):
                 session.run(query, rows=batch).consume()
@@ -110,9 +117,8 @@ def main() -> None:
 
     driver.close()
     print(
-        f"Imported {len(metadata)} metadata rows and {imported_edges} legal-effect "
-        f"relationships; skipped {skipped_edges} other relationships and removed "
-        f"{removed_edges} previously imported excluded relationships."
+        f"Imported {len(metadata)} metadata rows and {imported_edges} known "
+        f"relationships; skipped {skipped_edges} unknown relationships."
     )
 
 

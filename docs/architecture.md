@@ -75,13 +75,27 @@
 | Node nguồn | `Document {id: doc_id}` |
 | Node đích | `Document {id: other_doc_id}` |
 | Property | `name` |
+| Property | `category`: `LEGAL_EFFECT` hoặc `INFORMATIONAL` |
+| Property | `changes_document`: `boolean` |
 | Type | `BAI_BO` |
+| Type | `BAN_DICH` |
+| Type | `CAN_CU` |
+| Type | `DAN_CHIEU` |
 | Type | `DINH_CHI_THI_HANH` |
 | Type | `DINH_CHINH` |
+| Type | `HOP_NHAT` |
+| Type | `HUONG_DAN_AP_DUNG` |
+| Type | `QUY_DINH_CHI_TIET_HUONG_DAN_THI_HANH` |
 | Type | `SUA_DOI_BO_SUNG` |
 | Type | `TAM_NGUNG_HIEU_LUC` |
 | Type | `THAY_THE` |
 | Type | `BO_SUNG` |
+| Type | `GIAI_THICH` |
+| Type | `CONG_BO` |
+
+`category` và `changes_document` chỉ là properties của relationship trong
+Neo4j; chúng không được sao chép thành trạng thái của document hoặc node trong
+cây contract.
 
 ## Các agent trong hệ thống
 
@@ -297,7 +311,7 @@ Agent trả structured output gồm:
 | `documents[].nguoi_ky` | `string \| null` | Người ký văn bản. |
 | `documents[].pham_vi` | `string \| null` | Phạm vi áp dụng. |
 | `documents[].tinh_trang_hieu_luc` | `string \| null` | Trạng thái hiệu lực trong metadata. |
-| `documents[].has_relationship` | `boolean` | Văn bản có incoming legal-effect relationship hay không. |
+| `documents[].has_relationship` | `boolean` | Văn bản có ít nhất một incoming relationship đã biết hay không. |
 | `document_chunks` | `array<object>` | Các row từ bảng `document_chunks`. |
 | `document_chunks[].id` | `integer` | Khóa chính nội bộ của row. |
 | `document_chunks[].qdrant_id` | `string` | UUID liên kết với point trong Qdrant. |
@@ -367,7 +381,7 @@ chiều incoming và nhận:
 - Danh sách loại quan hệ cần lọc.
 - Độ sâu tối đa.
 
-Agent chỉ truy vấn bảy loại relationship được lưu trong Neo4j. Sau khi tìm thấy
+Agent có thể truy vấn đủ 15 loại relationship được lưu trong Neo4j. Sau khi tìm thấy
 một văn bản gây tác động, agent tiếp tục truy ngược các văn bản đang tác động đến
 văn bản đó cho tới `max_depth`.
 
@@ -578,6 +592,10 @@ phạm vi cây relationship đầu vào. Agent không được tự tạo quan h
 đoán văn bản đích hoặc quyết định nội dung nào đang có hiệu lực tại ngày người
 dùng hỏi.
 
+Change Extraction phải giữ nguyên mọi node trong cây. Agent chỉ thêm `changes`
+cho bảy quan hệ legal-effect. Với quan hệ informational, hoặc khi không có bằng
+chứng về thay đổi cụ thể, node vẫn được giữ và `changes=[]`.
+
 ### Temporal Validity Agent
 
 Temporal Validity Agent dùng LLM để chọn và gọi `run_temporal_rule_engine`; rule
@@ -596,6 +614,12 @@ hiệu lực và áp dụng thay đổi theo thứ tự. Agent trả về:
 - Nội dung có hiệu lực tương ứng với từng `hierarchy_path` tại ngày được hỏi.
 - Danh sách thay đổi đã áp dụng.
 - Xung đột, ngày hiệu lực bị thiếu và trường hợp không thể xác định.
+
+Temporal phải đánh giá mọi document trong `retrieval_context`, kể cả document
+chỉ có quan hệ informational hoặc node có `changes=[]`. Với các document này,
+rule engine vẫn xác định hiệu lực cơ sở từ metadata như `ngay_co_hieu_luc`,
+`ngay_het_hieu_luc` và `tinh_trang_hieu_luc`; danh sách rỗng chỉ có nghĩa là
+không có sự kiện thay đổi bổ sung để áp dụng.
 
 #### Output fields: `ValidityDecision`
 
@@ -781,18 +805,26 @@ hiển thị; các agent không được tự tạo thêm giá trị ngoài danh
 ### `RelationshipType`
 
 - `BAI_BO`
+- `BAN_DICH`
+- `CAN_CU`
+- `DAN_CHIEU`
 - `DINH_CHI_THI_HANH`
 - `DINH_CHINH`
+- `HOP_NHAT`
+- `HUONG_DAN_AP_DUNG`
+- `QUY_DINH_CHI_TIET_HUONG_DAN_THI_HANH`
 - `SUA_DOI_BO_SUNG`
 - `TAM_NGUNG_HIEU_LUC`
 - `THAY_THE`
 - `BO_SUNG`
+- `GIAI_THICH`
+- `CONG_BO`
 
 ### `ChangeAction`
 
-`ChangeAction` dùng cùng bảy mã giá trị như `RelationshipType`, nhưng là kiểu
-riêng vì relationship từ graph và hành động trích xuất từ nội dung có nguồn dữ
-liệu và ý nghĩa kiểm chứng khác nhau.
+`ChangeAction` chỉ dùng bảy mã legal-effect (`BAI_BO`, `DINH_CHI_THI_HANH`,
+`DINH_CHINH`, `SUA_DOI_BO_SUNG`, `TAM_NGUNG_HIEU_LUC`, `THAY_THE`, `BO_SUNG`).
+Các relationship informational không tạo `Change`.
 
 ### `ValidityStatus`
 
@@ -850,7 +882,7 @@ nó để điều phối các agent reasoning sau retrieval.
 | Field | Kiểu | Mặc định | Ý nghĩa |
 |---|---|---|---|
 | `document_ids` | `array<string>` không rỗng | Bắt buộc | Các root document cần duyệt incoming. |
-| `relationship_types` | `array<RelationshipType>` | Toàn bộ bảy loại | Các loại quan hệ được phép duyệt. |
+| `relationship_types` | `array<RelationshipType>` | Toàn bộ 15 loại | Các loại quan hệ được phép duyệt. |
 | `max_depth` | `integer >= 1` | `5` | Độ sâu traversal tối đa. |
 
 ### `EvidenceFusionRequest`

@@ -13,4 +13,8 @@ class LegalChangeExtractionAgent:
         self._agent = ToolCallingAgent(llm, system_prompt=SYSTEM_PROMPT)
 
     async def run(self, request: ChangeExtractionRequest) -> DocumentChangeResult:
-        return await self._agent.run(request.model_dump_json(), tools=change_extraction_tools(request.retrieval_context), output_model=DocumentChangeResult)
+        return await self._agent.run(
+            request.model_dump_json(),
+            tools=change_extraction_tools(request.retrieval_context),
+            output_model=DocumentChangeResult,
+        )

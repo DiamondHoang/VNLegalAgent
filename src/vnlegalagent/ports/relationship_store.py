@@ -1,4 +1,4 @@
-"""Port for incoming legal-effect relationship traversal."""
+"""Port for incoming document-relationship traversal."""
 
 from typing import Protocol, runtime_checkable
 

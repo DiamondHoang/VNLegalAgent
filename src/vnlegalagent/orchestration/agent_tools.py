@@ -106,7 +106,7 @@ def relationship_retrieval_tools(store: RelationshipStore) -> list[BaseTool]:
         relationship_types: list[RelationshipType],
         max_depth: int = 5,
     ) -> str:
-        """Traverse incoming legal-effect relationships for known documents."""
+        """Traverse selected incoming relationships for known documents."""
         return _json(await store.get_incoming_trees(
             document_ids,
             relationship_types=relationship_types,
@@ -144,14 +144,19 @@ def temporal_validity_tools() -> list[BaseTool]:
 
 
 def grounded_answer_tools(
-    retrieval_context: Any, validity_decision: Any, *, as_of_date: date | None
+    retrieval_context: Any,
+    document_changes: Any,
+    validity_decision: Any,
+    *,
+    as_of_date: date | None,
 ) -> list[BaseTool]:
     @tool
     def inspect_answer_evidence() -> str:
-        """Read the authoritative evidence and locked temporal decision for the answer."""
+        """Read relationships, extracted changes, and the locked temporal decision."""
         return _json({
             "as_of_date": as_of_date,
             "retrieval_context": retrieval_context,
+            "document_changes": document_changes,
             "validity_decision": validity_decision,
         })
 

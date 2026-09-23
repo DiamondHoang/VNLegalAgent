@@ -16,12 +16,22 @@ class AgentName(StrEnum):
 
 class RelationshipType(StrEnum):
     BAI_BO = "BAI_BO"
+    BAN_DICH = "BAN_DICH"
+    CAN_CU = "CAN_CU"
+    DAN_CHIEU = "DAN_CHIEU"
     DINH_CHI_THI_HANH = "DINH_CHI_THI_HANH"
     DINH_CHINH = "DINH_CHINH"
+    HOP_NHAT = "HOP_NHAT"
+    HUONG_DAN_AP_DUNG = "HUONG_DAN_AP_DUNG"
+    QUY_DINH_CHI_TIET_HUONG_DAN_THI_HANH = (
+        "QUY_DINH_CHI_TIET_HUONG_DAN_THI_HANH"
+    )
     SUA_DOI_BO_SUNG = "SUA_DOI_BO_SUNG"
     TAM_NGUNG_HIEU_LUC = "TAM_NGUNG_HIEU_LUC"
     THAY_THE = "THAY_THE"
     BO_SUNG = "BO_SUNG"
+    GIAI_THICH = "GIAI_THICH"
+    CONG_BO = "CONG_BO"
 
 
 class ChangeAction(StrEnum):
