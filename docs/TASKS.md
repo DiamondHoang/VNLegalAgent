@@ -18,6 +18,19 @@ Các contract và port dùng chung đã được định nghĩa tại:
 - `src/vnlegalagent/contracts/`
 - `src/vnlegalagent/ports/`
 
+Tất cả application agent dùng LangChain `create_agent` và có allow-list tool riêng
+được khai báo bằng `@tool`. LangGraph chịu trách nhiệm giữ workflow state và định
+tuyến giữa các agent. Database adapter, evidence fusion và temporal rule engine
+vẫn là các thành phần deterministic nằm phía sau tool; LLM không được gọi SDK hạ
+tầng trực tiếp.
+
+Tool được nhắc đến trong tài liệu này là **gợi ý implementation**, không phải
+danh sách bắt buộc. Member sở hữu agent tự quyết định số lượng, tên, argument
+schema và cách gộp/tách tool. Member phải giữ đúng agent boundary, Pydantic
+input/output contract, port abstraction và các safety invariant chung. Thay đổi
+ảnh hưởng contract hoặc LangGraph state/routing phải được thống nhất với
+integration owner.
+
 Không thành viên nào tự ý thay đổi contract hoặc port trong branch tính năng. Khi
 phát hiện thiếu hoặc sai contract, cần tạo đề xuất, thống nhất với cả nhóm và merge
 thay đổi contract trước khi tiếp tục implementation.
@@ -41,10 +54,12 @@ tests/integration/qdrant/
 ### Công việc
 
 1. Implement `PostgresDocumentStore` theo `DocumentStore` port.
-2. Implement `LegalDocumentRetrievalAgent`.
+2. Thiết kế các document `@tool` phù hợp và implement
+   `LegalDocumentRetrievalAgent` dùng LLM để chọn tool.
 3. Implement embedding provider tương thích vector Qdrant `float16[1024]`.
 4. Implement `QdrantSemanticStore` theo `SemanticStore` port.
-5. Implement `SemanticRetrievalAgent`.
+5. Thiết kế semantic tool phù hợp và implement `SemanticRetrievalAgent` dùng LLM
+   để chọn query, filter và tham số tìm kiếm. `semantic_search` là tên gợi ý.
 6. Bảo đảm kết quả semantic luôn được lấy lại nguyên văn qua document retrieval.
 
 ### Chức năng bắt buộc
@@ -57,6 +72,9 @@ tests/integration/qdrant/
 - Hỗ trợ `top_k` và `min_score`.
 - Qdrant không được dùng làm nguồn nội dung evidence chính thức.
 - SQL phải có tham số, không nối trực tiếp dữ liệu người dùng vào câu SQL.
+- LLM không sinh SQL/Cypher tùy ý; agent chỉ gọi tool có schema đã định nghĩa.
+- Document agent không được nhìn thấy semantic, relationship hoặc reasoning tool.
+- Semantic agent không được nhìn thấy PostgreSQL hoặc Neo4j tool.
 
 ### Output bàn giao
 
@@ -87,6 +105,8 @@ vector; có thể lấy một tập vector nhỏ riêng cho integration test.
 - Test semantic output không chứa `content_text`.
 - Integration test với PostgreSQL và Qdrant.
 - Test luồng `SemanticCandidates.chunk_id` → PostgreSQL → `DocumentEvidence`.
+- Test model chọn đúng tool và arguments bằng fake chat model/tool-call fixture.
+- Test lời gọi tool ngoài allow-list bị từ chối.
 
 ### Branch đề xuất
 
@@ -94,7 +114,7 @@ vector; có thể lấy một tập vector nhỏ riêng cho integration test.
 feature/document-semantic-retrieval
 ```
 
-## Thành viên B — Relationship và Deterministic Reasoning
+## Thành viên B — Relationship và Reasoning Tools
 
 ### Phạm vi sở hữu
 
@@ -112,9 +132,13 @@ tests/integration/neo4j/
 ### Công việc
 
 1. Implement `Neo4jRelationshipStore` theo `RelationshipStore` port.
-2. Implement `LegalRelationshipAgent`.
-3. Implement `EvidenceFusionAgent` bằng code deterministic.
-4. Implement `TemporalValidityAgent` bằng rule engine deterministic.
+2. Thiết kế relationship `@tool` phù hợp và implement
+   `LegalRelationshipAgent` dùng LLM để chọn root, loại relationship và
+   `max_depth`.
+3. Implement `EvidenceFusionAgent`; member quyết định toolset, còn
+   merge/deduplicate phải được thực hiện bằng code deterministic.
+4. Implement `TemporalValidityAgent`; member quyết định toolset, còn quyết định
+   hiệu lực phải được thực hiện bằng rule engine deterministic.
 
 ### Chức năng bắt buộc
 
@@ -128,6 +152,8 @@ tests/integration/neo4j/
 - Sắp xếp và áp dụng thay đổi theo thời gian.
 - Trả `KHONG_XAC_DINH` khi thiếu dữ liệu hoặc có xung đột chưa giải quyết.
 - LLM không được can thiệp vào quyết định của temporal rule engine.
+- Fusion và temporal agent chỉ được thấy allow-list tool của chính nó.
+- Kết quả từ deterministic tool phải được giữ nguyên khi tạo structured output.
 
 ### Output bàn giao
 
@@ -162,14 +188,17 @@ source chunk thật, đồng thời được ghi chú là `derived expected outp
 - Test hiệu lực một phần, toàn bộ, tạm ngưng và không xác định.
 - Test `ValidityConflict` và `MissingEffectiveDate` giữ được source chunk.
 - Integration test với Neo4j.
+- Test relationship agent chọn đúng tool và arguments.
+- Test fusion agent bắt buộc gọi fusion tool.
+- Test temporal agent bắt buộc gọi rule-engine tool và không sửa kết quả tool.
 
 ### Branch đề xuất
 
 ```text
-feature/relationship-deterministic-reasoning
+feature/relationship-reasoning-tools
 ```
 
-## Thành viên C — LLM, Orchestration và Integration
+## Thành viên C — Shared LLM Runtime, LangGraph và Integration
 
 ### Phạm vi sở hữu
 
@@ -189,13 +218,15 @@ configuration và end-to-end test.
 
 ### Công việc
 
-1. Implement LLM provider theo `LLMProvider` port.
-2. Implement capability catalog.
-3. Implement `QueryPlanningAgent`.
-4. Implement retrieval workflow executor/state machine.
-5. Implement `LegalChangeExtractionAgent`.
-6. Implement `GroundedAnswerAgent`.
-7. Kết nối toàn bộ pipeline và viết end-to-end tests.
+1. Implement LangChain chat-model factory cho provider được cấu hình.
+2. Implement runtime dùng chung `create_agent(model, tools,
+   response_format=...)` và chuẩn hóa lỗi tool/model.
+3. Implement capability catalog, toolset do member thiết kế và
+   `QueryPlanningAgent`.
+4. Implement typed LangGraph state, node và conditional edge cho toàn workflow.
+5. Thiết kế toolset và implement `LegalChangeExtractionAgent`.
+6. Thiết kế toolset và implement `GroundedAnswerAgent`.
+7. Kết nối toolset của A/B vào graph và viết end-to-end tests.
 
 ### Chức năng bắt buộc
 
@@ -205,12 +236,17 @@ configuration và end-to-end test.
 - Chỉ nối relationship retrieval khi `has_relationship = true`.
 - Sau relationship retrieval phải lấy metadata và content cho các document liên quan.
 - Structured LLM output phải validate bằng Pydantic contract.
+- Mỗi node chỉ bind allow-list tool của agent tương ứng.
+- Tool name, docstring và argument schema do member quyết định, phải được kiểm thử
+  sau khi chốt trong implementation.
+- LangGraph quyết định agent/node nào được chạy; LLM chỉ chọn tool bên trong node.
 - Change extraction không được tạo relationship ngoài input tree.
 - Mỗi thay đổi phải truy vết được tới `source_chunk_ids`.
 - Mỗi accepted claim phải có document và chunk evidence.
 - Claim mâu thuẫn temporal decision phải bị loại.
 - Citation cuối cùng chỉ lấy từ chunk PostgreSQL chính thức.
 - Có timeout, error mapping và trace cho từng workflow step.
+- Có giới hạn số vòng tool call để tránh agent loop vô hạn.
 
 ### Output bàn giao
 
@@ -246,6 +282,8 @@ phải có ID nguồn thật để audit.
 - Planner không đưa relationship agent vào initial plan.
 - Test từng nhánh mở rộng retrieval bằng agent cô lập trả fixture thật.
 - Test structured LLM output sai schema bị từ chối.
+- Test tool call sai schema, tool không thuộc allow-list và vượt giới hạn vòng lặp.
+- Test conditional edge của LangGraph cho mọi retrieval branch.
 - Test extraction chỉ dùng relationship và chunk đã cung cấp.
 - Test accepted/rejected claims và citations.
 - End-to-end contract test bằng adapter cô lập trả fixture thật trước.
@@ -277,6 +315,9 @@ thành viên đó.
 ### Quy ước implementation
 
 - Application agent chỉ phụ thuộc vào port, không import database SDK trực tiếp.
+- Mọi agent đều nhận một LangChain `BaseChatModel` và tool allow-list giới hạn.
+- Tool được khai báo bằng `@tool`; tool gọi port/service, không chứa orchestration.
+- LangGraph node không truy cập database SDK trực tiếp.
 - Infrastructure adapter implement port và không chứa orchestration logic.
 - Agent input/output phải là Pydantic contract đã định nghĩa.
 - Unit test không được yêu cầu database, model server hoặc Internet.
@@ -288,4 +329,4 @@ thành viên đó.
 - Integration test phải được đánh dấu và tách khỏi unit test.
 - Không dùng Qdrant payload làm evidence chính thức.
 - Không để LLM quyết định hiệu lực pháp lý.
-
+- Không expose tool của agent này cho agent khác nếu architecture không chỉ định.

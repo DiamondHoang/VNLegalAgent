@@ -89,16 +89,55 @@ Tên agent thể hiện năng lực nghiệp vụ, không gắn agent với mộ
 cụ thể. Database là dependency nội bộ và có thể được thay thế mà không làm thay
 đổi vai trò của agent.
 
-| Agent | Trách nhiệm | Hạ tầng chính |
+Mọi agent trong hệ thống đều là **LLM tool-calling agent**. Mỗi agent gồm bốn
+thành phần: system prompt, chat model, allow-list các LangChain tool và Pydantic
+contract cho structured output. Tool được khai báo bằng `@tool`; LLM chỉ được
+chọn trong allow-list của agent hiện tại. LangGraph quản lý state, thứ tự node và
+conditional edge giữa các agent. Member sở hữu agent quyết định số lượng, tên,
+schema và cách chia tool của agent đó.
+
+Agent không import database SDK và không thực thi trực tiếp quy tắc nghiệp vụ.
+Tool gọi application service thông qua port; infrastructure adapter mới truy cập
+PostgreSQL, Qdrant hoặc Neo4j. Với các bước cần tính quyết định chính xác, LLM chỉ
+chọn tool và chuẩn bị input, còn kết quả do code deterministic tạo ra:
+
+```text
+User request
+  → LangGraph node
+  → LLM tool-calling agent
+  → @tool allow-list của agent
+  → port/service deterministic
+  → infrastructure adapter
+  → Pydantic structured output
+```
+
+| Agent | Trách nhiệm của LLM | Tool gợi ý (không bắt buộc) |
 |---|---|---|
-| **Query Planning Agent** | Chọn đúng một entry agent là Legal Document Retrieval hoặc Semantic Retrieval; nối các bước sau theo structured output | Capability catalog của ba retrieval agent |
-| **Legal Document Retrieval Agent** | Truy xuất chính xác metadata và nguyên văn chunk; cung cấp evidence chính thức cho các agent sau | PostgreSQL |
-| **Semantic Retrieval Agent** | Tìm các chunk ứng viên theo ngữ nghĩa khi câu hỏi không chứa định danh chính xác | Qdrant |
-| **Legal Relationship Agent** | Từ văn bản gốc, truy ngược toàn bộ chuỗi văn bản đang tác động đến nó theo chiều incoming | Neo4j |
-| **Evidence Fusion Agent** | Hợp nhất kết quả retrieval, đối chiếu ứng viên semantic với nội dung chính thức và loại trùng | Không sở hữu database |
-| **Legal Change Extraction Agent** | Trích xuất thay đổi cụ thể từ văn bản sửa đổi, bổ sung, thay thế hoặc bãi bỏ | LLM |
-| **Temporal Validity Agent** | Xác định trạng thái và nội dung có hiệu lực tại một thời điểm bằng rule engine | Không phụ thuộc database |
-| **Grounded Answer Agent** | Kiểm chứng từng claim bằng evidence, loại kết luận không đủ căn cứ và tổng hợp câu trả lời kèm trích dẫn | PostgreSQL thông qua evidence |
+| **Query Planning Agent** | Chọn đúng một entry agent và tạo retrieval plan | `list_retrieval_capabilities` |
+| **Legal Document Retrieval Agent** | Chọn action và tham số tra cứu chính xác | `find_documents`, `get_documents_by_ids`, `get_chunks_by_document`, `get_chunks_by_ids` → PostgreSQL port |
+| **Semantic Retrieval Agent** | Chọn semantic query, filter, `top_k` và threshold | `semantic_search` → embedding provider + Qdrant port |
+| **Legal Relationship Agent** | Chọn root document, loại relationship và độ sâu | `get_incoming_legal_relationships` → Neo4j port |
+| **Evidence Fusion Agent** | Chuyển đúng retrieval outputs vào fusion tool | `merge_and_deduplicate_evidence` → deterministic fusion service |
+| **Legal Change Extraction Agent** | Đọc evidence được giới hạn và trích xuất thay đổi có cấu trúc | `inspect_change_source_evidence` |
+| **Temporal Validity Agent** | Chuẩn bị input và gọi bộ máy xác định hiệu lực | `run_temporal_rule_engine` → deterministic rule engine |
+| **Grounded Answer Agent** | Kiểm chứng claim và tổng hợp câu trả lời có trích dẫn | `inspect_answer_evidence` |
+
+Tool name và docstring là một phần của contract với model. Không agent nào được
+nhìn thấy hoặc gọi tool thuộc allow-list của agent khác. Structured response sau
+mỗi agent phải validate bằng output contract tương ứng trước khi LangGraph cập
+nhật workflow state.
+
+Các tool trong bảng chỉ minh họa một cách phân rã hợp lý, không phải public
+contract bắt buộc. Member có thể gộp, tách, đổi tên hoặc bổ sung tool khi
+implementation, miễn là:
+
+- Agent không vượt quá phạm vi nghiệp vụ và quyền truy cập được giao.
+- Input/output cấp agent vẫn tuân theo Pydantic contract dùng chung.
+- Tool truy cập hạ tầng thông qua port/service, không đặt database SDK trong agent.
+- Qdrant không trở thành nguồn evidence chính thức.
+- Quyết định hiệu lực cuối cùng vẫn do temporal rule engine deterministic tạo ra.
+- Thay đổi tool ảnh hưởng graph hoặc contract dùng chung phải được integration
+  owner và các member liên quan thống nhất.
 
 ### Query Planning Agent
 
@@ -133,7 +172,7 @@ bản nhưng chưa biết điều khoản chứa nội dung cần tìm, pipeline
 Legal Document Retrieval xác định `doc_id`, Semantic Retrieval tìm với bộ lọc
 `doc_id`, rồi Legal Document Retrieval lấy nguyên văn theo `chunk_id`.
 
-Sau mỗi lần Legal Document Retrieval hoàn tất, Query Planning Agent đọc
+Sau mỗi lần Legal Document Retrieval hoàn tất, conditional edge của LangGraph đọc
 `documents[].has_relationship`:
 
 - Nếu tất cả đều là `false`, không chạy Legal Relationship Agent.
@@ -151,7 +190,7 @@ Vì vậy, pipeline hoàn chỉnh có thể được mở rộng động thành:
 - Legal Document Retrieval → Semantic Retrieval (lọc theo `doc_id`) → Legal
   Document Retrieval.
 
-Sau mỗi bước, Query Planning Agent đọc structured output để quyết định:
+Sau mỗi bước, LangGraph executor đọc structured output để quyết định:
 
 - Kết thúc retrieval.
 - Chạy bước tiếp theo đã lập kế hoạch.
@@ -193,9 +232,12 @@ nguyên văn pháp lý. Agent hỗ trợ các nhóm truy vấn:
 - Lấy chunk theo `doc_id` và `hierarchy_path`.
 - Lấy lại chunk chính thức bằng `chunk_id` do Semantic Retrieval Agent trả về.
 - Lấy metadata cho các document ID do Legal Relationship Agent trả về.
-- Đọc `has_relationship` để Query Planning Agent quyết định có cần truy vấn graph.
+- Đọc `has_relationship` để conditional edge của LangGraph quyết định có cần
+  truy vấn graph.
 
-Agent sinh truy vấn SQL có tham số và trả structured output gồm:
+LLM chọn document tool phù hợp và truyền input đã validate. PostgreSQL adapter
+sinh truy vấn SQL có tham số; agent không được sinh hoặc thực thi SQL tùy ý.
+Agent trả structured output gồm:
 
 - Danh sách văn bản khớp và metadata của chúng.
 - Danh sách chunk cùng `content_text` và `hierarchy_path`.
@@ -277,8 +319,8 @@ Agent nhận:
 - Bộ lọc `doc_id` nếu đã xác định được phạm vi văn bản.
 - `top_k` và ngưỡng điểm tối thiểu.
 
-Agent tạo embedding cho câu hỏi, tìm kiếm trong collection `document_chunks` và
-trả về:
+LLM gọi `semantic_search` với query và filter phù hợp. Tool dùng embedding
+provider để tạo vector, tìm kiếm trong collection `document_chunks` và trả về:
 
 - `qdrant_id`.
 - `chunk_id`.
@@ -458,8 +500,9 @@ có output. Agent chỉ combine và deduplicate kết quả:
 | `affected_by[].affected_by` | `array<object>` | Các quan hệ ở cấp tiếp theo, lặp đệ quy. |
 
 Agent không truy cập database, không tự tạo document, chunk hoặc relationship và
-không flatten cây quan hệ. Output chỉ là kết quả combine và deduplicate từ các
-retrieval step đã chạy.
+không flatten cây quan hệ. LLM phải gọi `merge_and_deduplicate_evidence`; tool
+deterministic là thành phần duy nhất được combine và deduplicate các retrieval
+step đã chạy.
 
 ### Legal Change Extraction Agent
 
@@ -537,8 +580,9 @@ dùng hỏi.
 
 ### Temporal Validity Agent
 
-Temporal Validity Agent dùng rule engine để xác định trạng thái pháp lý tại thời
-điểm người dùng yêu cầu. Agent nhận:
+Temporal Validity Agent dùng LLM để chọn và gọi `run_temporal_rule_engine`; rule
+engine deterministic xác định trạng thái pháp lý tại thời điểm người dùng yêu
+cầu. Agent nhận:
 
 - Ngày cần đánh giá.
 - Metadata hiệu lực của văn bản.
@@ -622,6 +666,25 @@ hiệu lực và áp dụng thay đổi theo thứ tự. Agent trả về:
 Quyết định của rule engine không được LLM thay đổi. Khi dữ liệu thời gian không
 đủ hoặc có xung đột chưa giải quyết, agent phải trả trạng thái không xác định
 hoặc một phần thay vì tự suy đoán.
+
+## LangGraph orchestration
+
+Mỗi agent là một LangGraph node và dùng runtime chung được tạo bởi
+`create_agent(model, tools, response_format=...)`. Graph giữ typed workflow state,
+không chuyển trực tiếp object database client giữa các node. Conditional edge
+thực hiện các ràng buộc sau:
+
+- Initial retrieval chỉ đi vào Legal Document Retrieval hoặc Semantic Retrieval.
+- Semantic Retrieval luôn quay qua Legal Document Retrieval để lấy evidence gốc.
+- Legal Relationship chỉ chạy khi document evidence có `has_relationship=true`.
+- Retrieval hoàn tất mới đi qua Fusion → Change Extraction → Temporal Validity →
+  Grounded Answer.
+- Retry, timeout và error mapping được áp dụng theo node/tool; không cho model tự
+  bỏ qua lỗi validation.
+
+Model có thể chọn tool và tham số trong phạm vi prompt, nhưng LangGraph vẫn quyết
+định node nào được phép chạy. Vì vậy tool calling không thay thế các conditional
+edge và invariant cấp workflow.
 
 ### Grounded Answer Agent
 

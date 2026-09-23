@@ -1,12 +1,15 @@
 """Query Planning Agent and initial retrieval-plan validation (member C)."""
 
 from vnlegalagent.contracts import QueryPlanningRequest, RetrievalPlan
-from vnlegalagent.ports import LLMProvider
+from langchain_core.language_models import BaseChatModel
+
+from .agent_tools import query_planning_tools
+from .tool_agent import ToolCallingAgent
 
 
 class QueryPlanningAgent:
-    def __init__(self, llm: LLMProvider) -> None:
-        self._llm = llm
+    def __init__(self, llm: BaseChatModel) -> None:
+        self._agent = ToolCallingAgent(llm, system_prompt="Create a valid retrieval plan. Inspect the capability tool first.")
 
     async def run(self, request: QueryPlanningRequest) -> RetrievalPlan:
-        raise NotImplementedError("Member C: create and validate the initial plan")
+        return await self._agent.run(request.model_dump_json(), tools=query_planning_tools(request.capability_catalog), output_model=RetrievalPlan)
