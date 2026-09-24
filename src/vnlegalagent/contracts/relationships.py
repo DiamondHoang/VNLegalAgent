@@ -1,12 +1,15 @@
 """Recursive legal relationship tree contracts."""
 
 from .common import ContractModel
-from .enums import RelationshipType
+from .enums import RelationshipCategory, RelationshipType
 
 
 class RelationshipNode(ContractModel):
     document_id: str
     relationship: RelationshipType
+    name: str
+    category: RelationshipCategory
+    changes_document: bool
     affected_by: list["RelationshipNode"]
 
 

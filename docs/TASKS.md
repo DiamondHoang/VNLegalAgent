@@ -144,6 +144,8 @@ tests/integration/neo4j/
 
 - Chỉ duyệt incoming relationship.
 - Chấp nhận đủ 15 giá trị trong `RelationshipType`.
+- Giữ nguyên `name`, `category` và `changes_document` của mỗi edge Neo4j trong
+  cây relationship và cây change.
 - Giữ nguyên các quan hệ informational trong cây.
 - Giới hạn traversal bằng `max_depth`.
 - Chống cycle theo từng nhánh nhưng vẫn giữ node lặp cuối cùng.
@@ -231,7 +233,7 @@ configuration và end-to-end test.
 
 ### Chức năng bắt buộc
 
-- Initial plan chỉ chọn một trong hai entry agent:
+- Quyết định định tuyến ban đầu chỉ chọn một trong hai entry agent:
   `LEGAL_DOCUMENT_RETRIEVAL` hoặc `SEMANTIC_RETRIEVAL`.
 - Semantic retrieval luôn được nối với document retrieval để lấy evidence chính thức.
 - Chỉ nối relationship retrieval khi `has_relationship = true`.
@@ -283,7 +285,7 @@ phải có ID nguồn thật để audit.
 ### Test bắt buộc
 
 - Planner không chọn đồng thời hai entry agent.
-- Planner không đưa relationship agent vào initial plan.
+- Planner không chọn relationship agent làm entry agent.
 - Test từng nhánh mở rộng retrieval bằng agent cô lập trả fixture thật.
 - Test structured LLM output sai schema bị từ chối.
 - Test tool call sai schema, tool không thuộc allow-list và vượt giới hạn vòng lặp.

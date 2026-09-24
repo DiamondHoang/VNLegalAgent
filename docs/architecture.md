@@ -93,9 +93,11 @@
 | Type | `GIAI_THICH` |
 | Type | `CONG_BO` |
 
-`category` và `changes_document` chỉ là properties của relationship trong
-Neo4j; chúng không được sao chép thành trạng thái của document hoặc node trong
-cây contract.
+`name`, `category` và `changes_document` là properties của relationship trong
+Neo4j và được giữ nguyên trên mỗi node `affected_by` trong cây contract. Chúng
+không phải là trạng thái của document: `category` phân biệt cạnh có hiệu lực
+pháp lý với cạnh thông tin, còn `changes_document` cho biết cạnh có làm thay đổi
+văn bản đích hay không.
 
 ## Các agent trong hệ thống
 
@@ -127,7 +129,7 @@ User request
 
 | Agent | Trách nhiệm của LLM | Tool gợi ý (không bắt buộc) |
 |---|---|---|
-| **Query Planning Agent** | Chọn đúng một entry agent và tạo retrieval plan | `list_retrieval_capabilities` |
+| **Query Planning Agent** | Chọn đúng một entry agent cho bước truy xuất đầu tiên | `list_retrieval_capabilities` |
 | **Legal Document Retrieval Agent** | Chọn action và tham số tra cứu chính xác | `find_documents`, `get_documents_by_ids`, `get_chunks_by_document`, `get_chunks_by_ids` → PostgreSQL port |
 | **Semantic Retrieval Agent** | Chọn semantic query, filter, `top_k` và threshold | `semantic_search` → embedding provider + Qdrant port |
 | **Legal Relationship Agent** | Chọn root document, loại relationship và độ sâu | `get_incoming_legal_relationships` → Neo4j port |
@@ -155,17 +157,17 @@ implementation, miễn là:
 
 ### Query Planning Agent
 
-Query Planning Agent điều phối ba retrieval agent, nhưng initial plan phải chọn
-đúng một trong hai agent làm điểm bắt đầu:
+Query Planning Agent không điều phối toàn bộ pipeline. Agent chỉ chọn đúng một
+trong hai agent làm điểm bắt đầu:
 
 - Legal Document Retrieval Agent.
 - Semantic Retrieval Agent.
 
-Legal Relationship Agent không được đưa vào initial plan vì tại thời điểm này hệ
+Legal Relationship Agent không được chọn làm entry agent vì tại thời điểm này hệ
 thống chưa biết văn bản có relationship hay không.
 
-Agent không truy cập database trực tiếp. Nó nhận một capability catalog mô tả cho
-từng retrieval agent:
+Agent không truy cập database trực tiếp. Nó nhận một capability catalog chỉ mô
+tả hai entry agent Document Retrieval và Semantic Retrieval:
 
 - Dữ liệu agent có thể truy xuất.
 - Các action được hỗ trợ.
@@ -173,25 +175,23 @@ từng retrieval agent:
 - Structured output trả về.
 - Điều kiện và chi phí thực thi.
 
-Từ câu hỏi người dùng và capability catalog, Query Planning Agent tạo initial
-plan theo một trong hai dạng:
+Từ câu hỏi người dùng và capability catalog, Query Planning Agent trả một quyết
+định định tuyến theo một trong hai dạng:
 
 - Chỉ Legal Document Retrieval.
 - Chỉ Semantic Retrieval.
 
-Nếu initial plan chạy Semantic Retrieval, các `chunk_id` hoặc `doc_id` tìm
-được phải được chuyển sang Legal Document Retrieval để lấy dữ liệu chính thức.
-Hai agent không được chọn đồng thời để chạy độc lập. Khi đã biết chính xác văn
-bản nhưng chưa biết điều khoản chứa nội dung cần tìm, pipeline chạy tuần tự:
-Legal Document Retrieval xác định `doc_id`, Semantic Retrieval tìm với bộ lọc
-`doc_id`, rồi Legal Document Retrieval lấy nguyên văn theo `chunk_id`.
+Nếu agent được chọn là Semantic Retrieval, toàn bộ `chunk_id` hoặc `doc_id` trong
+danh sách top-k đạt threshold phải được chuyển sang Legal Document Retrieval để
+lấy dữ liệu chính thức.
+Hai agent không được chọn đồng thời để chạy độc lập.
 
 Sau mỗi lần Legal Document Retrieval hoàn tất, conditional edge của LangGraph đọc
 `documents[].has_relationship`:
 
 - Nếu tất cả đều là `false`, không chạy Legal Relationship Agent.
-- Nếu có ít nhất một document là `true`, nối Legal Relationship Agent vào phần
-  plan còn lại với các document ID tương ứng.
+- Nếu có ít nhất một document là `true`, gọi Legal Relationship Agent với các
+  document ID tương ứng.
 - Sau Legal Relationship Agent, nối thêm Legal Document Retrieval để lấy metadata
   và nội dung cho tất cả document ID xuất hiện trong cây `affected_by`.
 
@@ -201,13 +201,11 @@ Vì vậy, pipeline hoàn chỉnh có thể được mở rộng động thành:
 - Semantic Retrieval → Legal Document Retrieval.
 - Semantic Retrieval → Legal Document Retrieval → Legal Relationship → Legal
   Document Retrieval.
-- Legal Document Retrieval → Semantic Retrieval (lọc theo `doc_id`) → Legal
-  Document Retrieval.
 
 Sau mỗi bước, LangGraph executor đọc structured output để quyết định:
 
 - Kết thúc retrieval.
-- Chạy bước tiếp theo đã lập kế hoạch.
+- Chạy bước tiếp theo do conditional edge xác định.
 - Bổ sung Legal Document Retrieval sau Semantic Retrieval.
 - Bổ sung Legal Relationship và lần Legal Document Retrieval tiếp theo khi
   `has_relationship = true`.
@@ -217,23 +215,16 @@ Sau mỗi bước, LangGraph executor đọc structured output để quyết đ�
 ```json
 {
   "query": null,
-  "steps": [
-    {
-      "agent": null,
-      "output": {}
-    }
-  ]
+  "selected_agent": null
 }
 ```
 
 | JSON field | Kiểu | Ý nghĩa |
 |---|---|---|
 | `query` | `string` | Câu hỏi gốc của người dùng. |
-| `steps` | `array<object>` | Các bước theo đúng thứ tự thực thi trong retrieval pipeline. |
-| `steps[].agent` | `AgentName` | Retrieval agent thực hiện bước. Initial plan chỉ được chọn `LEGAL_DOCUMENT_RETRIEVAL` hoặc `SEMANTIC_RETRIEVAL`. |
-| `steps[].output` | `object` | Structured output đầy đủ mà retrieval agent trả về ở bước đó, theo đúng output contract của agent tương ứng. |
+| `selected_agent` | `AgentName` | Entry agent; chỉ được là `LEGAL_DOCUMENT_RETRIEVAL` hoặc `SEMANTIC_RETRIEVAL`. |
 
-Query Planning Agent chỉ chịu trách nhiệm đến khi hoàn tất retrieval plan. Nó
+Query Planning Agent chỉ chịu trách nhiệm chọn entry agent. Nó
 không điều phối Evidence Fusion Agent, Legal Change Extraction Agent, Temporal
 Validity Agent hoặc Grounded Answer Agent.
 
@@ -409,7 +400,10 @@ document đang tác động đến document cha, kèm loại quan hệ và danh 
       "affected_by": [
         {
           "document_id": null,
-          "relationship": null,
+          "relationship": "THAY_THE",
+          "name": "thay thế",
+          "category": "LEGAL_EFFECT",
+          "changes_document": true,
           "affected_by": []
         }
       ]
@@ -425,6 +419,9 @@ document đang tác động đến document cha, kèm loại quan hệ và danh 
 | `documents[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
 | `affected_by[].document_id` | `string` | ID văn bản gây tác động. |
 | `affected_by[].relationship` | `RelationshipType` | Loại quan hệ từ văn bản này đến document cha. |
+| `affected_by[].name` | `string` | Tên quan hệ gốc trên edge Neo4j. |
+| `affected_by[].category` | `RelationshipCategory` | `LEGAL_EFFECT` hoặc `INFORMATIONAL`. |
+| `affected_by[].changes_document` | `boolean` | Cờ cho biết cạnh có làm thay đổi văn bản đích. |
 | `affected_by[].affected_by` | `array<object>` | Các văn bản tiếp tục tác động đến văn bản này; cấu trúc được lặp đệ quy. |
 
 Agent không tạo relationship mới, không trích xuất nội dung thay đổi và không tự
@@ -436,8 +433,8 @@ thức.
 
 ### Evidence Fusion Agent
 
-Evidence Fusion Agent nhận structured output của tất cả step đã thực sự chạy sau
-khi retrieval plan hoàn tất. Agent không yêu cầu cả ba retrieval agent đều phải
+Evidence Fusion Agent nhận structured output của tất cả bước đã thực sự chạy sau
+khi giai đoạn retrieval hoàn tất. Agent không yêu cầu cả ba retrieval agent đều phải
 có output. Agent chỉ combine và deduplicate kết quả:
 
 - Gộp `documents` từ mọi lần chạy Legal Document Retrieval Agent và loại trùng
@@ -449,6 +446,8 @@ có output. Agent chỉ combine và deduplicate kết quả:
 - Trong cùng một `affected_by`, node chỉ được xem là trùng khi có cùng
   `document_id` và `relationship`; các relationship khác nhau giữa cùng hai văn
   bản vẫn được giữ lại.
+- Giữ nguyên `name`, `category` và `changes_document` của edge khi merge; nếu
+  cùng một edge có property mâu thuẫn thì không tự suy đoán mà phải báo lỗi dữ liệu.
 - Merge `affected_by` đệ quy cho các node trùng nhau.
 
 #### Output fields: `RetrievalContext`
@@ -492,7 +491,10 @@ có output. Agent chỉ combine và deduplicate kết quả:
       "affected_by": [
         {
           "document_id": null,
-          "relationship": null,
+          "relationship": "THAY_THE",
+          "name": "thay thế",
+          "category": "LEGAL_EFFECT",
+          "changes_document": true,
           "affected_by": []
         }
       ]
@@ -511,6 +513,9 @@ có output. Agent chỉ combine và deduplicate kết quả:
 | `relationship_trees[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
 | `affected_by[].document_id` | `string` | ID văn bản gây tác động. |
 | `affected_by[].relationship` | `RelationshipType` | Loại quan hệ từ văn bản này đến document cha. |
+| `affected_by[].name` | `string` | Tên quan hệ gốc trên edge Neo4j. |
+| `affected_by[].category` | `RelationshipCategory` | Nhóm quan hệ pháp lý hoặc thông tin. |
+| `affected_by[].changes_document` | `boolean` | Cờ cho biết cạnh có làm thay đổi văn bản đích. |
 | `affected_by[].affected_by` | `array<object>` | Các quan hệ ở cấp tiếp theo, lặp đệ quy. |
 
 Agent không truy cập database, không tự tạo document, chunk hoặc relationship và
@@ -547,7 +552,10 @@ Agent xác định:
       "affected_by": [
         {
           "document_id": null,
-          "relationship": null,
+          "relationship": "THAY_THE",
+          "name": "thay thế",
+          "category": "LEGAL_EFFECT",
+          "changes_document": true,
           "changes": [
             {
               "action": null,
@@ -575,6 +583,9 @@ Agent xác định:
 | `document_change_trees[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
 | `affected_by[].document_id` | `string` | ID văn bản gây tác động; đây là source document của các `changes`. |
 | `affected_by[].relationship` | `RelationshipType` | Loại quan hệ từ văn bản này đến document cha. |
+| `affected_by[].name` | `string` | Tên quan hệ gốc trên edge Neo4j. |
+| `affected_by[].category` | `RelationshipCategory` | Nhóm quan hệ pháp lý hoặc thông tin. |
+| `affected_by[].changes_document` | `boolean` | Cờ xác nhận cạnh có làm thay đổi văn bản đích. |
 | `affected_by[].changes` | `array<object>` | Các thay đổi mà văn bản này tạo ra đối với document cha. |
 | `changes[].action` | `ChangeAction` | Hành động cụ thể được trích xuất từ nội dung. |
 | `changes[].target_hierarchy_path` | `object \| null` | Vị trí phân cấp bị tác động. |
@@ -819,6 +830,11 @@ hiển thị; các agent không được tự tạo thêm giá trị ngoài danh
 - `BO_SUNG`
 - `GIAI_THICH`
 - `CONG_BO`
+
+### `RelationshipCategory`
+
+- `LEGAL_EFFECT`
+- `INFORMATIONAL`
 
 ### `ChangeAction`
 

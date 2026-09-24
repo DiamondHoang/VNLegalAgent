@@ -1,7 +1,7 @@
 """Contracts produced by planning, document, semantic, and fusion agents."""
 
 from datetime import date
-from typing import Any
+from typing import Literal
 
 from pydantic import Field
 
@@ -10,14 +10,12 @@ from .enums import AgentName
 from .relationships import RelationshipTree
 
 
-class RetrievalStep(ContractModel):
-    agent: AgentName
-    output: dict[str, Any]
-
-
 class RetrievalPlan(ContractModel):
     query: str
-    steps: list[RetrievalStep]
+    selected_agent: Literal[
+        AgentName.LEGAL_DOCUMENT_RETRIEVAL,
+        AgentName.SEMANTIC_RETRIEVAL,
+    ]
 
 
 class DocumentMetadata(ContractModel):

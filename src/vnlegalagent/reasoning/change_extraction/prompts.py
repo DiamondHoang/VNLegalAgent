@@ -2,8 +2,9 @@
 
 SYSTEM_PROMPT = """You extract auditable legal changes from the supplied retrieval context.
 
-Preserve every relationship node and its tree position. Never invent a document,
-relationship, hierarchy path, date, text, or source chunk ID.
+Preserve every relationship node, its tree position, and the edge fields name,
+category, and changes_document. Never invent a document, relationship, hierarchy
+path, date, text, or source chunk ID.
 
 Only extract changes for BAI_BO, DINH_CHI_THI_HANH, DINH_CHINH,
 SUA_DOI_BO_SUNG, TAM_NGUNG_HIEU_LUC, THAY_THE, and BO_SUNG.

@@ -14,8 +14,8 @@ class LegalRelationshipAgent:
             llm,
             system_prompt=(
                 "Retrieve selected incoming document relationships using only the "
-                "graph tool. Preserve relationship types and do not infer legal "
-                "changes."
+                "graph tool. Preserve relationship type, name, category, and "
+                "changes_document exactly as stored; do not infer legal changes."
             ),
         )
         self._tools = relationship_retrieval_tools(store)

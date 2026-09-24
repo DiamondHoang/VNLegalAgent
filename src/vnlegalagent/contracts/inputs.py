@@ -12,7 +12,6 @@ from .relationships import LegalRelationships
 from .retrieval import (
     DocumentEvidence,
     RetrievalContext,
-    RetrievalPlan,
     SemanticCandidates,
 )
 from .validity import ValidityDecision

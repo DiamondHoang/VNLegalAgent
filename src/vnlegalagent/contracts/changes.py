@@ -3,7 +3,7 @@
 from datetime import date
 
 from .common import ContractModel, HierarchyPath
-from .enums import ChangeAction, RelationshipType
+from .enums import ChangeAction, RelationshipCategory, RelationshipType
 
 
 class Change(ContractModel):
@@ -20,6 +20,9 @@ class Change(ContractModel):
 class ChangeNode(ContractModel):
     document_id: str
     relationship: RelationshipType
+    name: str
+    category: RelationshipCategory
+    changes_document: bool
     changes: list[Change]
     affected_by: list["ChangeNode"]
 

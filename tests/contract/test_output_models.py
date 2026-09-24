@@ -75,7 +75,7 @@ class OutputModelTests(unittest.TestCase):
         models = (
             RetrievalPlan(
                 query="Quy định 104/2026/QĐ-UBND điều chỉnh nội dung gì?",
-                steps=[],
+                selected_agent="LEGAL_DOCUMENT_RETRIEVAL",
             ),
             DocumentEvidence(documents=[], document_chunks=[]),
             SemanticCandidates(matches=[]),
@@ -100,12 +100,21 @@ class OutputModelTests(unittest.TestCase):
 
         self.assertEqual(len(models), 8)
 
+    def test_retrieval_plan_rejects_non_entry_agent(self) -> None:
+        with self.assertRaises(ValidationError):
+            RetrievalPlan(
+                query="Quy định này còn hiệu lực không?",
+                selected_agent="LEGAL_RELATIONSHIP",
+            )
+
     def test_relationship_tree_is_recursive(self) -> None:
         result = LegalRelationships.model_validate(self.real_relationship_payload)
 
         root = result.documents[0]
         self.assertEqual(root.document_id, "171984")
         self.assertEqual(root.affected_by[0].document_id, "179576")
+        self.assertTrue(root.affected_by[0].changes_document)
+        self.assertEqual(root.affected_by[0].category, "LEGAL_EFFECT")
         self.assertEqual(root.affected_by[0].affected_by[0].document_id, "183754")
 
     def test_informational_relationship_is_preserved_without_changes(self) -> None:
@@ -113,6 +122,9 @@ class OutputModelTests(unittest.TestCase):
             {
                 "document_id": "translation-document",
                 "relationship": "BAN_DICH",
+                "name": "Bản dịch",
+                "category": "INFORMATIONAL",
+                "changes_document": False,
                 "changes": [],
                 "affected_by": [],
             }

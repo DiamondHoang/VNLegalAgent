@@ -34,6 +34,11 @@ class RelationshipType(StrEnum):
     CONG_BO = "CONG_BO"
 
 
+class RelationshipCategory(StrEnum):
+    LEGAL_EFFECT = "LEGAL_EFFECT"
+    INFORMATIONAL = "INFORMATIONAL"
+
+
 class ChangeAction(StrEnum):
     BAI_BO = "BAI_BO"
     DINH_CHI_THI_HANH = "DINH_CHI_THI_HANH"
