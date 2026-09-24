@@ -1,16 +1,38 @@
 # VNLegalAgent
 
-## Chạy test
+## Chuẩn bị dữ liệu
 
-Chạy toàn bộ contract, unit và integration test đã có bằng một lệnh:
+1. Truy cập [thư mục Google Drive của dự án](https://drive.google.com/drive/folders/1I3vzTAizTtOmZQSP6VEQRjMskaqeg14R?usp=sharing) và tải file ZIP chứa dữ liệu.
+2. Giải nén file ZIP, sau đó đặt thư mục `data` trực tiếp vào thư mục gốc `VNLegalAgent`.
+3. Kiểm tra cấu trúc sau khi giải nén phải có dạng `VNLegalAgent/data/...` như cây thư mục bên dưới, không để lồng thành `VNLegalAgent/data/data/...`.
 
-```powershell
-.\.venv\Scripts\python.exe scripts\test.py
+> **Bắt buộc:** Phải tải và đặt dữ liệu đúng vị trí trước khi chạy Docker Compose. Docker sử dụng các file trong `data/export` và `data/processed` để nạp dữ liệu và xây dựng các database PostgreSQL, Qdrant và Neo4j. Nếu thiếu dữ liệu, quá trình khởi tạo/import database sẽ không hoàn tất đúng cách.
+
+## Cấu trúc thư mục
+
+```text
+VNLegalAgent/
+├── crawler/                 # Thu thập dữ liệu văn bản pháp luật
+├── data/                    # Tải từ Google Drive và giải nén vào đây
+│   ├── raw/                 # Dữ liệu thô
+│   ├── cleaned/             # Dữ liệu đã làm sạch
+│   ├── export/              # Dữ liệu import vào PostgreSQL và Neo4j
+│   └── processed/           # Chunks và embeddings cho PostgreSQL/Qdrant
+├── database/
+│   ├── neo4j/               # Job import đồ thị
+│   ├── postgres/            # SQL khởi tạo và nạp PostgreSQL
+│   └── qdrant/              # Job import vector
+├── docs/                    # Tài liệu kiến trúc và kế hoạch
+├── processing/              # Pipeline xử lý, chunk và embedding dữ liệu
+├── src/vnlegalagent/        # Mã nguồn ứng dụng
+├── tests/                   # Test suite
+├── docker-compose.yml       # Cấu hình dịch vụ và các job import
+├── docker-compose.cpu.yml   # Cấu hình chạy bằng CPU
+├── docker-compose.gpu.yml   # Cấu hình chạy bằng NVIDIA GPU
+├── Dockerfile
+├── requirements.txt
+└── README.md
 ```
-
-## Dữ liệu
-
-Truy cập và tải dữ liệu của dự án từ [thư mục Google Drive](https://drive.google.com/drive/folders/1I3vzTAizTtOmZQSP6VEQRjMskaqeg14R?usp=sharing).
 
 ## Quy tắc Git bắt buộc
 
@@ -118,6 +140,13 @@ docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 
 Docker Compose hiện chỉ dựng các cơ sở dữ liệu PostgreSQL, Qdrant và Neo4j (kèm
 các job import dữ liệu), chưa chạy ứng dụng/API.
+
+> **Lưu ý:** Sau khi chạy lệnh, các database và job import cần một khoảng thời gian để nạp hết dữ liệu. Container ở trạng thái đang chạy chưa đồng nghĩa dữ liệu đã sẵn sàng; thời gian chờ phụ thuộc vào cấu hình máy và kích thước dữ liệu. Hãy theo dõi log các job import trước khi sử dụng database.
+
+```powershell
+docker compose ps
+docker compose logs -f postgres neo4j-import qdrant-import
+```
 
 Sau khi khởi động, có thể truy cập:
 
