@@ -34,6 +34,7 @@ DEFAULT_INPUT = ROOT / "data" / "processed" / "document_chunks.json"
 DEFAULT_OUTPUT = ROOT / "data" / "processed" / "document_chunk_embeddings.jsonl"
 DEFAULT_CHECKPOINT = ROOT / "data" / "processed" / "document_chunk_embeddings.checkpoint.json"
 DEFAULT_MODEL = "BAAI/bge-m3"
+DEFAULT_MAX_INPUT_CHARS = 12_000
 
 
 def iter_json_array(path: Path, read_size: int = 1 << 20) -> Iterator[dict[str, Any]]:
@@ -132,6 +133,15 @@ def main() -> None:
     parser.add_argument("--device", default="auto", help="auto, cpu, cuda hoặc cuda:0")
     parser.add_argument("--batch-size", type=int, help="Mặc định: CUDA 16, CPU 4.")
     parser.add_argument("--max-length", type=int, default=8192)
+    parser.add_argument(
+        "--max-input-chars",
+        type=int,
+        default=DEFAULT_MAX_INPUT_CHARS,
+        help=(
+            "Reject an oversized source chunk before tokenization instead of "
+            "silently truncating it (default: 12000)."
+        ),
+    )
     parser.add_argument("--limit", type=int, help="Chỉ embedding số chunks nguồn này (để thử nghiệm).")
     parser.add_argument("--restart", action="store_true", help="Bỏ output/checkpoint cũ và chạy lại từ đầu.")
     args = parser.parse_args()
@@ -139,9 +149,9 @@ def main() -> None:
     if not args.input.is_file():
         raise FileNotFoundError(args.input)
     device = resolve_device(args.device)
-    batch_size = args.batch_size or (16 if device.startswith("cuda") else 4)
-    if batch_size < 1 or args.max_length < 1:
-        raise ValueError("batch size và max length phải lớn hơn 0")
+    batch_size = args.batch_size or (16 if device.startswith("cuda") else 16)
+    if batch_size < 1 or args.max_length < 1 or args.max_input_chars < 1:
+        raise ValueError("batch size, max length và max input chars phải lớn hơn 0")
 
     if args.restart:
         for path in (args.output, args.checkpoint):
@@ -193,6 +203,37 @@ def main() -> None:
             if not batch:
                 break
             texts = [str(row["content_text"]) for row in batch]
+            oversized_chars = [
+                (str(row.get("chunk_id")), len(text))
+                for row, text in zip(batch, texts, strict=True)
+                if len(text) > args.max_input_chars
+            ]
+            if oversized_chars:
+                chunk_id, size = oversized_chars[0]
+                raise ValueError(
+                    f"Chunk {chunk_id} has {size:,} characters, exceeding "
+                    f"--max-input-chars={args.max_input_chars:,}; regenerate chunks"
+                )
+
+            tokenized = model.tokenizer(
+                texts,
+                add_special_tokens=True,
+                truncation=False,
+                return_length=True,
+            )
+            token_lengths = tokenized["length"]
+            oversized_tokens = [
+                (str(row.get("chunk_id")), int(length))
+                for row, length in zip(batch, token_lengths, strict=True)
+                if int(length) > args.max_length
+            ]
+            if oversized_tokens:
+                chunk_id, size = oversized_tokens[0]
+                raise ValueError(
+                    f"Chunk {chunk_id} has {size:,} tokens, exceeding "
+                    f"--max-length={args.max_length:,}; lower --max-chars when chunking"
+                )
+
             result = model.encode(
                 texts,
                 batch_size=len(texts),

@@ -8,31 +8,18 @@ WITH metadata_json AS (
 relationships_json AS (
     SELECT pg_read_file('/data/export/relationships.json')::jsonb AS payload
 ),
-affected_documents AS (
-    SELECT DISTINCT relationship.other_doc_id
+related_documents AS (
+    SELECT DISTINCT endpoint.document_id
     FROM relationships_json
     CROSS JOIN LATERAL jsonb_to_recordset(relationships_json.payload) AS relationship (
         doc_id text,
         other_doc_id text,
         relationship text
     )
-    WHERE relationship.relationship IN (
-        'Bãi bỏ',
-        'Bản dịch',
-        'Căn cứ',
-        'Dẫn chiếu',
-        'Đình chỉ thi hành',
-        'Đính chính',
-        'Hợp nhất',
-        'Hướng dẫn áp dụng',
-        'Quy định chi tiết, hướng dẫn thi hành',
-        'Sửa đổi, bổ sung',
-        'Tạm ngưng hiệu lực',
-        'Thay thế',
-        'Bổ sung',
-        'Giải thích',
-        'Công bố'
-    )
+    CROSS JOIN LATERAL (
+        VALUES (relationship.doc_id), (relationship.other_doc_id)
+    ) AS endpoint(document_id)
+    WHERE endpoint.document_id IS NOT NULL
 )
 INSERT INTO documents (
     id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban,
@@ -55,7 +42,7 @@ SELECT
     metadata.nguoi_ky,
     metadata.pham_vi,
     metadata.tinh_trang_hieu_luc,
-    affected_documents.other_doc_id IS NOT NULL
+    related_documents.document_id IS NOT NULL
 FROM metadata_json
 CROSS JOIN LATERAL jsonb_to_recordset(metadata_json.payload) AS metadata (
     id text,
@@ -73,7 +60,7 @@ CROSS JOIN LATERAL jsonb_to_recordset(metadata_json.payload) AS metadata (
     pham_vi text,
     tinh_trang_hieu_luc text
 )
-LEFT JOIN affected_documents ON affected_documents.other_doc_id = metadata.id
+LEFT JOIN related_documents ON related_documents.document_id = metadata.id
 ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
     so_ky_hieu = EXCLUDED.so_ky_hieu,
