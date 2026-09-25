@@ -174,7 +174,7 @@ Qdrant không lưu nội dung dùng làm bằng chứng chính thức. Kết qu�
 
 \section{Neo4j}
 
-Neo4j lưu đồ thị quan hệ giữa các văn bản pháp luật. Mỗi văn bản được biểu diễn bằng một node \code{Document}. Node chứa \code{id} và các metadata cơ bản như tiêu đề, số ký hiệu, loại văn bản, ngày ban hành, ngày hiệu lực, cơ quan ban hành, lĩnh vực và tình trạng hiệu lực.
+Neo4j lưu đồ thị quan hệ giữa các văn bản pháp luật. Mỗi văn bản được biểu diễn bằng một node \code{Document}. Node chứa \code{id} và metadata của văn bản như tiêu đề, số ký hiệu, loại văn bản, ngày ban hành, ngày hiệu lực, ngành, lĩnh vực, cơ quan ban hành, chức danh và người ký, phạm vi, tình trạng hiệu lực và cờ quan hệ. Legal Relationship Agent trả các metadata này cùng các cạnh để bước truy xuất tiếp theo có thể tìm theo tên hoặc số ký hiệu của văn bản bị tác động.
 
 Các cạnh giữa hai node biểu diễn quan hệ pháp lý hoặc quan hệ thông tin. Hệ thống hiện lưu các loại quan hệ như \code{SUA\_DOI\_BO\_SUNG}, \code{THAY\_THE}, \code{BAI\_BO}, \code{DINH\_CHI\_THI\_HANH}, \code{TAM\_NGUNG\_HIEU\_LUC}, \code{DINH\_CHINH}, \code{BO\_SUNG}, \code{CAN\_CU}, \code{DAN\_CHIEU}, \code{HUONG\_DAN\_AP\_DUNG} và một số loại khác.
 
@@ -186,7 +186,7 @@ Mỗi relationship còn có các thuộc tính:
   \item \code{changes\_document}: cho biết quan hệ có làm thay đổi văn bản hay không.
 \end{itemize}
 
-Neo4j chỉ lưu cấu trúc quan hệ và metadata cần thiết để duyệt đồ thị. Khi cần phân tích nội dung sửa đổi hoặc tạo trích dẫn, hệ thống sử dụng \code{id} của node để lấy nội dung văn bản tương ứng từ PostgreSQL.
+Neo4j không lưu nguyên văn điều khoản. Khi cần phân tích nội dung sửa đổi hoặc tạo trích dẫn, hệ thống sử dụng \code{id} của node để lấy bản ghi văn bản và tìm các đoạn liên quan trong PostgreSQL.
 
 \section{Liên kết dữ liệu giữa ba database}
 
@@ -220,7 +220,7 @@ Mỗi agent phụ trách một công việc nhỏ, sau đó bàn giao kết qu�
   \item Sau tìm kiếm ngữ nghĩa, bộ điều phối chỉ cần chuyển các \code{doc\_id} hoặc \code{chunk\_id} tìm được cho Legal Document Retrieval Agent. Agent dùng các ID này để lấy metadata và nguyên văn chính thức từ PostgreSQL.
 \end{itemize}
 
-Sau khi tìm được văn bản, bộ điều phối hệ thống đọc cờ \code{has\_relationship} trong metadata. Nếu cờ này là \code{true}, bộ điều phối gọi Legal Relationship Agent để tìm trong Neo4j các văn bản sửa đổi, thay thế, bãi bỏ, tạm ngưng hoặc có quan hệ khác. Các ID tìm được sau đó được gửi lại cho Legal Document Retrieval Agent để lấy metadata và nguyên văn từ PostgreSQL.
+Sau khi tìm được văn bản, bộ điều phối hệ thống đọc cờ \code{has\_relationship} trong metadata. Nếu cờ này là \code{true}, bộ điều phối gọi Legal Relationship Agent để tìm trong Neo4j từng văn bản bị những văn bản nào sửa đổi, thay thế, bãi bỏ, tạm ngưng hoặc có quan hệ khác. Agent trả metadata của các node và loại quan hệ. Bộ điều phối gửi ID của văn bản gây tác động cùng tên hoặc số ký hiệu của văn bản bị tác động cho Legal Document Retrieval Agent; agent lấy lại bản ghi \code{documents} và tìm trong \code{document\_chunks} của văn bản gây tác động ở PostgreSQL.
 
 \section{Giai đoạn 2: kiểm tra thay đổi và hiệu lực}
 
@@ -492,38 +492,67 @@ Bộ điều phối chuyển toàn bộ ba kết quả \code{top\_k} đạt ngư
       "id": 2001, "qdrant_id": "qdrant-b-sua-a-k3-d2",
       "chunk_id": "b-sua-a-k3-d2", "doc_id": "doc-b",
       "chunk_type": "DIEU", "hierarchy_path": {"dieu": 1},
-      "content_text": "(*@\texttt{Sửa mức phạt tại Khoản 3 Điều 2 thành từ 5.000.000 đồng đến 10.000.000 đồng.}@*)"
+      "content_text": "(*@\texttt{Sửa Khoản 3 Điều 2 của Nghị định 10/2020/NĐ-CP thành mức phạt từ 5.000.000 đồng đến 10.000.000 đồng.}@*)"
     }
   ]
 }
 \end{lstlisting}
 
-\section{Bước 4 -- Legal Relationship Agent duyệt chuỗi A--B--C}
+\section{Bước 4 -- Legal Relationship Agent tìm quan hệ của từng văn bản}
 
-Legal Relationship Agent duyệt Neo4j với độ sâu hai lớp. Kết quả cho thấy B sửa A, C bãi bỏ B và C đồng thời sửa trực tiếp A.
+Vì cả A, B và C đều có \code{has\_relationship=true}, bộ điều phối gửi từng \code{doc\_id} cho Legal Relationship Agent. Với mỗi văn bản, agent hỏi Neo4j văn bản đó bị những văn bản nào tác động và bằng quan hệ gì. Kết quả trả đầy đủ metadata đang lưu trên mỗi node, kể cả node của văn bản gây tác động. A bị B và C sửa đổi, B bị C bãi bỏ, còn C không bị văn bản nào trong dữ liệu ví dụ tác động. Cùng một node có thể xuất hiện ở nhiều nhánh vì mỗi nhánh trả lời cho một văn bản bị tác động riêng.
 
 \begin{lstlisting}
 {
   "documents": [{
     "document_id": "doc-a",
+    "metadata": {
+      "title": "(*@\texttt{Nghị định 10/2020/NĐ-CP (văn bản A)}@*)",
+      "so_ky_hieu": "(*@\texttt{10/2020/NĐ-CP}@*)",
+      "ngay_ban_hanh": "2020-05-01", "loai_van_ban": "(*@\texttt{Nghị định}@*)",
+      "ngay_co_hieu_luc": "2020-07-01", "ngay_het_hieu_luc": null,
+      "nganh": "(*@\texttt{Thương mại}@*)", "linh_vuc": "(*@\texttt{Hoạt động kinh doanh}@*)",
+      "co_quan_ban_hanh": "(*@\texttt{Chính phủ}@*)",
+      "chuc_danh": "(*@\texttt{Thủ tướng Chính phủ}@*)", "nguoi_ky": "(*@\texttt{Nguyễn Văn A}@*)",
+      "pham_vi": "(*@\texttt{Toàn quốc}@*)",
+      "tinh_trang_hieu_luc": "(*@\texttt{Hết hiệu lực một phần}@*)",
+      "has_relationship": true
+    },
     "affected_by": [
       {
         "document_id": "doc-b",
+        "metadata": {
+          "title": "(*@\texttt{Nghị định 20/2022/NĐ-CP (văn bản B)}@*)",
+          "so_ky_hieu": "(*@\texttt{20/2022/NĐ-CP}@*)",
+          "ngay_ban_hanh": "2022-05-01", "loai_van_ban": "(*@\texttt{Nghị định}@*)",
+          "ngay_co_hieu_luc": "2022-07-01", "ngay_het_hieu_luc": "2025-01-01",
+          "nganh": "(*@\texttt{Thương mại}@*)", "linh_vuc": "(*@\texttt{Hoạt động kinh doanh}@*)",
+          "co_quan_ban_hanh": "(*@\texttt{Chính phủ}@*)",
+          "chuc_danh": "(*@\texttt{Thủ tướng Chính phủ}@*)", "nguoi_ky": "(*@\texttt{Trần Văn B}@*)",
+          "pham_vi": "(*@\texttt{Toàn quốc}@*)",
+          "tinh_trang_hieu_luc": "(*@\texttt{Hết hiệu lực toàn bộ}@*)",
+          "has_relationship": true
+        },
         "relationship": "SUA_DOI_BO_SUNG",
         "name": "(*@\texttt{Sửa đổi, bổ sung}@*)",
         "category": "LEGAL_EFFECT",
         "changes_document": true,
-        "affected_by": [{
-          "document_id": "doc-c",
-          "relationship": "BAI_BO",
-          "name": "(*@\texttt{Bãi bỏ}@*)",
-          "category": "LEGAL_EFFECT",
-          "changes_document": true,
-          "affected_by": []
-        }]
+        "affected_by": []
       },
       {
         "document_id": "doc-c",
+        "metadata": {
+          "title": "(*@\texttt{Nghị định 30/2024/NĐ-CP (văn bản C)}@*)",
+          "so_ky_hieu": "(*@\texttt{30/2024/NĐ-CP}@*)",
+          "ngay_ban_hanh": "2024-10-01", "loai_van_ban": "(*@\texttt{Nghị định}@*)",
+          "ngay_co_hieu_luc": "2025-01-01", "ngay_het_hieu_luc": null,
+          "nganh": "(*@\texttt{Thương mại}@*)", "linh_vuc": "(*@\texttt{Hoạt động kinh doanh}@*)",
+          "co_quan_ban_hanh": "(*@\texttt{Chính phủ}@*)",
+          "chuc_danh": "(*@\texttt{Thủ tướng Chính phủ}@*)", "nguoi_ky": "(*@\texttt{Lê Văn C}@*)",
+          "pham_vi": "(*@\texttt{Toàn quốc}@*)",
+          "tinh_trang_hieu_luc": "(*@\texttt{Còn hiệu lực}@*)",
+          "has_relationship": true
+        },
         "relationship": "SUA_DOI_BO_SUNG",
         "name": "(*@\texttt{Sửa đổi, bổ sung}@*)",
         "category": "LEGAL_EFFECT",
@@ -531,15 +560,89 @@ Legal Relationship Agent duyệt Neo4j với độ sâu hai lớp. Kết quả c
         "affected_by": []
       }
     ]
+  }, {
+    "document_id": "doc-b",
+    "metadata": {
+      "title": "(*@\texttt{Nghị định 20/2022/NĐ-CP (văn bản B)}@*)",
+      "so_ky_hieu": "(*@\texttt{20/2022/NĐ-CP}@*)",
+      "ngay_ban_hanh": "2022-05-01", "loai_van_ban": "(*@\texttt{Nghị định}@*)",
+      "ngay_co_hieu_luc": "2022-07-01", "ngay_het_hieu_luc": "2025-01-01",
+      "nganh": "(*@\texttt{Thương mại}@*)", "linh_vuc": "(*@\texttt{Hoạt động kinh doanh}@*)",
+      "co_quan_ban_hanh": "(*@\texttt{Chính phủ}@*)",
+      "chuc_danh": "(*@\texttt{Thủ tướng Chính phủ}@*)", "nguoi_ky": "(*@\texttt{Trần Văn B}@*)",
+      "pham_vi": "(*@\texttt{Toàn quốc}@*)",
+      "tinh_trang_hieu_luc": "(*@\texttt{Hết hiệu lực toàn bộ}@*)",
+      "has_relationship": true
+    },
+    "affected_by": [{
+      "document_id": "doc-c",
+      "metadata": {
+        "title": "(*@\texttt{Nghị định 30/2024/NĐ-CP (văn bản C)}@*)",
+        "so_ky_hieu": "(*@\texttt{30/2024/NĐ-CP}@*)",
+        "ngay_ban_hanh": "2024-10-01", "loai_van_ban": "(*@\texttt{Nghị định}@*)",
+        "ngay_co_hieu_luc": "2025-01-01", "ngay_het_hieu_luc": null,
+        "nganh": "(*@\texttt{Thương mại}@*)", "linh_vuc": "(*@\texttt{Hoạt động kinh doanh}@*)",
+        "co_quan_ban_hanh": "(*@\texttt{Chính phủ}@*)",
+        "chuc_danh": "(*@\texttt{Thủ tướng Chính phủ}@*)", "nguoi_ky": "(*@\texttt{Lê Văn C}@*)",
+        "pham_vi": "(*@\texttt{Toàn quốc}@*)",
+        "tinh_trang_hieu_luc": "(*@\texttt{Còn hiệu lực}@*)",
+        "has_relationship": true
+      },
+      "relationship": "BAI_BO",
+      "name": "(*@\texttt{Bãi bỏ}@*)",
+      "category": "LEGAL_EFFECT",
+      "changes_document": true,
+      "affected_by": []
+    }]
+  }, {
+    "document_id": "doc-c",
+    "metadata": {
+      "title": "(*@\texttt{Nghị định 30/2024/NĐ-CP (văn bản C)}@*)",
+      "so_ky_hieu": "(*@\texttt{30/2024/NĐ-CP}@*)",
+      "ngay_ban_hanh": "2024-10-01", "loai_van_ban": "(*@\texttt{Nghị định}@*)",
+      "ngay_co_hieu_luc": "2025-01-01", "ngay_het_hieu_luc": null,
+      "nganh": "(*@\texttt{Thương mại}@*)", "linh_vuc": "(*@\texttt{Hoạt động kinh doanh}@*)",
+      "co_quan_ban_hanh": "(*@\texttt{Chính phủ}@*)",
+      "chuc_danh": "(*@\texttt{Thủ tướng Chính phủ}@*)", "nguoi_ky": "(*@\texttt{Lê Văn C}@*)",
+      "pham_vi": "(*@\texttt{Toàn quốc}@*)",
+      "tinh_trang_hieu_luc": "(*@\texttt{Còn hiệu lực}@*)",
+      "has_relationship": true
+    },
+    "affected_by": []
   }]
 }
 \end{lstlisting}
 
-Cạnh \code{doc-c BAI\_BO doc-b} cho biết cần lấy bổ sung điều khoản C bãi bỏ B; không được suy diễn rằng nội dung A tự quay lại phiên bản năm 2020. Cạnh \code{doc-c SUA\_DOI\_BO\_SUNG doc-a} xác nhận vai trò pháp lý của chunk sửa đổi C đã được tìm thấy trong semantic top-k.
+Cạnh \code{doc-c BAI\_BO doc-b} cho biết cần tìm điều khoản C bãi bỏ B; việc bãi bỏ B không tự khôi phục mức phạt ban đầu của A. Cạnh \code{doc-c SUA\_DOI\_BO\_SUNG doc-a} xác nhận C còn sửa trực tiếp A. Metadata của node A và B cung cấp tên, số ký hiệu để tìm các đoạn liên quan trong văn bản gây tác động ở bước tiếp theo.
 
-\section{Bước 5 -- Legal Document Retrieval Agent lấy bằng chứng theo cây quan hệ}
+\section{Bước 5 -- Legal Document Retrieval Agent tìm đoạn liên quan bằng từ khóa}
 
-Bộ điều phối hợp nhất ID từ kết quả semantic với ID từ cây quan hệ, rồi gọi lại Legal Document Retrieval Agent theo phạm vi quan hệ đã xác minh. Lần gọi này có thể trả lại metadata và chunk sửa đổi của B, C đã xuất hiện ở lượt đầu, đồng thời lấy thêm chunk \code{c-bai-bo-b} chỉ được phát hiện qua Neo4j. Dữ liệu trùng là hợp lệ ở giai đoạn truy xuất và sẽ được Evidence Fusion loại bỏ theo \code{doc\_id}/\code{chunk\_id}.
+Bộ điều phối chuyển từng cặp ``văn bản bị tác động -- văn bản gây tác động'' ở bước 4 cho Legal Document Retrieval Agent. Agent dùng \code{document\_id} của văn bản gây tác động để lấy lại bản ghi đầy đủ từ bảng \code{documents} trong PostgreSQL. Sau đó, trong \code{document\_chunks} thuộc chính văn bản gây tác động, agent tìm các đoạn chứa tên hoặc số ký hiệu của văn bản bị tác động lấy từ metadata Neo4j. Ví dụ, với A bị B và C tác động, agent lấy lại document B, C rồi tìm trong chunk của B, C theo \code{10/2020/NĐ-CP}; với B bị C tác động, agent tìm trong chunk của C theo \code{20/2022/NĐ-CP}. Agent đọc đoạn tìm được để xác nhận quan hệ và điều khoản cụ thể. Kết quả step 5 vẫn trả metadata B, C cùng các chunk sửa A của B, C dù chúng đã có ở step 3; không khử trùng lặp tại bước truy xuất. Evidence Fusion sẽ loại document trùng theo \code{id} và chunk trùng theo \code{chunk\_id}.
+
+\begin{lstlisting}
+{
+  "postgres_document_ids": ["doc-b", "doc-c"],
+  "chunk_searches": [
+    {"affected_doc_id": "doc-a", "affecting_doc_id": "doc-b",
+     "relationship": "SUA_DOI_BO_SUNG",
+     "search_in": "document_chunks.content_text",
+     "keyword": "(*@\texttt{10/2020/NĐ-CP}@*)",
+     "matched_chunk_ids": ["b-sua-a-k3-d2"]},
+    {"affected_doc_id": "doc-a", "affecting_doc_id": "doc-c",
+     "relationship": "SUA_DOI_BO_SUNG",
+     "search_in": "document_chunks.content_text",
+     "keyword": "(*@\texttt{10/2020/NĐ-CP}@*)",
+     "matched_chunk_ids": ["c-sua-a-k3-d2"]},
+    {"affected_doc_id": "doc-b", "affecting_doc_id": "doc-c",
+     "relationship": "BAI_BO",
+     "search_in": "document_chunks.content_text",
+     "keyword": "(*@\texttt{20/2022/NĐ-CP}@*)",
+     "matched_chunk_ids": ["c-bai-bo-b"]}
+  ]
+}
+\end{lstlisting}
+
+Mỗi lượt tìm lọc \code{document\_chunks.doc\_id} bằng \code{affecting\_doc\_id} và tìm \code{keyword} trong \code{content\_text}; có thể thử tên văn bản nếu số ký hiệu không xuất hiện nguyên dạng. Kết quả bên dưới gồm metadata PostgreSQL của B, C và các đoạn đã đối chiếu với ba quan hệ; \code{c-bai-bo-b} là đoạn mới so với top-k.
 
 \begin{lstlisting}
 {
@@ -587,7 +690,7 @@ Bộ điều phối hợp nhất ID từ kết quả semantic với ID từ cây
       "doc_id": "doc-b",
       "chunk_type": "DIEU",
       "hierarchy_path": {"dieu": 1},
-      "content_text": "(*@\texttt{Sửa mức phạt tại Khoản 3 Điều 2 thành từ 5.000.000 đồng đến 10.000.000 đồng.}@*)"
+      "content_text": "(*@\texttt{Sửa Khoản 3 Điều 2 của Nghị định 10/2020/NĐ-CP thành mức phạt từ 5.000.000 đồng đến 10.000.000 đồng.}@*)"
     },
     {
       "id": 3001,
@@ -613,7 +716,7 @@ Bộ điều phối hợp nhất ID từ kết quả semantic với ID từ cây
 
 \section{Bước 6 -- Evidence Fusion Agent hợp nhất bằng chứng}
 
-Evidence Fusion Agent gộp kết quả semantic, metadata, các chunk chính thức và cây quan hệ; loại bản trùng và giữ \code{semantic\_score} cho mọi chunk được Qdrant trả về. Chunk chỉ được bổ sung qua Neo4j có \code{semantic\_score=null}.
+Evidence Fusion Agent nhận nguyên cả kết quả step 3 và step 5, gộp metadata từ Neo4j và PostgreSQL, các chunk chính thức và quan hệ. Agent loại document trùng theo \code{id}, chunk trùng theo \code{chunk\_id} và giữ \code{semantic\_score} cho các chunk đã được Qdrant trả về. Trong ví dụ, B, C và hai chunk sửa A xuất hiện ở cả hai lượt truy xuất; chỉ chunk \code{c-bai-bo-b} được bổ sung ở step 5 nên có \code{semantic\_score=null}.
 
 \begin{lstlisting}
 {
@@ -661,7 +764,7 @@ Evidence Fusion Agent gộp kết quả semantic, metadata, các chunk chính th
     {"id": 2001, "qdrant_id": "qdrant-b-sua-a-k3-d2",
      "chunk_id": "b-sua-a-k3-d2", "doc_id": "doc-b", "chunk_type": "DIEU",
      "hierarchy_path": {"dieu": 1},
-     "content_text": "(*@\texttt{Sửa mức phạt tại Khoản 3 Điều 2 thành từ 5.000.000 đồng đến 10.000.000 đồng.}@*)",
+     "content_text": "(*@\texttt{Sửa Khoản 3 Điều 2 của Nghị định 10/2020/NĐ-CP thành mức phạt từ 5.000.000 đồng đến 10.000.000 đồng.}@*)",
      "semantic_score": 0.87},
     {"id": 3001, "qdrant_id": "qdrant-c-bai-bo-b",
      "chunk_id": "c-bai-bo-b", "doc_id": "doc-c", "chunk_type": "DIEU",
@@ -679,14 +782,18 @@ Evidence Fusion Agent gộp kết quả semantic, metadata, các chunk chính th
     "affected_by": [
       {"document_id": "doc-b", "relationship": "SUA_DOI_BO_SUNG",
        "name": "(*@\texttt{Sửa đổi, bổ sung}@*)", "category": "LEGAL_EFFECT",
-       "changes_document": true,
-       "affected_by": [{"document_id": "doc-c", "relationship": "BAI_BO",
-                         "name": "(*@\texttt{Bãi bỏ}@*)", "category": "LEGAL_EFFECT",
-                         "changes_document": true, "affected_by": []}]},
+       "changes_document": true, "affected_by": []},
       {"document_id": "doc-c", "relationship": "SUA_DOI_BO_SUNG",
        "name": "(*@\texttt{Sửa đổi, bổ sung}@*)", "category": "LEGAL_EFFECT",
        "changes_document": true, "affected_by": []}
     ]
+  }, {
+    "document_id": "doc-b",
+    "affected_by": [{"document_id": "doc-c", "relationship": "BAI_BO",
+                     "name": "(*@\texttt{Bãi bỏ}@*)", "category": "LEGAL_EFFECT",
+                     "changes_document": true, "affected_by": []}]
+  }, {
+    "document_id": "doc-c", "affected_by": []
   }]
 }
 \end{lstlisting}
@@ -717,24 +824,7 @@ Agent đọc nội dung thay vì chỉ dựa vào tên cạnh trong đồ thị.
                                "c-bai-bo-b", "c-sua-a-k3-d2"],
           "confidence": 0.98
         }],
-        "affected_by": [{
-          "document_id": "doc-c",
-          "relationship": "BAI_BO",
-          "name": "(*@\texttt{Bãi bỏ}@*)",
-          "category": "LEGAL_EFFECT",
-          "changes_document": true,
-          "changes": [{
-            "action": "BAI_BO",
-            "target_hierarchy_path": null,
-            "old_text": null,
-            "new_text": null,
-            "effective_from": "2025-01-01",
-            "effective_to": null,
-            "source_chunk_ids": ["c-bai-bo-b"],
-            "confidence": 0.99
-          }],
-          "affected_by": []
-        }]
+        "affected_by": []
       },
       {
         "document_id": "doc-c",
@@ -755,6 +845,20 @@ Agent đọc nội dung thay vì chỉ dựa vào tên cạnh trong đồ thị.
         "affected_by": []
       }
     ]
+  }, {
+    "document_id": "doc-b",
+    "affected_by": [{
+      "document_id": "doc-c", "relationship": "BAI_BO",
+      "name": "(*@\texttt{Bãi bỏ}@*)", "category": "LEGAL_EFFECT",
+      "changes_document": true,
+      "changes": [{"action": "BAI_BO", "target_hierarchy_path": null,
+                   "old_text": null, "new_text": null,
+                   "effective_from": "2025-01-01", "effective_to": null,
+                   "source_chunk_ids": ["c-bai-bo-b"], "confidence": 0.99}],
+      "affected_by": []
+    }]
+  }, {
+    "document_id": "doc-c", "affected_by": []
   }]
 }
 \end{lstlisting}
@@ -833,6 +937,6 @@ $\downarrow$
 \textbf{Legal Change Extraction $\rightarrow$ Temporal Validity $\rightarrow$ Grounded Answer}
 \end{center}
 
-Ví dụ này chạy đủ tám agent. Legal Document Retrieval Agent xuất hiện hai lần: lượt đầu lấy toàn bộ A, B, C từ danh sách semantic \code{top\_k}; lượt sau truy xuất theo cây quan hệ để bổ sung điều khoản C bãi bỏ B và cung cấp dữ liệu cho bước hợp nhất, loại trùng.
+Ví dụ này chạy đủ tám agent. Legal Document Retrieval Agent xuất hiện hai lần: lượt đầu lấy A, B, C từ danh sách semantic \code{top\_k}; sau khi Legal Relationship Agent trả metadata và quan hệ của từng node, lượt hai lấy lại document của B, C trong PostgreSQL rồi tìm chunk của B, C theo tên hoặc số ký hiệu của văn bản bị tác động. Lượt này bổ sung điều khoản C bãi bỏ B chưa xuất hiện trong top-k. Evidence Fusion hợp nhất các đoạn và loại trùng.
 
 \end{document}

@@ -117,6 +117,25 @@ class OutputModelTests(unittest.TestCase):
         self.assertEqual(root.affected_by[0].category, "LEGAL_EFFECT")
         self.assertEqual(root.affected_by[0].affected_by[0].document_id, "183754")
 
+    def test_relationship_nodes_preserve_graph_metadata(self) -> None:
+        result = LegalRelationships.model_validate({
+            "documents": [{
+                "document_id": "doc-a",
+                "metadata": {"title": "Văn bản A", "so_ky_hieu": "10/2020/NĐ-CP"},
+                "affected_by": [{
+                    "document_id": "doc-b",
+                    "metadata": {"title": "Văn bản B", "so_ky_hieu": "20/2022/NĐ-CP"},
+                    "relationship": "SUA_DOI_BO_SUNG",
+                    "name": "Sửa đổi, bổ sung",
+                    "category": "LEGAL_EFFECT",
+                    "changes_document": True,
+                    "affected_by": [],
+                }],
+            }],
+        })
+        self.assertEqual(result.documents[0].metadata.so_ky_hieu, "10/2020/NĐ-CP")
+        self.assertEqual(result.documents[0].affected_by[0].metadata.title, "Văn bản B")
+
     def test_informational_relationship_is_preserved_without_changes(self) -> None:
         node = ChangeNode.model_validate(
             {

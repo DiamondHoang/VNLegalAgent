@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Any
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .changes import DocumentChangeResult
 from .common import ContractModel, HierarchyPath
@@ -41,6 +41,18 @@ class DocumentRetrievalRequest(ContractModel):
     metadata_filters: dict[str, Any] = Field(default_factory=dict)
     chunk_ids: list[str] = Field(default_factory=list)
     hierarchy_path: HierarchyPath | None = None
+    affected_document_id: str | None = None
+    keyword: str | None = None
+
+    @model_validator(mode="after")
+    def validate_keyword_search(self) -> "DocumentRetrievalRequest":
+        if self.action == DocumentRetrievalAction.SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD:
+            if not self.document_ids or not self.affected_document_id or not self.keyword:
+                raise ValueError(
+                    "Keyword search requires affecting document_ids, "
+                    "affected_document_id, and keyword"
+                )
+        return self
 
 
 class SemanticRetrievalRequest(ContractModel):

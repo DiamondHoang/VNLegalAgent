@@ -77,7 +77,19 @@ def document_retrieval_tools(store: DocumentStore) -> list[BaseTool]:
         """Fetch authoritative text for known chunk IDs."""
         return _json(await store.get_chunks_by_ids(chunk_ids))
 
-    return [find_documents, get_documents_by_ids, get_chunks_by_document, get_chunks_by_ids]
+    @tool
+    async def search_chunks_by_document_keyword(
+        document_ids: list[str], keyword: str
+    ) -> str:
+        """Find chunks in affecting documents that mention an affected document's title or number."""
+        return _json(await store.search_chunks_by_document_keyword(
+            document_ids, keyword=keyword
+        ))
+
+    return [
+        find_documents, get_documents_by_ids, get_chunks_by_document,
+        get_chunks_by_ids, search_chunks_by_document_keyword,
+    ]
 
 
 def semantic_retrieval_tools(

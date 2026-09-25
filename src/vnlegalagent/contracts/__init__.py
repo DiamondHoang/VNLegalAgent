@@ -21,7 +21,12 @@ from .inputs import (
     SemanticRetrievalRequest,
     TemporalValidityRequest,
 )
-from .relationships import LegalRelationships, RelationshipNode, RelationshipTree
+from .relationships import (
+    LegalRelationships,
+    RelationshipDocumentMetadata,
+    RelationshipNode,
+    RelationshipTree,
+)
 from .retrieval import (
     DocumentChunk,
     DocumentEvidence,
@@ -64,6 +69,7 @@ __all__ = [
     "QueryPlanningRequest",
     "RejectedClaim",
     "RelationshipNode",
+    "RelationshipDocumentMetadata",
     "RelationshipCategory",
     "RelationshipRetrievalRequest",
     "RelationshipTree",

@@ -34,3 +34,10 @@ class DocumentStore(Protocol):
         self,
         chunk_ids: list[str],
     ) -> list[DocumentChunk]: ...
+
+    async def search_chunks_by_document_keyword(
+        self,
+        document_ids: list[str],
+        *,
+        keyword: str,
+    ) -> list[DocumentChunk]: ...

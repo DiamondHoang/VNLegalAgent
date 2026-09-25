@@ -101,6 +101,20 @@ class InputModelTests(unittest.TestCase):
         self.assertEqual(set(request.relationship_types), set(RelationshipType))
         self.assertEqual(len(request.relationship_types), 15)
 
+    def test_keyword_search_requires_affected_document_and_keyword(self) -> None:
+        request = DocumentRetrievalRequest(
+            action=DocumentRetrievalAction.SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD,
+            document_ids=["doc-b", "doc-c"],
+            affected_document_id="doc-a",
+            keyword="10/2020/NĐ-CP",
+        )
+        self.assertEqual(request.document_ids, ["doc-b", "doc-c"])
+        with self.assertRaises(ValidationError):
+            DocumentRetrievalRequest(
+                action=DocumentRetrievalAction.SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD,
+                document_ids=["doc-b"],
+            )
+
     def test_reasoning_requests_connect_output_contracts(self) -> None:
         fusion = EvidenceFusionRequest(document_evidence=[self.evidence])
         extraction = ChangeExtractionRequest(retrieval_context=self.context)

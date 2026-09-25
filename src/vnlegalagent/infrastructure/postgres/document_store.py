@@ -23,3 +23,8 @@ class PostgresDocumentStore:
 
     async def get_chunks_by_ids(self, chunk_ids: list[str]) -> list[DocumentChunk]:
         raise NotImplementedError
+
+    async def search_chunks_by_document_keyword(
+        self, document_ids: list[str], *, keyword: str
+    ) -> list[DocumentChunk]:
+        raise NotImplementedError

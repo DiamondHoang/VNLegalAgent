@@ -66,6 +66,14 @@ tests/integration/qdrant/
 
 - Tìm document theo ID, số ký hiệu, title và metadata.
 - Lấy metadata theo danh sách document ID.
+- Sau relationship retrieval, lấy lại `documents` của từng văn bản gây tác động
+  theo ID; tìm `document_chunks` thuộc văn bản đó bằng tiêu đề hoặc số ký hiệu
+  của văn bản bị tác động lấy từ metadata node Neo4j.
+- Hỗ trợ action `SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD`: lọc chunk theo
+  `document_chunks.doc_id` của văn bản gây tác động và tìm keyword trong
+  `content_text` bằng SQL có tham số.
+- Trả document và chunk khớp ở lượt tìm quan hệ kể cả khi chúng đã có trong lượt
+  semantic; không khử trùng lặp giữa các lượt tại document agent.
 - Lấy chunk theo document ID và hierarchy path.
 - Lấy chunk chính thức theo danh sách chunk ID.
 - Semantic search có hoặc không có filter `doc_ids`.
@@ -99,12 +107,16 @@ vector; có thể lấy một tập vector nhỏ riêng cho integration test.
 
 ### Test bắt buộc
 
-- Unit test bốn `DocumentRetrievalAction` bằng adapter cô lập trả fixture thật.
+- Unit test năm `DocumentRetrievalAction` bằng adapter cô lập trả fixture thật.
 - Test mapping đầy đủ metadata và chunk.
 - Test semantic ranking, threshold và filter `doc_ids`.
 - Test semantic output không chứa `content_text`.
 - Integration test với PostgreSQL và Qdrant.
 - Test luồng `SemanticCandidates.chunk_id` → PostgreSQL → `DocumentEvidence`.
+- Test luồng A bị B và C tác động: lấy document B, C, tìm chunk trong B và C
+  theo số ký hiệu hoặc tiêu đề A; B bị C tác động thì tìm chunk trong C theo B.
+- Test keyword search luôn giới hạn theo `doc_id` của văn bản gây tác động và
+  không trả chunk trùng tên văn bản nhưng thuộc document khác.
 - Test model chọn đúng tool và arguments bằng fake chat model/tool-call fixture.
 - Test lời gọi tool ngoài allow-list bị từ chối.
 
@@ -143,6 +155,10 @@ tests/integration/neo4j/
 ### Chức năng bắt buộc
 
 - Chỉ duyệt incoming relationship.
+- Trả một root riêng cho từng document đầu vào có `has_relationship=true`, kể
+  cả khi các document đó cũng xuất hiện trong nhánh của root khác.
+- Trả đầy đủ metadata của mọi node root và node gây tác động, đặc biệt là
+  `title` và `so_ky_hieu` để bước tìm chunk trong PostgreSQL sử dụng.
 - Chấp nhận đủ 15 giá trị trong `RelationshipType`.
 - Giữ nguyên `name`, `category` và `changes_document` của mỗi edge Neo4j trong
   cây relationship và cây change.
@@ -150,6 +166,8 @@ tests/integration/neo4j/
 - Giới hạn traversal bằng `max_depth`.
 - Chống cycle theo từng nhánh nhưng vẫn giữ node lặp cuối cùng.
 - Fusion loại trùng document theo `id` và chunk theo `chunk_id`.
+- Khi step 3 và step 5 cùng trả B, C hoặc cùng chunk sửa A, fusion giữ một bản
+  và giữ semantic score từ lượt Qdrant; chunk chỉ có ở step 5 có score `null`.
 - Giữ semantic score cao nhất cho mỗi chunk.
 - Merge relationship tree đệ quy theo `(document_id, relationship)`.
 - Sắp xếp và áp dụng thay đổi theo thời gian.
@@ -183,9 +201,12 @@ source chunk thật, đồng thời được ghi chú là `derived expected outp
 ### Test bắt buộc
 
 - Test incoming traversal với cây nhiều nhánh.
+- Test metadata đầy đủ của mọi node và kết quả riêng cho từng root đầu vào.
 - Test cycle và `max_depth`.
 - Test cùng hai document có nhiều relationship khác nhau.
 - Test fusion nhiều lần document retrieval.
+- Test hai lượt retrieval trả trùng document/chunk và fusion khử trùng đúng ID,
+  không làm mất semantic score.
 - Test chunk có nhiều semantic score.
 - Test thay đổi chưa có hiệu lực, đang có hiệu lực và hết hiệu lực.
 - Test hiệu lực một phần, toàn bộ, tạm ngưng và không xác định.
@@ -237,7 +258,11 @@ configuration và end-to-end test.
   `LEGAL_DOCUMENT_RETRIEVAL` hoặc `SEMANTIC_RETRIEVAL`.
 - Semantic retrieval luôn được nối với document retrieval để lấy evidence chính thức.
 - Chỉ nối relationship retrieval khi `has_relationship = true`.
-- Sau relationship retrieval phải lấy metadata và content cho các document liên quan.
+- Sau relationship retrieval, dùng từng cặp văn bản bị tác động và văn bản gây
+  tác động: lấy lại document của văn bản gây tác động từ PostgreSQL, rồi tìm
+  chunk thuộc văn bản đó theo title hoặc số ký hiệu của văn bản bị tác động.
+- Khi nhiều cạnh cùng trỏ đến một văn bản gây tác động, chỉ cần lấy metadata
+  PostgreSQL của văn bản đó một lần, nhưng vẫn tìm chunk riêng cho từng cặp.
 - Structured LLM output phải validate bằng Pydantic contract.
 - Mỗi node chỉ bind allow-list tool của agent tương ứng.
 - Tool name, docstring và argument schema do member quyết định, phải được kiểm thử
@@ -290,6 +315,8 @@ phải có ID nguồn thật để audit.
 - Test structured LLM output sai schema bị từ chối.
 - Test tool call sai schema, tool không thuộc allow-list và vượt giới hạn vòng lặp.
 - Test conditional edge của LangGraph cho mọi retrieval branch.
+- Test bước 4 trả metadata của từng root và node gây tác động, bước 5 tạo đúng
+  truy vấn keyword có giới hạn `doc_id` cho từng cặp quan hệ.
 - Test extraction chỉ dùng relationship và chunk đã cung cấp.
 - Test accepted/rejected claims và citations.
 - End-to-end contract test bằng adapter cô lập trả fixture thật trước.

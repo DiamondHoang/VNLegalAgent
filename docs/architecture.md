@@ -67,6 +67,7 @@
 | `nguoi_ky` | `string` |
 | `pham_vi` | `string` |
 | `tinh_trang_hieu_luc` | `string` |
+| `has_relationship` | `boolean` |
 
 #### Relationship
 
@@ -130,7 +131,7 @@ User request
 | Agent | Trách nhiệm của LLM | Tool gợi ý (không bắt buộc) |
 |---|---|---|
 | **Query Planning Agent** | Chọn đúng một entry agent cho bước truy xuất đầu tiên | `list_retrieval_capabilities` |
-| **Legal Document Retrieval Agent** | Chọn action và tham số tra cứu chính xác | `find_documents`, `get_documents_by_ids`, `get_chunks_by_document`, `get_chunks_by_ids` → PostgreSQL port |
+| **Legal Document Retrieval Agent** | Chọn action và tham số tra cứu chính xác | `find_documents`, `get_documents_by_ids`, `get_chunks_by_document`, `get_chunks_by_ids`, `search_chunks_by_document_keyword` → PostgreSQL port |
 | **Semantic Retrieval Agent** | Chọn semantic query, filter, `top_k` và threshold | `semantic_search` → embedding provider + Qdrant port |
 | **Legal Relationship Agent** | Chọn root document, loại relationship và độ sâu | `get_incoming_legal_relationships` → Neo4j port |
 | **Evidence Fusion Agent** | Chuyển đúng retrieval outputs vào fusion tool | `merge_and_deduplicate_evidence` → deterministic fusion service |
@@ -192,8 +193,11 @@ Sau mỗi lần Legal Document Retrieval hoàn tất, conditional edge của Lan
 - Nếu tất cả đều là `false`, không chạy Legal Relationship Agent.
 - Nếu có ít nhất một document là `true`, gọi Legal Relationship Agent với các
   document ID tương ứng.
-- Sau Legal Relationship Agent, nối thêm Legal Document Retrieval để lấy metadata
-  và nội dung cho tất cả document ID xuất hiện trong cây `affected_by`.
+- Legal Relationship Agent trả metadata đầy đủ của từng node gốc và node trong
+  `affected_by`. Với mỗi cặp văn bản bị tác động và văn bản gây tác động, nối thêm
+  Legal Document Retrieval: lấy bản ghi `documents` của văn bản gây tác động từ
+  PostgreSQL, rồi tìm trong `document_chunks` của văn bản đó bằng tiêu đề hoặc
+  số ký hiệu của văn bản bị tác động lấy từ node Neo4j.
 
 Vì vậy, pipeline hoàn chỉnh có thể được mở rộng động thành:
 
@@ -236,7 +240,13 @@ nguyên văn pháp lý. Agent hỗ trợ các nhóm truy vấn:
 - Tìm văn bản bằng `id`, `so_ky_hieu`, tiêu đề hoặc metadata liên quan.
 - Lấy chunk theo `doc_id` và `hierarchy_path`.
 - Lấy lại chunk chính thức bằng `chunk_id` do Semantic Retrieval Agent trả về.
-- Lấy metadata cho các document ID do Legal Relationship Agent trả về.
+- Lấy lại bản ghi `documents` trong PostgreSQL cho các văn bản gây tác động do
+  Legal Relationship Agent trả về.
+- Tìm `document_chunks` của từng văn bản gây tác động bằng tiêu đề hoặc số ký
+  hiệu của văn bản bị tác động từ metadata Neo4j; đối chiếu đoạn tìm được với
+  loại quan hệ trước khi đưa vào evidence.
+- Trả đầy đủ các document và chunk khớp ở lượt này, kể cả khi cùng ID đã được
+  trả ở lượt truy xuất semantic; bước truy xuất không khử trùng lặp với lượt trước.
 - Đọc `has_relationship` để conditional edge của LangGraph quyết định có cần
   truy vấn graph.
 
@@ -363,18 +373,20 @@ chọn phải quay lại Legal Document Retrieval Agent để lấy nguyên văn
 
 ### Legal Relationship Agent
 
-Legal Relationship Agent truy cập Neo4j để tìm các văn bản đang tác động đến văn
-bản gốc. Agent chỉ được Query Planning Agent nối vào pipeline sau khi Legal
-Document Retrieval Agent trả `has_relationship = true`. Agent chỉ duyệt theo
-chiều incoming và nhận:
+Legal Relationship Agent truy cập Neo4j để tìm riêng cho từng văn bản đầu vào
+những văn bản đang tác động đến nó. LangGraph executor nối agent vào pipeline sau
+khi Legal Document Retrieval Agent trả `has_relationship = true`. Agent chỉ duyệt
+theo chiều incoming và nhận:
 
 - Một hoặc nhiều document ID gốc.
 - Danh sách loại quan hệ cần lọc.
 - Độ sâu tối đa.
 
-Agent có thể truy vấn đủ 15 loại relationship được lưu trong Neo4j. Sau khi tìm thấy
-một văn bản gây tác động, agent tiếp tục truy ngược các văn bản đang tác động đến
-văn bản đó cho tới `max_depth`.
+Agent có thể truy vấn đủ 15 loại relationship được lưu trong Neo4j. Mỗi
+`document_id` đầu vào có một root kết quả riêng, kể cả khi các root liên hệ với
+nhau. Agent trả metadata đầy đủ của node root và các node gây tác động. Nếu cần
+duyệt sâu, agent tiếp tục truy ngược tới `max_depth`; cạnh của root khác vẫn
+phải được trả trong kết quả của chính root đó.
 
 Ví dụ, nếu A bị B tác động, B bị C và E tác động, E bị F tác động thì traversal
 phải biểu diễn được toàn bộ cây:
@@ -386,9 +398,9 @@ E → B
 F → E
 ```
 
-Mỗi document chứa danh sách `affected_by`. Mỗi phần tử trong danh sách là một
-document đang tác động đến document cha, kèm loại quan hệ và danh sách
-`affected_by` của chính nó.
+Mỗi document chứa metadata node và danh sách `affected_by`. Mỗi phần tử trong
+danh sách là một document đang tác động đến document cha, kèm metadata node,
+loại quan hệ và danh sách `affected_by` của chính nó.
 
 #### Output fields: `LegalRelationships`
 
@@ -397,9 +409,25 @@ document đang tác động đến document cha, kèm loại quan hệ và danh 
   "documents": [
     {
       "document_id": null,
+      "metadata": {
+        "title": null, "so_ky_hieu": null, "ngay_ban_hanh": null,
+        "loai_van_ban": null, "ngay_co_hieu_luc": null,
+        "ngay_het_hieu_luc": null, "nganh": null, "linh_vuc": null,
+        "co_quan_ban_hanh": null, "chuc_danh": null, "nguoi_ky": null,
+        "pham_vi": null, "tinh_trang_hieu_luc": null,
+        "has_relationship": null
+      },
       "affected_by": [
         {
           "document_id": null,
+          "metadata": {
+            "title": null, "so_ky_hieu": null, "ngay_ban_hanh": null,
+            "loai_van_ban": null, "ngay_co_hieu_luc": null,
+            "ngay_het_hieu_luc": null, "nganh": null, "linh_vuc": null,
+            "co_quan_ban_hanh": null, "chuc_danh": null,
+            "nguoi_ky": null, "pham_vi": null,
+            "tinh_trang_hieu_luc": null, "has_relationship": null
+          },
           "relationship": "THAY_THE",
           "name": "thay thế",
           "category": "LEGAL_EFFECT",
@@ -416,8 +444,10 @@ document đang tác động đến document cha, kèm loại quan hệ và danh 
 |---|---|---|
 | `documents` | `array<object>` | Danh sách cây quan hệ, mỗi cây tương ứng với một root document. |
 | `documents[].document_id` | `string` | ID của root document. |
+| `documents[].metadata` | `object` | Toàn bộ metadata có trên node Neo4j của root, gồm tiêu đề và số ký hiệu. |
 | `documents[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
 | `affected_by[].document_id` | `string` | ID văn bản gây tác động. |
+| `affected_by[].metadata` | `object` | Toàn bộ metadata có trên node Neo4j của văn bản gây tác động. |
 | `affected_by[].relationship` | `RelationshipType` | Loại quan hệ từ văn bản này đến document cha. |
 | `affected_by[].name` | `string` | Tên quan hệ gốc trên edge Neo4j. |
 | `affected_by[].category` | `RelationshipCategory` | `LEGAL_EFFECT` hoặc `INFORMATIONAL`. |
@@ -428,8 +458,10 @@ Agent không tạo relationship mới, không trích xuất nội dung thay đ�
 kết luận trạng thái hiệu lực. Agent phải chống lặp khi graph có cycle; khi gặp
 lại một document trong cùng nhánh, agent giữ node đó nhưng không mở rộng tiếp
 `affected_by`. Agent không được duyệt quá `max_depth`. Tất cả document ID trong
-cây phải được chuyển cho Legal Document Retrieval Agent để lấy nội dung chính
-thức.
+cây được dùng để xác định cặp văn bản bị tác động và văn bản gây tác động. Legal
+Document Retrieval Agent lấy bản ghi của văn bản gây tác động trong PostgreSQL,
+sau đó tìm chunk thuộc văn bản này theo tiêu đề hoặc số ký hiệu của văn bản bị
+tác động. Metadata Neo4j không thay thế nội dung chính thức từ PostgreSQL.
 
 ### Evidence Fusion Agent
 
@@ -437,12 +469,19 @@ Evidence Fusion Agent nhận structured output của tất cả bước đã th�
 khi giai đoạn retrieval hoàn tất. Agent không yêu cầu cả ba retrieval agent đều phải
 có output. Agent chỉ combine và deduplicate kết quả:
 
+Các lượt Legal Document Retrieval có thể trả lại cùng document hoặc chunk. Fusion
+nhận nguyên các lượt này rồi mới loại trùng; chunk được cả semantic và keyword
+search tìm thấy vẫn giữ semantic score của lượt semantic.
+
 - Gộp `documents` từ mọi lần chạy Legal Document Retrieval Agent và loại trùng
   theo `id`.
 - Gộp `document_chunks` và loại trùng theo `chunk_id`.
 - Ghép `score` từ Semantic Retrieval Agent vào `document_chunks` theo `chunk_id`;
   nếu một chunk có nhiều score thì giữ score cao nhất.
 - Gộp các cây từ Legal Relationship Agent theo root `document_id`.
+- Giữ metadata của node root và node `affected_by` khi gộp cây; metadata này
+  dùng để truy vết truy vấn keyword đã tạo, còn metadata trong `documents` là
+  bản ghi PostgreSQL được dùng làm evidence chính thức.
 - Trong cùng một `affected_by`, node chỉ được xem là trùng khi có cùng
   `document_id` và `relationship`; các relationship khác nhau giữa cùng hai văn
   bản vẫn được giữ lại.
@@ -510,8 +549,10 @@ có output. Agent chỉ combine và deduplicate kết quả:
 | `document_chunks[].semantic_score` | `number \| null` | Score cao nhất được ghép từ Semantic Retrieval Agent; `null` nếu chunk không đến từ semantic search. |
 | `relationship_trees` | `array<object>` | Các cây quan hệ đã hợp nhất theo root document. |
 | `relationship_trees[].document_id` | `string` | ID của root document. |
+| `relationship_trees[].metadata` | `object` | Metadata node Neo4j của root, được giữ để truy vết. |
 | `relationship_trees[].affected_by` | `array<object>` | Các văn bản tác động trực tiếp đến document cha. |
 | `affected_by[].document_id` | `string` | ID văn bản gây tác động. |
+| `affected_by[].metadata` | `object` | Metadata node Neo4j của văn bản gây tác động, được giữ để truy vết. |
 | `affected_by[].relationship` | `RelationshipType` | Loại quan hệ từ văn bản này đến document cha. |
 | `affected_by[].name` | `string` | Tên quan hệ gốc trên edge Neo4j. |
 | `affected_by[].category` | `RelationshipCategory` | Nhóm quan hệ pháp lý hoặc thông tin. |
@@ -857,6 +898,7 @@ Các relationship informational không tạo `Change`.
 - `GET_DOCUMENTS_BY_IDS`
 - `GET_CHUNKS_BY_DOCUMENT`
 - `GET_CHUNKS_BY_IDS`
+- `SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD`
 
 ## Input contracts
 
@@ -883,6 +925,14 @@ nó để điều phối các agent reasoning sau retrieval.
 | `metadata_filters` | `object` | `{}` | Bộ lọc metadata có cấu trúc. |
 | `chunk_ids` | `array<string>` | `[]` | Chunk ID cần lấy nguyên văn. |
 | `hierarchy_path` | `object \| null` | `null` | Giới hạn hierarchy trong một văn bản. |
+| `affected_document_id` | `string \| null` | `null` | ID văn bản bị tác động, dùng để truy vết cặp quan hệ khi tìm chunk. |
+| `keyword` | `string \| null` | `null` | Tiêu đề hoặc số ký hiệu của văn bản bị tác động lấy từ metadata Neo4j. |
+
+Với `SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD`, `document_ids` chứa ID của văn bản gây
+tác động, `affected_document_id` và `keyword` là bắt buộc. PostgreSQL adapter
+lọc `document_chunks.doc_id` theo văn bản gây tác động và tìm `keyword` trong
+`content_text` bằng truy vấn có tham số. Có thể thử lần lượt số ký hiệu và tiêu
+đề; kết quả phải được đọc để xác nhận nội dung thể hiện quan hệ đã tìm thấy.
 
 ### `SemanticRetrievalRequest`
 
