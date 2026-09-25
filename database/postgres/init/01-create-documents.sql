@@ -1,3 +1,20 @@
+\set ON_ERROR_STOP on
+
+DO $$
+DECLARE
+    required_path text;
+BEGIN
+    FOREACH required_path IN ARRAY ARRAY[
+        '/data/export/metadata.json',
+        '/data/export/relationships.json',
+        '/data/processed/document_chunks.json'
+    ] LOOP
+        IF pg_stat_file(required_path, true) IS NULL THEN
+            RAISE EXCEPTION 'Missing required data file: %. Place the data directory before starting Docker Compose.', required_path;
+        END IF;
+    END LOOP;
+END $$;
+
 CREATE TABLE IF NOT EXISTS documents (
     id text PRIMARY KEY,
     title text,

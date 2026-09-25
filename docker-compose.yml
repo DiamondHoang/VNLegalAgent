@@ -19,7 +19,7 @@ services:
       # running /docker-entrypoint-initdb.d. Checking TCP avoids marking that
       # temporary server healthy before it is stopped and replaced by the
       # final PostgreSQL process.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U $${POSTGRES_USER} -d $${POSTGRES_DB} && PGPASSWORD=$${POSTGRES_PASSWORD} psql -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB} -tAc \"SELECT to_regclass('public.documents') IS NOT NULL AND to_regclass('public.document_chunks') IS NOT NULL AND EXISTS (SELECT 1 FROM documents) AND EXISTS (SELECT 1 FROM document_chunks)\" | grep -qx t"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -57,7 +57,6 @@ services:
     environment:
       NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
     ports:
-      - "127.0.0.1:${NEO4J_HTTP_PORT:-7474}:7474"
       - "127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687"
     volumes:
       - neo4j_data:/data
@@ -87,12 +86,23 @@ services:
       neo4j:
         condition: service_healthy
 
+  neo4j-browser:
+    image: nginx:alpine
+    container_name: vnlegal-neo4j-browser
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${NEO4J_HTTP_PORT:-7474}:80"
+    volumes:
+      - ./database/neo4j/browser-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      neo4j-import:
+        condition: service_completed_successfully
+
   qdrant:
     image: qdrant/qdrant:latest
     container_name: vnlegal-qdrant
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${QDRANT_HTTP_PORT:-6333}:6333"
       - "127.0.0.1:${QDRANT_GRPC_PORT:-6334}:6334"
     volumes:
       - qdrant_data:/qdrant/storage
@@ -117,6 +127,18 @@ services:
     depends_on:
       qdrant:
         condition: service_started
+
+  qdrant-dashboard:
+    image: nginx:alpine
+    container_name: vnlegal-qdrant-dashboard
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${QDRANT_HTTP_PORT:-6333}:80"
+    volumes:
+      - ./database/qdrant/dashboard-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      qdrant-import:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:

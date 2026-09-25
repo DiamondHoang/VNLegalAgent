@@ -56,6 +56,13 @@ def clean_row(row: dict) -> dict:
 
 
 def main() -> None:
+    for required_name in ("metadata.json", "relationships.json"):
+        required_path = DATA_DIR / required_name
+        if not required_path.is_file():
+            raise FileNotFoundError(
+                f"Missing required Neo4j import file: {required_path}. "
+                "Place the data directory before starting Docker Compose."
+            )
     with (DATA_DIR / "metadata.json").open(encoding="utf-8") as stream:
         metadata = [clean_row(row) for row in json.load(stream)]
     with (DATA_DIR / "relationships.json").open(encoding="utf-8") as stream:

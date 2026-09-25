@@ -58,7 +58,10 @@ def iter_points() -> Iterator[models.PointStruct]:
 
 def main() -> None:
     if not INPUT.is_file():
-        raise FileNotFoundError(INPUT)
+        raise FileNotFoundError(
+            f"Missing required Qdrant import file: {INPUT}. "
+            "Place the data directory before starting Docker Compose."
+        )
     if BATCH_SIZE < 1 or PARALLEL < 1:
         raise ValueError("QDRANT_IMPORT_BATCH_SIZE and QDRANT_IMPORT_PARALLEL must be positive")
 

@@ -6,7 +6,7 @@
 2. Giải nén file ZIP, sau đó đặt thư mục `data` trực tiếp vào thư mục gốc `VNLegalAgent`.
 3. Kiểm tra cấu trúc sau khi giải nén phải có dạng `VNLegalAgent/data/...` như cây thư mục bên dưới, không để lồng thành `VNLegalAgent/data/data/...`.
 
-> **Bắt buộc:** Phải tải và đặt dữ liệu đúng vị trí trước khi chạy Docker Compose. Docker sử dụng các file trong `data/export` và `data/processed` để nạp dữ liệu và xây dựng các database PostgreSQL, Qdrant và Neo4j. Nếu thiếu dữ liệu, quá trình khởi tạo/import database sẽ không hoàn tất đúng cách.
+> **Bắt buộc:** Phải tải và đặt dữ liệu đúng vị trí trước khi chạy Docker Compose. PostgreSQL cần `data/export/metadata.json`, `data/export/relationships.json` và `data/processed/document_chunks.json`; Neo4j cần hai file trong `data/export`; Qdrant cần `data/processed/document_chunk_embeddings.jsonl`. Nếu thiếu file, bước khởi tạo/import tương ứng ghi rõ đường dẫn lỗi vào log và giao diện web của database đó chưa được mở.
 
 ## Cấu trúc thư mục
 
@@ -141,18 +141,20 @@ docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 Docker Compose hiện chỉ dựng các cơ sở dữ liệu PostgreSQL, Qdrant và Neo4j (kèm
 các job import dữ liệu), chưa chạy ứng dụng/API.
 
-> **Lưu ý:** Sau khi chạy lệnh, các database và job import cần một khoảng thời gian để nạp hết dữ liệu. Container ở trạng thái đang chạy chưa đồng nghĩa dữ liệu đã sẵn sàng; thời gian chờ phụ thuộc vào cấu hình máy và kích thước dữ liệu. Hãy theo dõi log các job import trước khi sử dụng database.
+> **Lưu ý:** Sau khi chạy lệnh, các database và job import cần một khoảng thời gian để nạp hết dữ liệu. Giao diện pgAdmin chỉ khởi động khi PostgreSQL đã nạp document và chunk; Qdrant Dashboard và Neo4j Browser chỉ mở cổng sau khi job import tương ứng kết thúc thành công. Hãy theo dõi log nếu giao diện chưa truy cập được.
 
 ```powershell
 docker compose ps
 docker compose logs -f postgres neo4j-import qdrant-import
 ```
 
-Sau khi khởi động, có thể truy cập:
+Sau khi dữ liệu tương ứng đã nạp xong, có thể truy cập các giao diện web:
 
 - PostgreSQL qua pgAdmin: `http://127.0.0.1:5050`
 - Qdrant Dashboard: `http://127.0.0.1:6333/dashboard`
 - Neo4j Browser: `http://127.0.0.1:7474`
+
+Nếu thiếu dữ liệu, xem lỗi cụ thể bằng `docker compose logs postgres neo4j-import qdrant-import`. Các file khởi tạo PostgreSQL chạy lần lượt theo tên `01-create-documents.sql`, `02-load-documents.sql`, `03-create-and-load-document-chunks.sql` trên volume mới.
 
 ## PostgreSQL và Qdrant
 
