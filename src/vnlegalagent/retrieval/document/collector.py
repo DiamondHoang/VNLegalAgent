@@ -1,0 +1,170 @@
+"""Keep verbatim legal text out of the model's reach (member A).
+
+The trap this exists to avoid: setting ``response_format=DocumentEvidence`` and
+letting the LLM retype ``content_text`` into its structured output. Median
+chunk length is 187 characters, which looks harmless — but p99 is 9.415 and
+the dataset's largest chunk is 12.647.010 characters. A model asked to echo
+that will truncate it, normalise its diacritics, or invent a plausible middle,
+and the result is no longer evidence.
+
+So tools return a *summary* to the model and register the real row here. The
+agent then asks the model only which IDs it selected, and the evidence is
+rebuilt from this collector. The model chooses; it never transcribes.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from vnlegalagent.contracts import DocumentChunk, DocumentEvidence, DocumentMetadata
+
+#: Characters of ``content_text`` shown to the model in a tool result.
+SUMMARY_PREVIEW_CHARS = 200
+
+#: Chunks longer than this are flagged so the orchestration owner knows which
+#: evidence may overflow the answering agent's context.
+LARGE_CHUNK_THRESHOLD = 20_000
+
+
+@dataclass(slots=True)
+class EvidenceCollector:
+    """Accumulate verbatim rows seen during one agent run.
+
+    Insertion order is preserved, which matters because for the semantic lane
+    that order carries the ranking.
+    """
+
+    documents: dict[str, DocumentMetadata] = field(default_factory=dict)
+    chunks: dict[str, DocumentChunk] = field(default_factory=dict)
+    document_order: list[str] = field(default_factory=list)
+    chunk_order: list[str] = field(default_factory=list)
+    oversized_chunk_ids: list[str] = field(default_factory=list)
+
+    def add_documents(self, documents: list[DocumentMetadata]) -> None:
+        for document in documents:
+            if document.id not in self.documents:
+                self.document_order.append(document.id)
+            self.documents[document.id] = document
+
+    def add_chunks(self, chunks: list[DocumentChunk]) -> None:
+        for chunk in chunks:
+            if chunk.chunk_id not in self.chunks:
+                self.chunk_order.append(chunk.chunk_id)
+            self.chunks[chunk.chunk_id] = chunk
+            if (
+                len(chunk.content_text) > LARGE_CHUNK_THRESHOLD
+                and chunk.chunk_id not in self.oversized_chunk_ids
+            ):
+                self.oversized_chunk_ids.append(chunk.chunk_id)
+
+    def build(
+        self,
+        document_ids: list[str] | None = None,
+        chunk_ids: list[str] | None = None,
+    ) -> DocumentEvidence:
+        """Assemble evidence from collected rows.
+
+        With no selection, everything collected is returned in the order it
+        arrived. With a selection, unknown IDs are skipped silently — a model
+        naming an ID it never saw must not be able to fabricate a row, and
+        must not crash the run either.
+        """
+        if document_ids is None:
+            selected_documents = [self.documents[key] for key in self.document_order]
+        else:
+            selected_documents = [
+                self.documents[key] for key in document_ids if key in self.documents
+            ]
+        if chunk_ids is None:
+            selected_chunks = [self.chunks[key] for key in self.chunk_order]
+        else:
+            selected_chunks = [
+                self.chunks[key] for key in chunk_ids if key in self.chunks
+            ]
+        return DocumentEvidence(
+            documents=selected_documents,
+            document_chunks=selected_chunks,
+        )
+
+    # -- summaries handed to the model -------------------------------------
+
+    def summarise_document(self, document: DocumentMetadata) -> dict[str, object]:
+        """Fields a model needs to tell duplicated documents apart.
+
+        ``so_ky_hieu`` is not a key: 842 values are shared, one by 35
+        documents. Issuing body, date and scope are what disambiguate them.
+        """
+        return {
+            "id": document.id,
+            "so_ky_hieu": document.so_ky_hieu,
+            "title": document.title,
+            "loai_van_ban": document.loai_van_ban,
+            "co_quan_ban_hanh": document.co_quan_ban_hanh,
+            "ngay_ban_hanh": (
+                document.ngay_ban_hanh.isoformat() if document.ngay_ban_hanh else None
+            ),
+            "ngay_co_hieu_luc": (
+                document.ngay_co_hieu_luc.isoformat()
+                if document.ngay_co_hieu_luc
+                else None
+            ),
+            "pham_vi": document.pham_vi,
+            "tinh_trang_hieu_luc": document.tinh_trang_hieu_luc,
+            "has_relationship": document.has_relationship,
+        }
+
+    def summarise_chunk(
+        self,
+        chunk: DocumentChunk,
+        preview: str | None = None,
+    ) -> dict[str, object]:
+        """A chunk without its full text.
+
+        ``preview`` lets the keyword tool substitute the window around the
+        match, which is what the model actually needs to read, instead of the
+        opening characters of the provision.
+        """
+        text = chunk.content_text
+        body = preview if preview is not None else text[:SUMMARY_PREVIEW_CHARS]
+        truncated = preview is None and len(text) > SUMMARY_PREVIEW_CHARS
+        return {
+            "chunk_id": chunk.chunk_id,
+            "doc_id": chunk.doc_id,
+            "chunk_type": chunk.chunk_type,
+            "labels": hierarchy_labels(chunk.hierarchy_path),
+            "content_length": len(text),
+            "preview": body + ("…" if truncated else ""),
+            "preview_is_truncated": truncated or preview is not None,
+        }
+
+
+def hierarchy_labels(hierarchy_path: dict[str, object]) -> list[str]:
+    """Flatten a nested ``hierarchy_path`` into its ordered labels.
+
+    Produces ``["Chương I", "Điều 1", "Khoản 2"]`` so the model can cite a
+    position without being shown — or asked to reproduce — the nested
+    Vietnamese-keyed object.
+    """
+    labels: list[str] = []
+    _walk_labels(hierarchy_path, labels)
+    return labels
+
+
+def _walk_labels(node: object, out: list[str]) -> None:
+    if not isinstance(node, dict):
+        return
+    label = node.get("nhãn")
+    if isinstance(label, str) and label:
+        out.append(label)
+    for key, value in node.items():
+        if key in ("nhãn", "tiêu_đề"):
+            continue
+        _walk_labels(value, out)
+
+
+__all__ = [
+    "EvidenceCollector",
+    "LARGE_CHUNK_THRESHOLD",
+    "SUMMARY_PREVIEW_CHARS",
+    "hierarchy_labels",
+]

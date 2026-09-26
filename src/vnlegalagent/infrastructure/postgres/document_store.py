@@ -1,30 +1,213 @@
-"""PostgreSQL implementation of the DocumentStore port (member A)."""
+"""PostgreSQL implementation of the :class:`DocumentStore` port (member A).
+
+The five methods mirror the five ``DocumentRetrievalAction`` values one-to-one.
+Each runs exactly one constant, parameterised statement; none accepts SQL from
+its caller.
+
+The port declares the required signatures. Where this adapter needs more
+control than the port exposes — ``limit`` and ``offset`` for the chunk
+listing, for instance — the extra arguments are keyword-only *with defaults*,
+so the class still satisfies the Protocol and ``ports/`` (a shared file) needs
+no change.
+"""
+
+from __future__ import annotations
 
 from typing import Any
 
 from vnlegalagent.contracts import DocumentChunk, DocumentMetadata
 from vnlegalagent.contracts.common import HierarchyPath
 
+from . import queries
+from .errors import TooManyIdentifiers
+from .hierarchy import HierarchyPredicate, compile_from_contract
+from .keyword import keyword_variants, to_like_patterns
+from .mappers import to_document_chunk_list, to_document_metadata_list
+
+#: A single document holds at most 1.884 chunks; 50 is a readable page.
+DEFAULT_CHUNK_LIMIT = 50
+MAX_CHUNK_LIMIT = 500
+
+#: ``so_ky_hieu`` is not a key — 842 values are shared, one by 35 documents —
+#: so a find can legitimately return many rows.
+DEFAULT_DOCUMENT_LIMIT = 50
+MAX_DOCUMENT_LIMIT = 200
+
+#: Adapter discipline, applied identically to every array argument.
+MAX_IDENTIFIERS = 200
+
+#: Keyword hits are extremely sparse: median 1 matching chunk per pair, max 4.
+DEFAULT_KEYWORD_LIMIT = 20
+MAX_KEYWORD_LIMIT = 100
+
+
+def _clamp(value: int | None, default: int, maximum: int) -> int:
+    if value is None:
+        return default
+    return max(1, min(int(value), maximum))
+
+
+def _check_identifiers(parameter: str, values: list[str]) -> None:
+    if len(values) > MAX_IDENTIFIERS:
+        raise TooManyIdentifiers(parameter, len(values), MAX_IDENTIFIERS)
+
 
 class PostgresDocumentStore:
-    def __init__(self, pool: object) -> None:
+    """Read official document metadata and text from PostgreSQL."""
+
+    def __init__(self, pool: Any) -> None:
         self._pool = pool
 
-    async def find_documents(self, *, so_ky_hieu=None, title=None, metadata_filters=None) -> list[DocumentMetadata]:
-        raise NotImplementedError
+    async def _fetch(self, statement: str, *params: Any) -> list[Any]:
+        async with self._pool.acquire() as connection:
+            return await connection.fetch(statement, *params)
 
-    async def get_documents_by_ids(self, document_ids: list[str]) -> list[DocumentMetadata]:
-        raise NotImplementedError
+    async def find_documents(
+        self,
+        *,
+        so_ky_hieu: str | None = None,
+        title: str | None = None,
+        metadata_filters: dict[str, Any] | None = None,
+        limit: int | None = None,
+    ) -> list[DocumentMetadata]:
+        """Find documents by exact number, title substring and metadata.
+
+        Returns a *list* by design. Callers must never assume one result:
+        842 ``so_ky_hieu`` values and 190 titles are shared by more than one
+        document.
+        """
+        filter_sql, filter_params, next_index = queries.build_metadata_filters(
+            metadata_filters, first_index=3
+        )
+        effective_limit = _clamp(limit, DEFAULT_DOCUMENT_LIMIT, MAX_DOCUMENT_LIMIT)
+        statement = (
+            queries.FIND_DOCUMENTS_BASE
+            + ("\n" + filter_sql if filter_sql else "")
+            + queries.FIND_DOCUMENTS_TAIL.format(limit_placeholder=f"${next_index}")
+        )
+        params: list[Any] = [so_ky_hieu, title, *filter_params, effective_limit]
+        rows = await self._fetch(statement, *params)
+        return to_document_metadata_list(rows)
+
+    async def get_documents_by_ids(
+        self,
+        document_ids: list[str],
+    ) -> list[DocumentMetadata]:
+        """Fetch metadata for known document IDs, preserving input order.
+
+        Returning fewer rows than IDs requested is normal, not an error: an ID
+        may name a document that exists only as a relationship endpoint. The
+        caller decides what to do about the gap.
+        """
+        if not document_ids:
+            return []
+        _check_identifiers("document_ids", document_ids)
+        rows = await self._fetch(queries.GET_DOCUMENTS_BY_IDS, list(document_ids))
+        return to_document_metadata_list(rows)
 
     async def get_chunks_by_document(
-        self, document_ids: list[str], *, hierarchy_path: HierarchyPath | None = None
+        self,
+        document_ids: list[str],
+        *,
+        hierarchy_path: HierarchyPath | None = None,
+        hierarchy: HierarchyPredicate | None = None,
+        limit: int | None = None,
+        offset: int = 0,
     ) -> list[DocumentChunk]:
-        raise NotImplementedError
+        """Fetch chunks for documents, optionally narrowed by hierarchy.
 
-    async def get_chunks_by_ids(self, chunk_ids: list[str]) -> list[DocumentChunk]:
-        raise NotImplementedError
+        ``hierarchy`` accepts an already-compiled predicate (the flat ASCII
+        tool surface builds one); ``hierarchy_path`` accepts the contract's
+        nested dict. Supplying both is a programming error.
+        """
+        if not document_ids:
+            return []
+        _check_identifiers("document_ids", document_ids)
+        if hierarchy is not None and hierarchy_path:
+            raise ValueError("Pass either hierarchy or hierarchy_path, not both")
+
+        predicate = hierarchy if hierarchy is not None else compile_from_contract(
+            hierarchy_path
+        )
+        predicate_sql, predicate_params, next_index = predicate.render(2)
+        effective_limit = _clamp(limit, DEFAULT_CHUNK_LIMIT, MAX_CHUNK_LIMIT)
+        statement = (
+            queries.GET_CHUNKS_BY_DOCUMENT_BASE
+            + (f"  AND {predicate_sql}\n" if predicate_sql else "")
+            + queries.GET_CHUNKS_BY_DOCUMENT_TAIL.format(
+                limit_placeholder=f"${next_index}",
+                offset_placeholder=f"${next_index + 1}",
+            )
+        )
+        params: list[Any] = [
+            list(document_ids),
+            *predicate_params,
+            effective_limit,
+            max(0, int(offset)),
+        ]
+        rows = await self._fetch(statement, *params)
+        return to_document_chunk_list(rows)
+
+    async def get_chunks_by_ids(
+        self,
+        chunk_ids: list[str],
+    ) -> list[DocumentChunk]:
+        """Fetch authoritative text for known chunk IDs, in the given order.
+
+        This is where the semantic lane lands. The input order *is* the
+        semantic ranking, so ``array_position`` ordering is load-bearing.
+        """
+        if not chunk_ids:
+            return []
+        _check_identifiers("chunk_ids", chunk_ids)
+        rows = await self._fetch(queries.GET_CHUNKS_BY_IDS, list(chunk_ids))
+        return to_document_chunk_list(rows)
 
     async def search_chunks_by_document_keyword(
-        self, document_ids: list[str], *, keyword: str
+        self,
+        document_ids: list[str],
+        *,
+        keyword: str,
+        title: str | None = None,
+        include_title_fallback: bool = False,
+        limit: int | None = None,
     ) -> list[DocumentChunk]:
-        raise NotImplementedError
+        """Find chunks inside given documents that mention ``keyword``.
+
+        ``document_ids`` names the *affecting* documents and is always part of
+        the predicate: an unscoped search would return chunks from unrelated
+        documents that cite the same number.
+
+        An empty result is an ordinary outcome — on real legal-effect pairs
+        the document number appears in about 87% of cases, so roughly one in
+        eight pairs legitimately finds nothing.
+        """
+        if not document_ids:
+            return []
+        _check_identifiers("document_ids", document_ids)
+        variants = keyword_variants(
+            keyword, title=title, include_title_fallback=include_title_fallback
+        )
+        if not variants:
+            return []
+        patterns = to_like_patterns(variants)
+        effective_limit = _clamp(limit, DEFAULT_KEYWORD_LIMIT, MAX_KEYWORD_LIMIT)
+        rows = await self._fetch(
+            queries.SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD,
+            list(document_ids),
+            patterns,
+            effective_limit,
+        )
+        return to_document_chunk_list(rows)
+
+
+__all__ = [
+    "DEFAULT_CHUNK_LIMIT",
+    "DEFAULT_DOCUMENT_LIMIT",
+    "DEFAULT_KEYWORD_LIMIT",
+    "MAX_CHUNK_LIMIT",
+    "MAX_DOCUMENT_LIMIT",
+    "MAX_IDENTIFIERS",
+    "MAX_KEYWORD_LIMIT",
+    "PostgresDocumentStore",
+]

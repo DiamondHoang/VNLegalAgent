@@ -11,7 +11,7 @@ infrastructure.
 import json
 from collections.abc import Sequence
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from langchain_core.tools import BaseTool, tool
 
@@ -28,6 +28,9 @@ from vnlegalagent.ports import (
 )
 from vnlegalagent.reasoning.fusion.service import fuse_evidence
 from vnlegalagent.reasoning.temporal.service import evaluate_temporal_validity
+
+if TYPE_CHECKING:  # pragma: no cover
+    from vnlegalagent.retrieval.document.collector import EvidenceCollector
 
 
 def _json(value: Any) -> str:
@@ -50,65 +53,45 @@ def query_planning_tools(capability_catalog: Sequence[Any]) -> list[BaseTool]:
     return [list_retrieval_capabilities]
 
 
-def document_retrieval_tools(store: DocumentStore) -> list[BaseTool]:
-    @tool
-    async def find_documents(
-        so_ky_hieu: str | None = None,
-        title: str | None = None,
-        metadata_filters: dict[str, Any] | None = None,
-    ) -> str:
-        """Find official legal-document metadata using exact identifying fields."""
-        return _json(await store.find_documents(
-            so_ky_hieu=so_ky_hieu, title=title, metadata_filters=metadata_filters
-        ))
+# ---------------------------------------------------------------------------
+# Member A's retrieval lanes own their tool definitions.
+#
+# These two factories now live next to the services they call, in
+# ``retrieval/document/tools.py`` and ``retrieval/semantic/tools.py``. They are
+# re-exported here so existing orchestration imports keep working, and so that
+# edits to member A's tools no longer collide with edits to this file.
+# ---------------------------------------------------------------------------
 
-    @tool
-    async def get_documents_by_ids(document_ids: list[str]) -> str:
-        """Fetch official metadata for known document IDs."""
-        return _json(await store.get_documents_by_ids(document_ids))
 
-    @tool
-    async def get_chunks_by_document(document_ids: list[str]) -> str:
-        """Fetch authoritative text chunks for known document IDs."""
-        return _json(await store.get_chunks_by_document(document_ids))
+def document_retrieval_tools(
+    store: DocumentStore,
+    collector: "EvidenceCollector | None" = None,
+) -> list[BaseTool]:
+    """Return the Legal Document Retrieval Agent's complete allow-list.
 
-    @tool
-    async def get_chunks_by_ids(chunk_ids: list[str]) -> str:
-        """Fetch authoritative text for known chunk IDs."""
-        return _json(await store.get_chunks_by_ids(chunk_ids))
+    ``collector`` keeps verbatim provision text out of the model's structured
+    output. When omitted a throwaway collector is created, which is fine for
+    callers that only need the tool schemas.
+    """
+    from vnlegalagent.retrieval.document.collector import EvidenceCollector as _Collector
+    from vnlegalagent.retrieval.document.tools import (
+        document_retrieval_tools as _document_retrieval_tools,
+    )
 
-    @tool
-    async def search_chunks_by_document_keyword(
-        document_ids: list[str], keyword: str
-    ) -> str:
-        """Find chunks in affecting documents that mention an affected document's title or number."""
-        return _json(await store.search_chunks_by_document_keyword(
-            document_ids, keyword=keyword
-        ))
-
-    return [
-        find_documents, get_documents_by_ids, get_chunks_by_document,
-        get_chunks_by_ids, search_chunks_by_document_keyword,
-    ]
+    return _document_retrieval_tools(store, collector or _Collector())
 
 
 def semantic_retrieval_tools(
     embedder: EmbeddingProvider, store: SemanticStore
 ) -> list[BaseTool]:
-    @tool
-    async def semantic_search(
-        query: str,
-        doc_ids: list[str] | None = None,
-        top_k: int = 10,
-        min_score: float | None = None,
-    ) -> str:
-        """Embed a legal query and return semantically similar chunk candidates."""
-        vector = await embedder.embed_query(query)
-        return _json(await store.search(
-            vector, doc_ids=doc_ids, top_k=top_k, min_score=min_score
-        ))
+    """Return the Semantic Retrieval Agent's complete allow-list."""
+    from vnlegalagent.retrieval.semantic.tools import (
+        semantic_retrieval_tools as _semantic_retrieval_tools,
+    )
 
-    return [semantic_search]
+    return _semantic_retrieval_tools(embedder, store)
+
+
 
 
 def relationship_retrieval_tools(store: RelationshipStore) -> list[BaseTool]:
