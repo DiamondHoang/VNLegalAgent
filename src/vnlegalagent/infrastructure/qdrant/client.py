@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from typing import Any
+
+from ..env_file import load_env
 
 DEFAULT_URL = "http://127.0.0.1:6333"
 DEFAULT_COLLECTION = "document_chunks"
@@ -22,7 +23,9 @@ class QdrantSettings:
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "QdrantSettings":
-        source = env if env is not None else os.environ
+        # Same reason as PostgresSettings: .env is a docker-compose file and
+        # is not present in a shell-launched process's environment.
+        source = load_env(env)
         url = source.get("QDRANT_URL")
         if not url:
             host = source.get("QDRANT_HOST", "127.0.0.1")

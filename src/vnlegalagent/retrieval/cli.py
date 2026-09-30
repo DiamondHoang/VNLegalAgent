@@ -36,79 +36,25 @@ from vnlegalagent.contracts import (
     SemanticCandidates,
     SemanticRetrievalRequest,
 )
+from vnlegalagent.retrieval.console import (
+    PREVIEW_CHARS,
+    QUIT_WORDS,
+    RULE,
+    STAGE_LABELS,
+    NullProgress as _NullProgress,
+    Progress,
+    reconfigure_stdout,
+    render_chunks,
+    render_documents as _render_documents,
+    render_footer,
+    shorten as _shorten,
+)
 from vnlegalagent.retrieval.document.collector import hierarchy_labels
 from vnlegalagent.retrieval.document.service import retrieve_documents
 from vnlegalagent.retrieval.semantic.service import (
     chunk_ids_in_rank_order,
     retrieve_semantic_candidates,
 )
-
-PREVIEW_CHARS = 320
-QUIT_WORDS = frozenset({"q", "quit", "exit", "thoat", "thoát", ":q"})
-
-STAGE_LABELS = {
-    "model": "Nạp model embedding",
-    "connect": "Kết nối PostgreSQL + Qdrant",
-    "embed": "Embed câu hỏi",
-    "qdrant": "Tìm ứng viên trong Qdrant",
-    "postgres": "Lấy nguyên văn từ PostgreSQL",
-    "agent": "Agent (LLM chọn truy vấn)",
-}
-
-
-# -- progress reporting -----------------------------------------------------
-
-
-@dataclass
-class Progress:
-    """Report each stage as it happens, and remember how long it took.
-
-    ``sink`` receives finished lines. The default writes to stdout; tests pass
-    a list so the output can be asserted without capturing streams.
-    """
-
-    sink: Callable[[str], None] = lambda line: print(line, flush=True)
-    live: bool = True
-    stages: dict[str, float] = field(default_factory=dict)
-    _started: float | None = field(default=None, repr=False)
-    _current: str | None = field(default=None, repr=False)
-
-    def start(self, name: str) -> None:
-        self._current = name
-        self._started = time.perf_counter()
-        if self.live:
-            label = STAGE_LABELS.get(name, name)
-            # No newline: the elapsed time is appended when the stage finishes.
-            print(f"  → {label} ".ljust(42, "."), end="", flush=True)
-
-    def done(self, name: str, detail: str = "") -> None:
-        elapsed = (time.perf_counter() - (self._started or time.perf_counter())) * 1000
-        self.stages[name] = elapsed
-        suffix = f" · {detail}" if detail else ""
-        if self.live:
-            print(f" {elapsed:>8.1f} ms{suffix}", flush=True)
-        else:
-            label = STAGE_LABELS.get(name, name)
-            self.sink(f"{label}: {elapsed:.1f} ms{suffix}")
-        self._current = None
-
-    def fail(self, name: str, error: BaseException) -> None:
-        elapsed = (time.perf_counter() - (self._started or time.perf_counter())) * 1000
-        self.stages[name] = elapsed
-        if self.live:
-            print(f" {elapsed:>8.1f} ms · LỖI: {error}", flush=True)
-        else:
-            self.sink(f"{STAGE_LABELS.get(name, name)}: LỖI: {error}")
-
-    @property
-    def total(self) -> float:
-        return sum(self.stages.values())
-
-
-class _NullProgress(Progress):
-    def __init__(self) -> None:
-        super().__init__(sink=lambda line: None, live=False)
-
 
 @dataclass
 class AskResult:
@@ -179,6 +125,62 @@ async def ask(
     return AskResult(question, candidates, evidence, reporter)
 
 
+async def ask_document(
+    payload: dict[str, Any],
+    document_store: Any,
+    *,
+    limit: int | None = None,
+    progress: Progress | None = None,
+) -> AskResult:
+    """Run one document-lane action straight against PostgreSQL.
+
+    No embedding and no Qdrant: this is the exact-match lane. The result is
+    wrapped in :class:`AskResult` with empty candidates so the same renderer
+    and timing display work for both lanes.
+    """
+    reporter = progress or _NullProgress()
+    arguments = dict(payload)
+    action = arguments.pop("action")
+    label = arguments.pop("label", None)
+
+    request = DocumentRetrievalRequest(action=action, **arguments)
+
+    reporter.start("document")
+    if label is not None:
+        # get_chunks_by_document takes a compiled predicate; the request
+        # contract carries a nested dict, so the label goes straight to the
+        # adapter instead.
+        from vnlegalagent.infrastructure.postgres.hierarchy import compile_hierarchy
+
+        chunks = await document_store.get_chunks_by_document(
+            request.document_ids,
+            hierarchy=compile_hierarchy(dieu=label),
+            limit=limit,
+        )
+        documents = (
+            await document_store.get_documents_by_ids(
+                list(dict.fromkeys(chunk.doc_id for chunk in chunks))
+            )
+            if chunks
+            else []
+        )
+        evidence = DocumentEvidence(documents=documents, document_chunks=chunks)
+    else:
+        evidence = await retrieve_documents(request, document_store)
+    reporter.done(
+        "document",
+        f"{len(evidence.documents)} văn bản, "
+        f"{len(evidence.document_chunks)} điều khoản",
+    )
+
+    return AskResult(
+        question=f"{action.value}",
+        candidates=SemanticCandidates(matches=[]),
+        evidence=evidence,
+        progress=reporter,
+    )
+
+
 class _PrecomputedEmbedder:
     """Hand the already-computed vector to the service.
 
@@ -197,57 +199,25 @@ class _PrecomputedEmbedder:
 # -- rendering --------------------------------------------------------------
 
 
+def render_documents(result: AskResult) -> str:
+    """Document metadata for a lookup that returned no provisions."""
+    return _render_documents(
+        result.evidence.documents,
+        empty_message=(
+            "  Không có văn bản nào khớp.\n"
+            "  Lưu ý: lane document khớp CHÍNH XÁC — sai một ký tự là trượt."
+        ),
+    )
+
+
 def render_results(result: AskResult, *, full_text: bool = False) -> str:
-    """Format the provisions for a terminal."""
-    lines: list[str] = []
-    add = lines.append
-
-    if not result.evidence.document_chunks:
-        add("")
-        add("  Không tìm thấy điều khoản nào khớp.")
-        return "\n".join(lines)
-
-    scores = {m.chunk_id: m.score for m in result.candidates.matches}
-    documents = {d.id: d for d in result.evidence.documents}
-
-    for position, chunk in enumerate(result.evidence.document_chunks, start=1):
-        document = documents.get(chunk.doc_id)
-        number = (document.so_ky_hieu if document else None) or chunk.doc_id
-        title = (document.title if document else "") or ""
-        labels = hierarchy_labels(chunk.hierarchy_path)
-        score = scores.get(chunk.chunk_id)
-
-        add("")
-        add(f"  [{position}] score {score:.4f}" if score is not None else f"  [{position}]")
-        add(f"      Văn bản : {number}")
-        if title:
-            add(f"      Tiêu đề : {_shorten(title, 68)}")
-        if labels:
-            add(f"      Vị trí  : {' › '.join(labels)}")
-        add(f"      chunk_id: {chunk.chunk_id}")
-        add(f"      Độ dài  : {len(chunk.content_text):,} ký tự")
-        if document is not None:
-            add(
-                f"      Hiệu lực: {document.tinh_trang_hieu_luc or '—'}"
-                f"   |   has_relationship: {document.has_relationship}"
-            )
-        add("")
-        body = (
-            chunk.content_text
-            if full_text
-            else _shorten(chunk.content_text, PREVIEW_CHARS)
-        )
-        for line in body.splitlines() or [""]:
-            add(f"      {line}")
-
-    return "\n".join(lines)
-
-
-def _shorten(text: str, limit: int) -> str:
-    collapsed = " ".join(text.split())
-    if len(collapsed) <= limit:
-        return collapsed
-    return collapsed[:limit].rstrip() + "…"
+    """Provisions in semantic rank order, with their scores."""
+    return render_chunks(
+        result.evidence.document_chunks,
+        result.evidence.documents,
+        scores={m.chunk_id: m.score for m in result.candidates.matches},
+        full_text=full_text,
+    )
 
 
 def as_json(result: AskResult) -> str:
@@ -308,21 +278,44 @@ class SessionState:
 class Command:
     """What a line typed at the prompt means."""
 
-    kind: str  # "quit" | "ask" | "settings" | "help" | "noop" | "error"
+    kind: str  # quit | ask | document | settings | help | noop | error
     text: str = ""
+    #: For ``kind == "document"``: the action and its arguments.
+    payload: dict[str, Any] = field(default_factory=dict)
 
 
 HELP = """\
-  Gõ câu hỏi rồi Enter. Các lệnh:
+  Gõ câu hỏi rồi Enter để chạy LANE SEMANTIC (Qdrant tìm, PostgreSQL lấy nguyên văn).
 
-    q, quit, exit      kết thúc phiên
-    :help              bảng này
-    :topk N            đổi số ứng viên (đang dùng: {top_k})
-    :score X           đổi ngưỡng cosine, :score off để bỏ
+  LANE DOCUMENT — truy vấn PostgreSQL trực tiếp, khớp chính xác, không có embedding:
+
+    :find SỐ_KÝ_HIỆU        tìm văn bản theo số ký hiệu, ví dụ :find 88/2025/TT-BTC
+    :title CHUỖI            tìm văn bản có tiêu đề chứa chuỗi này
+    :chunks DOC_ID          liệt kê điều khoản của một văn bản
+    :chunks DOC_ID Điều 5   chỉ lấy điều khoản mang nhãn đó
+    :get CHUNK_ID           lấy nguyên văn theo chunk_id
+    :key DOC_ID TỪ_KHOÁ     tìm từ khoá trong điều khoản của văn bản đó
+
+  CẤU HÌNH:
+
+    :topk N            số ứng viên semantic (đang dùng: {top_k})
+    :score X           ngưỡng cosine, :score off để bỏ
     :full              bật/tắt in nguyên văn đầy đủ
-    :doc ID            chỉ tìm trong văn bản này, :doc off để bỏ
-    :set               xem cấu hình hiện tại\
+    :doc ID            giới hạn semantic trong văn bản này, :doc off để bỏ
+    :set               xem cấu hình hiện tại
+
+    q, quit, exit      kết thúc phiên\
 """
+
+#: Chat command -> DocumentRetrievalAction. Keeps the mapping in one place so
+#: a new action cannot be reachable from the prompt without being declared.
+DOCUMENT_COMMANDS = {
+    "find": DocumentRetrievalAction.FIND_DOCUMENTS,
+    "title": DocumentRetrievalAction.FIND_DOCUMENTS,
+    "chunks": DocumentRetrievalAction.GET_CHUNKS_BY_DOCUMENT,
+    "get": DocumentRetrievalAction.GET_CHUNKS_BY_IDS,
+    "key": DocumentRetrievalAction.SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD,
+}
 
 
 def parse_command(line: str, state: SessionState) -> Command:
@@ -343,6 +336,8 @@ def parse_command(line: str, state: SessionState) -> Command:
         return Command("help")
     if name == "set":
         return Command("settings")
+    if name in DOCUMENT_COMMANDS:
+        return _parse_document_command(name, value, state)
     if name == "full":
         state.full_text = not state.full_text
         return Command(
@@ -370,6 +365,53 @@ def parse_command(line: str, state: SessionState) -> Command:
         state.doc_ids = [value]
         return Command("settings", f"chỉ tìm trong văn bản {value}")
     return Command("error", f"Lệnh không rõ: :{name}. Gõ :help để xem danh sách.")
+
+
+def _parse_document_command(name: str, value: str, state: SessionState) -> Command:
+    """Turn a document-lane command into request arguments.
+
+    Every one of these hits PostgreSQL with an exact predicate — no embedding,
+    no similarity. ``:find`` in particular matches ``so_ky_hieu`` exactly, so a
+    single wrong character returns nothing; that is the lane's contract, not a
+    defect.
+    """
+    if not value:
+        return Command("error", f":{name} cần tham số. Gõ :help để xem cú pháp.")
+
+    action = DOCUMENT_COMMANDS[name]
+
+    if name == "find":
+        return Command("document", value, {"action": action, "so_ky_hieu": value})
+    if name == "title":
+        return Command("document", value, {"action": action, "title": value})
+    if name == "get":
+        return Command(
+            "document", value, {"action": action, "chunk_ids": value.split()}
+        )
+
+    # :chunks and :key both take a document id first.
+    document_id, _, rest = value.partition(" ")
+    rest = rest.strip()
+    if name == "chunks":
+        payload: dict[str, Any] = {"action": action, "document_ids": [document_id]}
+        if rest:
+            # A bare label such as "Điều 5" — compiled to a jsonpath predicate
+            # that matches at any depth, so it works whether or not the
+            # document is organised into chapters.
+            payload["label"] = rest
+        return Command("document", value, payload)
+    if not rest:
+        return Command("error", ":key cần cả DOC_ID và từ khoá, ví dụ :key 181834 88/2025/TT-BTC")
+    return Command(
+        "document",
+        value,
+        {
+            "action": action,
+            "document_ids": [document_id],
+            "keyword": rest,
+            "affected_document_id": document_id,
+        },
+    )
 
 
 def describe_settings(state: SessionState) -> str:
@@ -432,21 +474,32 @@ async def chat_loop(
         write("")
         progress = make_progress()
         try:
-            result = await ask_fn(
-                command.text,
-                embedder,
-                semantic_store,
-                document_store,
-                top_k=state.top_k,
-                min_score=state.min_score,
-                doc_ids=state.doc_ids or None,
-                progress=progress,
-            )
+            if command.kind == "document":
+                result = await ask_document(
+                    command.payload,
+                    document_store,
+                    limit=state.top_k,
+                    progress=progress,
+                )
+            else:
+                result = await ask_fn(
+                    command.text,
+                    embedder,
+                    semantic_store,
+                    document_store,
+                    top_k=state.top_k,
+                    min_score=state.min_score,
+                    doc_ids=state.doc_ids or None,
+                    progress=progress,
+                )
         except Exception as error:  # keep the session alive on a failed query
             write(f"  Lỗi khi truy vấn: {error}")
             continue
 
-        write(render_results(result, full_text=state.full_text))
+        if result.evidence.document_chunks:
+            write(render_results(result, full_text=state.full_text))
+        else:
+            write(render_documents(result))
         write("")
         write("  " + "─" * 70)
         write(
@@ -562,7 +615,9 @@ async def _run(args: argparse.Namespace) -> int:
     try:
         # Loaded once for the whole session; only the first question would
         # otherwise pay for ~2 GB of weights.
-        startup.start("model")
+        # First run downloads ~4.5 GB of BGE-M3 weights from HuggingFace and
+        # prints its own progress bars.
+        startup.start("model", noisy=True)
         await embedder.warmup()
         startup.done("model", embedder.model_name)
 
@@ -607,7 +662,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="*",
         help="Câu hỏi. Bỏ trống để vào phiên hỏi đáp tương tác.",
     )
-    parser.add_argument("--top-k", type=int, default=5, help="Số ứng viên (mặc định 5)")
+    parser.add_argument("--top-k", type=int, default=15, help="Số ứng viên (mặc định 5)")
     parser.add_argument("--min-score", type=float, default=None, help="Ngưỡng cosine")
     parser.add_argument(
         "--doc-id", action="append", default=[], help="Giới hạn trong văn bản này"
@@ -623,13 +678,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is not None:
-            try:
-                reconfigure(encoding="utf-8")
-            except (ValueError, OSError):
-                pass
+    reconfigure_stdout()
     args = build_parser().parse_args(argv)
     try:
         return asyncio.run(_run(args))

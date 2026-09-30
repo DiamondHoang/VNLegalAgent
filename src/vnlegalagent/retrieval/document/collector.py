@@ -21,6 +21,11 @@ from vnlegalagent.contracts import DocumentChunk, DocumentEvidence, DocumentMeta
 #: Characters of ``content_text`` shown to the model in a tool result.
 SUMMARY_PREVIEW_CHARS = 200
 
+#: Longest level title (``tiêu_đề``) shown to the model. Median is ~50
+#: characters, but a few chapter titles run to 468 and would be repeated on
+#: every chunk of that chapter.
+POSITION_TITLE_CHARS = 160
+
 #: Chunks longer than this are flagged so the orchestration owner knows which
 #: evidence may overflow the answering agent's context.
 LARGE_CHUNK_THRESHOLD = 20_000
@@ -39,6 +44,12 @@ class EvidenceCollector:
     document_order: list[str] = field(default_factory=list)
     chunk_order: list[str] = field(default_factory=list)
     oversized_chunk_ids: list[str] = field(default_factory=list)
+    #: Names of the tools that ran, in call order. Lets the agent tell "a tool
+    #: ran and found nothing" apart from "the model never reached the store".
+    tool_calls: list[str] = field(default_factory=list)
+
+    def record_call(self, tool_name: str) -> None:
+        self.tool_calls.append(tool_name)
 
     def add_documents(self, documents: list[DocumentMetadata]) -> None:
         for document in documents:
@@ -132,6 +143,9 @@ class EvidenceCollector:
             "doc_id": chunk.doc_id,
             "chunk_type": chunk.chunk_type,
             "labels": hierarchy_labels(chunk.hierarchy_path),
+            "position": hierarchy_positions(
+                chunk.hierarchy_path, max_title_chars=POSITION_TITLE_CHARS
+            ),
             "content_length": len(text),
             "preview": body + ("…" if truncated else ""),
             "preview_is_truncated": truncated or preview is not None,
@@ -150,6 +164,42 @@ def hierarchy_labels(hierarchy_path: dict[str, object]) -> list[str]:
     return labels
 
 
+def hierarchy_positions(
+    hierarchy_path: dict[str, object],
+    *,
+    max_title_chars: int | None = None,
+) -> list[str]:
+    """Like :func:`hierarchy_labels`, with each level's title appended.
+
+    Produces ``["Chương II. XỬ PHẠT …", "Điều 21. Điều khoản chuyển tiếp",
+    "Khoản 1"]``. Chapters, sections and articles usually carry a
+    ``tiêu_đề``; clauses and points do not. This is for reading and citing
+    only — tool arguments such as ``dieu`` still take the bare label.
+    """
+    positions: list[str] = []
+    _walk_positions(hierarchy_path, positions, max_title_chars)
+    return positions
+
+
+def _walk_positions(node: object, out: list[str], limit: int | None) -> None:
+    if not isinstance(node, dict):
+        return
+    label = node.get("nhãn")
+    title = node.get("tiêu_đề")
+    label = label.strip() if isinstance(label, str) else ""
+    title = " ".join(title.split()) if isinstance(title, str) else ""
+    if title and limit is not None and len(title) > limit:
+        title = title[:limit].rstrip() + "…"
+    if label and title:
+        out.append(f"{label}. {title}")
+    elif label or title:
+        out.append(label or title)
+    for key, value in node.items():
+        if key in ("nhãn", "tiêu_đề"):
+            continue
+        _walk_positions(value, out, limit)
+
+
 def _walk_labels(node: object, out: list[str]) -> None:
     if not isinstance(node, dict):
         return
@@ -165,6 +215,8 @@ def _walk_labels(node: object, out: list[str]) -> None:
 __all__ = [
     "EvidenceCollector",
     "LARGE_CHUNK_THRESHOLD",
+    "POSITION_TITLE_CHARS",
     "SUMMARY_PREVIEW_CHARS",
     "hierarchy_labels",
+    "hierarchy_positions",
 ]

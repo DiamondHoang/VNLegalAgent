@@ -72,9 +72,15 @@ class DocumentChunkEmbeddingProvider:
         return vector
 
     def _encode(self, model: Any, texts: Sequence[str]) -> list[list[float]]:
+        # FlagEmbedding gates every progress bar on
+        # ``disable=len(sentences) < batch_size``. Passing exactly len(texts)
+        # leaves them enabled, which paints "pre tokenize" and "Inference
+        # Embeddings" over the terminal on every single query. One more than
+        # the input count silences them; the loop still runs once, so the
+        # vectors are identical to what the indexing script produced.
         result = model.encode(
             list(texts),
-            batch_size=len(texts),
+            batch_size=len(texts) + 1,
             max_length=self._max_length,
             return_dense=True,
             return_sparse=False,

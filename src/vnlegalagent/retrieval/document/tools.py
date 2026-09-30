@@ -60,6 +60,7 @@ def document_retrieval_tools(
         loai_van_ban, tinh_trang_hieu_luc, pham_vi, nganh, linh_vuc,
         co_quan_ban_hanh, chuc_danh, nguoi_ky. Any other key is rejected.
         """
+        collector.record_call("find_documents")
         documents = await store.find_documents(
             so_ky_hieu=so_ky_hieu,
             title=title,
@@ -81,6 +82,7 @@ def document_retrieval_tools(
         an ID may refer to a document that exists only as a reference target.
         The response lists any such IDs under `not_found`.
         """
+        collector.record_call("get_documents_by_ids")
         documents = await store.get_documents_by_ids(document_ids)
         collector.add_documents(documents)
         found = {d.id for d in documents}
@@ -112,6 +114,10 @@ def document_retrieval_tools(
         label matches at any depth, so the same call works whether or not the
         document is organised into chapters. Do NOT build nested objects.
 
+        Each returned chunk has `labels` (bare labels such as "Điều 5" — pass
+        these back as arguments) and `position` (the same levels with their
+        titles, such as "Điều 5. Mức phạt tiền" — use it to read and cite).
+
         Set no_hierarchy=true to fetch only the preamble chunks, which carry
         no position at all.
 
@@ -119,6 +125,7 @@ def document_retrieval_tools(
         use `offset` to continue. Text is truncated in this response; the full
         wording is preserved internally and returned as final evidence.
         """
+        collector.record_call("get_chunks_by_document")
         predicate = compile_hierarchy(
             chuong=chuong,
             muc=muc,
@@ -146,6 +153,7 @@ def document_retrieval_tools(
         Use this to turn semantic-search candidates into authoritative text.
         The input order is preserved, so pass the candidates in rank order.
         """
+        collector.record_call("get_chunks_by_ids")
         chunks = await store.get_chunks_by_ids(chunk_ids)
         collector.add_chunks(chunks)
         found = {c.chunk_id for c in chunks}
@@ -181,6 +189,7 @@ def document_retrieval_tools(
         An empty result is a normal outcome — roughly one pair in eight
         mentions the other document only indirectly.
         """
+        collector.record_call("search_chunks_by_document_keyword")
         chunks = await store.search_chunks_by_document_keyword(
             document_ids, keyword=keyword, limit=limit
         )

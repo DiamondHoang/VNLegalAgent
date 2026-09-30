@@ -12,6 +12,7 @@ from typing import Any
 
 from langchain_core.tools import BaseTool, tool
 
+from vnlegalagent.contracts import SemanticCandidates
 from vnlegalagent.ports import EmbeddingProvider, SemanticStore
 
 
@@ -22,8 +23,16 @@ def _json(payload: Any) -> str:
 def semantic_retrieval_tools(
     embedder: EmbeddingProvider,
     store: SemanticStore,
+    recorder: list[SemanticCandidates] | None = None,
 ) -> list[BaseTool]:
-    """Build the semantic agent's complete tool allow-list."""
+    """Build the semantic agent's complete tool allow-list.
+
+    ``recorder`` receives every result exactly as the store returned it. The
+    agent builds its output from these, not from the model's structured
+    response, so a model cannot invent a chunk ID or change a score — and a
+    model that never produces a structured response (Ollama ignores the
+    forced ``tool_choice``) still yields the candidates it searched for.
+    """
 
     @tool
     async def semantic_search(
@@ -50,6 +59,8 @@ def semantic_retrieval_tools(
         candidates = await store.search(
             vector, doc_ids=doc_ids, top_k=top_k, min_score=min_score
         )
+        if recorder is not None:
+            recorder.append(candidates)
         return _json(
             {
                 "count": len(candidates.matches),

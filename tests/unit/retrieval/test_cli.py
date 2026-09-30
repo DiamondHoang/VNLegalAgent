@@ -13,6 +13,8 @@ import unittest
 from vnlegalagent.contracts import SemanticCandidate
 from vnlegalagent.retrieval.cli import (
     AskResult,
+    ask_document,
+    render_documents,
     Progress,
     SessionState,
     as_json,
@@ -25,6 +27,7 @@ from vnlegalagent.retrieval.cli import (
 )
 
 from tests.unit.retrieval.fakes import (
+    load_fixture,
     FakeDocumentStore,
     FakeEmbeddingProvider,
     FakeSemanticStore,
@@ -360,3 +363,112 @@ class ParserTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DocumentCommandTests(unittest.IsolatedAsyncioTestCase):
+    """The document lane reachable from the prompt, exercised end to end."""
+
+    def setUp(self) -> None:
+        self.chunks = load_chunks()
+        self.documents = load_documents()
+        self.store = FakeDocumentStore(documents=self.documents, chunks=self.chunks)
+        self.state = SessionState()
+
+    def test_find_parses_to_an_exact_number_lookup(self) -> None:
+        from vnlegalagent.contracts import DocumentRetrievalAction
+
+        command = parse_command(":find 88/2025/TT-BTC", self.state)
+        self.assertEqual(command.kind, "document")
+        self.assertEqual(
+            command.payload,
+            {
+                "action": DocumentRetrievalAction.FIND_DOCUMENTS,
+                "so_ky_hieu": "88/2025/TT-BTC",
+            },
+        )
+
+    def test_key_splits_document_id_from_keyword(self) -> None:
+        command = parse_command(":key 187566 38/2025/TT-BCT", self.state)
+        self.assertEqual(command.payload["document_ids"], ["187566"])
+        self.assertEqual(command.payload["keyword"], "38/2025/TT-BCT")
+
+    def test_chunks_accepts_an_optional_label(self) -> None:
+        plain = parse_command(":chunks 181834", self.state)
+        self.assertNotIn("label", plain.payload)
+        labelled = parse_command(":chunks 181834 Điều 5", self.state)
+        self.assertEqual(labelled.payload["label"], "Điều 5")
+
+    def test_commands_without_arguments_are_rejected(self) -> None:
+        for line in (":find", ":key 181834", ":get"):
+            with self.subTest(line=line):
+                self.assertEqual(parse_command(line, self.state).kind, "error")
+
+    async def test_find_runs_against_the_store(self) -> None:
+        target = self.documents[0]
+        command = parse_command(f":find {target.so_ky_hieu}", self.state)
+        result = await ask_document(command.payload, self.store)
+
+        self.assertEqual(self.store.call_names, ["find_documents"])
+        self.assertIn(target.id, [d.id for d in result.evidence.documents])
+        self.assertEqual(result.evidence.document_chunks, [])
+
+    async def test_get_returns_verbatim_text(self) -> None:
+        chunk = self.chunks[0]
+        command = parse_command(f":get {chunk.chunk_id}", self.state)
+        result = await ask_document(command.payload, self.store)
+
+        self.assertEqual(
+            result.evidence.document_chunks[0].content_text, chunk.content_text
+        )
+
+    async def test_keyword_search_stays_inside_the_document(self) -> None:
+        pairs = load_fixture("member_a_relationship_pairs.json")
+        pair = next(p for p in pairs if p["role"] == "chain_a_from_b")
+        command = parse_command(
+            f":key {pair['affecting_document_id']} {pair['affected_so_ky_hieu']}",
+            self.state,
+        )
+        result = await ask_document(command.payload, self.store)
+
+        self.assertTrue(result.evidence.document_chunks)
+        for chunk in result.evidence.document_chunks:
+            self.assertEqual(chunk.doc_id, pair["affecting_document_id"])
+
+    async def test_document_stage_is_timed(self) -> None:
+        progress, _ = collecting_progress()
+        command = parse_command(":find 88/2025/TT-BTC", self.state)
+        await ask_document(command.payload, self.store, progress=progress)
+        self.assertIn("document", progress.stages)
+
+    def test_metadata_listing_names_the_exact_match_rule(self) -> None:
+        empty = AskResult(
+            question="FIND_DOCUMENTS",
+            candidates=__import__(
+                "vnlegalagent.contracts", fromlist=["SemanticCandidates"]
+            ).SemanticCandidates(matches=[]),
+            evidence=__import__(
+                "vnlegalagent.contracts", fromlist=["DocumentEvidence"]
+            ).DocumentEvidence(documents=[], document_chunks=[]),
+            progress=Progress(sink=lambda line: None, live=False),
+        )
+        self.assertIn("CHÍNH XÁC", render_documents(empty))
+
+    async def test_session_can_mix_both_lanes(self) -> None:
+        script = iter([":find " + (self.documents[0].so_ky_hieu or ""), "câu hỏi", "q"])
+        out: list[str] = []
+        semantic = FakeSemanticStore(
+            candidates=candidates_for(self.chunks[:1], [0.9])
+        )
+        state = await chat_loop(
+            FakeEmbeddingProvider(),
+            semantic,
+            self.store,
+            SessionState(),
+            read_line=lambda: next(script),
+            write=out.append,
+            progress_factory=lambda: Progress(sink=out.append, live=False),
+        )
+        # Only the natural-language line counts as a semantic question.
+        self.assertEqual(state.asked, 2)
+        self.assertEqual(len(semantic.calls), 1)
+        self.assertIn("find_documents", self.store.call_names)

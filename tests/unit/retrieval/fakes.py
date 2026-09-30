@@ -268,10 +268,26 @@ class ScriptedChatModel(BaseChatModel):
     script: list[dict] = []
     calls: list[list[BaseMessage]] = []
     step: int = 0
+    bound_tool_names: list[str] = []
+    tool_choices: list[Any] = []
 
     @property
     def _llm_type(self) -> str:
         return "scripted"
+
+    def bind_tools(self, tools, *, tool_choice=None, **kwargs):
+        """Accept tools and ignore ``tool_choice``, exactly like ``ChatOllama``.
+
+        ``create_agent`` asks for ``tool_choice="any"`` to force the structured
+        output tool; Ollama cannot honour it, so neither does this fake. The
+        requested value is recorded so tests can show it was asked for.
+        """
+        self.bound_tool_names = [
+            getattr(tool, "name", None) or getattr(tool, "__name__", str(tool))
+            for tool in tools
+        ]
+        self.tool_choices.append(tool_choice)
+        return self
 
     def _generate(
         self,

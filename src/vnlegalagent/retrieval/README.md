@@ -29,9 +29,16 @@ Không có nó thì unit test vẫn xanh — `asyncpg` được import lazy bên
 `create_connection_pool()` chứ không ở module scope — nhưng integration test và
 ứng dụng thật sẽ không chạy.
 
-**Biến môi trường chưa có trong `.env`.** Adapter tự dựng DSN từ các biến
-`POSTGRES_*` đã có, nên mặc định đã chạy được với stack cục bộ. Nếu muốn trỏ
-sang nơi khác thì đặt `POSTGRES_DSN` hoặc `POSTGRES_HOST`, và `QDRANT_URL`.
+**`.env` được đọc bởi `infrastructure/env_file.py`.** File `.env` vốn chỉ
+dành cho docker-compose; một tiến trình Python chạy từ shell không thấy biến
+nào trong đó, nên `from_env()` sẽ rơi về mặc định và cố kết nối bằng user
+`postgres`. Module này đọc `.env` bằng thư viện chuẩn — không thêm
+dependency, vì `python-dotenv` chưa có và `requirements.txt` là file dùng
+chung. Thứ tự ưu tiên: tham số truyền vào > biến môi trường thật > `.env`.
+
+Lưu ý phạm vi: `env_file.py` nằm ở `infrastructure/` gốc chứ không trong
+ba thư mục con mà `docs/TASKS.md` giao cho thành viên A, vì cả adapter
+PostgreSQL lẫn Qdrant đều cần. Integration owner cứ dời chỗ nếu muốn.
 
 ## Quyết định thiết kế cần biết khi đọc code
 

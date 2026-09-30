@@ -18,6 +18,7 @@ from vnlegalagent.orchestration.tool_agent import ToolCallingAgent
 from vnlegalagent.ports import DocumentStore
 
 from .collector import EvidenceCollector
+from .service import retrieve_documents
 from .tools import document_retrieval_tools
 
 logger = logging.getLogger(__name__)
@@ -69,6 +70,27 @@ class LegalDocumentRetrievalAgent:
             tools=tools,
             output_model=SelectedEvidenceIds,
         )
+
+        # The model never reached the store. The request already names an
+        # action and its arguments, so run it without the model.
+        if not collector.tool_calls:
+            logger.warning(
+                "Document agent finished without calling any tool; running "
+                "%s deterministically.",
+                request.action,
+            )
+            return await retrieve_documents(request, self._store)
+
+        # `create_agent` forces the output tool with tool_choice="any", but
+        # ChatOllama ignores tool_choice, so a model can end with plain text
+        # and structured_response = None. The collected rows are authoritative
+        # either way, so treat it like an empty selection.
+        if selection is None:
+            logger.warning(
+                "Document agent returned no structured output; returning every "
+                "row the tools collected."
+            )
+            return collector.build()
 
         unknown_documents = [
             identifier

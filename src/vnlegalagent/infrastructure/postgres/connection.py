@@ -9,10 +9,11 @@ needs it.
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
+
+from ..env_file import load_env
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 5432
@@ -36,8 +37,13 @@ class PostgresSettings:
         same ``POSTGRES_*`` variables that ``docker-compose.yml`` already
         defines, so a developer who can start the stack can also run the
         integration tests without inventing new configuration.
+
+        Those variables live in the repository's ``.env``, which only
+        docker-compose reads. A process started from a shell would otherwise
+        see none of them and fall back to connecting as ``postgres``, so the
+        file is loaded here; real environment variables still take precedence.
         """
-        source = env if env is not None else os.environ
+        source = load_env(env)
         dsn = source.get("POSTGRES_DSN")
         if not dsn:
             # The checked-in .env uses passwords containing '@', which would
