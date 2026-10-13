@@ -19,6 +19,13 @@ from vnlegalagent.contracts import (
     SemanticCandidate,
     SemanticCandidates,
 )
+from vnlegalagent.infrastructure.postgres.errors import (
+    TitleSearchUnavailable,
+    UnknownMetadataField,
+)
+from vnlegalagent.infrastructure.postgres.keyword import normalise_so_ky_hieu
+from vnlegalagent.infrastructure.postgres.queries import ALLOWED_METADATA_COLUMNS
+from vnlegalagent.infrastructure.postgres.title_search import clamp_similarity, fold
 
 FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures"
 
@@ -65,6 +72,29 @@ class RecordedCall:
     kwargs: dict[str, Any]
 
 
+def _trigrams(value: str) -> set[str]:
+    padded = f"  {value.strip()} "
+    return {padded[i : i + 3] for i in range(len(padded) - 2)}
+
+
+def word_similarity(needle: str, haystack: str) -> float:
+    """Approximate PostgreSQL's ``word_similarity(needle, haystack)``.
+
+    Shared trigrams as a share of the needle's trigrams. PostgreSQL searches
+    for the best-scoring extent of the haystack, so this is an upper bound
+    rather than an exact reproduction, and it is used only to drive ordering
+    and threshold behaviour in unit tests.
+
+    The real function's agreement with this one is not assumed: that is what
+    tests/integration/postgres/test_title_search.py is for. A unit test must
+    never be the only thing standing behind a claim about SQL semantics.
+    """
+    left, right = _trigrams(needle), _trigrams(haystack)
+    if not left:
+        return 0.0
+    return len(left & right) / len(left)
+
+
 @dataclass
 class FakeDocumentStore:
     """In-memory stand-in for :class:`PostgresDocumentStore`.
@@ -99,9 +129,26 @@ class FakeDocumentStore:
             metadata_filters=metadata_filters,
             limit=limit,
         )
+        # Adapter thật từ chối khoá lạ qua queries.build(); fake này trước đây
+        # nhận tất. Một fake dễ dãi hơn thực tế làm mọi unit test dựa vào nó
+        # kiểm một thế giới rộng hơn thế giới chạy thật — và đúng nhánh lỗi
+        # cần kiểm thì không bao giờ chạm tới được. Dùng chung hằng số với
+        # adapter để hai bên không thể lệch nhau.
+        for key in (metadata_filters or {}):
+            if key not in ALLOWED_METADATA_COLUMNS:
+                raise UnknownMetadataField(key, ALLOWED_METADATA_COLUMNS)
+
         results = list(self.documents)
         if so_ky_hieu is not None:
-            results = [d for d in results if d.so_ky_hieu == so_ky_hieu]
+            # 587/11.337 so_ky_hieu trong CSDL mo dau bang dau nhay don do
+            # xuat tu Excel. FIND_DOCUMENTS_BASE chuan hoa ca hai ve; fake
+            # dung chung ham normalise_so_ky_hieu de khong the lech.
+            needle_skh = normalise_so_ky_hieu(so_ky_hieu) or ""
+            results = [
+                d
+                for d in results
+                if (normalise_so_ky_hieu(d.so_ky_hieu) or "") == needle_skh
+            ]
         if title is not None:
             needle = title.casefold()
             results = [
@@ -113,7 +160,54 @@ class FakeDocumentStore:
             key=lambda d: (d.ngay_ban_hanh is not None, d.ngay_ban_hanh),
             reverse=True,
         )
-        return results
+        # Adapter thật cắt theo limit; fake này trước đây trả hết. Giờ đã
+        # có mã dựa vào "chạm trần nghĩa là bị cắt" để báo bão hoà, nên
+        # một fake không cắt sẽ không bao giờ chạm trần và nhánh ấy không
+        # bao giờ được kiểm.
+        return results[: limit or len(results)]
+
+    #: When True, the two widened title methods raise
+    #: :class:`TitleSearchUnavailable`, reproducing a database on which
+    #: migrations/001_title_search.sql has not been applied.
+    title_search_migrated: bool = True
+
+    async def find_documents_by_folded_title(
+        self, title: str, *, limit: int | None = None
+    ) -> list[DocumentMetadata]:
+        self._record("find_documents_by_folded_title", title=title, limit=limit)
+        if not self.title_search_migrated:
+            raise TitleSearchUnavailable("vnlegal_fold() does not exist")
+        needle = fold(title)
+        results = [d for d in self.documents if d.title and needle in fold(d.title)]
+        results.sort(
+            key=lambda d: (d.ngay_ban_hanh is not None, d.ngay_ban_hanh), reverse=True
+        )
+        return results[: limit or len(results)]
+
+    async def find_documents_by_title_similarity(
+        self,
+        title: str,
+        *,
+        min_similarity: float | None = None,
+        limit: int | None = None,
+    ) -> list[DocumentMetadata]:
+        self._record(
+            "find_documents_by_title_similarity",
+            title=title,
+            min_similarity=min_similarity,
+            limit=limit,
+        )
+        if not self.title_search_migrated:
+            raise TitleSearchUnavailable("vnlegal_fold() does not exist")
+        threshold = clamp_similarity(min_similarity)
+        scored = [
+            (word_similarity(fold(title), fold(d.title)), d)
+            for d in self.documents
+            if d.title
+        ]
+        hits = [(s, d) for s, d in scored if s >= threshold]
+        hits.sort(key=lambda pair: (-pair[0], pair[1].id))
+        return [d for _, d in hits][: limit or len(hits)]
 
     async def get_documents_by_ids(
         self, document_ids: list[str]

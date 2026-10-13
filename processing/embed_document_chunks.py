@@ -34,7 +34,7 @@ DEFAULT_INPUT = ROOT / "data" / "processed" / "document_chunks.json"
 DEFAULT_OUTPUT = ROOT / "data" / "processed" / "document_chunk_embeddings.jsonl"
 DEFAULT_CHECKPOINT = ROOT / "data" / "processed" / "document_chunk_embeddings.checkpoint.json"
 DEFAULT_MODEL = "BAAI/bge-m3"
-DEFAULT_MAX_INPUT_CHARS = 12_000
+DEFAULT_MAX_INPUT_CHARS = 30_000
 
 
 def iter_json_array(path: Path, read_size: int = 1 << 20) -> Iterator[dict[str, Any]]:
@@ -139,7 +139,7 @@ def main() -> None:
         default=DEFAULT_MAX_INPUT_CHARS,
         help=(
             "Reject an oversized source chunk before tokenization instead of "
-            "silently truncating it (default: 12000)."
+            "silently truncating it (default: 30000)."
         ),
     )
     parser.add_argument("--limit", type=int, help="Chỉ embedding số chunks nguồn này (để thử nghiệm).")
@@ -149,7 +149,7 @@ def main() -> None:
     if not args.input.is_file():
         raise FileNotFoundError(args.input)
     device = resolve_device(args.device)
-    batch_size = args.batch_size or (16 if device.startswith("cuda") else 16)
+    batch_size = args.batch_size or (16 if device.startswith("cuda") else 4)
     if batch_size < 1 or args.max_length < 1 or args.max_input_chars < 1:
         raise ValueError("batch size, max length và max input chars phải lớn hơn 0")
 

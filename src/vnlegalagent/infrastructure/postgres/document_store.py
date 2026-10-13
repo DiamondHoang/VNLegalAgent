@@ -19,10 +19,11 @@ from vnlegalagent.contracts import DocumentChunk, DocumentMetadata
 from vnlegalagent.contracts.common import HierarchyPath
 
 from . import queries
-from .errors import TooManyIdentifiers
+from .errors import TitleSearchUnavailable, TooManyIdentifiers
 from .hierarchy import HierarchyPredicate, compile_from_contract
 from .keyword import keyword_variants, to_like_patterns
 from .mappers import to_document_chunk_list, to_document_metadata_list
+from .title_search import clamp_similarity
 
 #: A single document holds at most 1.884 chunks; 50 is a readable page.
 DEFAULT_CHUNK_LIMIT = 50
@@ -75,6 +76,10 @@ class PostgresDocumentStore:
         Returns a *list* by design. Callers must never assume one result:
         842 ``so_ky_hieu`` values and 190 titles are shared by more than one
         document.
+
+        "Exact" is modulo the leading apostrophe that 587 of the stored
+        numbers carry from the Excel export; FIND_DOCUMENTS_BASE strips it
+        on both sides, so either spelling finds both.
         """
         filter_sql, filter_params, next_index = queries.build_metadata_filters(
             metadata_filters, first_index=3
@@ -88,6 +93,60 @@ class PostgresDocumentStore:
         params: list[Any] = [so_ky_hieu, title, *filter_params, effective_limit]
         rows = await self._fetch(statement, *params)
         return to_document_metadata_list(rows)
+
+    async def find_documents_by_folded_title(
+        self,
+        title: str,
+        *,
+        limit: int | None = None,
+    ) -> list[DocumentMetadata]:
+        """Substring search on the diacritic-folded title.
+
+        Strictly wider than :meth:`find_documents`: anything the exact rung
+        matches, this matches too. It exists as a separate call rather than a
+        flag so the service can report which rung actually answered, and so
+        the migration dependency is isolated to the two methods that need it.
+        """
+        effective_limit = _clamp(limit, DEFAULT_DOCUMENT_LIMIT, MAX_DOCUMENT_LIMIT)
+        rows = await self._fetch_title(
+            queries.FIND_DOCUMENTS_FOLDED_TITLE, title, effective_limit
+        )
+        return to_document_metadata_list(rows)
+
+    async def find_documents_by_title_similarity(
+        self,
+        title: str,
+        *,
+        min_similarity: float | None = None,
+        limit: int | None = None,
+    ) -> list[DocumentMetadata]:
+        """Trigram search over titles, ordered by match quality.
+
+        The threshold is clamped rather than taken as given: the caller may be
+        an LLM, and a threshold of 0 would turn this into "every document,
+        ranked", which is not a document-lane answer.
+        """
+        effective_limit = _clamp(limit, DEFAULT_DOCUMENT_LIMIT, MAX_DOCUMENT_LIMIT)
+        threshold = clamp_similarity(min_similarity)
+        rows = await self._fetch_title(
+            queries.FIND_DOCUMENTS_SIMILAR_TITLE, title, threshold, effective_limit
+        )
+        return to_document_metadata_list(rows)
+
+    async def _fetch_title(self, statement: str, *params: Any) -> list[Any]:
+        """Run a widened-title statement, naming the migration if it is absent.
+
+        asyncpg reports a missing function as SQLSTATE 42883 and a missing
+        type/extension object as 42704. Matching on the code keeps this from
+        importing asyncpg at module scope, which the adapter otherwise avoids
+        so the package stays importable without a database driver installed.
+        """
+        try:
+            return await self._fetch(statement, *params)
+        except Exception as exc:  # noqa: BLE001 - re-raised below, narrowed by sqlstate
+            if getattr(exc, "sqlstate", None) in {"42883", "42704"}:
+                raise TitleSearchUnavailable(str(exc)) from exc
+            raise
 
     async def get_documents_by_ids(
         self,

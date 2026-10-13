@@ -38,7 +38,7 @@ def semantic_retrieval_tools(
     async def semantic_search(
         query: str,
         doc_ids: list[str] | None = None,
-        top_k: int = 10,
+        top_k: int = 20,
         min_score: float | None = None,
     ) -> str:
         """Find provisions semantically similar to a Vietnamese legal query.

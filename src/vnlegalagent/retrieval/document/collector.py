@@ -15,6 +15,7 @@ rebuilt from this collector. The model chooses; it never transcribes.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from vnlegalagent.contracts import DocumentChunk, DocumentEvidence, DocumentMetadata
 
@@ -29,6 +30,46 @@ POSITION_TITLE_CHARS = 160
 #: Chunks longer than this are flagged so the orchestration owner knows which
 #: evidence may overflow the answering agent's context.
 LARGE_CHUNK_THRESHOLD = 20_000
+
+
+@dataclass
+class ToolCall:
+    """Một lần gọi tool, đủ để đọc lại quyết định của model.
+
+    Chỉ ghi tên tool là không đủ. Một lượt chạy thật cho ra bốn dòng
+    "find_documents" giống hệt nhau, và không cách nào biết model đang thử
+    bốn cụm từ khác nhau hay đang lặp lại một truy vấn vô vọng — mà hai thứ
+    đó đòi hai cách sửa trái ngược: nới trần, hay sửa prompt.
+    """
+
+    name: str
+    arguments: dict[str, Any] = field(default_factory=dict)
+    #: Số dòng tool trả về. None khi lần gọi bị trần từ chối.
+    rows: int | None = None
+    refused: bool = False
+    #: Thông tin tool muốn nói thêm về CÁCH nó ra kết quả, không phải kết quả.
+    #: Hiện dùng cho nấc của thang tìm tiêu đề: 42 dòng từ nấc EXACT và 42
+    #: dòng từ nấc SIMILARITY là hai chuyện hoàn toàn khác nhau, và nếu dấu
+    #: vết không phân biệt được thì người đọc sẽ tin kết quả gần đúng như
+    #: kết quả chính xác.
+    notes: dict[str, Any] = field(default_factory=dict)
+
+    def describe(self) -> str:
+        args = ", ".join(f"{k}={v!r}" for k, v in self.arguments.items())
+        head = f"{self.name}({args})"
+        if self.refused:
+            return f"{head}  -> bị trần từ chối"
+        if self.rows is None:
+            return head
+        tail = f"{self.rows} dòng"
+        strategy = self.notes.get("title_strategy")
+        if strategy and strategy != "EXACT":
+            tail += f", nấc {strategy} — GẦN ĐÚNG"
+        elif strategy:
+            tail += ", nấc EXACT"
+        if self.notes.get("title_search_degraded"):
+            tail += " [chưa chạy migration, thang không hoạt động]"
+        return f"{head}  -> {tail}"
 
 
 @dataclass(slots=True)
@@ -47,9 +88,81 @@ class EvidenceCollector:
     #: Names of the tools that ran, in call order. Lets the agent tell "a tool
     #: ran and found nothing" apart from "the model never reached the store".
     tool_calls: list[str] = field(default_factory=list)
+    #: Cùng các lần gọi đó nhưng đủ chi tiết để đọc: tham số và số dòng trả
+    #: về. ``tool_calls`` giữ nguyên kiểu list[str] vì chỗ khác đang dùng nó.
+    trace: list[ToolCall] = field(default_factory=list)
+    #: Văn bản đã được xác định CHẮC CHẮN trước khi model nói câu nào:
+    #: lần tra sẵn bằng nguyên văn câu hỏi trả về đúng một dòng ở nấc
+    #: EXACT hoặc FOLDED.
+    #:
+    #: Đo được: 28 câu rơi vào trường hợp này, model dùng luôn 14 lần thì
+    #: đúng 14/14, còn 14 lần nó đi tìm lại thì chỉ đúng 11/14 — cả ba câu
+    #: sai của nhóm đều nằm ở đây. Nên đây không còn là gợi ý để model cân
+    #: nhắc; tool phải chặn một lượt tìm theo tiêu đề khác.
+    settled_documents: list[DocumentMetadata] = field(default_factory=list)
+    settled_strategy: str | None = None
 
-    def record_call(self, tool_name: str) -> None:
+    def record_call(self, tool_name: str, **arguments: Any) -> ToolCall:
+        """Ghi một lần gọi, trả về mục vừa ghi để người gọi điền ``rows``.
+
+        Tham số None bị bỏ: chữ ký của get_chunks_by_document có bảy tham số
+        tuỳ chọn, in hết ra thì dấu vết không ai đọc nổi. ``no_hierarchy=False``
+        cũng bỏ vì đó là "không bật cờ này".
+
+        So sánh bằng ``is``, không bằng ``in (None, False)``: trong Python
+        ``0 == False``, nên phép kiểm tra bằng giá trị sẽ âm thầm nuốt mất mọi
+        tham số bằng 0 — kể cả ``limit=0``, thứ làm thay đổi hẳn kết quả. Một
+        dấu vết giấu đi tham số đã quyết định kết quả thì còn tệ hơn không có
+        dấu vết, vì nó trông như đã đầy đủ.
+        """
+        entry = ToolCall(
+            name=tool_name,
+            arguments={
+                k: v for k, v in arguments.items() if v is not None and v is not False
+            },
+        )
         self.tool_calls.append(tool_name)
+        self.trace.append(entry)
+        return entry
+
+    def record_refusal(self, tool_name: str, **arguments: Any) -> None:
+        """Ghi một lần gọi bị trần chặn.
+
+        KHÔNG thêm vào ``tool_calls``: bộ đếm đó là thứ quyết định trần, nên
+        tính cả lần bị từ chối sẽ để một model cố chấp tự đẩy bộ đếm lên mãi.
+        Nhưng vẫn phải hiện trong dấu vết, vì "model muốn gọi tiếp nhưng bị
+        chặn" là một sự thật khác hẳn "model tự thấy đủ và dừng".
+        """
+        self.trace.append(
+            ToolCall(
+                name=tool_name,
+                arguments={
+                    k: v for k, v in arguments.items()
+                    if v is not None and v is not False
+                },
+                refused=True,
+            )
+        )
+
+    def record_prefetch(self, tool_name: str, **arguments: Any) -> ToolCall:
+        """Ghi một lần tra do HỆ THỐNG tự chạy, không phải model gọi.
+
+        Cùng lý do với :meth:`record_refusal`, KHÔNG thêm vào
+        ``tool_calls``: bộ đếm đó vừa là trần của model vừa là thứ dùng để
+        phát hiện "model trả lời mà không tra cứu gì". Tính cả lần tra tự
+        động vào đó là tự tay xoá mất phép kiểm ấy, và cho model một lượt
+        gọi miễn phí mà nó không hề dùng.
+        """
+        entry = ToolCall(
+            name=tool_name,
+            arguments={
+                k: v for k, v in arguments.items()
+                if v is not None and v is not False
+            },
+            notes={"prefetch": True},
+        )
+        self.trace.append(entry)
+        return entry
 
     def add_documents(self, documents: list[DocumentMetadata]) -> None:
         for document in documents:
@@ -213,6 +326,7 @@ def _walk_labels(node: object, out: list[str]) -> None:
 
 
 __all__ = [
+    "ToolCall",
     "EvidenceCollector",
     "LARGE_CHUNK_THRESHOLD",
     "POSITION_TITLE_CHARS",

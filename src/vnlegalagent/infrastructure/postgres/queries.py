@@ -47,6 +47,14 @@ CHUNK_COLUMNS = """
     id, qdrant_id, chunk_id, doc_id, chunk_type, hierarchy_path, content_text
 """
 
+#: 587 of the 11.337 ``so_ky_hieu`` values start with an apostrophe, left
+#: behind by the Excel export that produced the source sheet. Matching them
+#: raw loses 9 documents outright and -- worse -- in 207 cases returns a
+#: *different* province's document under the same number while silently
+#: dropping the apostrophe-prefixed one. ``ltrim`` on both sides fixes that;
+#: there is no index on ``so_ky_hieu``, so the function costs nothing.
+#: The three calls mirror ``keyword.normalise_so_ky_hieu`` step for step
+#: (strip -> lstrip apostrophe -> strip) so the two cannot drift apart.
 #: ``documents`` holds 11.337 rows, so a sequential scan is sub-millisecond and
 #: no extra index is warranted. ``ORDER BY ngay_ban_hanh DESC NULLS LAST`` puts
 #: the newest of a duplicated ``so_ky_hieu`` first — 842 values are shared by
@@ -54,7 +62,9 @@ CHUNK_COLUMNS = """
 FIND_DOCUMENTS_BASE = f"""
 SELECT {DOCUMENT_COLUMNS}
 FROM documents
-WHERE ($1::text IS NULL OR so_ky_hieu = $1)
+WHERE ($1::text IS NULL
+       OR btrim(ltrim(btrim(so_ky_hieu), ''''))
+          = btrim(ltrim(btrim($1::text), '''')))
   AND ($2::text IS NULL OR title ILIKE '%' || $2 || '%')
 """
 
@@ -96,12 +106,59 @@ LIMIT {limit_placeholder} OFFSET {offset_placeholder}
 #: needed. The ``doc_id`` predicate is also a correctness requirement — a
 #: keyword search that is not scoped to the affecting document would return
 #: chunks from unrelated documents that happen to cite the same number.
+#: ``ESCAPE`` chỉ hợp lệ với dạng vô hướng ``x ILIKE pattern ESCAPE c``.
+#: Ghép nó vào ``ILIKE ANY(array)`` là lỗi cú pháp, nên câu lệnh này CHƯA BAO
+#: GIỜ chạy được: mọi lần gọi search_chunks_by_document_keyword đều ném
+#: PostgresSyntaxError. Không test nào bắt được vì unit test chạy trên store
+#: giả (không có SQL), còn test integration thì bị bỏ qua khi thiếu biến môi
+#: trường — nên tool này hỏng im lặng cho tới khi bộ đối chứng agent chạm vào.
+#:
+#: Trải phẳng mảng bằng ``unnest`` rồi so từng mẫu một, để giữ ESCAPE tường
+#: minh. Có thể bỏ hẳn ESCAPE vì gạch chéo ngược vốn là mặc định của
+#: PostgreSQL, nhưng dựa vào một mặc định của máy chủ cho một chuyện liên
+#: quan tới đúng/sai thì không đáng.
 SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD = f"""
 SELECT {CHUNK_COLUMNS}
 FROM document_chunks
 WHERE doc_id = ANY($1::text[])
-  AND content_text ILIKE ANY($2::text[]) ESCAPE '\\'
+  AND EXISTS (
+      SELECT 1 FROM unnest($2::text[]) AS pattern
+      WHERE content_text ILIKE pattern ESCAPE '\\'
+  )
 ORDER BY doc_id, id
+LIMIT $3
+"""
+
+#: Rung 2 of the title ladder: the same substring test, run on the folded
+#: title so missing diacritics and casing stop mattering. ``vnlegal_fold`` is
+#: IMMUTABLE and indexed, so this uses ``documents_title_fold_trgm_idx``
+#: rather than scanning. LIKE, not ILIKE: folding has already lowercased both
+#: sides, and ILIKE on top would only cost time.
+FIND_DOCUMENTS_FOLDED_TITLE = f"""
+SELECT {DOCUMENT_COLUMNS}
+FROM documents
+WHERE vnlegal_fold(title) LIKE '%' || vnlegal_fold($1) || '%'
+ORDER BY ngay_ban_hanh DESC NULLS LAST, id
+LIMIT $2
+"""
+
+#: Rung 3: trigram matching, for typos and reordered words.
+#:
+#: ``word_similarity(query, title)`` — argument order matters. It asks how
+#: well the *first* argument matches some stretch of the second. The reverse,
+#: and plain ``similarity()``, both compare whole strings; against a
+#: 100-character title a 20-character query would score near zero and the
+#: threshold would never fire.
+#:
+#: ``title_score`` rides along for ordering. The mappers select named columns
+#: from ``DOCUMENT_FIELDS``, so the extra column is ignored, not rejected.
+FIND_DOCUMENTS_SIMILAR_TITLE = f"""
+SELECT {DOCUMENT_COLUMNS},
+       word_similarity(vnlegal_fold($1), vnlegal_fold(title)) AS title_score
+FROM documents
+WHERE title IS NOT NULL
+  AND word_similarity(vnlegal_fold($1), vnlegal_fold(title)) >= $2
+ORDER BY title_score DESC, ngay_ban_hanh DESC NULLS LAST, id
 LIMIT $3
 """
 
@@ -146,6 +203,8 @@ __all__ = [
     "COUNT_DOCUMENTS_WITH_RELATIONSHIP",
     "DOCUMENT_COLUMNS",
     "FIND_DOCUMENTS_BASE",
+    "FIND_DOCUMENTS_FOLDED_TITLE",
+    "FIND_DOCUMENTS_SIMILAR_TITLE",
     "FIND_DOCUMENTS_TAIL",
     "GET_CHUNKS_BY_DOCUMENT_BASE",
     "GET_CHUNKS_BY_DOCUMENT_TAIL",

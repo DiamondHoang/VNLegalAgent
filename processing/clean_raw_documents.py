@@ -25,7 +25,7 @@ import pyarrow.parquet as pq
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT_DIR = ROOT / "data" / "raw"
-DEFAULT_OUTPUT_DIR = ROOT / "data" / "cleaned"
+DEFAULT_OUTPUT_DIR = ROOT / "data" / "cleaned_v2"
 METADATA_FIELDS_TO_DROP = frozenset({
     "ngay_dang_cong_bao",
 })
@@ -98,7 +98,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR,
-        help="Thư mục chứa Parquet đã làm sạch (mặc định: data/cleaned).",
+        help="Thư mục chứa Parquet đã làm sạch (mặc định: data/cleaned_v2).",
     )
     parser.add_argument("--dry-run", action="store_true", help="Chỉ báo cáo, không thay file.")
     args = parser.parse_args()

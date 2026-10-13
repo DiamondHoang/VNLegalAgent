@@ -13,9 +13,7 @@ from __future__ import annotations
 
 import argparse
 import copy
-import difflib
 import hashlib
-import html as std_html
 import json
 import re
 import sys
@@ -33,7 +31,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONTENT = ROOT / "data" / "cleaned" / "content.parquet"
 DEFAULT_METADATA = ROOT / "data" / "cleaned" / "metadata.parquet"
 DEFAULT_OUTPUT = ROOT / "data" / "processed" / "document_chunks.json"
-DEFAULT_MAX_CHARS = 12_000
 
 HIERARCHY_LEVELS = ("chương", "mục", "tiểu_mục", "điều", "khoản", "điểm")
 LEVEL_INDEX = {name: index for index, name in enumerate(HIERARCHY_LEVELS)}
@@ -56,7 +53,7 @@ PREAMBLE_START = re.compile(
     r"QUỐC\s+HỘI\s+(?:BAN\s+HÀNH|QUYẾT\s+NGHỊ)\b|"
     r"ỦY\s+BAN\s+THƯỜNG\s+VỤ\s+QUỐC\s+HỘI\s+(?:BAN\s+HÀNH|QUYẾT\s+NGHỊ)\b|"
     r"THỦ\s+TƯỚNG\s+CHÍNH\s+PHỦ\s+BAN\s+HÀNH\b|"
-    r"CHÍNH\s+PHỦ\s+BAN\s+HÀNH\b|QUYẾT\s+(?:ĐỊNH|NGHỊ)\s*:)",
+    r"CHÍNH\s+PHỦ\s+BAN\s+HÀNH\b|QUYẾT\s+NGHỊ\s*:)",
     re.I,
 )
 APPENDIX = re.compile(r"^(?:PHỤ\s+LỤC(?:\s|$)|MẪU\s+(?:SỐ\s+)?[\w./-]+(?:\s|$))", re.I)
@@ -168,18 +165,6 @@ def class_level(classes: frozenset[str]) -> str | None:
     return next((level for name, level in CLASS_LEVELS.items() if name in classes), None)
 
 
-def resolve_level(text_detected: str | None, styled: str | None) -> str | None:
-    """Resolve noisy source CSS against an explicit legal marker in the text.
-
-    VBPL source classes are frequently shifted (for example ``prov-clause`` on
-    an ``a)`` point). An explicit Chương/Mục/Điều/number/letter marker is the
-    authoritative signal. CSS is deliberately not allowed to override it.
-    CSS without a textual marker is treated as presentation only, because many
-    sources repeat the same class on continuation paragraphs.
-    """
-    return text_detected
-
-
 def after_heading_label(text: str, level: str, number: str) -> str:
     patterns = {
         "chương": rf"^chương\s+{re.escape(number)}\s*[.:-]?\s*",
@@ -210,223 +195,64 @@ def hierarchy_json(current: dict[str, dict[str, str]]) -> dict[str, object]:
     return nested
 
 
-def comparable_title(value: str) -> str:
-    """Normalize punctuation and whitespace for tolerant title comparison."""
-    value = normalize_text(value).casefold()
-    return re.sub(r"[^\w]+", " ", value, flags=re.UNICODE).strip()
-
-
-def index_after_metadata_title(blocks: list[Block], title: str) -> int | None:
-    """Find a metadata title spanning up to eight adjacent text blocks."""
-    expected = comparable_title(title)
-    if len(expected) < 12:
-        return None
-    for start, block in enumerate(blocks[:150]):
+def start_index(blocks: list[Block], document_type: str) -> int:
+    """Return the first content block after the document title block."""
+    expected = normalize_text(document_type).casefold()
+    title_index: int | None = None
+    for index, block in enumerate(blocks[:150]):
         if block.kind != "text":
             continue
-        pieces: list[str] = []
-        last_text_index = start
-        for index in range(start, min(len(blocks), start + 10)):
-            candidate_block = blocks[index]
-            if candidate_block.kind == "blank":
+        folded = normalize_text(block.content).casefold()
+        if DOCUMENT_TYPE.match(block.content) or folded == expected:
+            title_index = index
+            break
+
+    if title_index is not None:
+        saw_title_continuation = False
+        for index in range(title_index + 1, len(blocks)):
+            block = blocks[index]
+            if block.kind == "blank":
+                if saw_title_continuation:
+                    following = index + 1
+                    while following < len(blocks) and blocks[following].kind == "blank":
+                        following += 1
+                    return following
                 continue
-            if candidate_block.kind != "text":
-                break
-            pieces.append(candidate_block.content)
-            last_text_index = index
-            candidate = comparable_title(" ".join(pieces))
-            if expected in candidate or candidate in expected and len(candidate) >= len(expected) * 0.85:
-                matched = True
-            else:
-                length_ratio = len(candidate) / len(expected)
-                matched = (
-                    0.75 <= length_ratio <= 1.25
-                    and difflib.SequenceMatcher(None, expected, candidate).ratio() >= 0.88
-                )
-            if matched:
-                following = last_text_index + 1
+            if block.kind == "table":
+                return index
+            text = block.content
+            if text_level(text, {})[0] or APPENDIX.match(text) or PREAMBLE_START.match(text):
+                return index
+            if re.fullmatch(r"[-–—_=.*\s]{3,}", text):
+                following = index + 1
                 while following < len(blocks) and blocks[following].kind == "blank":
                     following += 1
                 return following
-            if len(candidate) > len(expected) * 1.25:
-                break
-    return None
-
-
-def start_index(blocks: list[Block], title: str, document_type: str) -> int:
-    """Return the first content block after the document title block."""
-    title_end = index_after_metadata_title(blocks, title)
-    if title_end is not None:
-        return title_end
-
-    # Metadata type and the heading printed in the document can differ. Find a
-    # positive legal-content marker, and retain that marker, instead of guessing
-    # how many non-centered lines are continuations of the title.
-    for index, block in enumerate(blocks):
-        if block.kind == "table":
+            # Centered subtitle lines and the attachment citation belong to the
+            # title block, irrespective of their wording.
+            if block.centered or re.match(r"^\(\s*Ban\s+hành\s+kèm\s+theo\b", text, re.I):
+                saw_title_continuation = True
+                continue
+            # A standalone document-type heading is normally followed by at
+            # least one subtitle/name block, even when the source omitted its
+            # centering style.
+            if not saw_title_continuation:
+                saw_title_continuation = True
+                continue
+            # Without an explicit separator, retain the first non-title-looking
+            # line instead of searching ahead for a particular phrase.
             return index
+
+    # Sources without an identifiable title start at their first legal-content
+    # marker. This is a fallback, not a definition of where preamble begins.
+    for index, block in enumerate(blocks):
         if block.kind != "text":
             continue
         if PREAMBLE_START.match(block.content):
             return index
         if text_level(block.content, {})[0] or APPENDIX.match(block.content):
             return index
-
-    # Some short documents have no preamble or numbered provision. In that
-    # case remove only an explicit document-type heading and the centered title
-    # lines immediately following it. Do not search arbitrarily far ahead.
-    expected = normalize_text(document_type).casefold()
-    for title_index, block in enumerate(blocks[:150]):
-        if block.kind != "text":
-            continue
-        folded = normalize_text(block.content).casefold()
-        if not (DOCUMENT_TYPE.match(block.content) or folded == expected):
-            continue
-        index = title_index + 1
-        while index < len(blocks):
-            candidate = blocks[index]
-            if candidate.kind == "blank":
-                index += 1
-                continue
-            if candidate.kind != "text" or not candidate.centered:
-                return index
-            index += 1
-        return len(blocks)
-
-    # With no reliable title boundary, preserving all visible text is safer
-    # than silently deleting content.
     return 0
-
-
-def split_text(content: str, max_chars: int) -> list[str]:
-    """Split at paragraph/sentence/word boundaries without dropping content."""
-    if len(content) <= max_chars:
-        return [content] if content else []
-
-    units: list[str] = []
-    for paragraph in content.splitlines():
-        paragraph = paragraph.strip()
-        if not paragraph:
-            continue
-        sentences = (
-            [paragraph]
-            if len(paragraph) <= max_chars
-            else re.split(r"(?<=[.!?;:])\s+", paragraph)
-        )
-        for sentence in sentences:
-            sentence = sentence.strip()
-            while len(sentence) > max_chars:
-                cut = sentence.rfind(" ", 0, max_chars + 1)
-                if cut <= 0:
-                    cut = max_chars
-                units.append(sentence[:cut].strip())
-                sentence = sentence[cut:].strip()
-            if sentence:
-                units.append(sentence)
-
-    parts: list[str] = []
-    current: list[str] = []
-    current_size = 0
-    for unit in units:
-        separator_size = 1 if current else 0
-        if current and current_size + separator_size + len(unit) > max_chars:
-            parts.append("\n".join(current))
-            current = []
-            current_size = 0
-            separator_size = 0
-        current.append(unit)
-        current_size += separator_size + len(unit)
-    if current:
-        parts.append("\n".join(current))
-    return parts
-
-
-def split_table(content: str, max_chars: int) -> list[str]:
-    """Split an HTML table between rows and repeat header rows in each part."""
-    if len(content) <= max_chars:
-        return [content]
-    try:
-        table = html.fragment_fromstring(content)
-    except (etree.ParserError, ValueError):
-        wrapper = html.fragment_fromstring(content, create_parent="div")
-        return split_text(visible_text(wrapper), max_chars)
-
-    rows = table.xpath(".//tr")
-    if not rows:
-        return split_text(visible_text(table), max_chars)
-
-    header_rows: list[etree._Element] = []
-    data_rows: list[etree._Element] = []
-    for row in rows:
-        if row.xpath("ancestor::thead") or row.xpath("./th"):
-            header_rows.append(row)
-        else:
-            data_rows.append(row)
-    if not data_rows:
-        data_rows = rows
-        header_rows = []
-
-    attributes = "".join(
-        f' {name}="{std_html.escape(value, quote=True)}"'
-        for name, value in table.attrib.items()
-    )
-    header_html = "".join(
-        html.tostring(row, encoding="unicode", method="html") for row in header_rows
-    )
-    prefix = f"<table{attributes}><thead>{header_html}</thead><tbody>"
-    suffix = "</tbody></table>"
-    if len(prefix) + len(suffix) >= max_chars:
-        data_rows = header_rows + data_rows
-        header_rows = []
-        header_html = ""
-        prefix = f"<table{attributes}><thead></thead><tbody>"
-    if len(prefix) + len(suffix) >= max_chars:
-        prefix = "<table><thead></thead><tbody>"
-    available = max(1, max_chars - len(prefix) - len(suffix))
-    cell_prefix = "<tr><td>"
-    cell_suffix = "</td></tr>"
-    cell_available = max(1, available - len(cell_prefix) - len(cell_suffix))
-    parts: list[str] = []
-    current_rows: list[str] = []
-    current_size = 0
-
-    def flush_rows() -> None:
-        nonlocal current_rows, current_size
-        if current_rows:
-            parts.append(prefix + "".join(current_rows) + suffix)
-            current_rows = []
-            current_size = 0
-
-    for row in data_rows:
-        row_html = html.tostring(row, encoding="unicode", method="html")
-        if len(row_html) > available:
-            flush_rows()
-            pending = split_text(visible_text(row), cell_available)
-            while pending:
-                piece = pending.pop(0)
-                escaped = std_html.escape(piece)
-                if len(escaped) > cell_available:
-                    low, high = 1, len(piece)
-                    while low < high:
-                        middle = (low + high + 1) // 2
-                        if len(std_html.escape(piece[:middle])) <= cell_available:
-                            low = middle
-                        else:
-                            high = middle - 1
-                    cut = piece.rfind(" ", 0, low + 1)
-                    if cut <= 0:
-                        cut = low
-                    pending.insert(0, piece[cut:].lstrip())
-                    piece = piece[:cut].rstrip()
-                    escaped = std_html.escape(piece)
-                parts.append(prefix + cell_prefix + escaped + cell_suffix + suffix)
-            continue
-        if current_rows and current_size + len(row_html) > available:
-            flush_rows()
-        current_rows.append(row_html)
-        current_size += len(row_html)
-    flush_rows()
-    return parts
 
 
 def make_chunk(doc_id: str, index: int, chunk_type: str | None,
@@ -441,13 +267,10 @@ def make_chunk(doc_id: str, index: int, chunk_type: str | None,
     }
 
 
-def chunk_document(doc_id: str, source: str, title: str, document_type: str,
-                   audit: Counter[tuple[str, str]],
-                   max_chars: int = DEFAULT_MAX_CHARS) -> list[dict[str, object]]:
-    if max_chars < 1:
-        raise ValueError("max_chars must be greater than zero")
+def chunk_document(doc_id: str, source: str, document_type: str,
+                   audit: Counter[tuple[str, str]]) -> list[dict[str, object]]:
     blocks = list(iter_blocks(source))
-    blocks = blocks[start_index(blocks, title, document_type):]
+    blocks = blocks[start_index(blocks, document_type):]
     chunks: list[dict[str, object]] = []
     current: dict[str, dict[str, str]] = {}
     buffer: list[str] = []
@@ -458,9 +281,9 @@ def chunk_document(doc_id: str, source: str, title: str, document_type: str,
     def flush() -> None:
         nonlocal buffer
         content = "\n".join(part for part in buffer if part).strip()
-        for part in split_text(content, max_chars):
+        if content:
             chunks.append(make_chunk(
-                doc_id, len(chunks), buffer_type, buffer_hierarchy, part,
+                doc_id, len(chunks), buffer_type, buffer_hierarchy, content,
             ))
         buffer = []
 
@@ -469,8 +292,7 @@ def chunk_document(doc_id: str, source: str, title: str, document_type: str,
             continue
         if block.kind == "table":
             flush()
-            for part in split_table(block.content, max_chars):
-                chunks.append(make_chunk(doc_id, len(chunks), None, {}, part))
+            chunks.append(make_chunk(doc_id, len(chunks), None, {}, block.content))
             continue
         text = block.content
         if APPENDIX.match(text):
@@ -485,11 +307,10 @@ def chunk_document(doc_id: str, source: str, title: str, document_type: str,
             buffer.append(text)
             continue
 
-        text_detected, number = text_level(text, current)
+        detected, number = text_level(text, current)
         styled = class_level(block.classes)
         if styled:
-            audit[(styled, text_detected or "không_rõ")] += 1
-        detected = resolve_level(text_detected, styled)
+            audit[(styled, detected or "không_rõ")] += 1
         if detected and number:
             flush()
             if detected in {"chương", "mục", "tiểu_mục"}:
@@ -531,10 +352,6 @@ def chunk_document(doc_id: str, source: str, title: str, document_type: str,
     # Re-number after table/buffer interleaving and regenerate stable IDs.
     for index, chunk in enumerate(chunks):
         chunk["chunk_id"] = make_chunk(doc_id, index, chunk["chunk_type"], chunk["hierarchy_path"], chunk["content_text"])["chunk_id"]  # type: ignore[arg-type]
-        if len(str(chunk["content_text"])) > max_chars:
-            raise RuntimeError(
-                f"Chunk {chunk['chunk_id']} exceeds max_chars={max_chars}"
-            )
     return chunks
 
 
@@ -545,30 +362,17 @@ def main() -> None:
     parser.add_argument("--metadata", type=Path, default=DEFAULT_METADATA)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--limit", type=int)
-    parser.add_argument(
-        "--max-chars",
-        type=int,
-        default=DEFAULT_MAX_CHARS,
-        help=(
-            "Soft chunk limit in characters (default: 12000). Text is split at "
-            "paragraph/sentence/word boundaries and tables between rows."
-        ),
-    )
     args = parser.parse_args()
 
     metadata = {
         str(row["id"]): row
-        for row in pq.read_table(
-            args.metadata, columns=["id", "title", "loai_van_ban"]
-        ).to_pylist()
+        for row in pq.read_table(args.metadata, columns=["id", "loai_van_ban"]).to_pylist()
     }
     table = pq.read_table(args.content, columns=["id", "content_html"])
     rows = table.to_pylist()[:args.limit] if args.limit else table.to_pylist()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     type_counts: Counter[str] = Counter()
     audit: Counter[tuple[str, str]] = Counter()
-    unchunked_documents: list[str] = []
-    largest_chunk = 0
     total = 0
     with args.output.open("w", encoding="utf-8", newline="\n") as stream:
         stream.write("[\n")
@@ -578,36 +382,22 @@ def main() -> None:
             chunks = chunk_document(
                 doc_id,
                 document["content_html"] or "",
-                str(metadata.get(doc_id, {}).get("title") or ""),
                 str(metadata.get(doc_id, {}).get("loai_van_ban") or ""),
                 audit,
-                args.max_chars,
             )
-            if not chunks:
-                unchunked_documents.append(doc_id)
             for chunk in chunks:
                 if not first:
                     stream.write(",\n")
                 json.dump(chunk, stream, ensure_ascii=False, separators=(",", ":"))
                 first = False
                 type_counts[str(chunk["chunk_type"] or "null")] += 1
-                largest_chunk = max(largest_chunk, len(str(chunk["content_text"])))
                 total += 1
         stream.write("\n]\n")
     print(f"documents={len(rows):,}")
     print(f"chunks={total:,}")
-    print(f"largest_chunk_chars={largest_chunk:,}")
-    print(f"unchunked_documents={len(unchunked_documents):,}")
-    if unchunked_documents:
-        print("unchunked_document_ids=" + json.dumps(unchunked_documents, ensure_ascii=False))
     print("chunk_types=" + json.dumps(type_counts, ensure_ascii=False, sort_keys=True))
-    resolved_conflicts = sum(
-        count
-        for (styled, detected), count in audit.items()
-        if detected != "không_rõ" and styled != detected
-    )
-    print(f"source_class_conflicts_resolved={resolved_conflicts:,}")
-    print("source_class_conflict_rule=text_marker_wins")
+    mismatch = sum(count for (styled, detected), count in audit.items() if detected != "không_rõ" and styled != detected)
+    print(f"class_text_mismatches={mismatch:,}")
     print(f"output={args.output.resolve()}")
 
 

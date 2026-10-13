@@ -61,7 +61,13 @@ class KeywordScopeTests(unittest.IsolatedAsyncioTestCase):
 
         statement = pool.statements[0]
         self.assertIn("doc_id = ANY($1::text[])", statement)
-        self.assertIn("content_text ILIKE ANY($2::text[])", statement)
+        # `ILIKE ANY(array) ESCAPE c` is not valid SQL: this statement
+        # raised a syntax error at run time and had never once worked -
+        # no unit test caught it because they all run against the fake,
+        # and the integration tests were skipped by default. Pin both
+        # halves of the EXISTS/unnest rewrite that carries ESCAPE legally.
+        self.assertIn("unnest($2::text[])", statement)
+        self.assertIn("content_text ILIKE pattern ESCAPE", statement)
         self.assertEqual(pool.params[0][0], ["doc-b"])
         self.assertEqual(pool.params[0][1], ["%38/2025/TT-BCT%"])
 
@@ -69,6 +75,12 @@ class KeywordScopeTests(unittest.IsolatedAsyncioTestCase):
         # Guards against a future edit that makes the scope conditional.
         self.assertIn(
             "doc_id = ANY($1::text[])", queries.SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD
+        )
+
+    async def test_sql_constant_is_parseable_shape_not_ilike_any(self) -> None:
+        # The exact shape that was broken, named so it cannot come back.
+        self.assertNotIn(
+            "ILIKE ANY(", queries.SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD
         )
 
     async def test_empty_document_ids_runs_no_query(self) -> None:

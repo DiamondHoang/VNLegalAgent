@@ -45,6 +45,27 @@ class TooManyIdentifiers(DocumentStoreError):
         )
 
 
+class TitleSearchUnavailable(DocumentStoreError):
+    """The widened title strategies need a migration that has not been run.
+
+    ``migrations/001_title_search.sql`` installs ``vnlegal_fold()`` along with
+    the ``unaccent`` and ``pg_trgm`` extensions. A database that predates it
+    answers the exact-substring search perfectly well, so the service degrades
+    to that rung rather than failing the whole lookup — but it says so, both
+    to the caller and in this message, because a silent downgrade would look
+    like "fuzzy search does not help" when it simply never ran.
+    """
+
+    def __init__(self, detail: str = "") -> None:
+        self.detail = detail
+        super().__init__(
+            "Widened title search is unavailable: the database is missing "
+            "vnlegal_fold(). Apply "
+            "src/vnlegalagent/infrastructure/postgres/migrations/"
+            "001_title_search.sql, then retry. Exact substring search still works."
+        )
+
+
 class InvalidRetrievalRequest(DocumentStoreError):
     """The request cannot be served as written.
 

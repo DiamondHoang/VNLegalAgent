@@ -170,6 +170,41 @@ def render(result: DocumentResult, *, full_text: bool = False) -> str:
     return render_documents(result.evidence.documents, empty_message=NOT_FOUND_HINT)
 
 
+def render_agent_run(run: Any, *, full_text: bool = False) -> str:
+    """In kết quả một lượt agent: nó gọi gì, nó nói gì, rồi mới tới bằng chứng.
+
+    Thứ tự này là chủ ý. Giá trị của chế độ agent không nằm ở danh sách điều
+    khoản — chế độ tất định cũng cho ra danh sách — mà ở chỗ thấy được nó đã
+    chọn tool nào. Đặt dấu vết lên trước thì khi nó chọn sai, cái sai đập vào
+    mắt trước khi người đọc kịp tin vào phần bằng chứng bên dưới.
+    """
+    lines: list[str] = []
+    steps = getattr(run, "trace", None) or []
+    if steps:
+        lines.append("  Agent đã gọi:")
+        for index, step in enumerate(steps, start=1):
+            lines.append(f"    {index}. {step.describe()}")
+    elif run.tool_calls:
+        lines.append("  Agent đã gọi: " + ", ".join(run.tool_calls))
+    else:
+        lines.append("  Agent không gọi tool nào.")
+    if run.reasoning:
+        lines.append(f"  Lý do : {run.reasoning}")
+    if run.note:
+        lines.append(f"  Lưu ý : {run.note}")
+    lines.append("")
+
+    evidence = run.evidence
+    if evidence.document_chunks:
+        lines.append(render_chunks(
+            evidence.document_chunks, evidence.documents,
+            full_text=full_text, empty_message=NOT_FOUND_HINT,
+        ))
+    else:
+        lines.append(render_documents(evidence.documents, empty_message=NOT_FOUND_HINT))
+    return "\n".join(lines)
+
+
 def as_json(result: DocumentResult) -> str:
     return json.dumps(
         {
@@ -204,6 +239,56 @@ def as_json(result: DocumentResult) -> str:
     )
 
 
+def agent_run_as_json(question: str, run: Any, progress: Progress) -> str:
+    """Cùng hình dạng với as_json, cộng thêm dấu vết quyết định.
+
+    `tool_calls`, `reasoning` và `note` có mặt để chấm bằng script: câu hỏi
+    nào agent chọn sai tool thì đọc thẳng từ đây, không phải đọc màn hình.
+    """
+    return json.dumps(
+        {
+            "question": question,
+            "mode": "agent",
+            "tool_calls": run.tool_calls,
+            "trace": [
+                {
+                    "tool": step.name,
+                    "arguments": step.arguments,
+                    "rows": step.rows,
+                    "refused": step.refused,
+                }
+                for step in (getattr(run, "trace", None) or [])
+            ],
+            "reasoning": run.reasoning,
+            "note": run.note,
+            "timings_ms": {k: round(v, 1) for k, v in progress.stages.items()},
+            "documents": [
+                {
+                    "id": d.id,
+                    "so_ky_hieu": d.so_ky_hieu,
+                    "title": d.title,
+                    "loai_van_ban": d.loai_van_ban,
+                    "tinh_trang_hieu_luc": d.tinh_trang_hieu_luc,
+                    "has_relationship": d.has_relationship,
+                }
+                for d in run.evidence.documents
+            ],
+            "chunks": [
+                {
+                    "chunk_id": c.chunk_id,
+                    "doc_id": c.doc_id,
+                    "labels": hierarchy_labels(c.hierarchy_path),
+                    "content_length": len(c.content_text),
+                    "content_text": c.content_text,
+                }
+                for c in run.evidence.document_chunks
+            ],
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
+
+
 # -- interactive session ----------------------------------------------------
 
 
@@ -212,6 +297,11 @@ class SessionState:
     limit: int = 20
     offset: int = 0
     full_text: bool = False
+    #: Bật thì câu hỏi đi qua LLM, LLM tự chọn tool. Tắt thì detect() đoán
+    #: bằng regex rồi chạy thẳng SQL. Bật/tắt được NGAY TRONG PHIÊN là chủ ý:
+    #: hỏi cùng một câu hai kiểu liền nhau mới so được, khởi động lại thì mất
+    #: mạch và mất cả kết nối đang mở.
+    agent: bool = False
     asked: int = 0
     total_ms: float = 0.0
 
@@ -225,6 +315,10 @@ class Command:
     kind: str  # quit | lookup | settings | help | noop | error
     text: str = ""
     lookup: Lookup | None = None
+    #: True khi người dùng gõ một lệnh ":" ép sẵn tool. Những lệnh đó KHÔNG
+    #: đi qua agent kể cả khi agent đang bật: chúng là đường đối chứng, luôn
+    #: phải cho ra cùng một kết quả để còn biết agent đúng hay sai.
+    forced: bool = False
 
 
 HELP = """\
@@ -233,12 +327,15 @@ HELP = """\
 
   Ép một truy vấn cụ thể:
 
-    :find SỐ_KÝ_HIỆU        khớp chính xác so_ky_hieu
+    :find SỐ_KÝ_HIỆU        khớp so_ky_hieu (bỏ qua dấu nháy đầu)
     :title CHUỖI            tiêu đề chứa chuỗi này
     :ids ID [ID ...]        lấy metadata theo document id
     :chunks DOC_ID [nhãn]   điều khoản của văn bản, ví dụ :chunks 181834 Điều 5
     :get CHUNK_ID [...]     nguyên văn theo chunk_id
     :key DOC_ID TỪ_KHOÁ     tìm từ khoá trong điều khoản của văn bản đó
+
+    :agent on    để LLM tự chọn tool trong 5 tool (chậm hơn nhiều)
+    :agent off   quay lại đoán bằng regex rồi chạy SQL thẳng (mặc định)
 
   Cấu hình:
 
@@ -269,6 +366,15 @@ def parse_command(line: str, state: SessionState) -> Command:
         return Command("help")
     if name == "set":
         return Command("settings")
+    if name == "agent":
+        choice = value.casefold()
+        if choice in ("on", "bật", "bat", "1", "true"):
+            state.agent = True
+        elif choice in ("off", "tắt", "tat", "0", "false"):
+            state.agent = False
+        else:
+            return Command("error", ":agent cần on hoặc off")
+        return Command("settings", f"agent = {'bật' if state.agent else 'tắt'}")
     if name == "full":
         state.full_text = not state.full_text
         return Command(
@@ -289,25 +395,25 @@ def parse_command(line: str, state: SessionState) -> Command:
         return Command("error", f":{name} cần tham số. Gõ :help để xem cú pháp.")
 
     if name == "find":
-        return Command("lookup", value, Lookup(
+        return Command("lookup", value, forced=True, lookup=Lookup(
             DocumentRetrievalAction.FIND_DOCUMENTS,
             {"so_ky_hieu": value},
             "ép khớp chính xác số ký hiệu",
         ))
     if name == "title":
-        return Command("lookup", value, Lookup(
+        return Command("lookup", value, forced=True, lookup=Lookup(
             DocumentRetrievalAction.FIND_DOCUMENTS,
             {"title": value},
             "ép tìm theo tiêu đề",
         ))
     if name == "ids":
-        return Command("lookup", value, Lookup(
+        return Command("lookup", value, forced=True, lookup=Lookup(
             DocumentRetrievalAction.GET_DOCUMENTS_BY_IDS,
             {"document_ids": value.split()},
             "ép lấy metadata theo id",
         ))
     if name == "get":
-        return Command("lookup", value, Lookup(
+        return Command("lookup", value, forced=True, lookup=Lookup(
             DocumentRetrievalAction.GET_CHUNKS_BY_IDS,
             {"chunk_ids": value.split()},
             "ép lấy nguyên văn theo chunk_id",
@@ -315,7 +421,7 @@ def parse_command(line: str, state: SessionState) -> Command:
     if name == "chunks":
         document_id, _, label = value.partition(" ")
         label = label.strip()
-        return Command("lookup", value, Lookup(
+        return Command("lookup", value, forced=True, lookup=Lookup(
             DocumentRetrievalAction.GET_CHUNKS_BY_DOCUMENT,
             {"document_ids": [document_id]},
             "ép liệt kê điều khoản" + (f" tại {label}" if label else ""),
@@ -329,7 +435,7 @@ def parse_command(line: str, state: SessionState) -> Command:
                 "error",
                 ":key cần cả DOC_ID và từ khoá, ví dụ :key 187566 38/2025/TT-BCT",
             )
-        return Command("lookup", value, Lookup(
+        return Command("lookup", value, forced=True, lookup=Lookup(
             DocumentRetrievalAction.SEARCH_CHUNKS_BY_DOCUMENT_KEYWORD,
             {
                 "document_ids": [document_id],
@@ -345,6 +451,7 @@ def describe_settings(state: SessionState) -> str:
     return (
         f"  limit={state.limit}  offset={state.offset}"
         f"  nguyên_văn={'bật' if state.full_text else 'tắt'}"
+        f"  agent={'bật' if state.agent else 'tắt'}"
     )
 
 
@@ -355,8 +462,14 @@ async def chat_loop(
     read_line: Callable[[], str] | None = None,
     write: Callable[[str], None] = print,
     progress_factory: Callable[[], Progress] | None = None,
+    agent_factory: Callable[[], Any] | None = None,
 ) -> SessionState:
-    """Run the lookup session until the user quits."""
+    """Run the lookup session until the user quits.
+
+    ``agent_factory`` được gọi LƯỜI, chỉ khi agent thật sự được dùng lần đầu.
+    Dựng model ngay lúc khởi động sẽ biến phiên 25 ms thành phiên vài giây,
+    kể cả khi người dùng không bật agent lần nào.
+    """
     reader = read_line or (lambda: input("\ndoc ❯ "))
     make_progress = progress_factory or Progress
 
@@ -389,22 +502,39 @@ async def chat_loop(
             write(describe_settings(state))
             continue
 
+        use_agent = state.agent and not command.forced and agent_factory is not None
         write("")
-        write(f"  ⌕ {command.lookup.reason}")
+        if use_agent:
+            write("  ⌕ agent tự chọn tool")
+        else:
+            write(f"  ⌕ {command.lookup.reason}")
         progress = make_progress()
         try:
-            result = await run_lookup(
-                command.lookup,
-                store,
-                limit=state.limit,
-                offset=state.offset,
-                progress=progress,
-            )
+            if use_agent:
+                agent = agent_factory()
+                progress.start("agent")
+                run = await agent.run_question(command.text)
+                progress.done(
+                    "agent",
+                    f"{len(run.tool_calls)} lần gọi tool · "
+                    f"{len(run.evidence.documents)} văn bản, "
+                    f"{len(run.evidence.document_chunks)} điều khoản",
+                )
+                rendered = render_agent_run(run, full_text=state.full_text)
+            else:
+                result = await run_lookup(
+                    command.lookup,
+                    store,
+                    limit=state.limit,
+                    offset=state.offset,
+                    progress=progress,
+                )
+                rendered = render(result, full_text=state.full_text)
         except Exception as error:  # keep the session alive on a failed lookup
             write(f"  Lỗi khi truy vấn: {error}")
             continue
 
-        write(render(result, full_text=state.full_text))
+        write(rendered)
         write("")
         write(render_footer(progress))
         state.asked += 1
@@ -439,13 +569,56 @@ async def _run(args: argparse.Namespace) -> int:
     store = PostgresDocumentStore(pool)
     startup.done("connect_postgres")
 
+    # Dựng model LƯỜI. Khởi động của lane này là ~25 ms; nạp LLM ngay lúc
+    # mở sẽ xoá mất chính cái làm nên giá trị của chế độ tất định, kể cả
+    # trong phiên mà người dùng không bật agent lần nào.
+    cached: dict[str, Any] = {}
+
+    def make_agent() -> Any:
+        if "agent" not in cached:
+            from vnlegalagent.config import LLMSettings
+            from vnlegalagent.retrieval.cli import _build_chat_model
+            from vnlegalagent.retrieval.document.agent import (
+                LegalDocumentRetrievalAgent,
+            )
+
+            settings = LLMSettings.from_env()
+            if not args.json:
+                print(f"  … nạp LLM {settings.model} ({settings.base_url})")
+            cached["agent"] = LegalDocumentRetrievalAgent(
+                _build_chat_model(settings), store
+            )
+        return cached["agent"]
+
     try:
-        state = SessionState(limit=args.limit, offset=args.offset, full_text=args.full)
+        state = SessionState(
+            limit=args.limit, offset=args.offset, full_text=args.full,
+            agent=args.agent,
+        )
 
         if args.query:
             for query in args.query:
-                lookup = detect(query)
                 progress = Progress(live=not args.json)
+                if state.agent:
+                    agent = make_agent()
+                    progress.start("agent")
+                    run = await agent.run_question(query)
+                    progress.done(
+                        "agent",
+                        f"{len(run.tool_calls)} lần gọi tool · "
+                        f"{len(run.evidence.documents)} văn bản, "
+                        f"{len(run.evidence.document_chunks)} điều khoản",
+                    )
+                    if args.json:
+                        print(agent_run_as_json(query, run, progress))
+                    else:
+                        print("  ⌕ agent tự chọn tool")
+                        print(render_agent_run(run, full_text=state.full_text))
+                        print("")
+                        print(render_footer(progress))
+                    continue
+
+                lookup = detect(query)
                 result = await run_lookup(
                     lookup, store, limit=state.limit, offset=state.offset,
                     progress=progress,
@@ -459,7 +632,7 @@ async def _run(args: argparse.Namespace) -> int:
                     print(render_footer(progress))
             return 0
 
-        await chat_loop(store, state)
+        await chat_loop(store, state, agent_factory=make_agent)
         return 0
     finally:
         await pool.close()
@@ -481,6 +654,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--offset", type=int, default=0, help="Bỏ qua N dòng đầu")
     parser.add_argument("--full", action="store_true", help="In nguyên văn, không cắt")
     parser.add_argument("--json", action="store_true", help="Xuất JSON (chỉ one-shot)")
+    parser.add_argument(
+        "--agent",
+        action="store_true",
+        help="Để LLM tự chọn tool. Bật/tắt được trong phiên bằng :agent on|off.",
+    )
     return parser
 
 
