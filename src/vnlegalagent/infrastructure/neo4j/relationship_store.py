@@ -43,7 +43,7 @@ class Neo4jRelationshipStore:
         ]
 
         #Each entry contains a node to expand and IDs on its own path
-
+        #BFS is a layered approach to building a relational tree that points to specific points, limits depth, and avoids loops.
         frontier = [(root, {root.document_id}) for root in roots]
 
         for depth in range(max_depth):

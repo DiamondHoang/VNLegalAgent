@@ -5,7 +5,7 @@
 from vnlegalagent.contracts import LegalRelationships, RelationshipRetrievalRequest
 from vnlegalagent.ports import RelationshipStore
 
-
+# Pass the request to the RelationshipStore, which helps separate the logic used from the database and makes testing easier.
 async def retrieve_relationships(
     request: RelationshipRetrievalRequest,
     store: RelationshipStore,

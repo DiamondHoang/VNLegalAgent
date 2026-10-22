@@ -11,6 +11,7 @@ from vnlegalagent.contracts import (
 
 from vnlegalagent.orchestration.tool_agent import ToolCallingAgent
 from vnlegalagent.ports import RelationshipStore
+from .service import retrieve_relationships
 
 
 class LegalRelationshipAgent:
@@ -39,10 +40,13 @@ class LegalRelationshipAgent:
         ) -> str:
             """Traverse selected incoming relationships for known documents."""
 
-            relationships = await self._store.get_incoming_trees(
-                document_ids,
-                relationship_types=relationship_types,
-                max_depth=max_depth,
+            relationships = await retrieve_relationships(
+                RelationshipRetrievalRequest(
+                    document_ids=document_ids,
+                    relationship_types=relationship_types,
+                    max_depth=max_depth,
+                ),
+                self._store,
             )
             tool_results.append(relationships.model_copy(deep=True))
             return relationships.model_dump_json()
