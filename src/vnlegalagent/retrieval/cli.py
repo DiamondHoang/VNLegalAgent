@@ -51,10 +51,44 @@ from vnlegalagent.retrieval.console import (
 )
 from vnlegalagent.retrieval.document.collector import hierarchy_labels
 from vnlegalagent.retrieval.document.service import retrieve_documents
+from vnlegalagent.retrieval.semantic.parent_context import (
+    ClauseReader,
+    parent_contexts,
+)
 from vnlegalagent.retrieval.semantic.rerank import rerank_candidates
+
+
+async def parent_context_map(
+    evidence: DocumentEvidence, document_store: object
+) -> dict[str, str]:
+    """Ngữ cảnh khoản đầu của Điều cho những ứng viên quá ngắn.
+
+    Kho nào không đọc được khoản anh em thì bỏ qua lặng lẽ — mất ngữ cảnh làm
+    kết quả kém đi chứ không làm nó sai, nên đây không phải chỗ để ném lỗi.
+    """
+    if not isinstance(document_store, ClauseReader):
+        return {}
+    return await parent_contexts(evidence.document_chunks, document_store)
+
+
+def doc_titles(evidence: DocumentEvidence) -> dict[str, str]:
+    """``doc_id`` -> tên văn bản, lấy từ thứ bước PostgreSQL vừa trả về.
+
+    Cross-encoder cần tên văn bản để phân biệt 125.640 chunk trùng nội dung
+    nhau; lấy nó ở đây là miễn phí vì ``GET_CHUNKS_BY_IDS`` đã nạp sẵn danh
+    sách văn bản đi kèm.
+    """
+    return {
+        document.id: document.title
+        for document in evidence.documents
+        if document.title
+    }
 from vnlegalagent.retrieval.semantic.service import (
+    FINAL_TOP_K,
     chunk_ids_in_rank_order,
+    retrieve_hybrid_candidates,
     retrieve_semantic_candidates,
+    take_top,
 )
 
 @dataclass
@@ -74,10 +108,11 @@ async def ask(
     semantic_store: Any,
     document_store: Any,
     *,
-    top_k: int = 5,
+    top_k: int = FINAL_TOP_K,
     min_score: float | None = None,
     doc_ids: list[str] | None = None,
     reranker: Any | None = None,
+    lexical_store: Any | None = None,
     progress: Progress | None = None,
 ) -> AskResult:
     """Embed, search, then fetch the authoritative text.
@@ -93,15 +128,26 @@ async def ask(
     vector = await embedder.embed_query(question)
     reporter.done("embed", f"{len(vector)} chiều")
 
-    reporter.start("qdrant")
-    candidates = await retrieve_semantic_candidates(
-        SemanticRetrievalRequest(
-            query=question, top_k=top_k, min_score=min_score, doc_ids=doc_ids
-        ),
-        _PrecomputedEmbedder(embedder, vector),
-        semantic_store,
+    request = SemanticRetrievalRequest(
+        query=question, top_k=top_k, min_score=min_score, doc_ids=doc_ids
     )
-    reporter.done("qdrant", f"{len(candidates.matches)} ứng viên")
+    precomputed = _PrecomputedEmbedder(embedder, vector)
+
+    reporter.start("qdrant")
+    if lexical_store is None:
+        # Một kênh. Trần lấy được@200 là 0,775; thiếu chỉ mục BM25 thì hệ
+        # vẫn chạy, chỉ là chạy ở mức cũ.
+        candidates = await retrieve_semantic_candidates(
+            request, precomputed, semantic_store
+        )
+        reporter.done("qdrant", f"{len(candidates.matches)} ứng viên")
+    else:
+        candidates = await retrieve_hybrid_candidates(
+            request, precomputed, semantic_store, lexical_store
+        )
+        reporter.done(
+            "qdrant", f"{len(candidates.matches)} ứng viên (vector + BM25)"
+        )
 
     ordered = chunk_ids_in_rank_order(candidates)
     if not ordered:
@@ -131,7 +177,12 @@ async def ask(
     if reranker is not None:
         reporter.start("rerank")
         candidates = await rerank_candidates(
-            question, candidates, evidence.document_chunks, reranker
+            question,
+            candidates,
+            evidence.document_chunks,
+            reranker,
+            titles=doc_titles(evidence),
+            contexts=await parent_context_map(evidence, document_store),
         )
         ordered = chunk_ids_in_rank_order(candidates)
         # Lấy lại điều khoản theo THỨ TỰ MỚI. Không làm bước này thì hạng
@@ -145,6 +196,18 @@ async def ask(
             document_store,
         )
         reporter.done("rerank", f"{len(ordered)} ứng viên xếp lại")
+
+    # Cắt xuống số trả về CHỈ ở đây. Độ sâu ứng viên (200) và số điều khoản
+    # giao đi (20) là hai con số khác nhau; gộp chúng lại là lý do cấu hình
+    # đã đo từng không đặt được.
+    candidates = take_top(candidates, top_k)
+    kept = set(chunk_ids_in_rank_order(candidates))
+    evidence = DocumentEvidence(
+        documents=evidence.documents,
+        document_chunks=[
+            chunk for chunk in evidence.document_chunks if chunk.chunk_id in kept
+        ],
+    )
 
     return AskResult(question, candidates, evidence, reporter)
 
@@ -286,7 +349,7 @@ def as_json(result: AskResult) -> str:
 class SessionState:
     """Settings a user can change mid-session, plus running statistics."""
 
-    top_k: int = 5
+    top_k: int = FINAL_TOP_K
     min_score: float | None = None
     full_text: bool = False
     doc_ids: list[str] = field(default_factory=list)
@@ -577,7 +640,8 @@ def _make_agent_ask(settings):
 
     async def agent_ask(
         question, embedder, semantic_store, document_store, *,
-        top_k=5, min_score=None, doc_ids=None, reranker=None, progress=None,
+        top_k=FINAL_TOP_K, min_score=None, doc_ids=None, reranker=None,
+        progress=None,
     ) -> AskResult:
         reporter = progress or _NullProgress()
         agent = SemanticRetrievalAgent(model, embedder, semantic_store)
@@ -606,7 +670,12 @@ def _make_agent_ask(settings):
             if reranker is not None:
                 reporter.start("rerank")
                 candidates = await rerank_candidates(
-                    question, candidates, evidence.document_chunks, reranker
+                    question,
+                    candidates,
+                    evidence.document_chunks,
+                    reranker,
+                    titles=doc_titles(evidence),
+                    contexts=await parent_context_map(evidence, document_store),
                 )
                 ordered = chunk_ids_in_rank_order(candidates)
                 evidence = await retrieve_documents(
@@ -653,9 +722,25 @@ async def _run(args: argparse.Namespace) -> int:
     embedder = DocumentChunkEmbeddingProvider()
     ask_fn = _make_agent_ask(LLMSettings.from_env()) if args.agent else ask
 
-    # Tắt theo mặc định: cross-encoder tốn ~1,2 giây mỗi câu trên GPU của
-    # lần đo, cho 50 cặp. Bật lên thì R@1 0,376 -> 0,450 (net +4.792 trên
-    # 1.000 câu) mà không phải nhúng lại gì.
+    # Kênh thứ hai. Thiếu chỉ mục thì hệ chạy một kênh — kém hơn, không hỏng.
+    # Đường --agent chưa đi qua đây: agent gọi thẳng kho vector qua tool.
+    lexical_store = None
+    if not args.no_bm25 and not args.agent:
+        from vnlegalagent.infrastructure.lexical import Bm25LexicalStore
+
+        candidate_store = Bm25LexicalStore()
+        if candidate_store.available():
+            lexical_store = candidate_store
+            base_lexical = ask_fn
+
+            async def ask_fn(question, *args_, **kwargs):  # noqa: F811
+                return await base_lexical(
+                    question, *args_, lexical_store=lexical_store, **kwargs
+                )
+
+    # Tắt theo mặc định: cross-encoder chiếm 98% thời gian một câu hỏi
+    # (~2,9 giây cho 200 cặp trên GPU của lần đo). Bật lên thì R@1 đi từ
+    # 0,303 lên 0,491 trên 1.000 câu, mà không phải nhúng lại gì.
     reranker = None
     if args.rerank:
         from vnlegalagent.infrastructure.reranker import CrossEncoderReranker
@@ -725,7 +810,10 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="*",
         help="Câu hỏi. Bỏ trống để vào phiên hỏi đáp tương tác.",
     )
-    parser.add_argument("--top-k", type=int, default=20, help="Số ứng viên (mặc định 5)")
+    parser.add_argument(
+        "--top-k", type=int, default=FINAL_TOP_K,
+        help=f"Số điều khoản trả về (mặc định {FINAL_TOP_K})",
+    )
     parser.add_argument("--min-score", type=float, default=None, help="Ngưỡng cosine")
     parser.add_argument(
         "--doc-id", action="append", default=[], help="Giới hạn trong văn bản này"
@@ -733,8 +821,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--rerank",
         action="store_true",
-        help="Chấm lại 50 ứng viên đầu bằng cross-encoder "
-             "(R@1 0,376 -> 0,450; ~1,2 giây/câu)",
+        help="Chấm lại 200 ứng viên đầu bằng cross-encoder "
+             "(R@1 0,303 -> 0,491; ~3,0 giây/câu)",
+    )
+    parser.add_argument(
+        "--no-bm25",
+        action="store_true",
+        help="Tắt kênh BM25 kể cả khi có chỉ mục. Một kênh thì trần "
+             "lấy được@200 là 0,775 thay vì 0,904.",
     )
     parser.add_argument("--full", action="store_true", help="In nguyên văn, không cắt")
     parser.add_argument("--json", action="store_true", help="Xuất JSON (chỉ one-shot)")

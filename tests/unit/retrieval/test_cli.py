@@ -11,6 +11,7 @@ import json
 import unittest
 
 from vnlegalagent.contracts import SemanticCandidate
+from vnlegalagent.retrieval.semantic.service import FINAL_TOP_K
 from vnlegalagent.retrieval.cli import (
     AskResult,
     ask_document,
@@ -215,7 +216,9 @@ class CommandTests(unittest.TestCase):
     def test_topk_rejects_nonsense(self) -> None:
         command = parse_command(":topk nhiều", self.state)
         self.assertEqual(command.kind, "error")
-        self.assertEqual(self.state.top_k, 5)
+        # Giá trị hỏng không được âm thầm đổi trạng thái; mặc định vẫn là số
+        # điều khoản đã chốt để giao cho khâu tổng hợp.
+        self.assertEqual(self.state.top_k, FINAL_TOP_K)
 
     def test_score_set_and_cleared(self) -> None:
         parse_command(":score 0.6", self.state)
