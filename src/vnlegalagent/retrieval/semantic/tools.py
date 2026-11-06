@@ -13,7 +13,14 @@ from typing import Any
 from langchain_core.tools import BaseTool, tool
 
 from vnlegalagent.contracts import SemanticCandidates
+from vnlegalagent.infrastructure.qdrant.semantic_store import MAX_CANDIDATE_DEPTH
 from vnlegalagent.ports import EmbeddingProvider, SemanticStore
+
+#: Độ sâu lấy ứng viên: hằng số của hệ, KHÔNG nằm trong chữ ký công cụ.
+#: Model không có tín hiệu nào để chọn con số này — nó không bao giờ biết
+#: lựa chọn của mình có tìm ra đáp án hay không — nên để nó chọn chỉ thêm
+#: một nguồn biến động, và chỉ theo hướng thu hẹp.
+CANDIDATE_DEPTH = MAX_CANDIDATE_DEPTH
 
 
 def _json(payload: Any) -> str:
@@ -38,8 +45,6 @@ def semantic_retrieval_tools(
     async def semantic_search(
         query: str,
         doc_ids: list[str] | None = None,
-        top_k: int = 20,
-        min_score: float | None = None,
     ) -> str:
         """Find provisions semantically similar to a Vietnamese legal query.
 
@@ -51,13 +56,13 @@ def semantic_retrieval_tools(
         means "no document qualifies" and returns nothing; omit the argument
         entirely to search everything.
 
-        `min_score` is a cosine threshold. Returns pointers only — chunk IDs
-        and scores, never the text. Fetch the wording through the document
+        Search depth is fixed by the system. Returns pointers only — chunk
+        IDs and scores, never the text. Fetch the wording through the document
         retrieval step afterwards.
         """
         vector = await embedder.embed_query(query)
         candidates = await store.search(
-            vector, doc_ids=doc_ids, top_k=top_k, min_score=min_score
+            vector, doc_ids=doc_ids, top_k=CANDIDATE_DEPTH, min_score=None
         )
         if recorder is not None:
             recorder.append(candidates)
@@ -82,4 +87,4 @@ def semantic_retrieval_tools(
 #: Used by tests to assert nothing from the document lane leaked in.
 SEMANTIC_TOOL_NAMES: frozenset[str] = frozenset({"semantic_search"})
 
-__all__ = ["SEMANTIC_TOOL_NAMES", "semantic_retrieval_tools"]
+__all__ = ["CANDIDATE_DEPTH", "SEMANTIC_TOOL_NAMES", "semantic_retrieval_tools"]

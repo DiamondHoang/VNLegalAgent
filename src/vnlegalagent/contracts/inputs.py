@@ -58,7 +58,7 @@ class DocumentRetrievalRequest(ContractModel):
 class SemanticRetrievalRequest(ContractModel):
     query: str
     doc_ids: list[str] | None = None
-    top_k: int = Field(default=10, ge=1)
+    top_k: int = Field(default=20, ge=1)
     min_score: float | None = Field(default=None, ge=-1.0, le=1.0)
 
 

@@ -16,7 +16,18 @@ from vnlegalagent.contracts import SemanticCandidate, SemanticCandidates
 from .client import DEFAULT_COLLECTION
 from .filters import build_doc_id_filter, should_short_circuit
 
+#: Tên vector dense trong collection. Job import đặt tên cho nó để sparse có
+#: chỗ nằm cạnh; vector không tên và vector tên "dense" là hai thứ khác nhau
+#: với Qdrant, nên bỏ ``using`` đi thì mọi truy vấn báo không tìm thấy vector.
+DEFAULT_VECTOR_NAME = "dense"
+
+#: Trần số kết quả TRẢ VỀ cho người gọi.
 MAX_TOP_K = 50
+
+#: Trần ĐỘ SÂU lấy ứng viên từ kho. Hai con số này từng là một, nên không
+#: đặt được cấu hình đã đo (200 ứng viên cho reranker, 20 kết quả trả ra).
+MAX_CANDIDATE_DEPTH = 200
+
 DEFAULT_TOP_K = 10
 
 #: The only payload keys ever requested. Anything else would risk pulling
@@ -31,9 +42,11 @@ class QdrantSemanticStore:
         self,
         client: Any,
         collection_name: str = DEFAULT_COLLECTION,
+        vector_name: str = DEFAULT_VECTOR_NAME,
     ) -> None:
         self._client = client
         self._collection_name = collection_name
+        self._vector_name = vector_name
 
     async def search(
         self,
@@ -52,10 +65,11 @@ class QdrantSemanticStore:
         if should_short_circuit(doc_ids):
             return SemanticCandidates(matches=[])
 
-        effective_top_k = max(1, min(int(top_k), MAX_TOP_K))
+        effective_top_k = max(1, min(int(top_k), MAX_CANDIDATE_DEPTH))
         response = await self._client.query_points(
             collection_name=self._collection_name,
             query=list(query_vector),
+            using=self._vector_name,
             limit=effective_top_k,
             score_threshold=min_score,
             query_filter=build_doc_id_filter(doc_ids),
@@ -94,6 +108,8 @@ def _to_candidates(points: list[Any]) -> list[SemanticCandidate]:
 
 __all__ = [
     "DEFAULT_TOP_K",
+    "DEFAULT_VECTOR_NAME",
+    "MAX_CANDIDATE_DEPTH",
     "MAX_TOP_K",
     "PAYLOAD_FIELDS",
     "QdrantSemanticStore",

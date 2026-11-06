@@ -58,7 +58,7 @@ class SemanticAgentRunTests(unittest.IsolatedAsyncioTestCase):
     async def test_text_answer_without_structured_output_does_not_crash(self) -> None:
         # Regression: search, then answer in prose instead of calling the
         # structured output tool. This is what gemma via Ollama did.
-        agent, model = self.agent([search_call(top_k=10), {"content": "Đây là kết quả."}])
+        agent, model = self.agent([search_call(), {"content": "Đây là kết quả."}])
         result = await agent.run(SemanticRetrievalRequest(query=QUERY, top_k=10))
 
         self.assertEqual(
@@ -132,7 +132,7 @@ class SemanticAgentRunTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.store.calls, [])
 
     async def test_request_top_k_and_min_score_cap_the_result(self) -> None:
-        agent, _ = self.agent([search_call(top_k=50), {"content": "xong"}])
+        agent, _ = self.agent([search_call(), {"content": "xong"}])
         result = await agent.run(
             SemanticRetrievalRequest(query=QUERY, top_k=1, min_score=0.5)
         )
@@ -140,7 +140,8 @@ class SemanticAgentRunTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_several_searches_keep_the_best_score_per_chunk(self) -> None:
         agent, _ = self.agent(
-            [search_call(), search_call(min_score=0.6), {"content": "xong"}]
+            [search_call(), search_call(query="xử phạt vi phạm giao thông"),
+             {"content": "xong"}]
         )
         result = await agent.run(SemanticRetrievalRequest(query=QUERY))
 

@@ -9,7 +9,7 @@ from vnlegalagent.infrastructure.embedding.provider import (
 )
 from vnlegalagent.infrastructure.qdrant.client import create_qdrant_client
 from vnlegalagent.infrastructure.qdrant.semantic_store import (
-    MAX_TOP_K,
+    MAX_CANDIDATE_DEPTH,
     QdrantSemanticStore,
 )
 from vnlegalagent.ports import SemanticStore
@@ -51,7 +51,7 @@ class SemanticStoreIntegrationTests(unittest.IsolatedAsyncioTestCase):
     async def test_top_k_is_clamped(self) -> None:
         vector = await self.embedder.embed_query("thủ tục đăng ký kinh doanh")
         result = await self.store.search(vector, top_k=10_000)
-        self.assertLessEqual(len(result.matches), MAX_TOP_K)
+        self.assertLessEqual(len(result.matches), MAX_CANDIDATE_DEPTH)
 
     async def test_threshold_removes_weak_matches(self) -> None:
         vector = await self.embedder.embed_query("thủ tục đăng ký kinh doanh")
