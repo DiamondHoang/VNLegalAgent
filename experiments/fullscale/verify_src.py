@@ -37,7 +37,10 @@ from vnlegalagent.contracts import (  # noqa: E402
     DocumentRetrievalRequest,
     SemanticRetrievalRequest,
 )
-from vnlegalagent.retrieval.cli import doc_titles, parent_context_map  # noqa: E402
+from vnlegalagent.retrieval.semantic.handoff import (  # noqa: E402
+    doc_titles,
+    parent_context_map,
+)
 from vnlegalagent.retrieval.document.service import retrieve_documents  # noqa: E402
 from vnlegalagent.retrieval.semantic.fusion import DEFAULT_FUSION_LIMIT  # noqa: E402
 from vnlegalagent.retrieval.semantic.rerank import (  # noqa: E402

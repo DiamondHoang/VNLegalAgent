@@ -36,8 +36,15 @@ from .tokenizer import tokenize
 #: lợi ích đến từ TÊN chứ không từ việc có thêm một kênh từ vựng.
 DEFAULT_INDEX_NAME = "bm25_title"
 
-#: Biến môi trường trỏ tới thư mục chứa chỉ mục.
+#: Biến môi trường trỏ tới thư mục chứa chỉ mục. Chỉ cần đặt khi chỉ mục
+#: nằm ngoài chỗ mặc định.
 INDEX_DIR_ENV = "VNLEGAL_BM25_DIR"
+
+#: Chỗ mặc định, tính theo thư mục đang đứng. Phải GIỐNG mặc định ``--out``
+#: của ``database/bm25/build_index.py``: hai mặc định lệch nhau thì người
+#: dùng dựng chỉ mục xong vẫn phải khai báo đường dẫn, và quên khai báo thì
+#: hệ lặng lẽ chạy một kênh.
+DEFAULT_INDEX_DIR = os.path.join("data", "bm25")
 
 DEFAULT_K1 = 0.9
 DEFAULT_B = 1.0
@@ -73,7 +80,11 @@ class Bm25LexicalStore:
         k1: float = DEFAULT_K1,
         b: float = DEFAULT_B,
     ) -> None:
-        self._dir = index_dir or os.environ.get(INDEX_DIR_ENV, "")
+        self._dir = (
+            index_dir
+            or os.environ.get(INDEX_DIR_ENV)
+            or DEFAULT_INDEX_DIR
+        )
         self._name = name
         self._k1 = float(k1)
         self._b = float(b)
@@ -226,6 +237,7 @@ class Bm25LexicalStore:
 __all__ = [
     "Bm25LexicalStore",
     "DEFAULT_B",
+    "DEFAULT_INDEX_DIR",
     "DEFAULT_INDEX_NAME",
     "DEFAULT_K1",
     "DEFAULT_TOP_K",

@@ -51,38 +51,11 @@ from vnlegalagent.retrieval.console import (
 )
 from vnlegalagent.retrieval.document.collector import hierarchy_labels
 from vnlegalagent.retrieval.document.service import retrieve_documents
-from vnlegalagent.retrieval.semantic.parent_context import (
-    ClauseReader,
-    parent_contexts,
+from vnlegalagent.retrieval.semantic.handoff import (
+    doc_titles,
+    parent_context_map,
 )
 from vnlegalagent.retrieval.semantic.rerank import rerank_candidates
-
-
-async def parent_context_map(
-    evidence: DocumentEvidence, document_store: object
-) -> dict[str, str]:
-    """Ngữ cảnh khoản đầu của Điều cho những ứng viên quá ngắn.
-
-    Kho nào không đọc được khoản anh em thì bỏ qua lặng lẽ — mất ngữ cảnh làm
-    kết quả kém đi chứ không làm nó sai, nên đây không phải chỗ để ném lỗi.
-    """
-    if not isinstance(document_store, ClauseReader):
-        return {}
-    return await parent_contexts(evidence.document_chunks, document_store)
-
-
-def doc_titles(evidence: DocumentEvidence) -> dict[str, str]:
-    """``doc_id`` -> tên văn bản, lấy từ thứ bước PostgreSQL vừa trả về.
-
-    Cross-encoder cần tên văn bản để phân biệt 125.640 chunk trùng nội dung
-    nhau; lấy nó ở đây là miễn phí vì ``GET_CHUNKS_BY_IDS`` đã nạp sẵn danh
-    sách văn bản đi kèm.
-    """
-    return {
-        document.id: document.title
-        for document in evidence.documents
-        if document.title
-    }
 from vnlegalagent.retrieval.semantic.service import (
     FINAL_TOP_K,
     chunk_ids_in_rank_order,
@@ -827,8 +800,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--no-bm25",
         action="store_true",
-        help="Tắt kênh BM25 kể cả khi có chỉ mục. Một kênh thì trần "
-             "lấy được@200 là 0,775 thay vì 0,904.",
+        help="Tắt kênh BM25 kể cả khi có chỉ mục ở data/bm25. Một kênh "
+             "thì trần lấy được@200 là 0,775 thay vì 0,904.",
     )
     parser.add_argument("--full", action="store_true", help="In nguyên văn, không cắt")
     parser.add_argument("--json", action="store_true", help="Xuất JSON (chỉ one-shot)")
