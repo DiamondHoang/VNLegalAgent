@@ -28,17 +28,48 @@ corpus 617.649 điều khoản thuộc 10.718 văn bản.
 giây/câu**. Cross-encoder chiếm 98%. Hạ độ sâu chấm lại xuống 50 thì còn
 ≈0,8 giây và R@10 = 0,718.
 
+## Nghiệm thu — mã chính có tái lập được số đo không
+
+Mọi con số ở trên đo bằng các script trong `experiments/fullscale/`, vốn
+không chạm vào `src/`. `experiments/fullscale/verify_src.py` chạy lại đúng
+1.000 câu đó **qua đường mã chính** (Qdrant + BM25 → RRF → PostgreSQL →
+cross-encoder) và so lại:
+
+| | R@1 | R@5 | R@10 | MRR@10 | rec@200 |
+|---|---|---|---|---|---|
+| thí nghiệm | 0,491 | 0,720 | 0,790 | 0,588 | 0,904 |
+| **mã chính** | **0,486** | **0,714** | **0,784** | **0,583** | **0,897** |
+| tầng A — mã chính | 0,353 | 0,612 | 0,700 | 0,462 | 0,853 |
+| tầng B — mã chính | 0,729 | 0,901 | 0,938 | 0,805 | 0,977 |
+
+Lệch lớn nhất 0,008 điểm; độ trễ trung vị 2.830 ms/câu.
+
+**Cả 15 ô đều thấp hơn mốc, không ô nào cao hơn.** Lệch một chiều đều đặn
+không phải nhiễu — nó là một khác biệt có hệ thống: chỉ mục BM25 của mã
+chính dựng từ `documents.title` trong PostgreSQL, còn thí nghiệm dựng từ
+`data/export/metadata.json`, và độ dài trung bình đã lệch sẵn (109,4 so với
+109,9 âm tiết). Vài văn bản có tiêu đề rỗng ở kho mà không rỗng ở file.
+Muốn đóng nốt khoảng đó thì sửa **dữ liệu**, không phải code.
+
+Chạy lại: `python experiments/fullscale/verify_src.py` (≈50 phút, chạy
+nhiều lần được, tiến độ ghi ở `out/verify_src.json`). Cột `pre`/`post` trong
+file đó là hạng trước và sau khi chấm lại — nếu một ngày số đo trôi, hai cột
+ấy nói ngay lệch ở khâu truy hồi hay khâu chấm lại.
+
 ## Dựng chỉ mục BM25
 
 Chỉ mục không nằm trong repo (ba tệp, khoảng 63 MB). Dựng lại từ PostgreSQL:
 
 ```bash
-python database/bm25/build_index.py --out data/bm25
-export VNLEGAL_BM25_DIR=$PWD/data/bm25
+python database/bm25/build_index.py
 ```
 
-Thiếu `VNLEGAL_BM25_DIR` thì hệ chạy **một kênh** — kém hơn, không hỏng, và
-dòng tiến trình của CLI sẽ không ghi `(vector + BM25)`.
+Mặc định ghi ra `data/bm25`, và đó cũng là chỗ hệ tự tìm — dựng xong là chạy,
+không phải khai báo gì. Để chỉ mục ở chỗ khác thì trỏ `VNLEGAL_BM25_DIR` vào
+đó.
+
+Không có chỉ mục thì hệ chạy **một kênh** — kém hơn, không hỏng. Dấu hiệu
+nhận biết: dòng tiến trình của CLI ở bước `qdrant` không ghi `(vector + BM25)`.
 
 ## Đã thử và LOẠI — đừng làm lại
 
