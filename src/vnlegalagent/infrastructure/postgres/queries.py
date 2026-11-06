@@ -162,6 +162,35 @@ ORDER BY title_score DESC, ngay_ban_hanh DESC NULLS LAST, id
 LIMIT $3
 """
 
+#: Mấy khoản ĐẦU của mỗi Điều được hỏi, cho ngữ cảnh đưa vào cross-encoder.
+#:
+#: Một lượt cho cả lô thay vì một truy vấn mỗi ứng viên: ở độ sâu 200 thì đó
+#: là chênh lệch giữa 1 và 200 vòng đi về.
+#:
+#: ``WITH ORDINALITY`` giữ thứ tự khoá đầu vào, nên người gọi ghép kết quả về
+#: đúng ô mà không cần so lại chuỗi.
+#:
+#: ``ORDER BY id`` là thứ tự nạp, tức thứ tự trong ``document_chunks.json``,
+#: tức thứ tự khoản trong điều. Thí nghiệm đọc tuần tự chính file đó, nên hai
+#: bên chọn đúng cùng một khoản. Nếu một ngày job nạp đổi sang ghi song song
+#: thì giả định này gãy mà không có lỗi nào bật ra.
+#:
+#: ``doc_id`` đứng trước trong vị từ để ``document_chunks_doc_id_idx`` thu
+#: 672.614 dòng xuống nhiều nhất 1.884 trước khi jsonpath chạy.
+GET_FIRST_CLAUSES_OF_DIEU = """
+SELECT v.ord AS ord, c.chunk_id AS chunk_id, c.content_text AS content_text
+FROM unnest($1::text[], $2::text[]) WITH ORDINALITY AS v(doc_id, path, ord)
+CROSS JOIN LATERAL (
+    SELECT chunk_id, content_text
+    FROM document_chunks
+    WHERE doc_id = v.doc_id
+      AND hierarchy_path @? v.path::jsonpath
+    ORDER BY id
+    LIMIT $3::int
+) AS c
+ORDER BY v.ord
+"""
+
 COUNT_DOCUMENTS = "SELECT count(*) FROM documents"
 COUNT_CHUNKS = "SELECT count(*) FROM document_chunks"
 COUNT_DOCUMENTS_WITH_RELATIONSHIP = (

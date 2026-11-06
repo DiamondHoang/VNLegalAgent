@@ -1,8 +1,9 @@
 """Xếp lại hạng bằng cross-encoder: giữ đúng phương pháp đã đo.
 
-Con số +4.792 (R@1 0,376 -> 0,450 trên 1.000 câu) đo với một phương pháp cụ
-thể. Lệch khỏi nó thì con số ấy không còn nói về thứ đang chạy nữa, nên mấy
-test dưới đây ghim từng quy tắc một.
+Con số R@1 0,303 -> 0,440 (1.000 câu, ``experiments/fullscale/BEST.md``) đo
+với một chuỗi đầu vào cụ thể: ``<tên văn bản> › <nguyên văn điều khoản>``,
+KHÔNG tiền tố phân cấp. Lệch khỏi nó thì con số ấy không còn nói về thứ đang
+chạy nữa, nên mấy test dưới đây ghim từng quy tắc một.
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ from vnlegalagent.contracts import (
 )
 from vnlegalagent.infrastructure.reranker import FixtureReranker
 from vnlegalagent.retrieval.semantic.rerank import (
+    RERANK_VARIANT,
+    TITLE_SEPARATOR,
     build_rerank_text,
     rerank_candidates,
 )
@@ -37,45 +40,82 @@ class BuildRerankTextTests(unittest.TestCase):
     def setUp(self) -> None:
         self.chunks = load_chunks()
 
-    def test_the_hierarchy_prefix_actually_appears(self) -> None:
-        """Nếu tiền tố biến mất thì arm R0_prefixed thành R0_plain.
+    def test_the_separator_is_the_one_that_was_measured(self) -> None:
+        # rerank_full.py dựng f"{title} › {text}". Lệch một dấu cách ở đây là
+        # cross-encoder đọc một chuỗi khác với chuỗi đã cho ra 0,440.
+        self.assertEqual(TITLE_SEPARATOR, " › ")
+        self.assertEqual(RERANK_VARIANT, "V0")
 
-        Đó là hỏng im lặng: vẫn chạy, vẫn ra kết quả, chỉ là mất phần lợi ích
-        đã đo. ``hierarchy_path`` là dict thuần với khoá tiếng Việt; đổi nó
-        thành model pydantic có alias tiếng Anh sẽ làm render không thấy tầng
-        nào và lặng lẽ trả về mỗi content.
+    def test_the_document_title_actually_appears(self) -> None:
+        """Mất tên văn bản là hỏng im lặng.
+
+        Vẫn chạy, vẫn ra kết quả, chỉ là R@1 tụt từ 0,440 về 0,303 mà không
+        có lỗi nào bật ra.
         """
-        with_path = next(
-            c for c in self.chunks
-            if c.hierarchy_path and len(c.content_text) < 4000
+        chunk = next(c for c in self.chunks if len(c.content_text) < 4000)
+
+        text = build_rerank_text(chunk, doc_title="Nghị định số 1/2026/NĐ-CP")
+
+        self.assertEqual(
+            text, f"Nghị định số 1/2026/NĐ-CP › {chunk.content_text}"
         )
-        text = build_rerank_text(with_path)
 
-        self.assertNotEqual(text, with_path.content_text)
-        self.assertTrue(text.endswith(with_path.content_text))
-        prefix, _, _ = text.partition(with_path.content_text)
-        self.assertTrue(prefix.endswith("\n"))
-        self.assertIn("Điều", prefix)
+    def test_two_identical_chunks_in_different_documents_differ(self) -> None:
+        """Đây là toàn bộ lý do tồn tại của tên văn bản.
 
-    def test_a_chunk_without_a_position_renders_as_bare_text(self) -> None:
-        # 62.982 chunk (9,4%) thật sự không có vị trí. Đó không phải lỗi.
+        Câu "Quyết định này có hiệu lực thi hành kể từ ngày ký ban hành."
+        xuất hiện không sai một ký tự ở 238 văn bản khác nhau. Không có tên
+        văn bản thì cross-encoder nhận y hệt một chuỗi cho cả 238 và chấm
+        chúng bằng điểm nhau.
+        """
+        boilerplate = "Quyết định này có hiệu lực thi hành kể từ ngày ký ban hành."
+        a = DocumentChunk(
+            id=1, qdrant_id="q1", chunk_id="c1", doc_id="d1", chunk_type=None,
+            hierarchy_path={}, content_text=boilerplate,
+        )
+        b = a.model_copy(update={"chunk_id": "c2", "doc_id": "d2"})
+
+        self.assertNotEqual(
+            build_rerank_text(a, doc_title="QĐ 86/2026 phân cấp thẩm quyền PPP"),
+            build_rerank_text(b, doc_title="QĐ 87/2026 bãi bỏ quy chế tài chính"),
+        )
+
+    def test_a_chunk_without_a_title_renders_as_bare_text(self) -> None:
+        # KHÔNG chèn chuỗi giữ chỗ: một nhãn "(không rõ)" lặp hàng nghìn lần
+        # là tín hiệu giả, và nó sẽ hiện ra trong bảng đo như khác biệt thật.
         bare = DocumentChunk(
             id=1, qdrant_id="q", chunk_id="c1", doc_id="d1",
             chunk_type=None, hierarchy_path={}, content_text="Nội dung",
         )
         self.assertEqual(build_rerank_text(bare), "Nội dung")
+        self.assertEqual(build_rerank_text(bare, doc_title="   "), "Nội dung")
 
-    def test_content_is_capped_before_the_prefix_is_attached(self) -> None:
-        # Cắt SAU khi gắn tiền tố sẽ làm tiền tố đẩy mất phần đuôi điều khoản,
-        # và bản có tiền tố không còn so được với bản không.
-        long_chunk = DocumentChunk(
+    def test_the_hierarchy_prefix_is_deliberately_absent(self) -> None:
+        """Tiền tố phân cấp đã được đo và bị loại, không phải bị quên.
+
+        Nó hoà với bản không tiền tố trong ±3 điểm R@1 trong khi đắt thêm
+        43% ký tự. Test này đứng đây để việc thêm lại nó là một hành động có
+        chủ ý chứ không phải một lần sửa vô tình.
+        """
+        chunk = DocumentChunk(
             id=1, qdrant_id="q", chunk_id="c1", doc_id="d1", chunk_type=None,
             hierarchy_path={"điều": {"nhãn": "Điều 1", "tiêu_đề": "Phạm vi"}},
-            content_text="x" * 5000,
+            content_text="Nội dung",
         )
-        text = build_rerank_text(long_chunk, max_content_chars=100)
 
-        self.assertIn("Điều 1. Phạm vi", text)
+        self.assertEqual(build_rerank_text(chunk), "Nội dung")
+
+    def test_content_is_capped_before_the_title_is_attached(self) -> None:
+        # Cắt SAU khi gắn tên sẽ làm tên đẩy mất phần đuôi điều khoản, và hai
+        # bản không còn so được với nhau.
+        long_chunk = DocumentChunk(
+            id=1, qdrant_id="q", chunk_id="c1", doc_id="d1", chunk_type=None,
+            hierarchy_path={}, content_text="x" * 5000,
+        )
+
+        text = build_rerank_text(long_chunk, doc_title="Luật A", max_content_chars=100)
+
+        self.assertEqual(text, "Luật A › " + "x" * 100)
         self.assertEqual(text.count("x"), 100)
 
 

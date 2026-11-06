@@ -20,7 +20,7 @@ from vnlegalagent.contracts.common import HierarchyPath
 
 from . import queries
 from .errors import TitleSearchUnavailable, TooManyIdentifiers
-from .hierarchy import HierarchyPredicate, compile_from_contract
+from .hierarchy import HierarchyPredicate, compile_from_contract, label_jsonpath
 from .keyword import keyword_variants, to_like_patterns
 from .mappers import to_document_chunk_list, to_document_metadata_list
 from .title_search import clamp_similarity
@@ -221,6 +221,43 @@ class PostgresDocumentStore:
         _check_identifiers("chunk_ids", chunk_ids)
         rows = await self._fetch(queries.GET_CHUNKS_BY_IDS, list(chunk_ids))
         return to_document_chunk_list(rows)
+
+    async def get_first_clauses_of_dieu(
+        self,
+        keys: list[tuple[str, str]],
+        *,
+        limit: int,
+    ) -> list[list[tuple[str, str]]]:
+        """Mấy khoản ĐẦU của từng Điều được hỏi, giữ đúng thứ tự khoá.
+
+        Khoá là ``(doc_id, nhãn Điều)``. Trả về một danh sách song song với
+        ``keys``: ô thứ i là các cặp ``(chunk_id, nguyên văn)`` của khoá thứ i,
+        xếp theo thứ tự khoản trong điều.
+
+        **Không nằm trong port.** Đây không phải một
+        ``DocumentRetrievalAction``; nó là tiện ích cho khâu chấm lại, và nhét
+        nó vào port sẽ buộc mọi bản cài đặt khác phải hiện thực một thứ chỉ
+        cross-encoder cần.
+
+        Người gọi phải tự loại chính chunk đang xét ra khỏi kết quả: nó
+        thường là một trong những khoản đầu, và điều khoản không được làm ngữ
+        cảnh cho chính nó.
+        """
+        if not keys:
+            return []
+        _check_identifiers("dieu_keys", [doc_id for doc_id, _ in keys])
+        rows = await self._fetch(
+            queries.GET_FIRST_CLAUSES_OF_DIEU,
+            [doc_id for doc_id, _ in keys],
+            [label_jsonpath(label) for _, label in keys],
+            int(limit),
+        )
+        buckets: list[list[tuple[str, str]]] = [[] for _ in keys]
+        for row in rows:
+            buckets[int(row["ord"]) - 1].append(
+                (str(row["chunk_id"]), str(row["content_text"] or ""))
+            )
+        return buckets
 
     async def search_chunks_by_document_keyword(
         self,

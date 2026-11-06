@@ -159,6 +159,15 @@ def _label_jsonpath(label: str) -> str:
     return f'$.** ? (@."{LABEL_KEY}" == "{_quote_jsonpath_string(label)}")'
 
 
+def label_jsonpath(label: str) -> str:
+    """Bản công khai của :func:`_label_jsonpath`.
+
+    Ngữ cảnh điều cha cần đúng vị từ này, và dựng lại nó ở chỗ khác là tạo
+    một bản sao của quy tắc thoát ký tự — thứ sẽ trôi ra xa nhau lặng lẽ.
+    """
+    return _label_jsonpath(label)
+
+
 def compile_from_contract(hierarchy_path: dict[str, Any] | None) -> HierarchyPredicate:
     """Compile ``DocumentRetrievalRequest.hierarchy_path`` (a nested dict).
 
@@ -198,6 +207,7 @@ __all__ = [
     "LABEL_KEY",
     "LEVEL_KEYS",
     "LEVEL_ORDER",
+    "label_jsonpath",
     "TITLE_KEY",
     "compile_from_contract",
     "compile_hierarchy",
