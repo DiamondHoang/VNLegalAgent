@@ -4,6 +4,7 @@ import json
 import re
 import unicodedata
 from difflib import SequenceMatcher
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -303,7 +304,7 @@ _STATUS_VI = {
 }
 
 
-def _status(value) -> str:
+def _status(value: Any) -> str:
     code = getattr(value, "value", value)
     return f"{_STATUS_VI.get(code, code)} ({code})"
 
@@ -355,7 +356,7 @@ _MAX_CHANGE_LINES = 24
 _MAX_TARGETS_PER_NODE = 6
 
 
-def _vn_date(d) -> str:
+def _vn_date(d: Any) -> str:
     return d.strftime("%d/%m/%Y") if d else "chưa rõ"
 
 
@@ -391,9 +392,9 @@ def _render_changes(request: GroundedAnswerRequest) -> str:
         )
 
     lines: list[str] = []
-    seen: set[tuple] = set()
+    seen: set[tuple[Any, ...]] = set()
 
-    def walk(target: str, nodes, depth: int) -> None:
+    def walk(target: str, nodes: Any, depth: int) -> None:
         for n in nodes:
             if n.category.value != "LEGAL_EFFECT":
                 continue

@@ -49,6 +49,8 @@ class ProductionRuntime:
             AsyncQdrantClient(url=settings.qdrant_url, check_compatibility=False),
             collection=settings.qdrant_collection,
         )
+        if settings.embedding_model_dir is None or settings.reranker_model_dir is None:
+            raise ValueError("Set EMBEDDING_MODEL_DIR and RERANKER_MODEL_DIR in .env")
         self._embedder = OnnxEmbedder(settings.embedding_model_dir)
         reranker_file = settings.reranker_model_dir / "onnx" / "model_int8.onnx"
         self._reranker = (

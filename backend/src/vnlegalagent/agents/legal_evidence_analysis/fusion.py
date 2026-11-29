@@ -34,7 +34,10 @@ def _order_chunks(
     if order == "as_is":
         return chunks
     first_seen = {d: i for i, d in enumerate(dict.fromkeys(c.doc_id for c in chunks))}
-    reading = lambda c: (first_seen[c.doc_id], _chunk_no(c.chunk_id))  # noqa: E731
+
+    def reading(c: ScoredDocumentChunk) -> tuple[int, int]:
+        return (first_seen[c.doc_id], _chunk_no(c.chunk_id))
+
     if order == "reading":
         return sorted(chunks, key=reading)
     # "score": đoạn có điểm ngữ nghĩa lên trước (điểm cao trước), đoạn không có điểm theo thứ tự đọc

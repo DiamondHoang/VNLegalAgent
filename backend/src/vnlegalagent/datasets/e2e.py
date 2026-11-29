@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from vnlegalagent.contracts.dataset import DatasetSample
 
 
-def load_e2e_cases(path: Path) -> list[dict]:
+def load_e2e_cases(path: Path) -> list[dict[str, Any]]:
     cases = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():

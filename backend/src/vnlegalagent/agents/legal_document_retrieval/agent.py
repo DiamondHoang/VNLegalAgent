@@ -532,7 +532,7 @@ class LegalDocumentRetrievalAgent:
                 "Document agent finished without calling any tool; running %s deterministically.",
                 request.action,
             )
-            return await retrieve_documents(request, self._store)
+            return (await retrieve_documents(request, self._store)).evidence
 
         # `create_agent` forces the output tool with tool_choice="any", but
         # ChatOllama ignores tool_choice, so a model can end with plain text

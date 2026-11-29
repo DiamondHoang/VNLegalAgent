@@ -117,7 +117,9 @@ def repealed_single_article_path(
     Chỉ nhận khi đoạn chỉ gồm câu đó, hoặc câu đó nêu đúng số hiệu văn bản bị bãi bỏ và là chỉ thị duy nhất."""
     text = chunk.content_text.strip()
     if re.fullmatch(rf"bãi bỏ\s+({_ARTICLE})\s*[.;]?", text, re.I):
-        return [{"điều": {"nhãn": "Điều " + re.search(_ARTICLE, text, re.I)[0].split()[-1]}}]
+        article = re.search(_ARTICLE, text, re.I)
+        assert article is not None
+        return [{"điều": {"nhãn": "Điều " + article[0].split()[-1]}}]
     if not target_number:
         return []
     found = re.findall(

@@ -285,6 +285,14 @@ def build_llm_client(
 
     limits = limits or settings.limits
     key = settings.llm_api_key
+    # Settings._check_provider guarantees these NVIDIA values are present.
+    assert settings.nvidia_model is not None
+    assert settings.nvidia_base_url is not None
+    assert settings.nvidia_timeout_seconds is not None
+    assert settings.nvidia_max_attempts is not None
+    assert settings.nvidia_retry_initial_seconds is not None
+    assert settings.nvidia_retry_max_seconds is not None
+    assert settings.nvidia_retry_jitter_seconds is not None
     model = OpenAICompatChat(
         api_key=key.get_secret_value(),
         model=settings.nvidia_model,
@@ -310,6 +318,9 @@ def build_llm_client(
 def build_rate_limiter(limits: Limits, settings: Settings | None = None) -> RateLimiter:
     """Hạn mức theo phút. Có `settings` thì dùng hạn mức NVIDIA (chỉ giới hạn số request, không giới hạn token)."""
     if settings is not None:
+        assert (
+            settings.nvidia_requests_per_minute is not None
+        )  # guaranteed by Settings._check_provider
         return RateLimiter(
             requests_per_minute=settings.nvidia_requests_per_minute,
             tokens_per_minute=None,

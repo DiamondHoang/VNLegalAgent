@@ -118,7 +118,7 @@ async def search_title(
     unsupported: list[TitleStrategy] = []
     cap = limit or DEFAULT_LADDER_LIMIT
 
-    def answered(documents, strategy, **extra) -> TitleSearchResult:
+    def answered(documents: Any, strategy: TitleStrategy, **extra: Any) -> TitleSearchResult:
         return TitleSearchResult(
             documents,
             strategy,

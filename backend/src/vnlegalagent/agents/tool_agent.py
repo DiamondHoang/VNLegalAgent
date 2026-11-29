@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelCallLimitMiddleware
@@ -29,7 +29,7 @@ _FINAL_INSTRUCTION = (
 )
 
 
-def _final_text(message) -> str:
+def _final_text(message: Any) -> str:
     content = getattr(message, "content", message)
     if isinstance(content, list):  # một số model trả list khối (thinking + text)
         content = "".join(
@@ -41,7 +41,9 @@ def _final_text(message) -> str:
     return content if isinstance(content, str) else ""
 
 
-def parse_final_json(message, output_model):
+def parse_final_json[OutputT: BaseModel](
+    message: Any, output_model: type[OutputT]
+) -> OutputT | None:
     """JSON ở lượt trả lời cuối của vòng gọi tool (nếu model tuân theo chỉ dẫn); None nếu không parse được."""
     text = _final_text(message).strip()
     m = re.search(r"\{.*\}", text, re.S)

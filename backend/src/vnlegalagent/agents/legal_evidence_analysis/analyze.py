@@ -10,7 +10,7 @@ import difflib
 import json
 import re
 import unicodedata
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
@@ -654,7 +654,7 @@ def _validate(
             "đoạn căn cứ không nêu hành động thay đổi nào (chỉ dẫn chiếu)",
             ids,
         )
-    names_source = bool(source_number) and _norm(source_number) in source_text
+    names_source = bool(source_number) and _norm(source_number or "") in source_text
     if (
         _REFERENCE_ONLY.search(source_text)
         and not _DIRECTIVE.search(source_text)
@@ -703,7 +703,9 @@ def _validate(
     if target_number and change.action == ChangeAction.SUA_DOI_BO_SUNG and len(own_chunks) == 1:
         # Chỉ thị nêu đích danh văn bản khác ("… của Luật Dược số 105/2016/QH13 …") và không hề nhắc số hiệu văn bản bị sửa
         # của cặp này: LLM gán nhầm cặp.
-        squash = lambda s: re.sub(r"\s+", "", s)  # noqa: E731
+        def squash(s: str) -> str:
+            return re.sub(r"\s+", "", s)
+
         directive_line = re.split(r"[“\"\n]|\bnhư sau\b", source_text, maxsplit=1)[0]
         named = re.search(
             r"\bcủa\s+(?:luật|bộ luật|nghị định|thông tư|nghị quyết|quyết định|pháp lệnh)[^.:;“\"\n]{0,160}?\bsố\s+"
@@ -1174,8 +1176,8 @@ async def analyze_evidence(
                 for c in context.document_chunks
                 if c.doc_id == source and _CHUNK_SEQ.search(c.chunk_id)
             ),
-            key=lambda c: int(_CHUNK_SEQ.search(c.chunk_id)[1]),
-        )  # type: ignore[index]
+            key=lambda c: int(cast(re.Match[str], _CHUNK_SEQ.search(c.chunk_id))[1]),
+        )
         current_article: str | None = None
         for chunk in own:
             header = article_header(chunk)
@@ -1225,8 +1227,8 @@ async def analyze_evidence(
             )
             if match is None:
                 continue
-            labels: dict[str, Any] = {"nhãn": f"Điều {match['article']}"}
-            cursor = labels
+            article_node: dict[str, Any] = {"nhãn": f"Điều {match['article']}"}
+            cursor = article_node
             for key, label in (
                 ("khoản", match["clause"] and f"Khoản {match['clause']}"),
                 ("điểm", match["point"] and f"Điểm {match['point']}"),
@@ -1234,7 +1236,7 @@ async def analyze_evidence(
                 if label:
                     cursor[key] = {"nhãn": label}
                     cursor = cursor[key]
-            path = {"điều": labels}
+            path = {"điều": article_node}
             key_labels = tuple(x.casefold() for x in canonical_path(path))
             if key_labels not in exact_paths:
                 changes.append(
