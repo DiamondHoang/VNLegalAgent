@@ -15,6 +15,19 @@ Hệ thống dùng 7 agent để lập kế hoạch, tìm văn bản, truy xuấ
 | NVIDIA API | LLM phục vụ lập kế hoạch, gọi công cụ, phân tích và trả lời |
 | ONNX Runtime | Chạy embedding và reranker cục bộ |
 
+## Kết quả so sánh với baseline
+
+| Hệ thống | Answer Correctness | Citation Accuracy | Validity Accuracy | Hit@5 | Context Recall | Thời gian TB (giây/câu) |
+|---|---|---|---|---|---|---|
+| BM25 + LLM | 0,571 | 0,146 | 0,679 | 0,558 | 0,528 | 3,6 |
+| Naive RAG (dense) | 0,638 | 0,163 | 0,704 | 0,696 | 0,711 | 4,9 |
+| Hybrid RAG (BM25 + dense, không rerank) | 0,676 | 0,179 | 0,721 | 0,679 | 0,703 | 5,2 |
+| Agentic RAG (SQL + vector, không đồ thị) | 0,621 | 0,212 | 0,679 | 0,521 | 0,625 | 10,8 |
+| Agentic RAG + đồ thị (SQL + vector + Neo4j) | 0,612 | 0,212 | 0,604 | 0,521 | 0,614 | 14,6 |
+| **VNLegalAgent (Multi-agent, top 20, không rerank)** | **0,757** | **0,475** | **0,929** | **0,721** | **0,829** | 28,1 |
+
+Định nghĩa metric, thời gian trung vị/P95, nhóm 42 câu có thay đổi nguồn và các hạn chế (nhãn do một người gán, chưa có chuyên gia pháp lý duyệt) xem [thiết kế so sánh baseline](docs/baseline-comparison.md). Cách chạy lại ở mục [Test từng agent và các baseline](#test-từng-agent-và-các-baseline).
+
 ## Tải dữ liệu và mô hình (làm trước tiên)
 
 Thư mục `data/` bị Git ignore nên **không có sẵn khi clone repo**. Tải thư mục `data` về trước khi làm bất kỳ bước nào ở dưới:
