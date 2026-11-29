@@ -5,8 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from tests.fakes import FakeDocumentStore, make_chunk, make_doc
-
+from fakes import FakeDocumentStore, make_chunk, make_doc
 from vnlegalagent.agents.legal_document_retrieval.agent import LegalDocumentRetrievalAgent
 from vnlegalagent.agents.legal_document_retrieval.collector import EvidenceCollector
 from vnlegalagent.agents.legal_document_retrieval.tools import (
