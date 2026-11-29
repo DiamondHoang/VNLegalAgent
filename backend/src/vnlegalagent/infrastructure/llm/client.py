@@ -37,7 +37,6 @@ class SchemaEchoError(SchemaMismatchError):
     """Model chép lại chính JSON Schema (``$defs``/``properties``) thay vì trả dữ liệu: không phải câu trả lời."""
 
 
-
 def _schema_echo_hint(schema: type[BaseModel]) -> str:
     keys = ", ".join(f"`{k}`" for k in schema.model_fields)
     return (
@@ -211,8 +210,11 @@ class RetryingLlmClient:
         self._requests += 1
         self._input = self._add(self._input, estimate)
         call: dict[str, Any] = {
-            "attempt": self._requests, "schema": schema.__name__, "prompt_chars": len(prompt),
-            "prompt_head": prompt[:_TRACE_PROMPT_CHARS], "input_tokens_est": estimate,
+            "attempt": self._requests,
+            "schema": schema.__name__,
+            "prompt_chars": len(prompt),
+            "prompt_head": prompt[:_TRACE_PROMPT_CHARS],
+            "input_tokens_est": estimate,
         }
         self.trace.append(call)
         t0 = time.perf_counter()
@@ -235,12 +237,22 @@ class RetryingLlmClient:
         real_in, real_out = usage.get("input_tokens"), usage.get("output_tokens")
         thinking = details.get("reasoning")
         raw_content = getattr(result.get("raw"), "content", None)
-        call.update({
-            "ms": int((time.perf_counter() - t0) * 1000), "input_tokens": real_in, "output_tokens": real_out,
-            "finish_reason": (getattr(result.get("raw"), "response_metadata", None) or {}).get("finish_reason"),
-            "raw": (raw_content if isinstance(raw_content, str) else str(raw_content))[:_TRACE_RAW_CHARS],
-            "parsing_error": str(result.get("parsing_error"))[:300] if result.get("parsing_error") else None,
-        })
+        call.update(
+            {
+                "ms": int((time.perf_counter() - t0) * 1000),
+                "input_tokens": real_in,
+                "output_tokens": real_out,
+                "finish_reason": (getattr(result.get("raw"), "response_metadata", None) or {}).get(
+                    "finish_reason"
+                ),
+                "raw": (raw_content if isinstance(raw_content, str) else str(raw_content))[
+                    :_TRACE_RAW_CHARS
+                ],
+                "parsing_error": str(result.get("parsing_error"))[:300]
+                if result.get("parsing_error")
+                else None,
+            }
+        )
         self._limiter.record(
             input_tokens=real_in, output_tokens=real_out, thinking_tokens=thinking, ticket=ticket
         )
@@ -253,8 +265,10 @@ class RetryingLlmClient:
             parsed = _salvage(result.get("raw"), schema)
         if not isinstance(parsed, schema):
             raw_meta = getattr(result.get("raw"), "response_metadata", None) or {}
-            snippet = (raw_content if isinstance(raw_content, str) else str(raw_content))
-            error_cls = SchemaEchoError if _is_schema_echo(raw_content, schema) else SchemaMismatchError
+            snippet = raw_content if isinstance(raw_content, str) else str(raw_content)
+            error_cls = (
+                SchemaEchoError if _is_schema_echo(raw_content, schema) else SchemaMismatchError
+            )
             raise error_cls(
                 f"đầu ra không khớp schema {schema.__name__}: {result.get('parsing_error')} "
                 f"[finish_reason={raw_meta.get('finish_reason')}, dài={len(snippet)}, "
@@ -271,6 +285,14 @@ def build_llm_client(
 
     limits = limits or settings.limits
     key = settings.llm_api_key
+    # Settings._check_provider guarantees these NVIDIA values are present.
+    assert settings.nvidia_model is not None
+    assert settings.nvidia_base_url is not None
+    assert settings.nvidia_timeout_seconds is not None
+    assert settings.nvidia_max_attempts is not None
+    assert settings.nvidia_retry_initial_seconds is not None
+    assert settings.nvidia_retry_max_seconds is not None
+    assert settings.nvidia_retry_jitter_seconds is not None
     model = OpenAICompatChat(
         api_key=key.get_secret_value(),
         model=settings.nvidia_model,
@@ -296,6 +318,9 @@ def build_llm_client(
 def build_rate_limiter(limits: Limits, settings: Settings | None = None) -> RateLimiter:
     """Hạn mức theo phút. Có `settings` thì dùng hạn mức NVIDIA (chỉ giới hạn số request, không giới hạn token)."""
     if settings is not None:
+        assert (
+            settings.nvidia_requests_per_minute is not None
+        )  # guaranteed by Settings._check_provider
         return RateLimiter(
             requests_per_minute=settings.nvidia_requests_per_minute,
             tokens_per_minute=None,

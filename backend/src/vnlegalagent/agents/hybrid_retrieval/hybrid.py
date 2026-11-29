@@ -24,7 +24,9 @@ class HybridConfig:
     dense_weight: float = 1.0
     sparse_weight: float = 0.25  # BM25 thật; 0,25 cho MRR@10 cao nhất trong bảng so sánh
     use_rerank: bool = True
-    rerank_pool: int = 10  # số ứng viên đầu sau RRF được cross-encoder chấm lại (10 cho MRR@10 cao nhất)
+    rerank_pool: int = (
+        10  # số ứng viên đầu sau RRF được cross-encoder chấm lại (10 cho MRR@10 cao nhất)
+    )
 
 
 class HybridResult(BaseModel):

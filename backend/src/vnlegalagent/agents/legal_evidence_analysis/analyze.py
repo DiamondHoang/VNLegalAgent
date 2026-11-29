@@ -10,29 +10,16 @@ import difflib
 import json
 import re
 import unicodedata
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from vnlegalagent.contracts.agents import (
-    Change,
-    ChangeAction,
-    ChangeNode,
-    DocumentChangeResult,
-    DocumentChangeTree,
-    RelationshipCategory,
-    RelationshipNode,
-    RetrievalContext,
-    ScoredDocumentChunk,
-)
-from vnlegalagent.contracts.runs import Diagnostic
-from vnlegalagent.ports.llm import LlmClient
 from vnlegalagent.agents.legal_evidence_analysis.source_spans import (
     amendment_summary_path,
     article_header,
-    explicit_locator_path,
     continued_replacement,
     directive_path,
+    explicit_locator_path,
     names_target_in_heading,
     path_matches,
     repeal_list_article_path,
@@ -47,6 +34,19 @@ from vnlegalagent.agents.legal_evidence_analysis.source_spans import (
     unnumbered_clause_addition,
 )
 from vnlegalagent.agents.temporal_validity_engine.paths import canonical_path
+from vnlegalagent.contracts.agents import (
+    Change,
+    ChangeAction,
+    ChangeNode,
+    DocumentChangeResult,
+    DocumentChangeTree,
+    RelationshipCategory,
+    RelationshipNode,
+    RetrievalContext,
+    ScoredDocumentChunk,
+)
+from vnlegalagent.contracts.runs import Diagnostic
+from vnlegalagent.ports.llm import LlmClient
 
 _STAGE = "legal_evidence"
 DEFAULT_MAX_BATCHES = 5  # số lần gọi LLM tối đa mỗi lượt cho trích xuất
@@ -81,6 +81,7 @@ tiêu đề chung "sửa đổi một số điều" nếu chỉ thị cụ thể
 Không tạo thay đổi nếu đoạn không nêu hành động rõ ràng; trả `changes` rỗng.
 """
 
+
 class ExtractedChange(BaseModel):
     source_doc_id: str
     target_doc_id: str
@@ -91,8 +92,15 @@ class ExtractedChange(BaseModel):
     source_chunk_ids: list[str] = Field(default_factory=list)
 
 
-_CHANGE_KEYS = ("source_doc_id", "target_doc_id", "action", "target_hierarchy_path",
-                "old_text", "new_text", "source_chunk_ids")
+_CHANGE_KEYS = (
+    "source_doc_id",
+    "target_doc_id",
+    "action",
+    "target_hierarchy_path",
+    "old_text",
+    "new_text",
+    "source_chunk_ids",
+)
 _CARRIED_KEYS = ("old_text", "new_text", "source_chunk_ids")
 
 
@@ -152,7 +160,9 @@ def _is_legal(node: RelationshipNode) -> bool:
 def _pair_key(node: RelationshipNode, parent: str) -> tuple[str, str]:
     """(văn bản tác động, văn bản bị tác động) của cạnh `parent`-`node`. Nút `incoming`: nút tác động lên văn bản cha;
     nút `outgoing`: văn bản cha tác động lên nút (cạnh đi từ gốc ra), nên chiều đảo lại."""
-    return (parent, node.document_id) if node.direction == "outgoing" else (node.document_id, parent)
+    return (
+        (parent, node.document_id) if node.direction == "outgoing" else (node.document_id, parent)
+    )
 
 
 def _collect_pairs(
@@ -183,7 +193,9 @@ _COMPACT_MARKERS = tuple(_compact(m) for m in _EVIDENCE_MARKERS)
 def _is_preamble(chunk: ScoredDocumentChunk) -> bool:
     """Đoạn căn cứ ban hành ("Căn cứ ...") nhắc nhiều số hiệu và từ "sửa đổi" nhưng không phải hành động thay đổi."""
     text = _norm(chunk.content_text)
-    return (text.startswith("căn cứ") or text.count("căn cứ ") >= 2) and not _ISSUE_DIRECTIVE.search(text)
+    return (
+        text.startswith("căn cứ") or text.count("căn cứ ") >= 2
+    ) and not _ISSUE_DIRECTIVE.search(text)
 
 
 def _evidence_score(chunk: ScoredDocumentChunk, target_numbers: set[str]) -> int:
@@ -191,7 +203,9 @@ def _evidence_score(chunk: ScoredDocumentChunk, target_numbers: set[str]) -> int
     if _is_preamble(chunk):
         return 0
     # Tiêu đề trong hierarchy (vd. "Điều 1. Sửa đổi khoản 2 Điều 2 Quyết định số X") cũng là bằng chứng.
-    text = _compact(chunk.content_text + " " + json.dumps(chunk.hierarchy_path or {}, ensure_ascii=False))
+    text = _compact(
+        chunk.content_text + " " + json.dumps(chunk.hierarchy_path or {}, ensure_ascii=False)
+    )
     if any(n and n in text for n in target_numbers):
         return 2
     return 1 if any(m in text for m in _COMPACT_MARKERS) else 0
@@ -299,7 +313,11 @@ def _target_provisions(
     if not path:
         return []
     for depth in range(len(canonical_path(path)), 0, -1):
-        found = [c for c in chunks.values() if c.doc_id == target_doc_id and path_matches(c, _cut_path(path, depth))]
+        found = [
+            c
+            for c in chunks.values()
+            if c.doc_id == target_doc_id and path_matches(c, _cut_path(path, depth))
+        ]
         if len(found) == 1:
             return found
         if found:
@@ -338,20 +356,32 @@ def _nest_flat_path(path: dict[str, Any] | None) -> dict[str, Any] | None:
 
 
 def _complete_from_sources(
-    change: ExtractedChange, chunks: dict[str, ScoredDocumentChunk], target_number: str | None = None
+    change: ExtractedChange,
+    chunks: dict[str, ScoredDocumentChunk],
+    target_number: str | None = None,
 ) -> ExtractedChange:
     """Fill literal spans using a unique cited directive and matching target provision."""
-    if (nested := _nest_flat_path(_strip_row_levels(change.target_hierarchy_path))) != change.target_hierarchy_path:
+    if (
+        nested := _nest_flat_path(_strip_row_levels(change.target_hierarchy_path))
+    ) != change.target_hierarchy_path:
         change = change.model_copy(update={"target_hierarchy_path": nested})
-    sources = [chunks[cid] for cid in change.source_chunk_ids
-        if cid in chunks and chunks[cid].doc_id == change.source_doc_id]
+    sources = [
+        chunks[cid]
+        for cid in change.source_chunk_ids
+        if cid in chunks and chunks[cid].doc_id == change.source_doc_id
+    ]
     if not sources:
         return change
     update: dict[str, Any] = {}
     paths = {
         json.dumps(path, ensure_ascii=False, sort_keys=True): path
         for chunk in sources
-        if (path := directive_path(chunk, target_number, repeal=change.action == ChangeAction.BAI_BO)) is not None
+        if (
+            path := directive_path(
+                chunk, target_number, repeal=change.action == ChangeAction.BAI_BO
+            )
+        )
+        is not None
     }
     if len(paths) == 1:
         inferred = next(iter(paths.values()))
@@ -359,15 +389,20 @@ def _complete_from_sources(
         existing_labels = canonical_path(change.target_hierarchy_path)
         # A heading naming only an Article must not erase a more specific,
         # compatible clause/point identified in its body.
-        existing_provision = tuple(label.casefold() for label in existing_labels
-            if label.casefold().startswith(("điều ", "khoản ", "điểm ")))
+        existing_provision = tuple(
+            label.casefold()
+            for label in existing_labels
+            if label.casefold().startswith(("điều ", "khoản ", "điểm "))
+        )
         inferred_provision = tuple(label.casefold() for label in inferred_labels)
         # A bare heading can identify the article while leaving its affected clauses unnamed.
         heading_only = (
-            len(sources) == 1 and not change.old_text and not change.new_text
+            len(sources) == 1
+            and not change.old_text
+            and not change.new_text
             and amendment_summary_path(sources[0]) is not None
         )
-        if heading_only or existing_provision[:len(inferred_provision)] != inferred_provision:
+        if heading_only or existing_provision[: len(inferred_provision)] != inferred_provision:
             update["target_hierarchy_path"] = inferred
     if change.action == ChangeAction.BAI_BO and target_number and len(sources) == 1:
         listed = repeal_list_article_path(sources[0], target_number)
@@ -380,7 +415,9 @@ def _complete_from_sources(
         # Chỉ thị ghi rõ cả điều (không có khoản/điểm) thì không để LLM thêm khoản/điểm lấy từ vị trí đoạn:
         # "Bổ sung 01 khoản tại Điều 4", hoặc "Điều 1 Quyết định số … hết hiệu lực".
         if len(labels) == 1 and (
-            re.match(r"bổ sung\s+\d+\s+(?:khoản|điểm)\s+(?:tại|vào)\s+" + re.escape(labels[0]), head)
+            re.match(
+                r"bổ sung\s+\d+\s+(?:khoản|điểm)\s+(?:tại|vào)\s+" + re.escape(labels[0]), head
+            )
             or (change.action == ChangeAction.BAI_BO and head.startswith(labels[0] + " "))
         ):
             update["target_hierarchy_path"] = inferred
@@ -403,7 +440,9 @@ def _complete_from_sources(
         # Keep a supplied excerpt only if it belongs to the resolved target.
         old = change.old_text
         matching = [c for c in targets if old and _quoted_in(old, _norm(c.content_text))]
-        if len(targets) == 1:  # old_text là nội dung điều khoản của văn bản BỊ SỬA, tra theo vị trí (không dùng LLM)
+        if (
+            len(targets) == 1
+        ):  # old_text là nội dung điều khoản của văn bản BỊ SỬA, tra theo vị trí (không dùng LLM)
             update["old_text"] = targets[0].content_text
             matching = targets
         if len(matching) == 1 and matching[0].chunk_id not in citations:
@@ -416,8 +455,14 @@ def _complete_from_sources(
                 # Không có new_text (LLM bỏ trống hoặc bị loại vì không nguyên văn): vẫn ghép được khi đoạn mở "“1a. … như sau:"
                 # có đúng một đoạn đóng ngay sau.
                 continued = {
-                    chunk.chunk_id: match for chunk in sources
-                    if (match := continued_replacement(chunk, chunks.values(), change.new_text or None)) is not None
+                    chunk.chunk_id: match
+                    for chunk in sources
+                    if (
+                        match := continued_replacement(
+                            chunk, chunks.values(), change.new_text or None
+                        )
+                    )
+                    is not None
                 }
                 if len(continued) == 1:
                     opener_id, (update["new_text"], continuation_id) = next(iter(continued.items()))
@@ -441,7 +486,9 @@ def _quoted_in(value: str, haystack: str) -> bool:
     return len(parts) > 1 and all(len(p) >= 8 and p in haystack for p in parts)
 
 
-def _recover_citation(item: ExtractedChange, chunks: dict[str, ScoredDocumentChunk]) -> ExtractedChange:
+def _recover_citation(
+    item: ExtractedChange, chunks: dict[str, ScoredDocumentChunk]
+) -> ExtractedChange:
     """LLM đôi khi trả JSON hỏng làm mất `source_chunk_ids`: điền lại khi `new_text` (hoặc `old_text`) có nguyên văn
     trong đúng một đoạn của văn bản tác động."""
     if item.source_chunk_ids:
@@ -450,7 +497,11 @@ def _recover_citation(item: ExtractedChange, chunks: dict[str, ScoredDocumentChu
         excerpt = _norm(text or "")[:80]
         if len(excerpt) < 30:
             continue
-        hits = [c.chunk_id for c in chunks.values() if c.doc_id == item.source_doc_id and excerpt in _norm(c.content_text)]
+        hits = [
+            c.chunk_id
+            for c in chunks.values()
+            if c.doc_id == item.source_doc_id and excerpt in _norm(c.content_text)
+        ]
         if len(hits) == 1:
             return item.model_copy(update={"source_chunk_ids": hits})
     return item
@@ -460,8 +511,11 @@ def _repeal_paths(chunk: ScoredDocumentChunk, target_number: str | None) -> list
     paths = repealed_article_paths(chunk) or repealed_clause_paths(chunk)
     if not paths and target_number:
         paths = repealed_chapter_paths(chunk, target_number)
-    return (paths or repealed_single_article_path(chunk, target_number)
-            or repealed_listed_paths(chunk, target_number))
+    return (
+        paths
+        or repealed_single_article_path(chunk, target_number)
+        or repealed_listed_paths(chunk, target_number)
+    )
 
 
 def _strip_container(path: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -486,6 +540,7 @@ def _drop_continuations(
     """Đoạn nối tiếp của một chỉ thị ("a) ...", "b) ..." của nội dung mới) không tự có chỉ thị. Thay đổi chỉ dựa trên đoạn
     như vậy mà vị trí là con của vị trí chỉ thị tường minh đứng ngay trước thì thuộc về chỉ thị đó: bỏ nó (thay đổi cha
     do chỉ thị tường minh đảm nhiệm)."""
+
     def seq(chunk: ScoredDocumentChunk) -> int:
         match = _CHUNK_SEQ.search(chunk.chunk_id)
         return int(match[1]) if match else -1
@@ -506,14 +561,16 @@ def _drop_continuations(
             if not earlier:
                 continue
             parent = tuple(x.casefold() for x in canonical_path(explicit[earlier[-1].chunk_id]))
-            if len(parent) < len(labels) and labels[:len(parent)] == parent:
+            if len(parent) < len(labels) and labels[: len(parent)] == parent:
                 parent_ok = True
         if not parent_ok:
             kept.append(change)
     return kept
 
 
-def _modified_at_path(item: ExtractedChange, chunks: dict[str, ScoredDocumentChunk], target_number: str | None) -> dict[str, Any] | None:
+def _modified_at_path(
+    item: ExtractedChange, chunks: dict[str, ScoredDocumentChunk], target_number: str | None
+) -> dict[str, Any] | None:
     """Chỉ thị dạng "<nội dung> được sửa đổi tại [điểm c] khoản N Điều M của <văn bản bị tác động>": vị trí bị sửa là
     Điều M/Khoản N (điểm c) của văn bản bị tác động, không phải vị trí của nội dung được nhắc."""
     if not target_number or len(item.source_chunk_ids) != 1:
@@ -589,51 +646,98 @@ def _validate(
     haystack = _norm(" ".join(c.content_text for c in cited))
     source_text = _norm(" ".join(c.content_text for c in cited if c.doc_id == change.source_doc_id))
     own_chunks = [c for c in cited if c.doc_id == change.source_doc_id]
-    if not any(_ACTION_WORD.search(_norm(c.content_text + " " + _hierarchy_text(c))) for c in own_chunks):
-        return None, _diag("no_action_in_source", "đoạn căn cứ không nêu hành động thay đổi nào (chỉ dẫn chiếu)", ids)
-    names_source = bool(source_number) and _norm(source_number) in source_text
-    if _REFERENCE_ONLY.search(source_text) and not _DIRECTIVE.search(source_text) and not names_source:
-        return None, _diag("reference_only", "đoạn căn cứ chỉ dẫn chiếu văn bản đã sửa đổi, không phải chỉ thị thay đổi", ids)
-    if (target_number and change.action == ChangeAction.THAY_THE and not change.target_hierarchy_path
-            and re.search(
-                rf"\bnghị quyết này có hiệu lực[^.;]+\bvà thay thế nghị quyết số\s+"
-                rf"{re.escape(_norm(target_number))}(?=\s|[,.;]|$)", source_text
-            )):
+    if not any(
+        _ACTION_WORD.search(_norm(c.content_text + " " + _hierarchy_text(c))) for c in own_chunks
+    ):
+        return None, _diag(
+            "no_action_in_source",
+            "đoạn căn cứ không nêu hành động thay đổi nào (chỉ dẫn chiếu)",
+            ids,
+        )
+    names_source = bool(source_number) and _norm(source_number or "") in source_text
+    if (
+        _REFERENCE_ONLY.search(source_text)
+        and not _DIRECTIVE.search(source_text)
+        and not names_source
+    ):
+        return None, _diag(
+            "reference_only",
+            "đoạn căn cứ chỉ dẫn chiếu văn bản đã sửa đổi, không phải chỉ thị thay đổi",
+            ids,
+        )
+    if (
+        target_number
+        and change.action == ChangeAction.THAY_THE
+        and not change.target_hierarchy_path
+        and re.search(
+            rf"\bnghị quyết này có hiệu lực[^.;]+\bvà thay thế nghị quyết số\s+"
+            rf"{re.escape(_norm(target_number))}(?=\s|[,.;]|$)",
+            source_text,
+        )
+    ):
         return Change(
-            action=ChangeAction.THAY_THE, target_hierarchy_path=None, old_text=None, new_text=None,
+            action=ChangeAction.THAY_THE,
+            target_hierarchy_path=None,
+            old_text=None,
+            new_text=None,
             source_chunk_ids=list(change.source_chunk_ids),
         ), None
-    if (target_number and change.action == ChangeAction.SUA_DOI_BO_SUNG
-            and len(cited) == 1 and "quy định tại" in source_text):
+    if (
+        target_number
+        and change.action == ChangeAction.SUA_DOI_BO_SUNG
+        and len(cited) == 1
+        and "quy định tại" in source_text
+    ):
         number = rf"(?<![\w/]){re.escape(_norm(target_number))}(?![\w/-])"
         clause = r"khoản\s+\d+[a-z]?"
         historical = (
             rf"\bđược sửa đổi(?:,\s*bổ sung)?\s+bởi\s+"
             rf"(?:{clause}(?:,\s*{clause})*\s+)?(?:điều\s+\d+[a-z]?\s+)?nghị định\s+(?:số\s+)?{number}"
         )
-        if re.search(historical, source_text) and not re.search(number, re.sub(historical, "", source_text)):
-            return None, _diag("historical_reference", "đoạn căn cứ chỉ dẫn chiếu lần sửa đổi trước đó", ids)
+        if re.search(historical, source_text) and not re.search(
+            number, re.sub(historical, "", source_text)
+        ):
+            return None, _diag(
+                "historical_reference", "đoạn căn cứ chỉ dẫn chiếu lần sửa đổi trước đó", ids
+            )
     if target_number and change.action == ChangeAction.SUA_DOI_BO_SUNG and len(own_chunks) == 1:
         # Chỉ thị nêu đích danh văn bản khác ("… của Luật Dược số 105/2016/QH13 …") và không hề nhắc số hiệu văn bản bị sửa
         # của cặp này: LLM gán nhầm cặp.
-        squash = lambda s: re.sub(r"\s+", "", s)  # noqa: E731
+        def squash(s: str) -> str:
+            return re.sub(r"\s+", "", s)
+
         directive_line = re.split(r"[“\"\n]|\bnhư sau\b", source_text, maxsplit=1)[0]
         named = re.search(
             r"\bcủa\s+(?:luật|bộ luật|nghị định|thông tư|nghị quyết|quyết định|pháp lệnh)[^.:;“\"\n]{0,160}?\bsố\s+"
-            r"(\d+/[\w\-/ ]+?)(?=[\s,;:.]|$)", directive_line,
+            r"(\d+/[\w\-/ ]+?)(?=[\s,;:.]|$)",
+            directive_line,
         )
-        if named and squash(_norm(target_number)) not in squash(source_text) and squash(named[1]) != squash(
-            _norm(target_number)
+        if (
+            named
+            and squash(_norm(target_number)) not in squash(source_text)
+            and squash(named[1]) != squash(_norm(target_number))
         ):
-            return None, _diag("other_target", "chỉ thị nêu đích danh một văn bản khác với văn bản bị sửa của cặp", ids)
+            return None, _diag(
+                "other_target",
+                "chỉ thị nêu đích danh một văn bản khác với văn bản bị sửa của cặp",
+                ids,
+            )
         # "Sửa đổi điểm h khoản 2 Điều 12 của Luật A đã được sửa đổi, bổ sung theo Luật B như sau": B chỉ là lịch sử
         # sửa đổi của A, đối tượng bị sửa là A; B không phải văn bản bị sửa.
         number = rf"(?<![\w/]){re.escape(_norm(target_number))}(?![\w/-])"
         history = re.search(r"\bđã được sửa đổi[^:“\"]*?(?=\s+như sau|\s*[:“\"]|$)", source_text)
-        if history and re.search(number, history[0]) and not re.search(
-            number, source_text[:history.start()] + " " + source_text[history.end():]
+        if (
+            history
+            and re.search(number, history[0])
+            and not re.search(
+                number, source_text[: history.start()] + " " + source_text[history.end() :]
+            )
         ):
-            return None, _diag("historical_reference", "số hiệu chỉ nằm trong lịch sử sửa đổi của văn bản khác", ids)
+            return None, _diag(
+                "historical_reference",
+                "số hiệu chỉ nằm trong lịch sử sửa đổi của văn bản khác",
+                ids,
+            )
     texts = {"old_text": change.old_text, "new_text": change.new_text}
     cleaned = {k: (v.strip() if v and v.strip() else None) for k, v in texts.items()}
     dropped = False
@@ -642,7 +746,9 @@ def _validate(
         if value is None or _quoted_in(value, evidence_text):
             continue
         if change.action in _TEXT_OPTIONAL_ACTIONS:
-            cleaned[key] = None  # hành động không cần văn bản: giữ thay đổi, bỏ phần trích không bám nguồn
+            cleaned[key] = (
+                None  # hành động không cần văn bản: giữ thay đổi, bỏ phần trích không bám nguồn
+            )
             dropped = True
             continue
         return None, _diag("text_not_in_source", "văn bản trích không có trong đoạn căn cứ", ids)
@@ -654,7 +760,9 @@ def _validate(
             new_text=cleaned["new_text"],
             source_chunk_ids=list(change.source_chunk_ids),
         ),
-        _diag("text_dropped", "văn bản trích không bám nguồn nên bị bỏ; giữ thay đổi", ids) if dropped else None,
+        _diag("text_dropped", "văn bản trích không bám nguồn nên bị bỏ; giữ thay đổi", ids)
+        if dropped
+        else None,
     )
 
 
@@ -712,19 +820,26 @@ async def analyze_evidence(
     for source, target in askable:
         targets = {number_of[target]} if target in number_of else set()
         score[(source, target)] = max(
-            (_evidence_score(c, targets) for c in context.document_chunks if c.doc_id == source), default=0
+            (_evidence_score(c, targets) for c in context.document_chunks if c.doc_id == source),
+            default=0,
         )
     if any(score.values()):
         for pair in [p for p, v in score.items() if v == 0]:
-            diagnostics.append(_diag("pair_without_evidence", "văn bản tác động không có đoạn bằng chứng cho cặp này; không hỏi LLM", list(pair)))
+            diagnostics.append(
+                _diag(
+                    "pair_without_evidence",
+                    "văn bản tác động không có đoạn bằng chứng cho cặp này; không hỏi LLM",
+                    list(pair),
+                )
+            )
             del askable[pair]
 
     accepted: dict[tuple[str, str], list[Change]] = {}
-    seen: dict[tuple[str, str, str, tuple[str, ...], str | None, str | None, tuple[str, ...]], Change] = {}
+    seen: dict[
+        tuple[str, str, str, tuple[str, ...], str | None, str | None, tuple[str, ...]], Change
+    ] = {}
 
-    async def ask(
-        batch: dict[tuple[str, str], RelationshipNode], covered: set[str]
-    ) -> set[str]:
+    async def ask(batch: dict[tuple[str, str], RelationshipNode], covered: set[str]) -> set[str]:
         """Một lần gọi LLM cho một nhóm cặp, với ngân sách đoạn trích riêng (không chia chung cho mọi cặp)."""
         involved = {d for pair in batch for d in pair}
         # Đoạn của văn bản TÁC ĐỘNG đứng trước, và trong đó đoạn bằng chứng (nhắc số hiệu / có hành động) đứng đầu:
@@ -732,9 +847,15 @@ async def analyze_evidence(
         sources = {source for source, _ in batch}
         target_numbers = {number_of[t] for _, t in batch if t in number_of}
         relevant = sorted(
-            (c for c in context.document_chunks if c.doc_id in involved
-                and not (c.doc_id in sources and c.chunk_id in covered)),
-            key=lambda c: (c.doc_id not in sources, -(_evidence_score(c, target_numbers) if c.doc_id in sources else 0)),
+            (
+                c
+                for c in context.document_chunks
+                if c.doc_id in involved and not (c.doc_id in sources and c.chunk_id in covered)
+            ),
+            key=lambda c: (
+                c.doc_id not in sources,
+                -(_evidence_score(c, target_numbers) if c.doc_id in sources else 0),
+            ),
         )
         pair_lines = "\n".join(
             f"- {source} -> {target}, quan hệ {node.relationship.value}"
@@ -760,58 +881,104 @@ async def analyze_evidence(
             item = _repair_pair(raw, batch, chunk_doc, number_doc, real_docs)
             item = _recover_citation(item, chunk_by_id)
             if item.target_hierarchy_path:
-                item = item.model_copy(update={"target_hierarchy_path": _strip_container(item.target_hierarchy_path)})
+                item = item.model_copy(
+                    update={"target_hierarchy_path": _strip_container(item.target_hierarchy_path)}
+                )
             override = _modified_at_path(
-                item, chunk_by_id, next((d.so_ky_hieu for d in context.documents if d.id == item.target_doc_id), None)
+                item,
+                chunk_by_id,
+                next((d.so_ky_hieu for d in context.documents if d.id == item.target_doc_id), None),
             )
             if override is not None:
                 candidates.append(item.model_copy(update={"target_hierarchy_path": override}))
                 continue
             if item.action == ChangeAction.BAI_BO:
-                target_number = next((d.so_ky_hieu for d in context.documents if d.id == item.target_doc_id), None)
+                target_number = next(
+                    (d.so_ky_hieu for d in context.documents if d.id == item.target_doc_id), None
+                )
                 cited = [chunk_by_id[c] for c in item.source_chunk_ids if c in chunk_by_id]
                 chunk = cited[0] if len(item.source_chunk_ids) == 1 and cited else None
-                paths = _repeal_paths(chunk, target_number) if chunk and chunk.doc_id == item.source_doc_id else []
-                if not paths and target_number and not any(c.doc_id == item.source_doc_id for c in cited):
+                paths = (
+                    _repeal_paths(chunk, target_number)
+                    if chunk and chunk.doc_id == item.source_doc_id
+                    else []
+                )
+                if (
+                    not paths
+                    and target_number
+                    and not any(c.doc_id == item.source_doc_id for c in cited)
+                ):
                     # LLM dẫn nhầm đoạn của văn bản bị bãi bỏ: lấy chỉ thị từ đoạn của văn bản tác động nếu duy nhất.
-                    found = [(c, p) for c in context.document_chunks
-                             if c.doc_id == item.source_doc_id and target_number in c.content_text
-                             and "bãi bỏ" in c.content_text.casefold() and (p := _repeal_paths(c, target_number))]
+                    found = [
+                        (c, p)
+                        for c in context.document_chunks
+                        if c.doc_id == item.source_doc_id
+                        and target_number in c.content_text
+                        and "bãi bỏ" in c.content_text.casefold()
+                        and (p := _repeal_paths(c, target_number))
+                    ]
                     if len(found) == 1:
                         chunk, paths = found[0]
                         item = item.model_copy(update={"source_chunk_ids": [chunk.chunk_id]})
                 if paths:
-                    candidates.extend(item.model_copy(update={
-                        "target_hierarchy_path": path, "old_text": None, "new_text": None,
-                    }) for path in paths)
+                    candidates.extend(
+                        item.model_copy(
+                            update={
+                                "target_hierarchy_path": path,
+                                "old_text": None,
+                                "new_text": None,
+                            }
+                        )
+                        for path in paths
+                    )
                     continue
             candidates.append(item)
         for item in candidates:
             original = item
-            target_number = next((d.so_ky_hieu for d in context.documents if d.id == item.target_doc_id), None)
-            source_number = next((d.so_ky_hieu for d in context.documents if d.id == item.source_doc_id), None)
+            target_number = next(
+                (d.so_ky_hieu for d in context.documents if d.id == item.target_doc_id), None
+            )
+            source_number = next(
+                (d.so_ky_hieu for d in context.documents if d.id == item.source_doc_id), None
+            )
             # Do not repair an unknown pair/action or fabricated source citation.
-            if ((item.source_doc_id, item.target_doc_id) in batch
-                    and item.action.value == batch[(item.source_doc_id, item.target_doc_id)].relationship.value
-                    and item.source_chunk_ids and all(cid in chunk_by_id for cid in item.source_chunk_ids)):
+            if (
+                (item.source_doc_id, item.target_doc_id) in batch
+                and item.action.value
+                == batch[(item.source_doc_id, item.target_doc_id)].relationship.value
+                and item.source_chunk_ids
+                and all(cid in chunk_by_id for cid in item.source_chunk_ids)
+            ):
                 item = _complete_from_sources(item, chunk_by_id, target_number)
             change, problem = _validate(item, batch, chunk_by_id, target_number, source_number)
             if change is None and item != original:
-                fallback, fallback_problem = _validate(original, batch, chunk_by_id, target_number, source_number)
+                fallback, fallback_problem = _validate(
+                    original, batch, chunk_by_id, target_number, source_number
+                )
                 if fallback is not None:
                     change, problem = fallback, fallback_problem
             if change is None and problem is not None and problem.code == "text_not_in_source":
                 # Cặp, hành động và đoạn căn cứ đều hợp lệ nhưng văn bản LLM trích không có nguyên văn: bỏ phần trích đó,
                 # để code tự điền lại từ chỉ thị nguồn (nếu có); không điền được thì để trống thay vì mất cả thay đổi.
-                stripped = _complete_from_sources(
-                    original.model_copy(update={"old_text": None, "new_text": None}), chunk_by_id, target_number
-                ) if original.source_chunk_ids and all(cid in chunk_by_id for cid in original.source_chunk_ids) else None
+                stripped = (
+                    _complete_from_sources(
+                        original.model_copy(update={"old_text": None, "new_text": None}),
+                        chunk_by_id,
+                        target_number,
+                    )
+                    if original.source_chunk_ids
+                    and all(cid in chunk_by_id for cid in original.source_chunk_ids)
+                    else None
+                )
                 if stripped is not None:
-                    retry, retry_problem = _validate(stripped, batch, chunk_by_id, target_number, source_number)
+                    retry, retry_problem = _validate(
+                        stripped, batch, chunk_by_id, target_number, source_number
+                    )
                     if retry is not None:
                         change = retry
                         problem = retry_problem or _diag(
-                            "text_dropped", "văn bản trích không bám nguồn nên bị bỏ; giữ thay đổi",
+                            "text_dropped",
+                            "văn bản trích không bám nguồn nên bị bỏ; giữ thay đổi",
                             [original.source_doc_id, original.target_doc_id],
                         )
             if problem is not None:
@@ -819,12 +986,20 @@ async def analyze_evidence(
             if change is None:
                 continue
             path = canonical_path(change.target_hierarchy_path)
-            key = (item.source_doc_id, item.target_doc_id, change.action.value,
-                   path, change.old_text, change.new_text,
-                   () if path else tuple(sorted(change.source_chunk_ids)))
+            key = (
+                item.source_doc_id,
+                item.target_doc_id,
+                change.action.value,
+                path,
+                change.old_text,
+                change.new_text,
+                () if path else tuple(sorted(change.source_chunk_ids)),
+            )
             if key in seen:
                 prior = seen[key]
-                prior.source_chunk_ids = list(dict.fromkeys(prior.source_chunk_ids + change.source_chunk_ids))
+                prior.source_chunk_ids = list(
+                    dict.fromkeys(prior.source_chunk_ids + change.source_chunk_ids)
+                )
             else:
                 seen[key] = change
                 accepted.setdefault((item.source_doc_id, item.target_doc_id), []).append(change)
@@ -836,9 +1011,12 @@ async def analyze_evidence(
             pending = {
                 (source, target): node
                 for (source, target), node in askable.items()
-                if any(c.doc_id == source and c.chunk_id not in covered
-                       and _evidence_score(c, {number_of.get(target, "")})
-                       for c in context.document_chunks)
+                if any(
+                    c.doc_id == source
+                    and c.chunk_id not in covered
+                    and _evidence_score(c, {number_of.get(target, "")})
+                    for c in context.document_chunks
+                )
             }
             if not pending:
                 break
@@ -852,7 +1030,9 @@ async def analyze_evidence(
             target_number = next((d.so_ky_hieu for d in context.documents if d.id == target), None)
             if not target_number:
                 continue
-            changes = _drop_continuations(accepted.get((source, target), []), source, context.document_chunks, target_number)
+            changes = _drop_continuations(
+                accepted.get((source, target), []), source, context.document_chunks, target_number
+            )
             if not changes:
                 # Văn bản tác động chỉ có đoạn tiêu đề (không có hierarchy) ghi rõ "Sửa đổi, bổ sung ..." và nêu số hiệu
                 # văn bản bị tác động: đó là sửa đổi toàn văn bản.
@@ -864,36 +1044,54 @@ async def analyze_evidence(
                     # Đoạn có vị trí (khoản của điều luật tác động) chỉ nhận khi cả đoạn đúng là câu dẫn
                     # "Sửa đổi, bổ sung một số điều của <văn bản> số <số hiệu> như sau:".
                     intro_only = re.fullmatch(
-                        rf"sửa đổi(?:, bổ sung)? một số điều của [^:.]*?\bsố\s+{number}\s+như sau\s*:?\s*", title
+                        rf"sửa đổi(?:, bổ sung)? một số điều của [^:.]*?\bsố\s+{number}\s+như sau\s*:?\s*",
+                        title,
                     )
                     if chunk.hierarchy_path and not intro_only:
                         continue
                     if title.startswith("sửa đổi") and re.search(number, title):
-                        accepted[(source, target)] = [Change(
-                            action=ChangeAction.SUA_DOI_BO_SUNG, target_hierarchy_path=None,
-                            old_text=None, new_text=None, source_chunk_ids=[chunk.chunk_id],
-                        )]
+                        accepted[(source, target)] = [
+                            Change(
+                                action=ChangeAction.SUA_DOI_BO_SUNG,
+                                target_hierarchy_path=None,
+                                old_text=None,
+                                new_text=None,
+                                source_chunk_ids=[chunk.chunk_id],
+                            )
+                        ]
                         break
                 if (source, target) in accepted:
                     continue
             covered_labels = {
-                label.casefold() for change in changes for label in canonical_path(change.target_hierarchy_path)
+                label.casefold()
+                for change in changes
+                for label in canonical_path(change.target_hierarchy_path)
             }
             summary_re = re.compile(
                 r"sửa đổi(?:, bổ sung)? một số (?:điểm, )?(?:khoản|điều)(?: của)? điều (\d+[a-z]?) (?:của )?"
-                r"(?:văn bản|thông tư|nghị định|nghị quyết|quyết định|luật)\s+(?:số\s+)?" + re.escape(_norm(target_number)) + r"(?![\w/-])"
+                r"(?:văn bản|thông tư|nghị định|nghị quyết|quyết định|luật)\s+(?:số\s+)?"
+                + re.escape(_norm(target_number))
+                + r"(?![\w/-])"
             )
             for chunk in context.document_chunks:
                 if chunk.doc_id != source:
                     continue
                 if (named := summary_re.match(_norm(chunk.content_text))) is not None:
                     label = f"Điều {named[1]}"
-                    exact_paths = {tuple(x.casefold() for x in canonical_path(c.target_hierarchy_path)) for c in changes}
+                    exact_paths = {
+                        tuple(x.casefold() for x in canonical_path(c.target_hierarchy_path))
+                        for c in changes
+                    }
                     if (label.casefold(),) not in exact_paths:
-                        changes.append(Change(
-                            action=ChangeAction.SUA_DOI_BO_SUNG, target_hierarchy_path={"điều": {"nhãn": label}},
-                            old_text=None, new_text=None, source_chunk_ids=[chunk.chunk_id],
-                        ))
+                        changes.append(
+                            Change(
+                                action=ChangeAction.SUA_DOI_BO_SUNG,
+                                target_hierarchy_path={"điều": {"nhãn": label}},
+                                old_text=None,
+                                new_text=None,
+                                source_chunk_ids=[chunk.chunk_id],
+                            )
+                        )
                         covered_labels.add(label.casefold())
                     continue
                 if not names_target_in_heading(chunk, target_number):
@@ -905,20 +1103,30 @@ async def analyze_evidence(
                     if addition is None:
                         continue
                     path, new_text = addition
-                article, = canonical_path(path)
+                (article,) = canonical_path(path)
                 if article.casefold() not in covered_labels:
-                    changes.append(Change(
-                        action=ChangeAction.SUA_DOI_BO_SUNG,
-                        target_hierarchy_path=path,
-                        old_text=None,
-                        new_text=new_text,
-                        source_chunk_ids=[chunk.chunk_id],
-                    ))
+                    changes.append(
+                        Change(
+                            action=ChangeAction.SUA_DOI_BO_SUNG,
+                            target_hierarchy_path=path,
+                            old_text=None,
+                            new_text=new_text,
+                            source_chunk_ids=[chunk.chunk_id],
+                        )
+                    )
                     covered_labels.add(article.casefold())
             # Chỉ thị tường minh (có vị trí và nội dung thay thế) mà LLM bỏ sót: dựng lại bằng code, rồi cho qua cùng
             # các bước hoàn thiện/kiểm tra như thay đổi do LLM trả.
-            have = {(tuple(label.casefold() for label in canonical_path(change.target_hierarchy_path)), cid)
-                    for change in changes for cid in change.source_chunk_ids}
+            have = {
+                (
+                    tuple(
+                        label.casefold() for label in canonical_path(change.target_hierarchy_path)
+                    ),
+                    cid,
+                )
+                for change in changes
+                for cid in change.source_chunk_ids
+            }
             for chunk in context.document_chunks:
                 if chunk.doc_id != source:
                     continue
@@ -929,12 +1137,19 @@ async def analyze_evidence(
                 if (labels, chunk.chunk_id) in have:
                     continue
                 candidate = ExtractedChange(
-                    source_doc_id=source, target_doc_id=target, action=ChangeAction.SUA_DOI_BO_SUNG,
-                    target_hierarchy_path=path, source_chunk_ids=[chunk.chunk_id],
+                    source_doc_id=source,
+                    target_doc_id=target,
+                    action=ChangeAction.SUA_DOI_BO_SUNG,
+                    target_hierarchy_path=path,
+                    source_chunk_ids=[chunk.chunk_id],
                 )
-                source_number = next((d.so_ky_hieu for d in context.documents if d.id == source), None)
+                source_number = next(
+                    (d.so_ky_hieu for d in context.documents if d.id == source), None
+                )
                 candidate = _complete_from_sources(candidate, chunk_by_id, target_number)
-                change, problem = _validate(candidate, askable, chunk_by_id, target_number, source_number)
+                change, _problem = _validate(
+                    candidate, askable, chunk_by_id, target_number, source_number
+                )
                 if change is not None:
                     changes.append(change)
                     have.add((labels, chunk.chunk_id))
@@ -950,10 +1165,19 @@ async def analyze_evidence(
         target_number = next((d.so_ky_hieu for d in context.documents if d.id == target), None)
         source_number = next((d.so_ky_hieu for d in context.documents if d.id == source), None)
         changes = accepted.get((source, target), [])
-        have = {(tuple(x.casefold() for x in canonical_path(c.target_hierarchy_path)), cid)
-                for c in changes for cid in c.source_chunk_ids}
-        own = sorted((c for c in context.document_chunks if c.doc_id == source and _CHUNK_SEQ.search(c.chunk_id)),
-                     key=lambda c: int(_CHUNK_SEQ.search(c.chunk_id)[1]))  # type: ignore[index]
+        have = {
+            (tuple(x.casefold() for x in canonical_path(c.target_hierarchy_path)), cid)
+            for c in changes
+            for cid in c.source_chunk_ids
+        }
+        own = sorted(
+            (
+                c
+                for c in context.document_chunks
+                if c.doc_id == source and _CHUNK_SEQ.search(c.chunk_id)
+            ),
+            key=lambda c: int(cast(re.Match[str], _CHUNK_SEQ.search(c.chunk_id))[1]),
+        )
         current_article: str | None = None
         for chunk in own:
             header = article_header(chunk)
@@ -969,11 +1193,16 @@ async def analyze_evidence(
             if (labels, chunk.chunk_id) in have:
                 continue
             candidate = ExtractedChange(
-                source_doc_id=source, target_doc_id=target, action=ChangeAction(action),
-                target_hierarchy_path=path, source_chunk_ids=[chunk.chunk_id],
+                source_doc_id=source,
+                target_doc_id=target,
+                action=ChangeAction(action),
+                target_hierarchy_path=path,
+                source_chunk_ids=[chunk.chunk_id],
             )
             candidate = _complete_from_sources(candidate, chunk_by_id, target_number)
-            change, _problem = _validate(candidate, askable, chunk_by_id, target_number, source_number)
+            change, _problem = _validate(
+                candidate, askable, chunk_by_id, target_number, source_number
+            )
             if change is not None:
                 changes.append(change)
                 have.add((labels, chunk.chunk_id))
@@ -989,25 +1218,36 @@ async def analyze_evidence(
         if node.relationship.value != ChangeAction.DINH_CHINH.value:
             continue
         changes = accepted.get((source, target), [])
-        exact_paths = {tuple(x.casefold() for x in canonical_path(c.target_hierarchy_path)) for c in changes}
+        exact_paths = {
+            tuple(x.casefold() for x in canonical_path(c.target_hierarchy_path)) for c in changes
+        }
         for chunk in context.document_chunks:
-            match = correction_re.match(_norm(chunk.content_text)) if chunk.doc_id == source else None
+            match = (
+                correction_re.match(_norm(chunk.content_text)) if chunk.doc_id == source else None
+            )
             if match is None:
                 continue
-            labels: dict[str, Any] = {"nhãn": f"Điều {match['article']}"}
-            cursor = labels
-            for key, label in (("khoản", match["clause"] and f"Khoản {match['clause']}"),
-                               ("điểm", match["point"] and f"Điểm {match['point']}")):
+            article_node: dict[str, Any] = {"nhãn": f"Điều {match['article']}"}
+            cursor = article_node
+            for key, label in (
+                ("khoản", match["clause"] and f"Khoản {match['clause']}"),
+                ("điểm", match["point"] and f"Điểm {match['point']}"),
+            ):
                 if label:
                     cursor[key] = {"nhãn": label}
                     cursor = cursor[key]
-            path = {"điều": labels}
+            path = {"điều": article_node}
             key_labels = tuple(x.casefold() for x in canonical_path(path))
             if key_labels not in exact_paths:
-                changes.append(Change(
-                    action=ChangeAction.DINH_CHINH, target_hierarchy_path=path,
-                    old_text=None, new_text=None, source_chunk_ids=[chunk.chunk_id],
-                ))
+                changes.append(
+                    Change(
+                        action=ChangeAction.DINH_CHINH,
+                        target_hierarchy_path=path,
+                        old_text=None,
+                        new_text=None,
+                        source_chunk_ids=[chunk.chunk_id],
+                    )
+                )
                 exact_paths.add(key_labels)
         if changes:
             accepted[(source, target)] = changes

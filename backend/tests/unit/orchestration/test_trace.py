@@ -12,10 +12,7 @@ from fakes import MemoryRunStore
 from vnlegalagent.orchestration.trace import TraceRecorder
 
 SCHEMA = json.loads(
-    (
-        Path(__file__).parents[4]
-        / "specs/001-legal-qa-multiagent/contracts/trace-events.schema.json"
-    ).read_text("utf-8")
+    (Path(__file__).parents[2] / "fixtures/trace-events.schema.json").read_text("utf-8")
 )
 LIMITS = {"max_relationship_depth": 5, "max_llm_requests_per_query": 6}
 

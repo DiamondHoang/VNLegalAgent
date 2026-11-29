@@ -5,6 +5,7 @@ Cố định ngày (FR-001) là mã xác định; LLM chỉ chọn điểm vào 
 
 from __future__ import annotations
 
+import contextlib
 import re
 from datetime import date, datetime
 from typing import Protocol
@@ -62,7 +63,11 @@ Trả về JSON gồm `query` (chép nguyên văn câu hỏi, không sửa) và 
 
 Câu hỏi: {query}
 """
-PLANNER_PROMPTS = {"zero_shot_description": _PROMPT, "zero_shot_rules": _PROMPT_V2, "few_shot": _PROMPT_V3}
+PLANNER_PROMPTS = {
+    "zero_shot_description": _PROMPT,
+    "zero_shot_rules": _PROMPT_V2,
+    "few_shot": _PROMPT_V3,
+}
 
 
 class Clock(Protocol):
@@ -89,10 +94,8 @@ def _scan_dates(query: str) -> set[date]:
     for pattern in (_TEXT_DATE, _NUMERIC_DATE):
         for m in pattern.finditer(rest):
             day, month, year = (int(g) for g in m.groups())
-            try:
+            with contextlib.suppress(ValueError):
                 valid.add(date(year, month, day))
-            except ValueError:
-                pass
         rest = pattern.sub(" ", rest)
     return valid
 

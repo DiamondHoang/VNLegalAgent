@@ -13,6 +13,7 @@ Chỉ số (mỗi câu một giá trị, rồi lấy trung bình + khoảng tin 
 Chia theo độ khó và theo loại câu. Câu lỗi vẫn nằm trong mẫu số: tính là chưa trả lời, và là sai ở validity_correct (không có trạng thái);
 citation_valid chỉ tính câu có trả lời và có trích dẫn.
 """
+
 from __future__ import annotations
 
 import json
@@ -60,7 +61,11 @@ def score_case(rec: dict) -> dict:
         out["mrr"] = 1 / rank if rank else 0.0
     cites = rec.get("citations") or []
     if ok and cites:
-        good = [c["chunk_id"] in retrieved and norm(c.get("quote", "")) in norm(retrieved[c["chunk_id"]]) for c in cites]
+        good = [
+            c["chunk_id"] in retrieved
+            and norm(c.get("quote", "")) in norm(retrieved[c["chunk_id"]])
+            for c in cites
+        ]
         out["citation_valid"] = mean(map(float, good))
     exp = rec.get("expected_validity")
     if exp:
@@ -87,7 +92,10 @@ def summarize(rows: list[dict]) -> dict:
             res[k] = {"mean": round(m, 4), "ci95": [round(lo, 4), round(hi, 4)], "n": len(v)}
     lat = sorted(r["latency_ms"] for r in rows if r.get("latency_ms") is not None)
     if lat:
-        res["latency_ms"] = {"mean": round(mean(lat)), "p95": lat[min(len(lat) - 1, int(0.95 * len(lat)))]}
+        res["latency_ms"] = {
+            "mean": round(mean(lat)),
+            "p95": lat[min(len(lat) - 1, int(0.95 * len(lat)))],
+        }
     tok = [r["tokens"] for r in rows if r.get("tokens") is not None]
     if tok:
         res["tokens_per_case"] = round(mean(tok))
@@ -99,13 +107,19 @@ def score_run(run: Path) -> dict:
     rows = [(r, score_case(r)) for r in recs]
     run = run.resolve()
     shown = run.relative_to(REPO_ROOT) if run.is_relative_to(REPO_ROOT) else run
-    result = {"run": str(shown), "complete": (run / COMPLETE_MARK).exists(), "overall": summarize([s for _, s in rows])}
+    result = {
+        "run": str(shown),
+        "complete": (run / COMPLETE_MARK).exists(),
+        "overall": summarize([s for _, s in rows]),
+    }
     for key in ("difficulty", "category"):
         groups: dict[str, list[dict]] = {}
         for r, s in rows:
             groups.setdefault(r.get(key) or "?", []).append(s)
         result[f"by_{key}"] = {g: summarize(v) for g, v in sorted(groups.items())}
-    (run / "scores_rules.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    (run / "scores_rules.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
     return result
 
 
@@ -128,12 +142,20 @@ def main() -> None:
         r = score_run(run)
         o = r["overall"]
         print(f"\n== {r['run']} (đủ: {r['complete']}, {o['n']} câu)")
-        print("nhóm            n  answered           citation_valid     recall             mrr                validity           p95_ms tokens")
-        rows = [("TỔNG", o)] + [(f"khó:{k}", v) for k, v in r["by_difficulty"].items()] + [(f"loại:{k}", v) for k, v in r["by_category"].items()]
+        print(
+            "nhóm            n  answered           citation_valid     recall             mrr                validity           p95_ms tokens"
+        )
+        rows = (
+            [("TỔNG", o)]
+            + [(f"khó:{k}", v) for k, v in r["by_difficulty"].items()]
+            + [(f"loại:{k}", v) for k, v in r["by_category"].items()]
+        )
         for name, s in rows:
             lat = (s.get("latency_ms") or {}).get("p95", "-")
-            print(f"{name:14} {s['n']:3} {fmt(s.get('answered')):18} {fmt(s.get('citation_valid')):18} {fmt(s.get('context_recall')):18} "
-                  f"{fmt(s.get('mrr')):18} {fmt(s.get('validity_correct')):18} {lat!s:6} {s.get('tokens_per_case', '-')}")
+            print(
+                f"{name:14} {s['n']:3} {fmt(s.get('answered')):18} {fmt(s.get('citation_valid')):18} {fmt(s.get('context_recall')):18} "
+                f"{fmt(s.get('mrr')):18} {fmt(s.get('validity_correct')):18} {lat!s:6} {s.get('tokens_per_case', '-')}"
+            )
 
 
 if __name__ == "__main__":

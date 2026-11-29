@@ -44,7 +44,9 @@ def test_limits_must_be_positive() -> None:
         Limits(requests_per_minute=0)
 
 
-def test_relationship_depth_environment_reaches_runtime_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_relationship_depth_environment_reaches_runtime_limits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("LEGAL_RELATIONSHIP_RETRIEVAL_MAX_DEPTH", "7")
     monkeypatch.setenv("LEGAL_RELATIONSHIP_RETRIEVAL_TEST_DEPTHS", "[1,3,7]")
     settings = Settings(_env_file=None)
@@ -53,7 +55,9 @@ def test_relationship_depth_environment_reaches_runtime_limits(monkeypatch: pyte
 
 
 @pytest.mark.parametrize("depths", ["[]", "[1,1]", "[0,2]", "[-1]"])
-def test_relationship_test_depths_reject_invalid_values(monkeypatch: pytest.MonkeyPatch, depths: str) -> None:
+def test_relationship_test_depths_reject_invalid_values(
+    monkeypatch: pytest.MonkeyPatch, depths: str
+) -> None:
     monkeypatch.setenv("LEGAL_RELATIONSHIP_RETRIEVAL_TEST_DEPTHS", depths)
     with pytest.raises(ValueError):
         Settings(_env_file=None)

@@ -116,9 +116,7 @@ def fuse(
     scores = _rrf_scores(dense, lexical, weights=weights, k=k)
     return SemanticCandidates(
         matches=[
-            by_id[chunk_id].model_copy(
-                update={"rank": position, "score": scores[chunk_id]}
-            )
+            by_id[chunk_id].model_copy(update={"rank": position, "score": scores[chunk_id]})
             for position, chunk_id in enumerate(fused, start=1)
         ]
     )

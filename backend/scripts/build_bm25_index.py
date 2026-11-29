@@ -65,18 +65,15 @@ def compose(title: str, content: str) -> str:
 async def _stream(pool, callback) -> int:
     rows = 0
     started = time.time()
-    async with pool.acquire() as connection:
-        async with connection.transaction():
-            async for record in connection.cursor(
-                STREAM_CHUNKS, prefetch=FETCH_SIZE
-            ):
-                callback(
-                    record["chunk_id"],
-                    tokenize(compose(record["title"], record["content_text"])),
-                )
-                rows += 1
-                if rows % 100_000 == 0:
-                    print(f"  {rows:,} chunk  {time.time()-started:.0f}s", flush=True)
+    async with pool.acquire() as connection, connection.transaction():
+        async for record in connection.cursor(STREAM_CHUNKS, prefetch=FETCH_SIZE):
+            callback(
+                record["chunk_id"],
+                tokenize(compose(record["title"], record["content_text"])),
+            )
+            rows += 1
+            if rows % 100_000 == 0:
+                print(f"  {rows:,} chunk  {time.time() - started:.0f}s", flush=True)
     return rows
 
 
@@ -139,17 +136,13 @@ async def build(out_dir: str, name: str) -> None:
         await pool.close()
 
     os.makedirs(out_dir, exist_ok=True)
-    matrix = sparse.csr_matrix(
-        (values, indices, indptr), shape=(n_docs, len(vocab))
-    )
+    matrix = sparse.csr_matrix((values, indices, indptr), shape=(n_docs, len(vocab)))
     sparse.save_npz(os.path.join(out_dir, f"{name}.npz"), matrix)
     np.save(os.path.join(out_dir, f"{name}.len.npy"), lengths)
     for suffix, payload in (("vocab.json", vocab), ("ids.json", ids)):
-        with open(os.path.join(out_dir, f"{name}.{suffix}"), "w",
-                  encoding="utf-8") as handle:
+        with open(os.path.join(out_dir, f"{name}.{suffix}"), "w", encoding="utf-8") as handle:
             json.dump(payload, handle, ensure_ascii=False)
-    with open(os.path.join(out_dir, f"{name}.meta.json"), "w",
-              encoding="utf-8") as handle:
+    with open(os.path.join(out_dir, f"{name}.meta.json"), "w", encoding="utf-8") as handle:
         json.dump(
             {
                 "n_docs": n_docs,

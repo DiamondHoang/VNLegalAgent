@@ -271,7 +271,15 @@ async def test_neo4j_full_traversal_cycle_weak_and_diamond(graph: Neo4jStore) ->
     # (nguồn, loại, đích) = nguồn tác động lên đích. A là gốc; C quay lại tác động lên A (vòng);
     # D chỉ dẫn chiếu A nhưng E sửa D (đi tiếp qua cạnh yếu); F sửa cả B và C (hình thoi).
     await graph.upsert_edges(
-        [("B", SUA, "A"), ("C", SUA, "B"), ("A", SUA, "C"), ("D", REF, "A"), ("E", SUA, "D"), ("F", SUA, "B"), ("F", SUA, "C")]
+        [
+            ("B", SUA, "A"),
+            ("C", SUA, "B"),
+            ("A", SUA, "C"),
+            ("D", REF, "A"),
+            ("E", SUA, "D"),
+            ("F", SUA, "B"),
+            ("F", SUA, "C"),
+        ]
     )
     (t,) = await graph.get_relationship_trees(["A"], list(RelationshipType), 5, full_traversal=True)
     top = {n.document_id: n for n in t.affected_by}
@@ -279,7 +287,14 @@ async def test_neo4j_full_traversal_cycle_weak_and_diamond(graph: Neo4jStore) ->
     assert {n.document_id for n in top["D"].affected_by} == {"E"}  # đi tiếp qua cạnh yếu D->A
     assert {n.document_id for n in top["B"].affected_by} == {"C", "F"}
     c = next(n for n in top["B"].affected_by if n.document_id == "C")
-    assert {n.document_id for n in c.affected_by} == {"A", "F"}  # cạnh quay về gốc và cạnh thứ hai của hình thoi vẫn có mặt
-    assert all(n.affected_by == [] for n in c.affected_by)  # lần xuất hiện lặp là lá, không lặp vô hạn
+    assert {n.document_id for n in c.affected_by} == {
+        "A",
+        "F",
+    }  # cạnh quay về gốc và cạnh thứ hai của hình thoi vẫn có mặt
+    assert all(
+        n.affected_by == [] for n in c.affected_by
+    )  # lần xuất hiện lặp là lá, không lặp vô hạn
     (legacy,) = await graph.get_relationship_trees(["A"], list(RelationshipType), 5)
-    assert all(n.document_id != "A" for n in legacy.affected_by[0].affected_by)  # mặc định giữ hành vi cũ
+    assert all(
+        n.document_id != "A" for n in legacy.affected_by[0].affected_by
+    )  # mặc định giữ hành vi cũ

@@ -28,15 +28,17 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import AgentTest, run_all  # noqa: E402
+from _common import AgentTest, run_all
 
-from vnlegalagent.agents.legal_document_retrieval import retrieve_documents  # noqa: E402
-from vnlegalagent.agents.legal_document_retrieval.title_ladder import search_title  # noqa: E402
-from vnlegalagent.config import Settings  # noqa: E402
-from vnlegalagent.contracts.agents import DocumentRetrievalAction, DocumentRetrievalRequest  # noqa: E402
-from vnlegalagent.infrastructure.postgres import PostgresStore, create_pool  # noqa: E402
+from vnlegalagent.agents.legal_document_retrieval import retrieve_documents
+from vnlegalagent.agents.legal_document_retrieval.title_ladder import search_title
+from vnlegalagent.config import Settings
+from vnlegalagent.contracts.agents import DocumentRetrievalAction, DocumentRetrievalRequest
+from vnlegalagent.infrastructure.postgres import PostgresStore, create_pool
 
-QUESTION_TIMEOUT = 600  # giây/câu: một câu treo (LLM có lúc treo hàng phút) không làm kẹt cả lượt chạy
+QUESTION_TIMEOUT = (
+    600  # giây/câu: một câu treo (LLM có lúc treo hàng phút) không làm kẹt cả lượt chạy
+)
 CHUNK_ID = re.compile(r"^\S+_\d{6}_[0-9a-f]{12}$")
 SO_KY_HIEU = re.compile(r"^'?[\w.\-]+/[\w./\-]+$")
 DOCUMENT_ID = re.compile(r"^(?:\d+|[0-9a-f]{8}-[0-9a-f-]{20,}|[a-z]+_\d+)$", re.I)
@@ -90,7 +92,9 @@ class _Proxy:
         return self._get().keys()
 
 
-USAGE = _Proxy(_USAGE, lambda: {"input_tokens": 0, "output_tokens": 0, "llm_calls": 0})  # token cả câu
+USAGE = _Proxy(
+    _USAGE, lambda: {"input_tokens": 0, "output_tokens": 0, "llm_calls": 0}
+)  # token cả câu
 EVENTS = _Proxy(_EVENTS, list)  # trace hội thoại LLM/tool của câu đang chạy (mode agent)
 
 
@@ -140,22 +144,38 @@ def _trace_handler():
                                "tool_calls": _jsonable(getattr(msg, "tool_calls", []) or [])})  # fmt: skip
 
         def on_tool_start(self, serialized, input_str, **kw):
-            EVENTS.append({"type": "tool_call", "name": (serialized or {}).get("name"), "input": _snip(input_str, 500)})
+            EVENTS.append(
+                {
+                    "type": "tool_call",
+                    "name": (serialized or {}).get("name"),
+                    "input": _snip(input_str, 500),
+                }
+            )
 
         def on_tool_end(self, output, **kw):
-            EVENTS.append({"type": "tool_result", "output": _snip(getattr(output, "content", output), 1500)})
+            EVENTS.append(
+                {"type": "tool_result", "output": _snip(getattr(output, "content", output), 1500)}
+            )
 
         def on_tool_error(self, error, **kw):
             EVENTS.append({"type": "tool_error", "error": _snip(str(error), 500)})
 
         def on_llm_error(self, error, **kw):
-            EVENTS.append({"type": "llm_error", "error": _snip(f"{type(error).__name__}: {error}", 500)})
+            EVENTS.append(
+                {"type": "llm_error", "error": _snip(f"{type(error).__name__}: {error}", 500)}
+            )
 
     return Trace()
 
 
 def _call(name, arguments, rows, notes=None):
-    return {"name": name, "arguments": _jsonable(arguments), "rows": rows, "refused": False, "notes": _jsonable(notes or {})}
+    return {
+        "name": name,
+        "arguments": _jsonable(arguments),
+        "rows": rows,
+        "refused": False,
+        "notes": _jsonable(notes or {}),
+    }
 
 
 async def run_deterministic(store, q: str) -> dict:
@@ -176,9 +196,9 @@ async def run_ladder(store, q: str) -> dict:
 
 def make_agent_runner(settings: Settings):
     """Agent gọi công cụ: LLM tự chọn trong 5 tool, có tra sẵn tiêu đề bằng nguyên văn câu hỏi. Model NVIDIA theo .env."""
-    from vnlegalagent.agents.legal_document_retrieval.agent import LegalDocumentRetrievalAgent
-
     from langchain_openai import ChatOpenAI
+
+    from vnlegalagent.agents.legal_document_retrieval.agent import LegalDocumentRetrievalAgent
 
     model = ChatOpenAI(
         model=settings.nvidia_model, api_key=settings.llm_api_key,
@@ -247,7 +267,9 @@ def score(entry: dict, out: dict) -> dict:
         "tools_effective": effective,
         "calls": calls,
         "model_tool_calls": len(model_calls) if "events" in out else None,
-        "model_tool_rounds": sum(bool(event.get("tool_calls")) for event in out["events"]) if "events" in out else None,
+        "model_tool_rounds": sum(bool(event.get("tool_calls")) for event in out["events"])
+        if "events" in out
+        else None,
         "tool_refusals": sum(bool(c.get("refused")) for c in calls),
         "returned_documents": list(documents.values()),
         "missing_doc_ids": sorted(expected - documents.keys()),
@@ -260,15 +282,23 @@ def score(entry: dict, out: dict) -> dict:
         )
     if metadata := entry.get("expect_metadata"):
         row["metadata_ok"] = all(
-            doc_id in documents and all(documents[doc_id][field] == value for field, value in fields.items())
+            doc_id in documents
+            and all(documents[doc_id][field] == value for field, value in fields.items())
             for doc_id, fields in metadata.items()
         )
     if checks := entry.get("expect_chunks"):
         row["chunk_ok"] = all(
             any(
                 c.doc_id == check["doc_id"]
-                and ("dieu" not in check or f'"{check["dieu"]}"' in json.dumps(c.hierarchy_path or {}, ensure_ascii=False))
-                and ("keyword" not in check or check["keyword"].casefold() in (c.content_text or "").casefold())
+                and (
+                    "dieu" not in check
+                    or f'"{check["dieu"]}"'
+                    in json.dumps(c.hierarchy_path or {}, ensure_ascii=False)
+                )
+                and (
+                    "keyword" not in check
+                    or check["keyword"].casefold() in (c.content_text or "").casefold()
+                )
                 for c in out["chunks"]
             )
             for check in checks
@@ -287,18 +317,32 @@ def score(entry: dict, out: dict) -> dict:
         got = out["notes"].get("title_strategy")
         row["rung"] = got
         row["rung_ok"] = got == entry["expect_rung"]
-    row["case_ok"] = all(row.get(key, True) for key in (
-        "exact_set", "tool_ok", "filters_ok", "metadata_ok", "chunk_ok", "rung_ok"
-    ))
+    row["case_ok"] = all(
+        row.get(key, True)
+        for key in ("exact_set", "tool_ok", "filters_ok", "metadata_ok", "chunk_ok", "rung_ok")
+    )
     return row
 
 
 async def main(mode: str):
     settings = Settings()
-    t = AgentTest("legal_document_retrieval", uses_llm=(mode == "agent"), dataset_ext="json", key="id", settings=settings, variant=mode)
-    t.knobs = {"LEGAL_DOCUMENT_RETRIEVAL_MODE": mode, "POSTGRES_DB": settings.postgres_db, "TEST_CONCURRENCY": t.concurrency}
+    t = AgentTest(
+        "legal_document_retrieval",
+        uses_llm=(mode == "agent"),
+        dataset_ext="json",
+        key="id",
+        settings=settings,
+        variant=mode,
+    )
+    t.knobs = {
+        "LEGAL_DOCUMENT_RETRIEVAL_MODE": mode,
+        "POSTGRES_DB": settings.postgres_db,
+        "TEST_CONCURRENCY": t.concurrency,
+    }
     if settings.postgres_db == "vnla":
-        sys.exit("Đặt POSTGRES_DB=vnla_full trong .env (corpus đầy đủ; bộ 84 câu lấy văn bản từ đó).")
+        sys.exit(
+            "Đặt POSTGRES_DB=vnla_full trong .env (corpus đầy đủ; bộ 84 câu lấy văn bản từ đó)."
+        )
     entries = json.loads(t.dataset_path.read_text(encoding="utf-8"))["entries"]
     if mode == "ladder":
         entries = [e for e in entries if "expect_rung" in e]  # thang nấc chỉ chạy trên tiêu đề
@@ -307,7 +351,9 @@ async def main(mode: str):
 
     pool = await create_pool(settings.postgres_dsn)
     store = PostgresStore(pool)
-    runner = {"deterministic": run_deterministic, "ladder": run_ladder}.get(mode) or make_agent_runner(settings)
+    runner = {"deterministic": run_deterministic, "ladder": run_ladder}.get(
+        mode
+    ) or make_agent_runner(settings)
     state: dict[str, dict] = dict(t.prev)
     todo = [e for e in entries if e["id"] not in state]
     sem = asyncio.Semaphore(t.concurrency if mode == "agent" else 1)
@@ -320,9 +366,11 @@ async def main(mode: str):
             USAGE.reset()
             t0 = time.perf_counter()
             try:
-                row = score(e, await asyncio.wait_for(runner(store, e["question"]), QUESTION_TIMEOUT))
+                row = score(
+                    e, await asyncio.wait_for(runner(store, e["question"]), QUESTION_TIMEOUT)
+                )
                 row["error"] = None
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 row = {"doc_ok": False, "tool_ok": False, "error": f"{type(exc).__name__}: {str(exc)[:160]}",
                        "question": e["question"], "expected": {k: e[k] for k in e if k.startswith("expect_")},
                        "events": list(EVENTS), "usage": dict(USAGE)}  # fmt: skip
@@ -332,7 +380,9 @@ async def main(mode: str):
             state[e["id"]] = row
             t.write_case(row)
             done += 1
-            t.log(f"[{done}/{len(todo)}] {'o' if row['doc_ok'] else '.'} {e['id']} {row['ms']:.0f} ms")
+            t.log(
+                f"[{done}/{len(todo)}] {'o' if row['doc_ok'] else '.'} {e['id']} {row['ms']:.0f} ms"
+            )
 
     try:
         await asyncio.gather(*(one(e) for e in todo))
@@ -359,7 +409,11 @@ async def main(mode: str):
                 out[f"{criterion}_n"] = len(applicable)
         return out
 
-    summary = {"mode": mode, "all": block(rows), "groups": {k: block(v) for k, v in sorted(groups.items())}}
+    summary = {
+        "mode": mode,
+        "all": block(rows),
+        "groups": {k: block(v) for k, v in sorted(groups.items())},
+    }
     t.finish(summary, rows)
     return t
 

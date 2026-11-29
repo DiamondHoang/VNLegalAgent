@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
+from vnlegalagent.agents.temporal_validity_engine.paths import canonical_path, is_ancestor, overlaps
 from vnlegalagent.contracts.agents import (
     ChangeAction,
     ChangeNode,
@@ -37,7 +38,6 @@ from vnlegalagent.contracts.agents import (
     ValidityDecision,
     ValidityStatus,
 )
-from vnlegalagent.agents.temporal_validity_engine.paths import canonical_path, is_ancestor, overlaps
 
 _RESTORE_UNKNOWN = "RESTORE_UNKNOWN"
 _TEXT_ACTIONS = {
@@ -125,10 +125,16 @@ def _baseline_status(ctx: _Ctx, doc_id: str) -> ValidityStatus:
     status = _date_status(ctx, doc_id)
     meta = ctx.meta(doc_id)
     snapshot = str((meta or {}).get("tinh_trang_hieu_luc") or "").casefold()
-    if status == ValidityStatus.CON_HIEU_LUC and "một phần" in snapshot and "hết hiệu lực" in snapshot:
+    if (
+        status == ValidityStatus.CON_HIEU_LUC
+        and "một phần" in snapshot
+        and "hết hiệu lực" in snapshot
+    ):
         # Hết một phần nghĩa là có văn bản khác sửa/thay thế một phần; chỉ tính khi nó đã có hiệu lực tại as_of.
         starts = ctx.amenders.get(doc_id)
-        if starts:  # có văn bản sửa đổi trong đồ thị: đối chiếu ngày (thiếu ngày thì coi là đã có hiệu lực)
+        if (
+            starts
+        ):  # có văn bản sửa đổi trong đồ thị: đối chiếu ngày (thiếu ngày thì coi là đã có hiệu lực)
             applied = any(s is None or s <= ctx.as_of for s in starts)
             return ValidityStatus.HET_HIEU_LUC_MOT_PHAN if applied else ValidityStatus.CON_HIEU_LUC
         # Đồ thị không có văn bản sửa đổi nào: cột tình trạng là trạng thái HIỆN NAY, không cho biết hết một phần từ
@@ -147,9 +153,13 @@ def _date_status(ctx: _Ctx, doc_id: str) -> ValidityStatus:
         snap = str((meta or {}).get("tinh_trang_hieu_luc") or "").casefold()
         end0 = _parse_date((meta or {}).get("ngay_het_hieu_luc"))
         if end0 is not None and ctx.as_of > end0:
-            return ValidityStatus.HET_HIEU_LUC_TOAN_BO  # thiếu ngày bắt đầu nhưng ngày hết đã qua: chắc chắn đã hết hiệu lực
+            return (
+                ValidityStatus.HET_HIEU_LUC_TOAN_BO
+            )  # thiếu ngày bắt đầu nhưng ngày hết đã qua: chắc chắn đã hết hiệu lực
         if snap.startswith("còn hiệu lực") and (end0 is None or ctx.as_of <= end0):
-            return ValidityStatus.CON_HIEU_LUC  # thiếu ngày bắt đầu: tin cột tình trạng "còn hiệu lực"
+            return (
+                ValidityStatus.CON_HIEU_LUC
+            )  # thiếu ngày bắt đầu: tin cột tình trạng "còn hiệu lực"
         return ValidityStatus.KHONG_XAC_DINH
     if ctx.as_of < start:
         return ValidityStatus.CHUA_CO_HIEU_LUC
@@ -171,7 +181,11 @@ def _events_from_node(node: ChangeNode, target: str, ctx: _Ctx) -> list[_Event]:
     """Sự kiện do node.document_id tác động lên `target`, kèm sự kiện dẫn xuất qua lineage."""
     own: list[_Event] = []
     # nút outgoing: văn bản cha tác động lên nút (không phải nút tác động lên `target`), không sinh sự kiện cho `target`
-    legal = node.category == RelationshipCategory.LEGAL_EFFECT and node.changes_document and node.direction == "incoming"
+    legal = (
+        node.category == RelationshipCategory.LEGAL_EFFECT
+        and node.changes_document
+        and node.direction == "incoming"
+    )
     if legal:
         start = ctx.start(node.document_id)
         for ch in node.changes:
@@ -293,7 +307,10 @@ def _resolve_scope(
 
     baseline_text = base_chunk.content_text if base_chunk else None
     applied: list[str] = [base_chunk.chunk_id] if base_chunk else []
-    if base_ok not in (ValidityStatus.CON_HIEU_LUC, ValidityStatus.HET_HIEU_LUC_MOT_PHAN):  # "một phần" vẫn còn điều khoản hiệu lực để áp thay đổi
+    if base_ok not in (
+        ValidityStatus.CON_HIEU_LUC,
+        ValidityStatus.HET_HIEU_LUC_MOT_PHAN,
+    ):  # "một phần" vẫn còn điều khoản hiệu lực để áp thay đổi
         return result(base_ok, baseline_text, None, applied), []
     if (doc_id, scope) in ctx.unknown_scopes:
         return result(ValidityStatus.KHONG_XAC_DINH, None, None, applied), []
@@ -410,7 +427,9 @@ def _document_status(
             ),
         ]
         return ValidityStatus.KHONG_XAC_DINH, conflicts
-    if any(e.action != ChangeAction.DINH_CHINH.value for e in active) or unknown_scoped:  # đính chính chỉ sửa câu chữ, không làm hết hiệu lực một phần
+    if (
+        any(e.action != ChangeAction.DINH_CHINH.value for e in active) or unknown_scoped
+    ):  # đính chính chỉ sửa câu chữ, không làm hết hiệu lực một phần
         return ValidityStatus.HET_HIEU_LUC_MOT_PHAN, conflicts
     return ValidityStatus.CON_HIEU_LUC, conflicts
 

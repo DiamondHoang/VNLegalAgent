@@ -1,6 +1,7 @@
 """Evidence Fusion (mã xác định): nối ID, loại trùng, kiểm nguồn, ghi xung đột - T024."""
 
 from fakes import cand, make_chunk, make_doc
+from vnlegalagent.agents.legal_evidence_analysis.fusion import fuse_evidence
 from vnlegalagent.contracts.agents import (
     DocumentEvidence,
     EvidenceFusionRequest,
@@ -10,7 +11,6 @@ from vnlegalagent.contracts.agents import (
     RelationshipType,
     SemanticCandidates,
 )
-from vnlegalagent.agents.legal_evidence_analysis.fusion import fuse_evidence
 
 
 def _rel(doc: str, child: str) -> LegalRelationships:

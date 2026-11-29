@@ -118,7 +118,7 @@ def clamp_similarity(value: float | None) -> float:
 
 def is_fuzzy_worthwhile(title: str | None) -> bool:
     """Whether a fragment is long enough for trigram matching to mean anything."""
-    return bool(title) and len(title.strip()) >= MIN_FUZZY_QUERY_CHARS
+    return title is not None and len(title.strip()) >= MIN_FUZZY_QUERY_CHARS
 
 
 __all__ = [

@@ -162,9 +162,7 @@ class EvidenceCollector:
         """
         entry = ToolCall(
             name=tool_name,
-            arguments={
-                k: v for k, v in arguments.items() if v is not None and v is not False
-            },
+            arguments={k: v for k, v in arguments.items() if v is not None and v is not False},
         )
         self.tool_calls.append(tool_name)
         self.trace.append(entry)
@@ -181,10 +179,7 @@ class EvidenceCollector:
         self.trace.append(
             ToolCall(
                 name=tool_name,
-                arguments={
-                    k: v for k, v in arguments.items()
-                    if v is not None and v is not False
-                },
+                arguments={k: v for k, v in arguments.items() if v is not None and v is not False},
                 refused=True,
             )
         )
@@ -200,10 +195,7 @@ class EvidenceCollector:
         """
         entry = ToolCall(
             name=tool_name,
-            arguments={
-                k: v for k, v in arguments.items()
-                if v is not None and v is not False
-            },
+            arguments={k: v for k, v in arguments.items() if v is not None and v is not False},
             notes={"prefetch": True},
         )
         self.trace.append(entry)
@@ -249,9 +241,7 @@ class EvidenceCollector:
         if chunk_ids is None:
             selected_chunks = [self.chunks[key] for key in self.chunk_order]
         else:
-            selected_chunks = [
-                self.chunks[key] for key in chunk_ids if key in self.chunks
-            ]
+            selected_chunks = [self.chunks[key] for key in chunk_ids if key in self.chunks]
         return DocumentEvidence(
             documents=selected_documents,
             document_chunks=selected_chunks,

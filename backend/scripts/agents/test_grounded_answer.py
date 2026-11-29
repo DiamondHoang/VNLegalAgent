@@ -23,12 +23,11 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import AgentTest, dump  # noqa: E402
+from _common import AgentTest, dump
 
-from vnlegalagent.agents.grounded_answer.answer import _norm as agent_norm  # noqa: E402
-from vnlegalagent.agents.grounded_answer.answer import answer_question  # noqa: E402
-from vnlegalagent.contracts.agents import GroundedAnswerRequest, GroundedLegalAnswer  # noqa: E402
-
+from vnlegalagent.agents.grounded_answer.answer import _norm as agent_norm
+from vnlegalagent.agents.grounded_answer.answer import answer_question
+from vnlegalagent.contracts.agents import GroundedAnswerRequest, GroundedLegalAnswer
 
 _STATUS_WORDS = {
     "HET_HIEU_LUC_TOAN_BO": ("hết hiệu lực", "bị thay thế", "bị bãi bỏ", "không còn hiệu lực"),
@@ -40,7 +39,9 @@ _STATUS_WORDS = {
 }
 
 
-def score(request: GroundedAnswerRequest, ans: GroundedLegalAnswer, gold: dict[str, Any]) -> dict[str, bool | None]:
+def score(
+    request: GroundedAnswerRequest, ans: GroundedLegalAnswer, gold: dict[str, Any]
+) -> dict[str, bool | None]:
     chunks = {c.chunk_id: c for c in request.retrieval_context.document_chunks}
     citations_valid = bool(ans.citations) and all(
         citation.chunk_id in chunks
@@ -51,7 +52,9 @@ def score(request: GroundedAnswerRequest, ans: GroundedLegalAnswer, gold: dict[s
     )
     cited_ids = {citation.chunk_id for citation in ans.citations}
     claims_valid = bool(ans.supported_claims) and all(
-        claim.claim_id.strip() and claim.claim.strip() and cited_ids.intersection(claim.source_chunk_ids)
+        claim.claim_id.strip()
+        and claim.claim.strip()
+        and cited_ids.intersection(claim.source_chunk_ids)
         for claim in ans.supported_claims
     )
     format_pass = bool((ans.answer or "").strip() and claims_valid and citations_valid)
@@ -68,7 +71,8 @@ def score(request: GroundedAnswerRequest, ans: GroundedLegalAnswer, gold: dict[s
 
     effective_content_ok = (
         all(map(contains_fact, effective_facts)) and not any(map(contains_fact, forbidden_facts))
-        if effective_facts or forbidden_facts else None
+        if effective_facts or forbidden_facts
+        else None
     )
     key_facts = gold.get("key_facts", [])
     key_facts_ok = all(map(contains_fact, key_facts)) if key_facts else None
@@ -96,8 +100,11 @@ def score(request: GroundedAnswerRequest, ans: GroundedLegalAnswer, gold: dict[s
         "format_pass": format_pass,
         "source_coverage_ok": source_coverage_ok,
         "effective_content_ok": effective_content_ok,
-        "case_pass": format_pass and source_coverage_ok and effective_content_ok is not False
-        and key_facts_ok is not False and validity_stated_ok is not False,
+        "case_pass": format_pass
+        and source_coverage_ok
+        and effective_content_ok is not False
+        and key_facts_ok is not False
+        and validity_stated_ok is not False,
     }
 
 
@@ -155,7 +162,7 @@ async def main():
                 row["claims"] = dump(ans.supported_claims)
                 row["citations"] = dump(ans.citations)
                 row["rejected"] = dump(ans.rejected_claims)
-            except Exception as exc:  # noqa: BLE001 - LLM sai schema hoặc hết ngân sách
+            except Exception as exc:
                 row["error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
                 row.update(
                     schema_valid=False,
@@ -163,8 +170,10 @@ async def main():
                     citations_valid=False,
                     source_coverage_ok=False,
                     effective_content_ok=(
-                        False if case["gold"].get("required_effective_facts")
-                        or case["gold"].get("forbidden_effective_facts") else None
+                        False
+                        if case["gold"].get("required_effective_facts")
+                        or case["gold"].get("forbidden_effective_facts")
+                        else None
                     ),
                     key_facts_ok=False if case["gold"].get("key_facts") else None,
                     validity_stated_ok=False if case["gold"].get("must_state_validity") else None,
@@ -184,7 +193,10 @@ async def main():
             t.write_case(row)
             return row
 
-    rows = [*prev.values(), *await asyncio.gather(*(one(c) for c in cases if c["case_id"] not in prev))]
+    rows = [
+        *prev.values(),
+        *await asyncio.gather(*(one(c) for c in cases if c["case_id"] not in prev)),
+    ]
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
         groups[r["kind"]].append(r)

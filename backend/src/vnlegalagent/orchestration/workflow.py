@@ -17,6 +17,12 @@ from uuid import UUID, uuid4
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
+from vnlegalagent.agents.grounded_answer import answer_is_direct, answer_question
+from vnlegalagent.agents.grounded_answer.confidence import compute_confidence
+from vnlegalagent.agents.legal_document_retrieval import sanitize_metadata_filters
+from vnlegalagent.agents.legal_evidence_analysis import analyze_evidence
+from vnlegalagent.agents.legal_evidence_analysis.fusion import FusionResult, fuse_evidence
+from vnlegalagent.agents.query_planning.planner import PlanResult, plan_query, resolve_as_of
 from vnlegalagent.contracts.agents import (
     DocumentChangeResult,
     DocumentEvidence,
@@ -45,13 +51,7 @@ from vnlegalagent.contracts.runs import (
 )
 from vnlegalagent.orchestration.agent_tools import Toolbox
 from vnlegalagent.orchestration.deps import Deps
-from vnlegalagent.agents.query_planning.planner import PlanResult, plan_query, resolve_as_of
 from vnlegalagent.orchestration.trace import StepRecorder, TraceRecorder
-from vnlegalagent.agents.grounded_answer import answer_is_direct, answer_question
-from vnlegalagent.agents.grounded_answer.confidence import compute_confidence
-from vnlegalagent.agents.legal_evidence_analysis import analyze_evidence
-from vnlegalagent.agents.legal_evidence_analysis.fusion import FusionResult, fuse_evidence
-from vnlegalagent.agents.legal_document_retrieval import sanitize_metadata_filters
 
 Route = Literal["document", "semantic", "finish"]
 
@@ -263,8 +263,10 @@ def _build_graph(run: _Run) -> Any:
                 )
                 step.output({"documents": 0, "rejected": True})
                 return {"route": "semantic"}
-            if not result.evidence.documents and request.so_ky_hieu and (
-                request.title or request.metadata_filters
+            if (
+                not result.evidence.documents
+                and request.so_ky_hieu
+                and (request.title or request.metadata_filters)
             ):  # tiêu đề/bộ lọc do LLM suy đoán sai: số hiệu mới là khóa chính xác
                 result = await run.tools.documents(
                     step,
@@ -278,7 +280,9 @@ def _build_graph(run: _Run) -> Any:
                 if len(narrowed) == 1:
                     result.evidence.documents = narrowed
                     result.ambiguous, result.candidates = False, []
-            if result.ambiguous:  # số hiệu trùng giữa nhiều cơ quan, không thu hẹp được: tìm theo nội dung
+            if (
+                result.ambiguous
+            ):  # số hiệu trùng giữa nhiều cơ quan, không thu hẹp được: tìm theo nội dung
                 run.diag(
                     "document_ambiguous",
                     "legal_document_retrieval",
@@ -336,7 +340,8 @@ def _build_graph(run: _Run) -> Any:
                 step,
                 DocumentRetrievalRequest(
                     action=DocumentRetrievalAction.GET_CHUNKS_BY_DOCUMENT,
-                    document_ids=[c.doc_id], hierarchy_path=path,
+                    document_ids=[c.doc_id],
+                    hierarchy_path=path,
                 ),
             )
             for parent in got.evidence.document_chunks:
@@ -478,9 +483,7 @@ def _build_graph(run: _Run) -> Any:
                 run.changes = DocumentChangeResult(document_change_trees=[])
                 step.skip("không có quan hệ hiệu lực pháp lý cần trích xuất")
                 return {}
-            result = await analyze_evidence(
-                run.fusion.context, deps.llm
-            )
+            result = await analyze_evidence(run.fusion.context, deps.llm)
             run.changes = result.changes
             run.diagnostics.extend(result.diagnostics)
 
@@ -506,7 +509,9 @@ def _build_graph(run: _Run) -> Any:
                 ),
             )
             for c in run.validity.conflicts:
-                run.diag("validity_conflict", "temporal_validity_engine", c.reason, c.source_chunk_ids)
+                run.diag(
+                    "validity_conflict", "temporal_validity_engine", c.reason, c.source_chunk_ids
+                )
             for m in run.validity.missing_effective_dates:
                 run.diag("missing_effective_date", "temporal_validity_engine", m.reason, [m.doc_id])
             step.output(
@@ -626,8 +631,10 @@ async def run_query(
         else:
             run.status = "failed"
             run.diag(
-                "no_grounded_answer", run.current_agent,
-                "không tạo được câu trả lời có căn cứ từ nguồn truy xuất", blocking=True,
+                "no_grounded_answer",
+                run.current_agent,
+                "không tạo được câu trả lời có căn cứ từ nguồn truy xuất",
+                blocking=True,
             )
     except BudgetExceeded as exc:
         run.status = "budget_exhausted"

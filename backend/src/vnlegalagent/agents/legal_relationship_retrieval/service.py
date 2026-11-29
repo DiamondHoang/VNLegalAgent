@@ -7,15 +7,14 @@ from pydantic import BaseModel, Field
 
 from vnlegalagent.contracts.agents import (
     LegalRelationships,
+    RelationshipCategory,
     RelationshipNode,
     RelationshipRetrievalRequest,
-    RelationshipCategory,
     RelationshipTree,
     RelationshipType,
 )
 from vnlegalagent.contracts.runs import Diagnostic
 from vnlegalagent.ports.relationship_store import CitationResolver, RelationshipStore
-
 
 # Cạnh "mạnh": ảnh hưởng hiệu lực hoặc hướng dẫn/giải thích. CAN_CU/DAN_CHIEU chỉ là dẫn chiếu nên
 # thường là nhiễu (đo trên dataset: 43 cạnh thừa so với 5 cạnh trúng).
@@ -49,11 +48,16 @@ async def _add_citations(
         have = {n.document_id for n in t.affected_by}
         extra = [
             RelationshipNode(
-                document_id=d, relationship=RelationshipType.DAN_CHIEU, name="dẫn số hiệu trong nội dung",
-                category=RelationshipCategory.INFORMATIONAL, changes_document=False,
-                direction="outgoing", affected_by=[],
+                document_id=d,
+                relationship=RelationshipType.DAN_CHIEU,
+                name="dẫn số hiệu trong nội dung",
+                category=RelationshipCategory.INFORMATIONAL,
+                changes_document=False,
+                direction="outgoing",
+                affected_by=[],
             )
-            for d in cited.get(t.document_id, []) if d not in have
+            for d in cited.get(t.document_id, [])
+            if d not in have
         ]
         out.append(t.model_copy(update={"affected_by": [*t.affected_by, *extra]}) if extra else t)
     return out
@@ -65,12 +69,16 @@ class RelationshipResult(BaseModel):
     diagnostics: list[Diagnostic] = Field(default_factory=list)
 
 
-def _prune(trees: list[RelationshipTree], budget: int, *, unique: bool = False) -> tuple[list[RelationshipTree], bool]:
+def _prune(
+    trees: list[RelationshipTree], budget: int, *, unique: bool = False
+) -> tuple[list[RelationshipTree], bool]:
     """Giữ tối đa `budget` node con theo bề rộng (cấp nông trước, dùng chung cho mọi gốc).
 
     `unique`: mỗi văn bản chỉ tính một lần vào ngân sách (lần xuất hiện lặp - cạnh vòng, hình thoi - là lá, được giữ miễn phí).
     """
-    seen: set[str] = {t.document_id for t in trees} if unique else set()  # gốc đã có mặt: cạnh quay về gốc là miễn phí
+    seen: set[str] = (
+        {t.document_id for t in trees} if unique else set()
+    )  # gốc đã có mặt: cạnh quay về gốc là miễn phí
     roots = [t.model_copy(update={"affected_by": []}) for t in trees]
     queue: deque[tuple[RelationshipNode, list[RelationshipNode]]] = deque()
     for src, dst in zip(trees, roots, strict=True):
@@ -105,14 +113,20 @@ async def retrieve_relationships(
     types = request.relationship_types or list(RelationshipType)
     depth = min(request.max_depth, max_depth_limit)
     extra: dict[str, bool] = {"include_outgoing": True} if request.include_outgoing else {}
-    if full_traversal:  # duyệt BFS đầy đủ: cạnh yếu ở mọi độ sâu + cạnh quay về node đã gặp (mặc định tắt)
+    if (
+        full_traversal
+    ):  # duyệt BFS đầy đủ: cạnh yếu ở mọi độ sâu + cạnh quay về node đã gặp (mặc định tắt)
         extra["full_traversal"] = True
     trees = await store.get_relationship_trees(request.document_ids, types, depth, **extra)
     if prefer_strong:
         trees = _prefer_strong(trees)
     if citations is not None:
         trees = await _add_citations(trees, citations, as_of)
-    pruned, truncated = (trees, False) if max_documents is None else _prune(trees, max_documents, unique=full_traversal)
+    pruned, truncated = (
+        (trees, False)
+        if max_documents is None
+        else _prune(trees, max_documents, unique=full_traversal)
+    )
     diagnostics: list[Diagnostic] = []
     if request.max_depth > max_depth_limit:
         diagnostics.append(

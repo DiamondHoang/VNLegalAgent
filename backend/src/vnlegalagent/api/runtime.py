@@ -6,12 +6,12 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
+from vnlegalagent.agents.hybrid_retrieval import HybridConfig
+from vnlegalagent.agents.query_planning.planner import SystemClock
 from vnlegalagent.config import Settings
 from vnlegalagent.health import HealthProbe
 from vnlegalagent.orchestration.deps import Deps
-from vnlegalagent.agents.query_planning.planner import SystemClock
 from vnlegalagent.ports import RunStore
-from vnlegalagent.agents.hybrid_retrieval import HybridConfig
 
 
 class Runtime(Protocol):
@@ -49,10 +49,14 @@ class ProductionRuntime:
             AsyncQdrantClient(url=settings.qdrant_url, check_compatibility=False),
             collection=settings.qdrant_collection,
         )
+        if settings.embedding_model_dir is None or settings.reranker_model_dir is None:
+            raise ValueError("Set EMBEDDING_MODEL_DIR and RERANKER_MODEL_DIR in .env")
         self._embedder = OnnxEmbedder(settings.embedding_model_dir)
         reranker_file = settings.reranker_model_dir / "onnx" / "model_int8.onnx"
         self._reranker = (
-            OnnxReranker(settings.reranker_model_dir) if settings.rerank_enabled and reranker_file.exists() else None
+            OnnxReranker(settings.reranker_model_dir)
+            if settings.rerank_enabled and reranker_file.exists()
+            else None
         )
         self._limiter = build_rate_limiter(settings.limits, settings)
         self._pool: Any = None

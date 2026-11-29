@@ -4,18 +4,19 @@ Run from backend: python scripts/agents/replace_synthetic_relationship_cases.py
 Only the 94 synthetic JSONL records are replaced; existing real records stay byte-identical.
 No database writes or graph fixture loading. Gold is independently traversed from DB edges.
 """
+
 from __future__ import annotations
 
 import asyncio
 import hashlib
 import json
 from collections import Counter
-from datetime import datetime, timezone
-
-from neo4j import AsyncGraphDatabase
+from datetime import UTC, datetime
 
 from _common import DATASET_DIR
+from neo4j import AsyncGraphDatabase
 from test_legal_relationship_retrieval import VI2ENUM, read_snapshot, reference_bfs
+
 from vnlegalagent.config import Settings
 
 
@@ -26,7 +27,13 @@ def bounded_bfs(inc, out, root, direction, types, depth=5, cap=800):
     for _ in range(depth):
         following = []
         for node in frontier:
-            candidates = inc.get(node, []) if direction == "in" else out.get(node, []) if direction == "out" else inc.get(node, []) + out.get(node, [])
+            candidates = (
+                inc.get(node, [])
+                if direction == "in"
+                else out.get(node, [])
+                if direction == "out"
+                else inc.get(node, []) + out.get(node, [])
+            )
             for a, b, tp in candidates:
                 if tp not in allowed:
                     continue
@@ -53,12 +60,15 @@ async def main():
     if len(rows) != 240 or len(synthetic) != 94:
         raise RuntimeError("Expected 240 cases with exactly 94 synthetic records")
     existing_roots = {r["root"] for r in rows if r["source"] == "real"}
-    async with AsyncGraphDatabase.driver(settings.neo4j_uri,
-            auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value())) as driver:
+    async with AsyncGraphDatabase.driver(
+        settings.neo4j_uri, auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value())
+    ) as driver:
         await driver.verify_connectivity()
         nodes, edges, (inc, out) = await read_snapshot(driver)
         metadata, _, _ = await driver.execute_query(
-            "MATCH (d:Document) RETURN d.id AS id, d.so_ky_hieu AS number, d.ten AS title", routing_="r")
+            "MATCH (d:Document) RETURN d.id AS id, d.so_ky_hieu AS number, d.ten AS title",
+            routing_="r",
+        )
         labels = {r["id"]: r["number"] or r["title"] or r["id"] for r in metadata}
 
     fingerprint = hashlib.sha256(json.dumps([sorted(nodes), edges]).encode()).hexdigest()
@@ -67,9 +77,23 @@ async def main():
     all_types = sorted(VI2ENUM)
     # Inspect connected roots, including low-degree roots that may lead to long chains.
     roots = sorted(nodes - existing_roots)
-    pools = {name: [] for name in ("deep_incoming", "deep_outgoing", "branching", "mixed_direction", "deep_references")}
+    pools = {
+        name: []
+        for name in (
+            "deep_incoming",
+            "deep_outgoing",
+            "branching",
+            "mixed_direction",
+            "deep_references",
+        )
+    }
     for root in roots:
-        for direction, types in (("in", strong), ("out", strong), ("both", strong), ("in", all_types)):
+        for direction, types in (
+            ("in", strong),
+            ("out", strong),
+            ("both", strong),
+            ("in", all_types),
+        ):
             result = bounded_bfs(inc, out, root, direction, types)
             if result is None:
                 continue
@@ -81,9 +105,15 @@ async def main():
             kinds = len({tp for _, _, tp in found})
             cross_edges = len(found) - (len(depths) - 1)
             deep_weak = sum(tp in weak and min(depths[a], depths[b]) >= 1 for a, b, tp in found)
-            features = dict(depth=reached, nodes=len(depths), edges=len(found),
-                relation_types=kinds, widest_level=max(levels.values()),
-                cross_edges=cross_edges, deep_reference_edges=deep_weak)
+            features = dict(
+                depth=reached,
+                nodes=len(depths),
+                edges=len(found),
+                relation_types=kinds,
+                widest_level=max(levels.values()),
+                cross_edges=cross_edges,
+                deep_reference_edges=deep_weak,
+            )
             score = (reached, kinds, min(cross_edges, 40), min(len(found), 150), root)
             item = (score, root, direction, types, depths, found, features)
             if types == all_types:
@@ -113,7 +143,9 @@ async def main():
             while ranked[category] and ranked[category][0][1] in used:
                 ranked[category].pop(0)
             if not ranked[category]:
-                raise RuntimeError(f"Not enough distinct real roots for {category}; no dataset written")
+                raise RuntimeError(
+                    f"Not enough distinct real roots for {category}; no dataset written"
+                )
             item = ranked[category].pop(0)
             chosen.append((category, item))
             used.add(item[1])
@@ -122,37 +154,71 @@ async def main():
         if not progress:
             raise RuntimeError("Unable to fill quotas; no dataset written")
 
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(UTC).isoformat()
     replacements = []
     for i, (category, (_, root, direction, types, depths, found, features)) in enumerate(chosen, 1):
-        replacements.append(dict(
-            case_id=f"rel-real-hard-{category}-{i:03d}", tier="rat_kho", topology=category,
-            source="real", root=root, direction=direction, relation_types=types,
-            max_depth=5, max_nodes=len(depths), tags=["live_neo4j", "hard_mined", category],
-            question=(f"Tìm đầy đủ các văn bản {'tác động đến' if direction == 'in' else 'có quan hệ hai chiều với'} "
-                f"văn bản {labels[root]} trong phạm vi 5 tầng, theo các loại quan hệ: {', '.join(types)}."),
-            difficulty_features=features,
-            provenance=dict(source="configured_neo4j_verified_edges", snapshot_sha256=fingerprint,
-                generated_at_utc=timestamp, document_number_or_title=labels[root]),
-            gold=dict(nodes=[dict(id=k, depth=v) for k, v in sorted(depths.items())],
-                edges=sorted(found), truncated=False, order_dependent=False,
-                n_nodes=len(depths), n_edges=len(found), max_depth_reached=max(depths.values())),
-            shape=category))
+        replacements.append(
+            dict(
+                case_id=f"rel-real-hard-{category}-{i:03d}",
+                tier="rat_kho",
+                topology=category,
+                source="real",
+                root=root,
+                direction=direction,
+                relation_types=types,
+                max_depth=5,
+                max_nodes=len(depths),
+                tags=["live_neo4j", "hard_mined", category],
+                question=(
+                    f"Tìm đầy đủ các văn bản {'tác động đến' if direction == 'in' else 'có quan hệ hai chiều với'} "
+                    f"văn bản {labels[root]} trong phạm vi 5 tầng, theo các loại quan hệ: {', '.join(types)}."
+                ),
+                difficulty_features=features,
+                provenance=dict(
+                    source="configured_neo4j_verified_edges",
+                    snapshot_sha256=fingerprint,
+                    generated_at_utc=timestamp,
+                    document_number_or_title=labels[root],
+                ),
+                gold=dict(
+                    nodes=[dict(id=k, depth=v) for k, v in sorted(depths.items())],
+                    edges=sorted(found),
+                    truncated=False,
+                    order_dependent=False,
+                    n_nodes=len(depths),
+                    n_edges=len(found),
+                    max_depth_reached=max(depths.values()),
+                ),
+                shape=category,
+            )
+        )
     it = iter(replacements)
     output = b"".join(
         (json.dumps(next(it), ensure_ascii=False) + "\n").encode("utf-8")
-        if json.loads(line)["source"] == "synthetic" else line
-        for line in lines if line.strip())
+        if json.loads(line)["source"] == "synthetic"
+        else line
+        for line in lines
+        if line.strip()
+    )
     final = [json.loads(line) for line in output.splitlines()]
     assert len(final) == 240 and all(r["source"] == "real" for r in final)
     assert len({r["case_id"] for r in final}) == 240
     assert len({r["root"] for r in replacements}) == 94
     assert path.read_bytes() == original_bytes, "Dataset changed while mining; refusing overwrite"
     path.write_bytes(output)
-    print(json.dumps(dict(replaced=94, total=240, categories=counts,
-        min_depth=min(r["difficulty_features"]["depth"] for r in replacements),
-        max_nodes=max(r["difficulty_features"]["nodes"] for r in replacements),
-        snapshot_sha256=fingerprint), indent=2))
+    print(
+        json.dumps(
+            dict(
+                replaced=94,
+                total=240,
+                categories=counts,
+                min_depth=min(r["difficulty_features"]["depth"] for r in replacements),
+                max_nodes=max(r["difficulty_features"]["nodes"] for r in replacements),
+                snapshot_sha256=fingerprint,
+            ),
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

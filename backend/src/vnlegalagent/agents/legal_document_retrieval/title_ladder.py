@@ -118,7 +118,7 @@ async def search_title(
     unsupported: list[TitleStrategy] = []
     cap = limit or DEFAULT_LADDER_LIMIT
 
-    def answered(documents, strategy, **extra) -> TitleSearchResult:
+    def answered(documents: Any, strategy: TitleStrategy, **extra: Any) -> TitleSearchResult:
         return TitleSearchResult(
             documents,
             strategy,
@@ -143,9 +143,7 @@ async def search_title(
             unsupported.append(TitleStrategy.FOLDED)
         else:
             try:
-                documents = await store.find_documents_by_folded_title(
-                    title, limit=cap
-                )
+                documents = await store.find_documents_by_folded_title(title, limit=cap)
                 if documents:
                     return answered(documents, TitleStrategy.FOLDED)
                 attempted.append(TitleStrategy.FOLDED)

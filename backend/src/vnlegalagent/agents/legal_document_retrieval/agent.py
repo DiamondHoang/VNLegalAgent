@@ -16,10 +16,14 @@ from typing import Any
 from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, ConfigDict, Field
 
-from vnlegalagent.contracts.agents import DocumentEvidence, DocumentRetrievalAction, DocumentRetrievalRequest
+from vnlegalagent.agents.tool_agent import ToolCallingAgent
+from vnlegalagent.contracts.agents import (
+    DocumentEvidence,
+    DocumentRetrievalAction,
+    DocumentRetrievalRequest,
+)
 from vnlegalagent.ports.document_store import DocumentStore
 from vnlegalagent.ports.title_search import TitleStrategy
-from vnlegalagent.agents.tool_agent import ToolCallingAgent
 
 from .collector import EvidenceCollector
 from .service import retrieve_documents
@@ -49,7 +53,8 @@ first.\
 """
 
 
-QUESTION_SYSTEM_PROMPT = """\
+QUESTION_SYSTEM_PROMPT = (
+    """\
 You answer questions about Vietnamese legal documents using ONLY the tools \
 provided. This is an exact-match database: you cannot search by meaning, only \
 by document number, title fragment, metadata, hierarchy label or keyword.
@@ -109,7 +114,9 @@ document number or a long id there.
 
 Return the document refs and chunk refs that answer the question, most relevant \
 first, plus one short sentence in `reasoning` saying how you got there.\
-""" % DEFAULT_MAX_TOOL_CALLS
+"""
+    % DEFAULT_MAX_TOOL_CALLS
+)
 
 
 _JSON_FINISH = """
@@ -122,7 +129,10 @@ _NUMBER_ONLY = re.compile(
     re.IGNORECASE,
 )
 #: Câu hỏi đòi thêm điều khoản / từ khoá: cần model dù văn bản đã xác định.
-_NEEDS_MODEL = re.compile(r"(?:điều|khoản|chương|điểm)\s+\d+|nhắc|đề cập|nói gì|quy định gì|nội dung|trích|toàn văn", re.IGNORECASE)
+_NEEDS_MODEL = re.compile(
+    r"(?:điều|khoản|chương|điểm)\s+\d+|nhắc|đề cập|nói gì|quy định gì|nội dung|trích|toàn văn",
+    re.IGNORECASE,
+)
 
 
 class SelectedEvidenceIds(BaseModel):
@@ -208,8 +218,7 @@ class AgentRun:
         Tách thành một tên riêng để câu hỏi ấy hỏi được đúng.
         """
         return [
-            step for step in self.trace
-            if not (getattr(step, "notes", None) or {}).get("prefetch")
+            step for step in self.trace if not (getattr(step, "notes", None) or {}).get("prefetch")
         ]
 
 
@@ -265,9 +274,7 @@ class LegalDocumentRetrievalAgent:
             return True
         return bool(found)
 
-    async def _prefetch_title(
-        self, question: str, collector: EvidenceCollector
-    ) -> str | None:
+    async def _prefetch_title(self, question: str, collector: EvidenceCollector) -> str | None:
         """Tra thang nấc bằng ĐÚNG chữ của câu hỏi, trước khi model nói gì.
 
         Đo trên 42 câu hỏi theo tiêu đề: nguyên văn qua thang nấc đúng
@@ -295,8 +302,7 @@ class LegalDocumentRetrievalAgent:
             return None
         step.rows = len(result.documents)
         step.notes.update(
-            {"title_strategy": str(result.strategy),
-             "title_saturated": result.saturated}
+            {"title_strategy": str(result.strategy), "title_saturated": result.saturated}
         )
         if not result.documents:
             return None
@@ -306,9 +312,7 @@ class LegalDocumentRetrievalAgent:
         # trang đi; cả 5 câu còn sai đều có bản vàng nằm trong 5 hạng đầu
         # của chính trang bị vứt ấy. "Không định danh được" khác với
         # "không chứa thông tin".
-        preview = (
-            PREFETCH_SATURATED_PREVIEW if result.saturated else PREFETCH_PREVIEW
-        )
+        preview = PREFETCH_SATURATED_PREVIEW if result.saturated else PREFETCH_PREVIEW
         shown = result.documents[:preview]
         # Chỉ đăng ký những dòng model THỰC SỰ nhìn thấy. Đăng ký cả 50 rồi
         # in ra 10 là mở đường cho model nêu một id nó chưa từng đọc, đúng
@@ -336,7 +340,10 @@ class LegalDocumentRetrievalAgent:
                 "[Đã tra sẵn] Tìm với ĐÚNG chữ của câu hỏi, nấc "
                 f"{result.strategy}, {len(result.documents)} văn bản:"
             )
-        lines = [head, "(Cột: ref | số hiệu | tiêu đề. Khi trả kết quả chỉ điền ref như D1, KHÔNG điền số hiệu hay tiêu đề.)"]
+        lines = [
+            head,
+            "(Cột: ref | số hiệu | tiêu đề. Khi trả kết quả chỉ điền ref như D1, KHÔNG điền số hiệu hay tiêu đề.)",
+        ]
         for document in shown:
             lines.append(
                 f"- {collector.ref_of(document.id)} | {(document.so_ky_hieu or '—')} | "
@@ -394,13 +401,18 @@ class LegalDocumentRetrievalAgent:
             number = m.group(1)
             collector.record_prefetch("find_documents", so_ky_hieu=number)
             found = await retrieve_documents(
-                DocumentRetrievalRequest(action=DocumentRetrievalAction.FIND_DOCUMENTS, so_ky_hieu=number),
+                DocumentRetrievalRequest(
+                    action=DocumentRetrievalAction.FIND_DOCUMENTS, so_ky_hieu=number
+                ),
                 self._store,
             )
             if found.evidence.documents:
                 collector.add_documents(found.evidence.documents)
                 return AgentRun(
-                    evidence=collector.build(), tool_calls=[], trace=list(collector.trace), reasoning=None,
+                    evidence=collector.build(),
+                    tool_calls=[],
+                    trace=list(collector.trace),
+                    reasoning=None,
                     note="fast_path: câu hỏi chỉ là số hiệu, tra tất định không qua LLM.",
                 )
         prompt = question
@@ -408,13 +420,18 @@ class LegalDocumentRetrievalAgent:
         if self._fast_path and collector.settled_documents and not _NEEDS_MODEL.search(question):
             return AgentRun(
                 evidence=collector.build(document_ids=[d.id for d in collector.settled_documents]),
-                tool_calls=[], trace=list(collector.trace), reasoning=None,
+                tool_calls=[],
+                trace=list(collector.trace),
+                reasoning=None,
                 note="fast_path: tiêu đề khớp duy nhất (EXACT/FOLDED), không qua LLM.",
             )
         if prefetch:
             prompt = f"{question}\n\n{prefetch}"
         selection = await self._question_agent.run(
-            prompt, tools=tools, output_model=SelectedEvidenceIds, max_model_calls=self._max_tool_calls + 1
+            prompt,
+            tools=tools,
+            output_model=SelectedEvidenceIds,
+            max_model_calls=self._max_tool_calls + 1,
         )
 
         # Từ khi có tiền-truy-vấn, "model không gọi tool" không còn đồng
@@ -479,9 +496,7 @@ class LegalDocumentRetrievalAgent:
 
         notes = []
         if unknown:
-            notes.append(
-                f"Bỏ {len(unknown)} id model nêu mà không tool nào trả về."
-            )
+            notes.append(f"Bỏ {len(unknown)} id model nêu mà không tool nào trả về.")
         if not collector.tool_calls:
             notes.append(
                 "Model không gọi tool nào; câu trả lời dựa hoàn toàn vào "
@@ -500,7 +515,9 @@ class LegalDocumentRetrievalAgent:
 
     async def run(self, request: DocumentRetrievalRequest) -> DocumentEvidence:
         collector = EvidenceCollector()
-        tools = document_retrieval_tools(self._store, collector, max_tool_calls=self._max_tool_calls)
+        tools = document_retrieval_tools(
+            self._store, collector, max_tool_calls=self._max_tool_calls
+        )
         selection = await self._agent.run(
             request.model_dump_json(),
             tools=tools,
@@ -512,11 +529,10 @@ class LegalDocumentRetrievalAgent:
         # action and its arguments, so run it without the model.
         if not collector.tool_calls:
             logger.warning(
-                "Document agent finished without calling any tool; running "
-                "%s deterministically.",
+                "Document agent finished without calling any tool; running %s deterministically.",
                 request.action,
             )
-            return await retrieve_documents(request, self._store)
+            return (await retrieve_documents(request, self._store)).evidence
 
         # `create_agent` forces the output tool with tool_choice="any", but
         # ChatOllama ignores tool_choice, so a model can end with plain text
@@ -537,21 +553,17 @@ class LegalDocumentRetrievalAgent:
             if identifier not in collector.documents
         ]
         unknown_chunks = [
-            identifier
-            for identifier in selection.chunk_ids
-            if identifier not in collector.chunks
+            identifier for identifier in selection.chunk_ids if identifier not in collector.chunks
         ]
         if unknown_documents or unknown_chunks:
             logger.warning(
-                "Model selected IDs that no tool returned; dropping them. "
-                "documents=%s chunks=%s",
+                "Model selected IDs that no tool returned; dropping them. documents=%s chunks=%s",
                 unknown_documents,
                 unknown_chunks,
             )
         if collector.oversized_chunk_ids:
             logger.info(
-                "Evidence contains %d oversized chunk(s) that may overflow "
-                "downstream context: %s",
+                "Evidence contains %d oversized chunk(s) that may overflow downstream context: %s",
                 len(collector.oversized_chunk_ids),
                 collector.oversized_chunk_ids,
             )

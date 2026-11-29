@@ -40,7 +40,9 @@ class DatasetSample(BaseModel):
     sample_id: str
     question: str = Field(min_length=5)
     as_of_date: date
-    source_group_id: str  # văn bản gốc + chuỗi sửa đổi; giới hạn số câu mỗi nhóm, không phải đặc trưng
+    source_group_id: (
+        str  # văn bản gốc + chuỗi sửa đổi; giới hạn số câu mỗi nhóm, không phải đặc trưng
+    )
     category: str
     domain: Domain
     difficulty: Difficulty

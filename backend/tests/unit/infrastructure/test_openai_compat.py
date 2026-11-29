@@ -26,7 +26,9 @@ def test_returns_raw_with_usage() -> None:
         return httpx.Response(
             200,
             json={
-                "choices": [{"message": {"content": '```json\n{"x": 1}\n```'}, "finish_reason": "stop"}],
+                "choices": [
+                    {"message": {"content": '```json\n{"x": 1}\n```'}, "finish_reason": "stop"}
+                ],
                 "usage": {"prompt_tokens": 10, "completion_tokens": 4},
             },
         )

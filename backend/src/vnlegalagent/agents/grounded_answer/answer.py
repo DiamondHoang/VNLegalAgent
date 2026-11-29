@@ -4,9 +4,11 @@ import json
 import re
 import unicodedata
 from difflib import SequenceMatcher
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from vnlegalagent.agents.temporal_validity_engine import canonical_path
 from vnlegalagent.contracts.agents import (
     Citation,
     GroundedAnswerRequest,
@@ -16,7 +18,6 @@ from vnlegalagent.contracts.agents import (
     SupportedClaim,
 )
 from vnlegalagent.ports.llm import LlmClient, LlmOutputError
-from vnlegalagent.agents.temporal_validity_engine import canonical_path
 
 # ~6.000 token đầu vào (ngân sách) với ước lượng 3 ký tự/token, chừa chỗ cho chỉ dẫn.
 DEFAULT_MAX_PROMPT_CHARS = 16_000
@@ -82,7 +83,6 @@ tác động" hoặc "nội dung hiệu lực" cho thấy vị trí đó đã b�
 """
 
 
-
 class DraftClaim(BaseModel):
     claim_id: str
     claim: str
@@ -134,7 +134,7 @@ def _recover_embedded_claims(draft: AnswerDraft) -> AnswerDraft:
     if m is None:
         return draft
     try:
-        raw, _ = json.JSONDecoder().raw_decode(draft.answer[m.end():])
+        raw, _ = json.JSONDecoder().raw_decode(draft.answer[m.end() :])
         claims = [DraftClaim.model_validate(c) for c in raw]
     except (ValueError, TypeError):
         return draft
@@ -144,7 +144,9 @@ def _recover_embedded_claims(draft: AnswerDraft) -> AnswerDraft:
 
 
 _LONG_ANSWER_NO_CLAIMS = 1_500
-_REFUSAL = re.compile(r"không đủ|không có|không tìm thấy|chưa có|không quy định|không nêu|không đề cập", re.IGNORECASE)
+_REFUSAL = re.compile(
+    r"không đủ|không có|không tìm thấy|chưa có|không quy định|không nêu|không đề cập", re.IGNORECASE
+)
 
 
 def _is_repetitive(text: str) -> bool:
@@ -161,9 +163,14 @@ def _is_repetitive(text: str) -> bool:
 def _looks_malformed(draft: AnswerDraft) -> bool:
     """`claims` rỗng nhưng `answer` còn chứa dữ liệu claim thô hoặc bị lặp: bản nháp hỏng, đáng hỏi lại."""
     return not draft.claims and bool(
-        (draft.answer.strip() and not _REFUSAL.search(draft.answer))  # nêu nội dung mà không có claim nào dẫn nguồn
-        or _EMBEDDED_CLAIMS.search(draft.answer) or '"claim_id"' in draft.answer or _is_repetitive(draft.answer)
-        or len(draft.answer) > _LONG_ANSWER_NO_CLAIMS  # "không đủ căn cứ" hợp lệ thì ngắn; dài mà không claim là hỏng
+        (
+            draft.answer.strip() and not _REFUSAL.search(draft.answer)
+        )  # nêu nội dung mà không có claim nào dẫn nguồn
+        or _EMBEDDED_CLAIMS.search(draft.answer)
+        or '"claim_id"' in draft.answer
+        or _is_repetitive(draft.answer)
+        or len(draft.answer)
+        > _LONG_ANSWER_NO_CLAIMS  # "không đủ căn cứ" hợp lệ thì ngắn; dài mà không claim là hỏng
     )
 
 
@@ -173,6 +180,7 @@ LƯU Ý (lần trả lời lại): lần trước đầu ra bị lỗi. Viết `
 Đặt mọi claim vào trường `claims` (không viết "Claims:" trong `answer`), mỗi claim phải có `chunk_ids`
 và `quote` là một cụm từ chép NGUYÊN VĂN từ đoạn đó (không diễn đạt lại, không tóm tắt).
 """
+
 
 def _collapse(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).split())
@@ -199,11 +207,15 @@ def _repair_quote(quote: str, texts: list[str]) -> str | None:
             tn = t.translate(_QUOTE_CHARS).lower()
             if len(qn) != len(q) or len(tn) != len(t):
                 continue  # chữ đặc biệt đổi độ dài khi hạ chữ: không ánh xạ được vị trí, bỏ qua
-            m = SequenceMatcher(None, qn, tn, autojunk=False).find_longest_match(0, len(qn), 0, len(tn))
+            m = SequenceMatcher(None, qn, tn, autojunk=False).find_longest_match(
+                0, len(qn), 0, len(tn)
+            )
             if m.size > len(best):
                 best = t[m.b : m.b + m.size]
         best = best.strip()
-        if len(best) >= max(_MIN_REPAIRED_CHARS, _MIN_REPAIRED_RATIO * len(q)) and len(best) > len(best_overall):
+        if len(best) >= max(_MIN_REPAIRED_CHARS, _MIN_REPAIRED_RATIO * len(q)) and len(best) > len(
+            best_overall
+        ):
             best_overall = best
     return best_overall or None
 
@@ -292,7 +304,7 @@ _STATUS_VI = {
 }
 
 
-def _status(value) -> str:
+def _status(value: Any) -> str:
     code = getattr(value, "value", value)
     return f"{_STATUS_VI.get(code, code)} ({code})"
 
@@ -323,8 +335,14 @@ def _render_validity(request: GroundedAnswerRequest) -> str:
         return "chưa đánh giá hiệu lực"
     not_in_force = [r for r in v.document_results if r.status.value != "CON_HIEU_LUC"]
     if not_in_force:
-        lines.insert(0, "CHÚ Ý — các văn bản sau KHÔNG ở trạng thái còn hiệu lực, phải nêu rõ khi nhắc tới: "
-                     + "; ".join(f"{who(r.doc_id)} = {_STATUS_VI.get(r.status.value, r.status.value)}" for r in not_in_force))
+        lines.insert(
+            0,
+            "CHÚ Ý — các văn bản sau KHÔNG ở trạng thái còn hiệu lực, phải nêu rõ khi nhắc tới: "
+            + "; ".join(
+                f"{who(r.doc_id)} = {_STATUS_VI.get(r.status.value, r.status.value)}"
+                for r in not_in_force
+            ),
+        )
     return "\n".join(lines)
 
 
@@ -338,7 +356,7 @@ _MAX_CHANGE_LINES = 24
 _MAX_TARGETS_PER_NODE = 6
 
 
-def _vn_date(d) -> str:
+def _vn_date(d: Any) -> str:
     return d.strftime("%d/%m/%Y") if d else "chưa rõ"
 
 
@@ -369,20 +387,29 @@ def _render_changes(request: GroundedAnswerRequest) -> str:
 
     def eff(doc_id: str) -> str:
         d = docs.get(doc_id)
-        return f" (có hiệu lực từ {_vn_date(d.ngay_co_hieu_luc)})" if d and d.ngay_co_hieu_luc else ""
+        return (
+            f" (có hiệu lực từ {_vn_date(d.ngay_co_hieu_luc)})" if d and d.ngay_co_hieu_luc else ""
+        )
 
     lines: list[str] = []
-    seen: set[tuple] = set()
+    seen: set[tuple[Any, ...]] = set()
 
-    def walk(target: str, nodes, depth: int) -> None:
+    def walk(target: str, nodes: Any, depth: int) -> None:
         for n in nodes:
             if n.category.value != "LEGAL_EFFECT":
                 continue
-            acts = list(dict.fromkeys(
-                _ACTION_VI.get(c.action.value, c.action.value) for c in n.changes
-            )) or [_ACTION_VI.get(n.relationship.value, n.relationship.value)]
-            paths = list(dict.fromkeys(" > ".join(canonical_path(c.target_hierarchy_path)) or "toàn văn" for c in n.changes))
-            where = "; ".join(paths[:_MAX_TARGETS_PER_NODE]) + (" ..." if len(paths) > _MAX_TARGETS_PER_NODE else "")
+            acts = list(
+                dict.fromkeys(_ACTION_VI.get(c.action.value, c.action.value) for c in n.changes)
+            ) or [_ACTION_VI.get(n.relationship.value, n.relationship.value)]
+            paths = list(
+                dict.fromkeys(
+                    " > ".join(canonical_path(c.target_hierarchy_path)) or "toàn văn"
+                    for c in n.changes
+                )
+            )
+            where = "; ".join(paths[:_MAX_TARGETS_PER_NODE]) + (
+                " ..." if len(paths) > _MAX_TARGETS_PER_NODE else ""
+            )
             if n.direction == "outgoing":  # văn bản cha (target) tác động lên nút
                 actor, victim = name(target), name(n.document_id)
                 actor_eff = eff(target)
@@ -392,14 +419,17 @@ def _render_changes(request: GroundedAnswerRequest) -> str:
             key = (actor, victim, tuple(acts), where)
             if key not in seen:
                 seen.add(key)
-                lines.append(f"- {actor}{actor_eff} {', '.join(acts)} {victim}" + (f": {where}" if where else ""))
+                lines.append(
+                    f"- {actor}{actor_eff} {', '.join(acts)} {victim}"
+                    + (f": {where}" if where else "")
+                )
             if depth < 2:
                 walk(n.document_id, n.affected_by, depth + 1)
 
     for tree in request.document_changes.document_change_trees:
         walk(tree.document_id, tree.affected_by, 1)
     if len(lines) > _MAX_CHANGE_LINES:
-        lines = lines[:_MAX_CHANGE_LINES] + [f"- ... và {len(lines) - _MAX_CHANGE_LINES} dòng khác"]
+        lines = [*lines[:_MAX_CHANGE_LINES], f"- ... và {len(lines) - _MAX_CHANGE_LINES} dòng khác"]
     return "\n".join(lines) or "không tìm thấy văn bản tác động"
 
 
@@ -411,11 +441,19 @@ def _in_force_chunks(request: GroundedAnswerRequest) -> list[ScoredDocumentChunk
     (model hay lấy nhầm nội dung của văn bản chưa hiệu lực). Trạng thái vẫn nằm trong mục "Hiệu lực".
     Nếu loại hết thì giữ nguyên để còn nêu được trạng thái."""
     chunks = request.retrieval_context.document_chunks
-    bad = {r.doc_id for r in request.validity_decision.document_results if r.status.value in _NOT_USABLE}
+    bad = {
+        r.doc_id
+        for r in request.validity_decision.document_results
+        if r.status.value in _NOT_USABLE
+    }
     # Văn bản CHƯA có hiệu lực mà câu hỏi nêu đích danh thì nội dung của nó là căn cứ duy nhất để trả lời
     # (vd. "Luật số 24/2026/QH16 sửa đổi... gì?" hỏi ngày trước khi luật có hiệu lực); văn bản hết hiệu lực
     # vẫn bị loại vì đã có văn bản thay thế trong ngữ cảnh.
-    upcoming = {r.doc_id for r in request.validity_decision.document_results if r.status.value == "CHUA_CO_HIEU_LUC"}
+    upcoming = {
+        r.doc_id
+        for r in request.validity_decision.document_results
+        if r.status.value == "CHUA_CO_HIEU_LUC"
+    }
     bad -= upcoming & _named_in_query(request)
     kept = [c for c in chunks if c.doc_id not in bad]
     return kept or chunks
@@ -521,9 +559,12 @@ def _ground_claims(
     return supported, citations, rejected
 
 
-_IN_FORCE_NOTE = re.compile(r"\s*\(\s*còn hiệu lực(?:\s+từ\s+(?:ngày\s+)?[\d/\-]+)?\s*\)", re.IGNORECASE)
+_IN_FORCE_NOTE = re.compile(
+    r"\s*\(\s*còn hiệu lực(?:\s+từ\s+(?:ngày\s+)?[\d/\-]+)?\s*\)", re.IGNORECASE
+)
 _EFFECTIVE_DATE_SENTENCE = re.compile(
-    r"\s*\(?\s*Ngày có hiệu lực(?:\s*:|\s+từ(?:\s+ngày)?)?\s*\d{1,2}/\d{1,2}/\d{4}\s*\)?\s*\.?", re.IGNORECASE
+    r"\s*\(?\s*Ngày có hiệu lực(?:\s*:|\s+từ(?:\s+ngày)?)?\s*\d{1,2}/\d{1,2}/\d{4}\s*\)?\s*\.?",
+    re.IGNORECASE,
 )
 
 
@@ -564,7 +605,8 @@ def _append_missing_status(answer: str, request: GroundedAnswerRequest) -> str:
 # đoạn liên quan một claim (quote vẫn kiểm nguyên văn). Bước "reduce": viết `answer` từ các claim đã kiểm.
 # Ngân sách mỗi câu hỏi là 10 lượt LLM nên chỉ dùng tối đa _MAP_BATCHES + 1 lượt.
 _MULTI_SOURCE_QUERY = re.compile(
-    r"sửa đổi|bãi bỏ|thay thế|đối chiếu|so sánh|lập bảng|tổng hợp|những văn bản|văn bản nào|các văn bản", re.IGNORECASE
+    r"sửa đổi|bãi bỏ|thay thế|đối chiếu|so sánh|lập bảng|tổng hợp|những văn bản|văn bản nào|các văn bản",
+    re.IGNORECASE,
 )
 _MAP_BATCH_SIZE = 6
 _MAP_BATCHES = 2
@@ -621,7 +663,9 @@ class ReduceOut(BaseModel):
     answer: str
 
 
-def _map_order(request: GroundedAnswerRequest, chunks: list[ScoredDocumentChunk]) -> list[ScoredDocumentChunk]:
+def _map_order(
+    request: GroundedAnswerRequest, chunks: list[ScoredDocumentChunk]
+) -> list[ScoredDocumentChunk]:
     """Đoạn của văn bản được nêu đích danh trong câu hỏi lên trước; còn lại giữ thứ tự truy hồi."""
     named = _named_in_query(request)
     return sorted(chunks, key=lambda c: c.doc_id not in named)  # sắp xếp ổn định
@@ -636,7 +680,9 @@ async def _answer_map_reduce(
     as_of = request.as_of_date.isoformat() if request.as_of_date else "không nêu"
     names = _doc_names(request)
     ordered = _map_order(request, chunks)[: _MAP_BATCH_SIZE * _MAP_BATCHES]
-    clipped = [c.model_copy(update={"content_text": c.content_text[:_MAP_CHUNK_CHARS]}) for c in ordered]
+    clipped = [
+        c.model_copy(update={"content_text": c.content_text[:_MAP_CHUNK_CHARS]}) for c in ordered
+    ]
     batches = [clipped[i : i + _MAP_BATCH_SIZE] for i in range(0, len(clipped), _MAP_BATCH_SIZE)]
 
     async def run(batch: list[ScoredDocumentChunk]) -> list[MapNote]:
@@ -654,16 +700,23 @@ async def _answer_map_reduce(
         answer="",
         claims=[
             DraftClaim(claim_id=str(i + 1), claim=n.claim, chunk_ids=[n.chunk_id], quote=n.quote)
-            for i, n in enumerate(notes) if n.claim.strip()
+            for i, n in enumerate(notes)
+            if n.claim.strip()
         ],
     )
     supported, citations, rejected = _ground_claims(draft, by_id)
     if not supported:
         return None
-    lines = "\n".join(f"- [{s.source_chunk_ids[0]}] {s.claim}" for s in supported if s.source_chunk_ids)
+    lines = "\n".join(
+        f"- [{s.source_chunk_ids[0]}] {s.claim}" for s in supported if s.source_chunk_ids
+    )
     prompt = _REDUCE_PROMPT.format(
-        as_of=as_of, query=request.query, validity=_render_validity(request),
-        doc_info=_render_doc_info(request), changes=_render_changes(request), claims=lines,
+        as_of=as_of,
+        query=request.query,
+        validity=_render_validity(request),
+        doc_info=_render_doc_info(request),
+        changes=_render_changes(request),
+        claims=lines,
     )
     try:
         text = (await llm.generate_structured(prompt, ReduceOut)).answer.strip()
@@ -672,8 +725,11 @@ async def _answer_map_reduce(
     if not text:
         return None
     return GroundedLegalAnswer(
-        answer=_append_missing_status(_strip_in_force_notes(text, request), request), as_of_date=request.as_of_date,
-        supported_claims=supported, citations=citations, rejected_claims=rejected,
+        answer=_append_missing_status(_strip_in_force_notes(text, request), request),
+        as_of_date=request.as_of_date,
+        supported_claims=supported,
+        citations=citations,
+        rejected_claims=rejected,
     )
 
 
@@ -739,7 +795,9 @@ async def answer_question(
             break
 
     return GroundedLegalAnswer(
-        answer=_append_missing_status(_strip_in_force_notes(draft.answer, request), request) if supported else None,
+        answer=_append_missing_status(_strip_in_force_notes(draft.answer, request), request)
+        if supported
+        else None,
         as_of_date=request.as_of_date,
         supported_claims=supported,
         citations=citations,

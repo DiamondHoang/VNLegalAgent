@@ -4,18 +4,23 @@ from __future__ import annotations
 
 import asyncio
 
+from vnlegalagent.agents.legal_document_retrieval.title_ladder import search_title
 from vnlegalagent.ports.title_search import (
     TitleSearchUnavailable,
     TitleStrategy,
     fold,
     is_fuzzy_worthwhile,
 )
-from vnlegalagent.agents.legal_document_retrieval.title_ladder import search_title
 
 
 class Store:
     def __init__(self, exact=(), folded=(), similar=(), broken=False):
-        self.exact, self.folded, self.similar, self.broken = list(exact), list(folded), list(similar), broken
+        self.exact, self.folded, self.similar, self.broken = (
+            list(exact),
+            list(folded),
+            list(similar),
+            broken,
+        )
         self.calls: list[str] = []
 
     async def find_documents(self, *, title=None, limit=None, **_):
@@ -49,8 +54,13 @@ def test_stops_at_first_rung() -> None:
 
 
 def test_escalates_to_folded_then_similarity() -> None:
-    assert asyncio.run(search_title(Store(folded=["F"]), "tai chinh")).strategy is TitleStrategy.FOLDED
-    assert asyncio.run(search_title(Store(similar=["S"]), "tai chinh")).strategy is TitleStrategy.SIMILARITY
+    assert (
+        asyncio.run(search_title(Store(folded=["F"]), "tai chinh")).strategy is TitleStrategy.FOLDED
+    )
+    assert (
+        asyncio.run(search_title(Store(similar=["S"]), "tai chinh")).strategy
+        is TitleStrategy.SIMILARITY
+    )
 
 
 def test_missing_migration_reports_instead_of_failing() -> None:

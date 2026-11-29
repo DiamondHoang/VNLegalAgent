@@ -4,7 +4,7 @@ import asyncio
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort  # type: ignore[import-untyped]
+import onnxruntime as ort
 from tokenizers import Tokenizer
 
 DEFAULT_MAX_LENGTH = 512

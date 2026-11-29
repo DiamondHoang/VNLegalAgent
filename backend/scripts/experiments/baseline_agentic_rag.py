@@ -41,15 +41,14 @@ BACKEND = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BACKEND / "scripts" / "agents"))
 sys.path.insert(0, str(BACKEND / "scripts" / "experiments"))
 
-from pydantic import BaseModel, Field, field_validator  # noqa: E402
-
-from _common import COMPLETE_MARK, model_root, pick_run_dir  # noqa: E402
 from _baseline_common import VALIDITY, coerce_citations, coerce_validity, log_factory, write  # noqa: E402
+from _common import COMPLETE_MARK, model_root, pick_run_dir  # noqa: E402
 from neo4j import AsyncGraphDatabase  # noqa: E402
+from pydantic import BaseModel, Field, field_validator  # noqa: E402
 from qdrant_client import AsyncQdrantClient  # noqa: E402
 
-from vnlegalagent.config import REPO_ROOT, Settings  # noqa: E402
 from vnlegalagent.agents.legal_relationship_retrieval import retrieve_relationships  # noqa: E402
+from vnlegalagent.config import REPO_ROOT, Settings  # noqa: E402
 from vnlegalagent.contracts.agents import RelationshipRetrievalRequest  # noqa: E402
 from vnlegalagent.contracts.relationships import LEGAL_EFFECT_RELATIONSHIPS  # noqa: E402
 from vnlegalagent.datasets.e2e import load_e2e_cases  # noqa: E402
@@ -61,7 +60,9 @@ from vnlegalagent.infrastructure.qdrant import QdrantStore  # noqa: E402
 
 DATASET = Path(os.environ.get("E2E_DATASET") or REPO_ROOT / "dataset" / "e2e" / "e2e_240.jsonl")
 GRAPH = os.environ.get("AGENTIC_GRAPH", "0") == "1"
-BASE = REPO_ROOT / "results" / ("agentic_rag_graph" if GRAPH else "agentic_rag")  # results/<hệ thống>/<model>/run_N
+BASE = (
+    REPO_ROOT / "results" / ("agentic_rag_graph" if GRAPH else "agentic_rag")
+)  # results/<hệ thống>/<model>/run_N
 MAX_STEPS = int(os.environ.get("AGENTIC_MAX_STEPS", "8"))
 SEARCH_LIMIT = 10  # chunk mỗi lần tìm kiếm
 SQL_ROWS = 20  # dòng tối đa mỗi lần SQL
@@ -83,8 +84,12 @@ SQL_HINT = (
 # ----------------------------------------------------------------------------- schema đầu ra của LLM
 class Citation(BaseModel):
     chunk_id: str | None = Field(default=None, description="chunk_id đã đọc trong kết quả công cụ")
-    so_ky_hieu: str | None = Field(default=None, description="Số hiệu văn bản, ví dụ 293/2025/NĐ-CP")
-    provision: str | None = Field(default=None, description="Điều/khoản/điểm, ví dụ 'điểm b khoản 3 Điều 3'")
+    so_ky_hieu: str | None = Field(
+        default=None, description="Số hiệu văn bản, ví dụ 293/2025/NĐ-CP"
+    )
+    provision: str | None = Field(
+        default=None, description="Điều/khoản/điểm, ví dụ 'điểm b khoản 3 Điều 3'"
+    )
 
 
 class DocValidity(BaseModel):
@@ -96,8 +101,13 @@ class AgentStep(BaseModel):
     action: Literal["sql_query", "semantic_search", "keyword_search", "get_relationships", "final"]
     reasoning: str = Field(default="", description="Một hai câu: vì sao chọn bước này")
     sql: str | None = Field(default=None, description="action=sql_query: câu SELECT")
-    query: str | None = Field(default=None, description="action=semantic_search|keyword_search: nội dung tìm")
-    doc_ids: list[str] | None = Field(default=None, description="Lọc theo doc_id (tùy chọn) cho hai công cụ tìm kiếm; bắt buộc với get_relationships")
+    query: str | None = Field(
+        default=None, description="action=semantic_search|keyword_search: nội dung tìm"
+    )
+    doc_ids: list[str] | None = Field(
+        default=None,
+        description="Lọc theo doc_id (tùy chọn) cho hai công cụ tìm kiếm; bắt buộc với get_relationships",
+    )
     answer: str | None = Field(default=None, description="action=final: câu trả lời tiếng Việt")
     citations: list[Citation] = Field(default_factory=list, description="action=final")
 
@@ -107,7 +117,8 @@ class AgentStep(BaseModel):
         return coerce_citations(v, chunk_ids=True)
 
     document_validity: list[DocValidity] = Field(
-        default_factory=list, description="action=final: hiệu lực tại as_of_date của từng văn bản được dẫn"
+        default_factory=list,
+        description="action=final: hiệu lực tại as_of_date của từng văn bản được dẫn",
     )
 
     @field_validator("document_validity", mode="before")
@@ -151,7 +162,11 @@ GRAPH_NOTE = (
 def clip(value: Any) -> Any:
     if isinstance(value, (int, float, bool, type(None))):
         return value
-    text = json.dumps(value, ensure_ascii=False, default=str) if isinstance(value, (dict, list)) else str(value)
+    text = (
+        json.dumps(value, ensure_ascii=False, default=str)
+        if isinstance(value, (dict, list))
+        else str(value)
+    )
     return text if len(text) <= CELL_CHARS else text[:CELL_CHARS] + "…"
 
 
@@ -161,7 +176,9 @@ class Tools:
         self.pool, self.pg, self.qdrant, self.embedder = pool, pg, qdrant, embedder
         self.graph, self.max_depth = graph, max_depth
 
-    async def get_relationships(self, doc_ids: list[str] | None) -> tuple[list[dict[str, Any]], list[str]]:
+    async def get_relationships(
+        self, doc_ids: list[str] | None
+    ) -> tuple[list[dict[str, Any]], list[str]]:
         if self.graph is None:
             raise ValueError("công cụ get_relationships không có trong cấu hình này")
         if not doc_ids:
@@ -194,33 +211,50 @@ class Tools:
             async with self.pool.acquire() as conn, conn.transaction(readonly=True):
                 await conn.execute(f"SET LOCAL statement_timeout = {SQL_TIMEOUT_MS}")
                 rows = [dict(r) for r in await conn.fetch(wrapped)]
-        except Exception as exc:  # trả lỗi kèm gợi ý schema để agent tự sửa nhanh (không đổi prompt chính)
+        except (
+            Exception
+        ) as exc:  # trả lỗi kèm gợi ý schema để agent tự sửa nhanh (không đổi prompt chính)
             raise ValueError(f"{type(exc).__name__}: {exc} {SQL_HINT}") from exc
         seen = [str(r["chunk_id"]) for r in rows if r.get("chunk_id")]
         return [{k: clip(v) for k, v in r.items()} for r in rows], seen
 
     async def _hydrate(self, matches: list[Any]) -> list[dict[str, Any]]:
-        chunks = {c.chunk_id: c for c in await self.pg.get_chunks_by_ids([m.chunk_id for m in matches])}
-        docs = {d.id: d for d in await self.pg.get_documents_by_ids(list({m.doc_id for m in matches}))}
+        chunks = {
+            c.chunk_id: c for c in await self.pg.get_chunks_by_ids([m.chunk_id for m in matches])
+        }
+        docs = {
+            d.id: d for d in await self.pg.get_documents_by_ids(list({m.doc_id for m in matches}))
+        }
         out = []
         for m in matches:
             c, d = chunks.get(m.chunk_id), docs.get(m.doc_id)
-            out.append({
-                "rank": m.rank, "score": round(m.score, 4), "chunk_id": m.chunk_id, "doc_id": m.doc_id,
-                "so_ky_hieu": d.so_ky_hieu if d else None, "title": clip(d.title) if d and d.title else None,
-                "tinh_trang_hieu_luc": d.tinh_trang_hieu_luc if d else None,
-                "chunk_type": c.chunk_type if c else None, "hierarchy_path": clip(c.hierarchy_path) if c else None,
-                "text": clip(c.content_text) if c else None,
-            })
+            out.append(
+                {
+                    "rank": m.rank,
+                    "score": round(m.score, 4),
+                    "chunk_id": m.chunk_id,
+                    "doc_id": m.doc_id,
+                    "so_ky_hieu": d.so_ky_hieu if d else None,
+                    "title": clip(d.title) if d and d.title else None,
+                    "tinh_trang_hieu_luc": d.tinh_trang_hieu_luc if d else None,
+                    "chunk_type": c.chunk_type if c else None,
+                    "hierarchy_path": clip(c.hierarchy_path) if c else None,
+                    "text": clip(c.content_text) if c else None,
+                }
+            )
         return out
 
     async def semantic_search(self, query: str | None, doc_ids: list[str] | None):
         (vector,) = await self.embedder.embed([query or ""])
-        matches = await self.qdrant.dense_search(vector, doc_ids=doc_ids or None, limit=SEARCH_LIMIT)
+        matches = await self.qdrant.dense_search(
+            vector, doc_ids=doc_ids or None, limit=SEARCH_LIMIT
+        )
         return await self._hydrate(matches), [m.chunk_id for m in matches]
 
     async def keyword_search(self, query: str | None, doc_ids: list[str] | None):
-        matches = await self.qdrant.sparse_search(query or "", doc_ids=doc_ids or None, limit=SEARCH_LIMIT)
+        matches = await self.qdrant.sparse_search(
+            query or "", doc_ids=doc_ids or None, limit=SEARCH_LIMIT
+        )
         return await self._hydrate(matches), [m.chunk_id for m in matches]
 
 
@@ -233,16 +267,23 @@ def render_history(steps: list[dict[str, Any]]) -> str:
         obs = json.dumps(s["observation"], ensure_ascii=False, default=str)
         if len(obs) > OBS_CHARS:
             obs = obs[:OBS_CHARS] + "…(đã cắt)"
-        parts.append(f"[Bước {s['step']}] {s['action']} {json.dumps(args, ensure_ascii=False)}\nKết quả: {obs}")
+        parts.append(
+            f"[Bước {s['step']}] {s['action']} {json.dumps(args, ensure_ascii=False)}\nKết quả: {obs}"
+        )
     return "\n\n".join(parts)
 
 
 # ----------------------------------------------------------------------------- một câu
-async def run_case(case: dict[str, Any], settings: Settings, limiter: Any, tools: Tools, out_root: Path, log) -> dict[str, Any]:
+async def run_case(
+    case: dict[str, Any], settings: Settings, limiter: Any, tools: Tools, out_root: Path, log
+) -> dict[str, Any]:
     cdir = out_root / case["case_id"]
     cdir.mkdir(parents=True, exist_ok=True)
     llm = build_llm_client(settings, limiter)
-    write(cdir / "00_input.json", {"question": case["question"], "as_of_date": case["as_of_date"], "case": case})
+    write(
+        cdir / "00_input.json",
+        {"question": case["question"], "as_of_date": case["as_of_date"], "case": case},
+    )
     system = SYSTEM.format(as_of=case["as_of_date"], sql_rows=SQL_ROWS, limit=SEARCH_LIMIT,
                            validity=VALIDITY, max_steps=MAX_STEPS,
                            graph_tool=GRAPH_TOOL if GRAPH else "", graph_note=GRAPH_NOTE if GRAPH else "")  # fmt: skip
@@ -293,13 +334,18 @@ async def run_case(case: dict[str, Any], settings: Settings, limiter: Any, tools
                 if step.action != "sql_query" and first_search is None:
                     first_search = ids
                 seen.update(dict.fromkeys(ids))
-                if step.action != "get_relationships":  # ghi nhớ văn bản đã gặp (kết quả tìm kiếm hoặc dòng SQL)
+                if (
+                    step.action != "get_relationships"
+                ):  # ghi nhớ văn bản đã gặp (kết quả tìm kiếm hoặc dòng SQL)
                     for row in observation:
                         doc = row.get("doc_id") or (row.get("id") if "so_ky_hieu" in row else None)
                         if doc:
                             seen_docs.setdefault(str(doc), None)
             except Exception as exc:  # lỗi công cụ (SQL sai...) đưa lại cho LLM tự sửa
-                observation, error = {"error": f"{type(exc).__name__}: {exc}"}, f"{type(exc).__name__}: {exc}"
+                observation, error = (
+                    {"error": f"{type(exc).__name__}: {exc}"},
+                    f"{type(exc).__name__}: {exc}",
+                )
             steps.append({"step": n, "action": step.action, "reasoning": step.reasoning, "llm_ms": llm_ms,
                           "tool_ms": round((time.perf_counter() - t2) * 1000), "error": error,
                           "args": {"sql": step.sql, "query": step.query, "doc_ids": step.doc_ids, **args_used},
@@ -339,7 +385,9 @@ async def run_case(case: dict[str, Any], settings: Settings, limiter: Any, tools
 
 async def main() -> None:
     settings = Settings()
-    for attr, default in (("embedding_model_dir", "data/models/bge-m3-smoke"),):  # .env ghi đường dẫn tương đối
+    for attr, default in (
+        ("embedding_model_dir", "data/models/bge-m3-smoke"),
+    ):  # .env ghi đường dẫn tương đối
         p = Path(getattr(settings, attr) or default)
         setattr(settings, attr, p if p.is_absolute() else REPO_ROOT / p)
     out_root, resumed = pick_run_dir(model_root(BASE, settings))
@@ -371,7 +419,9 @@ async def main() -> None:
     driver = graph = None
     if GRAPH:
         driver = AsyncGraphDatabase.driver(
-            settings.neo4j_uri, auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()))
+            settings.neo4j_uri,
+            auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
+        )
         graph = Neo4jStore(driver)
     tools = Tools(pool, PostgresStore(pool), QdrantStore(qclient, collection=settings.qdrant_collection),
                   OnnxEmbedder(settings.embedding_model_dir), graph, settings.legal_relationship_retrieval_max_depth)  # fmt: skip
@@ -385,10 +435,16 @@ async def main() -> None:
                 log(f"câu {case['case_id']}: đã có kết quả, bỏ qua")
                 return prev
         async with sem:
-            clog = log if settings.e2e_concurrency == 1 else (lambda m, cid=case["case_id"]: log(f"[{cid}] {m}"))
+            clog = (
+                log
+                if settings.e2e_concurrency == 1
+                else (lambda m, cid=case["case_id"]: log(f"[{cid}] {m}"))
+            )
             clog(f"câu {case['case_id']}: {case['question']}")
             rec = await run_case(case, settings, limiter, tools, out_root, clog)
-            clog(f"  -> {rec['status']} ({rec['duration_ms']}ms, {rec['n_steps']} bước); trả lời: {rec['answer']}")
+            clog(
+                f"  -> {rec['status']} ({rec['duration_ms']}ms, {rec['n_steps']} bước); trả lời: {rec['answer']}"
+            )
             return rec
 
     try:
@@ -400,10 +456,13 @@ async def main() -> None:
         if driver is not None:
             await driver.close()
     (out_root / "records.jsonl").write_text(
-        "".join(json.dumps(r, ensure_ascii=False, default=str) + "\n" for r in records), encoding="utf-8"
+        "".join(json.dumps(r, ensure_ascii=False, default=str) + "\n" for r in records),
+        encoding="utf-8",
     )
     if not any(r["status"] == "error" for r in records):
-        (out_root / COMPLETE_MARK).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+        (out_root / COMPLETE_MARK).write_text(
+            datetime.now().isoformat(timespec="seconds"), encoding="utf-8"
+        )
     log(f"xong {len(records)} câu; kết quả: {out_root}")
 
 

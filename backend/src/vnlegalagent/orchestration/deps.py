@@ -7,8 +7,9 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from vnlegalagent.config import Limits
+from vnlegalagent.agents.hybrid_retrieval import HybridConfig
 from vnlegalagent.agents.query_planning.planner import Clock
+from vnlegalagent.config import Limits
 from vnlegalagent.ports import (
     DocumentStore,
     Embedder,
@@ -18,7 +19,6 @@ from vnlegalagent.ports import (
     RunStore,
     SemanticStore,
 )
-from vnlegalagent.agents.hybrid_retrieval import HybridConfig
 
 
 @dataclass
