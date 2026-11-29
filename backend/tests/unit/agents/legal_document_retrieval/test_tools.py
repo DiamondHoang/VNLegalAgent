@@ -9,13 +9,18 @@ from tests.fakes import FakeDocumentStore, make_chunk, make_doc
 
 from vnlegalagent.agents.legal_document_retrieval.agent import LegalDocumentRetrievalAgent
 from vnlegalagent.agents.legal_document_retrieval.collector import EvidenceCollector
-from vnlegalagent.agents.legal_document_retrieval.tools import DOCUMENT_TOOL_NAMES, document_retrieval_tools
+from vnlegalagent.agents.legal_document_retrieval.tools import (
+    DOCUMENT_TOOL_NAMES,
+    document_retrieval_tools,
+)
 
 
 def _store() -> FakeDocumentStore:
     docs = [make_doc("d1", "10/2025/NĐ-CP"), make_doc("d2", "20/2025/NĐ-CP")]
     chunks = [
-        make_chunk("c1", "d1", "Điều 5 quy định về 20/2025/NĐ-CP và mức phạt", {"điều": {"nhãn": "Điều 5"}}),
+        make_chunk(
+            "c1", "d1", "Điều 5 quy định về 20/2025/NĐ-CP và mức phạt", {"điều": {"nhãn": "Điều 5"}}
+        ),
         make_chunk("c2", "d1", "nội dung khác"),
     ]
     return FakeDocumentStore(docs, chunks)
@@ -42,7 +47,11 @@ def test_keyword_search_scoped_to_given_documents() -> None:
     collector = EvidenceCollector()
     tools = _tools(_store(), collector)
     out = json.loads(
-        asyncio.run(tools["search_chunks_by_document_keyword"].ainvoke({"document_ids": ["d1"], "keyword": "20/2025/NĐ-CP"}))
+        asyncio.run(
+            tools["search_chunks_by_document_keyword"].ainvoke(
+                {"document_ids": ["d1"], "keyword": "20/2025/NĐ-CP"}
+            )
+        )
     )
     assert out["count"] == 1 and "c1" in collector.chunks
 
@@ -50,7 +59,11 @@ def test_keyword_search_scoped_to_given_documents() -> None:
 def test_get_chunks_by_document_collects_chunks() -> None:
     collector = EvidenceCollector()
     tools = _tools(_store(), collector)
-    out = json.loads(asyncio.run(tools["get_chunks_by_document"].ainvoke({"document_ids": ["d1"], "dieu": "Điều 5"})))
+    out = json.loads(
+        asyncio.run(
+            tools["get_chunks_by_document"].ainvoke({"document_ids": ["d1"], "dieu": "Điều 5"})
+        )
+    )
     assert out["count"] >= 1
 
 

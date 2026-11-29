@@ -40,11 +40,11 @@ BACKEND = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BACKEND / "scripts" / "agents"))
 sys.path.insert(0, str(BACKEND / "scripts" / "experiments"))
 
+from _baseline_common import VALIDITY, coerce_citations, coerce_validity, log_factory, write  # noqa: E402
+from _common import COMPLETE_MARK, model_root, pick_run_dir  # noqa: E402
 from pydantic import BaseModel, Field, field_validator  # noqa: E402
 from qdrant_client import AsyncQdrantClient  # noqa: E402
 
-from _common import COMPLETE_MARK, model_root, pick_run_dir  # noqa: E402
-from _baseline_common import VALIDITY, coerce_citations, coerce_validity, log_factory, write  # noqa: E402
 from vnlegalagent.agents.hybrid_retrieval import HybridConfig, hybrid_search  # noqa: E402
 from vnlegalagent.config import REPO_ROOT, Settings  # noqa: E402
 from vnlegalagent.contracts.agents import SemanticRetrievalRequest  # noqa: E402
@@ -63,7 +63,9 @@ CHUNK_CHARS = 3000  # cắt mỗi đoạn trong prompt (đoạn dài hiếm)
 
 
 class Citation(BaseModel):
-    chunk_id: str | None = Field(default=None, description="chunk_id của đoạn đã dùng, lấy từ ngữ cảnh")
+    chunk_id: str | None = Field(
+        default=None, description="chunk_id của đoạn đã dùng, lấy từ ngữ cảnh"
+    )
     so_ky_hieu: str | None = Field(default=None, description="Số hiệu văn bản")
     provision: str | None = Field(default=None, description="Điều/khoản/điểm")
 
@@ -83,7 +85,8 @@ class RagAnswer(BaseModel):
         return coerce_citations(v, chunk_ids=True)
 
     document_validity: list[DocValidity] = Field(
-        default_factory=list, description="Hiệu lực tại ngày hiệu lực đã cho của từng văn bản được dẫn"
+        default_factory=list,
+        description="Hiệu lực tại ngày hiệu lực đã cho của từng văn bản được dẫn",
     )
 
     @field_validator("document_validity", mode="before")
@@ -133,7 +136,9 @@ def render_context(chunks: list[dict[str, Any]]) -> str:
 class Retriever:
     def __init__(self, pg: PostgresStore, qdrant: QdrantStore, embedder: Any | None) -> None:
         self.pg, self.qdrant, self.embedder = pg, qdrant, embedder
-        self.hybrid_cfg = dataclasses.replace(HybridConfig(use_rerank=False), candidate_depth=max(50, TOP_K))
+        self.hybrid_cfg = dataclasses.replace(
+            HybridConfig(use_rerank=False), candidate_depth=max(50, TOP_K)
+        )
 
     async def search(self, query: str) -> list[Any]:
         if MODE == "bm25":
@@ -150,8 +155,12 @@ class Retriever:
     async def hydrate(self, matches: list[Any]) -> list[dict[str, Any]]:
         if not matches:
             return []
-        chunks = {c.chunk_id: c for c in await self.pg.get_chunks_by_ids([m.chunk_id for m in matches])}
-        docs = {d.id: d for d in await self.pg.get_documents_by_ids(list({m.doc_id for m in matches}))}
+        chunks = {
+            c.chunk_id: c for c in await self.pg.get_chunks_by_ids([m.chunk_id for m in matches])
+        }
+        docs = {
+            d.id: d for d in await self.pg.get_documents_by_ids(list({m.doc_id for m in matches}))
+        }
         out = []
         for m in matches:
             c, d = chunks.get(m.chunk_id), docs.get(m.doc_id)
@@ -167,11 +176,16 @@ class Retriever:
         return out
 
 
-async def run_case(case: dict[str, Any], settings: Settings, limiter: Any, retr: Retriever, out_root: Path, log) -> dict[str, Any]:
+async def run_case(
+    case: dict[str, Any], settings: Settings, limiter: Any, retr: Retriever, out_root: Path, log
+) -> dict[str, Any]:
     cdir = out_root / case["case_id"]
     cdir.mkdir(parents=True, exist_ok=True)
     llm = build_llm_client(settings, limiter)
-    write(cdir / "00_input.json", {"question": case["question"], "as_of_date": case["as_of_date"], "case": case})
+    write(
+        cdir / "00_input.json",
+        {"question": case["question"], "as_of_date": case["as_of_date"], "case": case},
+    )
     status, failure, out, chunks = "succeeded", None, None, []
     t0 = time.perf_counter()
     try:
@@ -189,7 +203,10 @@ async def run_case(case: dict[str, Any], settings: Settings, limiter: Any, retr:
               "prompt": prompt, "output": out.model_dump(mode="json")})  # fmt: skip
     except Exception as exc:
         status, failure = "error", f"{type(exc).__name__}: {exc}"
-        write(cdir / "02_llm_answer.json", {"stage": "llm_answer", "status": "error", "error": traceback.format_exc()})
+        write(
+            cdir / "02_llm_answer.json",
+            {"stage": "llm_answer", "status": "error", "error": traceback.format_exc()},
+        )
         log(f"  LỖI: {failure}")
     if status == "succeeded" and not (out and out.answer.strip()):
         status, failure = "failed", "không tạo được câu trả lời"
@@ -218,7 +235,9 @@ async def run_case(case: dict[str, Any], settings: Settings, limiter: Any, retr:
 
 async def main() -> None:
     settings = Settings()
-    p = Path(settings.embedding_model_dir or "data/models/bge-m3-smoke")  # .env ghi đường dẫn tương đối
+    p = Path(
+        settings.embedding_model_dir or "data/models/bge-m3-smoke"
+    )  # .env ghi đường dẫn tương đối
     settings.embedding_model_dir = p if p.is_absolute() else REPO_ROOT / p
     out_root, resumed = pick_run_dir(model_root(BASE, settings))
     out_root.mkdir(parents=True, exist_ok=True)
@@ -245,7 +264,9 @@ async def main() -> None:
     pool = await create_pool(settings.postgres_dsn)
     qclient = AsyncQdrantClient(url=settings.qdrant_url, check_compatibility=False)
     embedder = OnnxEmbedder(settings.embedding_model_dir) if MODE != "bm25" else None
-    retr = Retriever(PostgresStore(pool), QdrantStore(qclient, collection=settings.qdrant_collection), embedder)
+    retr = Retriever(
+        PostgresStore(pool), QdrantStore(qclient, collection=settings.qdrant_collection), embedder
+    )
     sem = asyncio.Semaphore(settings.e2e_concurrency)
 
     async def one(case: dict[str, Any]) -> dict[str, Any]:
@@ -256,10 +277,16 @@ async def main() -> None:
                 log(f"câu {case['case_id']}: đã có kết quả, bỏ qua")
                 return prev
         async with sem:
-            clog = log if settings.e2e_concurrency == 1 else (lambda m, cid=case["case_id"]: log(f"[{cid}] {m}"))
+            clog = (
+                log
+                if settings.e2e_concurrency == 1
+                else (lambda m, cid=case["case_id"]: log(f"[{cid}] {m}"))
+            )
             clog(f"câu {case['case_id']}: {case['question']}")
             rec = await run_case(case, settings, limiter, retr, out_root, clog)
-            clog(f"  -> {rec['status']} ({rec['duration_ms']}ms, ref rank {rec['first_ref_rank']}); trả lời: {rec['answer']}")
+            clog(
+                f"  -> {rec['status']} ({rec['duration_ms']}ms, ref rank {rec['first_ref_rank']}); trả lời: {rec['answer']}"
+            )
             return rec
 
     try:
@@ -269,10 +296,13 @@ async def main() -> None:
         await qclient.close()
         await pool.close()
     (out_root / "records.jsonl").write_text(
-        "".join(json.dumps(r, ensure_ascii=False, default=str) + "\n" for r in records), encoding="utf-8"
+        "".join(json.dumps(r, ensure_ascii=False, default=str) + "\n" for r in records),
+        encoding="utf-8",
     )
     if not any(r["status"] == "error" for r in records):
-        (out_root / COMPLETE_MARK).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+        (out_root / COMPLETE_MARK).write_text(
+            datetime.now().isoformat(timespec="seconds"), encoding="utf-8"
+        )
     log(f"xong {len(records)} câu; kết quả: {out_root}")
 
 

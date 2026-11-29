@@ -3,9 +3,9 @@
 import pytest
 
 from fakes import FakeDocumentStore, make_chunk, make_doc
+from vnlegalagent.agents.legal_document_retrieval import retrieve_documents
 from vnlegalagent.contracts.agents import DocumentRetrievalAction as A
 from vnlegalagent.contracts.agents import DocumentRetrievalRequest
-from vnlegalagent.agents.legal_document_retrieval import retrieve_documents
 
 
 def _store() -> FakeDocumentStore:
@@ -136,12 +136,20 @@ async def test_bad_parameters_are_value_errors_not_empty_results(
 
 
 def test_sanitize_metadata_filters_drops_invented_fields_and_non_scalars() -> None:
+    from vnlegalagent.agents.legal_document_retrieval import (
+        FILTERABLE_FIELDS,
+        sanitize_metadata_filters,
+    )
     from vnlegalagent.infrastructure.postgres.store import _FILTERABLE
-    from vnlegalagent.agents.legal_document_retrieval import FILTERABLE_FIELDS, sanitize_metadata_filters
 
     assert FILTERABLE_FIELDS == _FILTERABLE  # hai danh sách phải khớp
     got = sanitize_metadata_filters(
-        {"co_quan_ban_hanh": "Chính phủ", "document_type": "Nghị định", "so_ky_hieu": ["1/2020"], "nganh": ""}
+        {
+            "co_quan_ban_hanh": "Chính phủ",
+            "document_type": "Nghị định",
+            "so_ky_hieu": ["1/2020"],
+            "nganh": "",
+        }
     )
     assert got == {"co_quan_ban_hanh": "Chính phủ"}
     assert sanitize_metadata_filters(None) == {}

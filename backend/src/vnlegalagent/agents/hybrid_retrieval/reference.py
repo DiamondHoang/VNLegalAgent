@@ -8,10 +8,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from vnlegalagent.contracts.agents import SemanticCandidates
-from vnlegalagent.ports.embedding import Embedder
-from vnlegalagent.ports.reranker import Reranker
-from vnlegalagent.ports.semantic_store import SemanticStore
 from vnlegalagent.agents.hybrid_retrieval.fusion import (
     DEFAULT_FUSION_LIMIT,
     DEFAULT_RRF_K,
@@ -20,6 +16,10 @@ from vnlegalagent.agents.hybrid_retrieval.fusion import (
 )
 from vnlegalagent.agents.hybrid_retrieval.parent_context import parent_contexts
 from vnlegalagent.agents.hybrid_retrieval.rerank import DEFAULT_RERANK_TOP_K, rerank_candidates
+from vnlegalagent.contracts.agents import SemanticCandidates
+from vnlegalagent.ports.embedding import Embedder
+from vnlegalagent.ports.reranker import Reranker
+from vnlegalagent.ports.semantic_store import SemanticStore
 
 FINAL_TOP_K = 20
 

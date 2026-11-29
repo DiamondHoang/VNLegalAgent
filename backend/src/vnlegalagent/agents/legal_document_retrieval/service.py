@@ -34,7 +34,8 @@ FILTERABLE_FIELDS = frozenset({
 def sanitize_metadata_filters(filters: dict[str, object] | None) -> dict[str, object]:
     """Bỏ bộ lọc LLM bịa (trường lạ như `document_type`, giá trị danh sách/dict) thay vì làm hỏng cả lượt."""
     return {
-        k: v for k, v in (filters or {}).items()
+        k: v
+        for k, v in (filters or {}).items()
         if k in FILTERABLE_FIELDS and isinstance(v, str | bool) and v != ""
     }
 
@@ -73,7 +74,9 @@ async def retrieve_documents(
             "FIND_DOCUMENTS cần số hiệu, tiêu đề hoặc bộ lọc",
         )
         found = await store.find_documents(
-            so_ky_hieu=so, title=title, metadata_filters=sanitize_metadata_filters(request.metadata_filters) or None
+            so_ky_hieu=so,
+            title=title,
+            metadata_filters=sanitize_metadata_filters(request.metadata_filters) or None,
         )
         ambiguous = so is not None and len(found) > 1
         return DocumentRetrievalResult(

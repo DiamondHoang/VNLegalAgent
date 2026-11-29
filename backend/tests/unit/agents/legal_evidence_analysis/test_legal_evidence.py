@@ -5,6 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from fakes import ScriptedLlm, make_chunk, make_doc
+from vnlegalagent.agents.legal_evidence_analysis import (
+    ExtractedChange,
+    ExtractedChanges,
+    analyze_evidence,
+)
 from vnlegalagent.contracts.agents import (
     ChangeAction,
     RelationshipNode,
@@ -12,11 +17,6 @@ from vnlegalagent.contracts.agents import (
     RelationshipType,
     RetrievalContext,
     ScoredDocumentChunk,
-)
-from vnlegalagent.agents.legal_evidence_analysis import (
-    ExtractedChange,
-    ExtractedChanges,
-    analyze_evidence,
 )
 
 A_TEXT = "Thời hạn xử lý hồ sơ là 10 ngày làm việc."
@@ -146,12 +146,17 @@ async def test_swapped_pair_with_wrong_action_is_not_repaired() -> None:
 
 
 LONG_TREES = [RelationshipTree(document_id="185254", affected_by=[_node("186426", SUA)])]
-LONG_CHUNKS = [_scored("185254_000001", "185254", A_TEXT, A_PATH), _scored("186426_000001", "186426", B_TEXT)]
+LONG_CHUNKS = [
+    _scored("185254_000001", "185254", A_TEXT, A_PATH),
+    _scored("186426_000001", "186426", B_TEXT),
+]
 
 
 async def _run_long(**kw: Any) -> list[Any]:
     base: dict[str, Any] = {
-        "source_chunk_ids": ["185254_000001", "186426_000001"], "source_doc_id": "186426", "target_doc_id": "185254"
+        "source_chunk_ids": ["185254_000001", "186426_000001"],
+        "source_doc_id": "186426",
+        "target_doc_id": "185254",
     }
     llm = ScriptedLlm(ExtractedChanges(changes=[_change(**(base | kw))]))
     out = await analyze_evidence(_context(LONG_TREES, LONG_CHUNKS), llm)
@@ -268,21 +273,37 @@ async def test_prompt_lists_only_pairs_and_chunks_from_context() -> None:
 
 async def test_prompt_includes_every_chunk_without_truncation() -> None:
     """Không cắt ngữ cảnh: mọi đoạn (kể cả đoạn rất dài) đều vào prompt nguyên vẹn."""
-    chunks = [_scored("cA", "A", "x" * 20_000), _scored("cB", "B", B_TEXT), _scored("cC", "B", "y" * 20_000)]
+    chunks = [
+        _scored("cA", "A", "x" * 20_000),
+        _scored("cB", "B", B_TEXT),
+        _scored("cC", "B", "y" * 20_000),
+    ]
     llm = ScriptedLlm(ExtractedChanges(changes=[]))
     out = await analyze_evidence(_context(TREES, chunks), llm)
     assert len(llm.prompts) == 1
-    assert "x" * 20_000 in llm.prompts[0] and "y" * 20_000 in llm.prompts[0] and B_TEXT in llm.prompts[0]
+    assert (
+        "x" * 20_000 in llm.prompts[0]
+        and "y" * 20_000 in llm.prompts[0]
+        and B_TEXT in llm.prompts[0]
+    )
     assert not any(d.code == "context_truncated" for d in out.diagnostics)
-
 
 
 async def test_explicit_repeal_list_expands_to_each_article() -> None:
     trees = [RelationshipTree(document_id="A", affected_by=[_node("B", RelationshipType.BAI_BO)])]
     chunks = [_scored("cB", "B", "Bãi bỏ Điều 3, Điều 4 và Điều 5 của A.")]
-    llm = ScriptedLlm(ExtractedChanges(changes=[
-        _change(action=ChangeAction.BAI_BO, source_chunk_ids=["cB"], old_text=None, new_text=None)
-    ]))
+    llm = ScriptedLlm(
+        ExtractedChanges(
+            changes=[
+                _change(
+                    action=ChangeAction.BAI_BO,
+                    source_chunk_ids=["cB"],
+                    old_text=None,
+                    new_text=None,
+                )
+            ]
+        )
+    )
     result = await analyze_evidence(_context(trees, chunks), llm)
     changes = result.changes.document_change_trees[0].affected_by[0].changes
     assert [c.target_hierarchy_path for c in changes] == [
@@ -323,14 +344,20 @@ async def test_evidence_chunk_comes_first_and_preamble_is_not_evidence() -> None
         _scored("cA", "A", A_TEXT),
     ]
     llm = ScriptedLlm(ExtractedChanges(changes=[]))
-    await analyze_evidence(_context([RelationshipTree(document_id="A", affected_by=[_node("B", SUA)])], chunks), llm)
+    await analyze_evidence(
+        _context([RelationshipTree(document_id="A", affected_by=[_node("B", SUA)])], chunks), llm
+    )
     prompt = llm.prompts[0]
     assert prompt.index("[cB2]") < prompt.index("[cB0]") < prompt.index("[cA]")
 
 
 async def test_pair_without_evidence_is_not_asked_when_another_pair_has_evidence() -> None:
     trees = [RelationshipTree(document_id="A", affected_by=[_node("B", SUA), _node("C", SUA)])]
-    chunks = [_scored("cB", "B", B_TEXT), _scored("cC", "C", "Quy định chung về tổ chức."), _scored("cA", "A", A_TEXT)]
+    chunks = [
+        _scored("cB", "B", B_TEXT),
+        _scored("cC", "C", "Quy định chung về tổ chức."),
+        _scored("cA", "A", A_TEXT),
+    ]
     llm = ScriptedLlm(ExtractedChanges(changes=[]))
     out = await analyze_evidence(_context(trees, chunks), llm)
     assert "- B -> A" in llm.prompts[0] and "- C -> A" not in llm.prompts[0]
@@ -339,12 +366,30 @@ async def test_pair_without_evidence_is_not_asked_when_another_pair_has_evidence
 
 async def test_outgoing_node_means_parent_acts_on_node() -> None:
     """Nút `outgoing` (cạnh đi từ gốc ra): văn bản cha tác động lên nút, nên cặp là (cha -> nút)."""
-    trees = [RelationshipTree(document_id="A", affected_by=[_node("B", SUA).model_copy(update={"direction": "outgoing"})])]
+    trees = [
+        RelationshipTree(
+            document_id="A",
+            affected_by=[_node("B", SUA).model_copy(update={"direction": "outgoing"})],
+        )
+    ]
     llm = ScriptedLlm(
-        ExtractedChanges(changes=[_change(source_doc_id="A", target_doc_id="B", source_chunk_ids=["cA"], new_text=None, old_text=None)])
+        ExtractedChanges(
+            changes=[
+                _change(
+                    source_doc_id="A",
+                    target_doc_id="B",
+                    source_chunk_ids=["cA"],
+                    new_text=None,
+                    old_text=None,
+                )
+            ]
+        )
     )
     # Văn bản tác động (A) phải có đoạn nêu hành động thay đổi, nếu không thay đổi bị loại (chỉ dẫn chiếu).
-    chunks = [_scored("cA", "A", "Sửa đổi khoản 1 Điều 5 của văn bản B như sau: 7 ngày làm việc."), CHUNKS[1]]
+    chunks = [
+        _scored("cA", "A", "Sửa đổi khoản 1 Điều 5 của văn bản B như sau: 7 ngày làm việc."),
+        CHUNKS[1],
+    ]
     out = await analyze_evidence(_context(trees, chunks), llm)
     assert "- A -> B" in llm.prompts[0]
     (change,) = out.changes.document_change_trees[0].affected_by[0].changes
@@ -369,9 +414,12 @@ async def test_new_text_duplicated_as_old_is_replaced_with_actual_target_text() 
 
 def test_only_a_unique_explicit_substitution_supplies_old_and_new() -> None:
     from vnlegalagent.agents.legal_evidence_analysis.source_spans import substitution_text
-    chunk = _scored("new", "B", 'Thay cụm từ “15 ngày” bằng cụm từ “20 ngày” tại khoản 2 Điều 7.')
+
+    chunk = _scored("new", "B", "Thay cụm từ “15 ngày” bằng cụm từ “20 ngày” tại khoản 2 Điều 7.")
     assert substitution_text(chunk) == ("15 ngày", "20 ngày")
-    multiple = chunk.model_copy(update={"content_text": chunk.content_text + ' Thay từ “A” bằng từ “B”.'})
+    multiple = chunk.model_copy(
+        update={"content_text": chunk.content_text + " Thay từ “A” bằng từ “B”."}
+    )
     assert substitution_text(multiple) is None
 
 
@@ -387,29 +435,45 @@ async def test_new_text_cannot_be_copied_from_target_only() -> None:
     llm = ScriptedLlm(ExtractedChanges(changes=[_change(new_text=A_TEXT)]))
     result = await analyze_evidence(_context(TREES, CHUNKS), llm)
     (change,) = result.changes.document_change_trees[0].affected_by[0].changes
-    assert change.new_text is None  # new_text chỉ lấy từ văn bản tác động, không sao chép từ văn bản bị sửa
+    assert (
+        change.new_text is None
+    )  # new_text chỉ lấy từ văn bản tác động, không sao chép từ văn bản bị sửa
     assert any(d.code == "text_dropped" for d in result.diagnostics)
 
 
 def test_amendment_heading_and_prefix_beat_citations_in_new_text() -> None:
-    from vnlegalagent.agents.legal_evidence_analysis.source_spans import directive_path, replacement_text
-    chunk = _scored("new", "B",
+    from vnlegalagent.agents.legal_evidence_analysis.source_spans import (
+        directive_path,
+        replacement_text,
+    )
+
+    chunk = _scored(
+        "new",
+        "B",
         "Sửa đổi điểm c khoản 1 như sau:\n“c) Áp dụng Điều 9 Nghị định 12/2020/NĐ-CP.”",
-        {"điều": {"nhãn": "Điều 4", "tiêu_đề": "Sửa đổi, bổ sung Điều 3 của văn bản A"}})
-    assert directive_path(chunk) == {"điều": {"nhãn": "Điều 3", "khoản": {
-        "nhãn": "Khoản 1", "điểm": {"nhãn": "Điểm c"}}}}
+        {"điều": {"nhãn": "Điều 4", "tiêu_đề": "Sửa đổi, bổ sung Điều 3 của văn bản A"}},
+    )
+    assert directive_path(chunk) == {
+        "điều": {"nhãn": "Điều 3", "khoản": {"nhãn": "Khoản 1", "điểm": {"nhãn": "Điểm c"}}}
+    }
     assert replacement_text(chunk) == "c) Áp dụng Điều 9 Nghị định 12/2020/NĐ-CP."
 
 
 def test_multi_provision_directive_is_not_collapsed_into_one_guessed_path() -> None:
     from vnlegalagent.agents.legal_evidence_analysis.source_spans import directive_path
+
     assert directive_path(_scored("new", "B", "Bãi bỏ Điều 3 và Điều 4 của A.")) is None
 
 
 def test_article_heading_does_not_erase_compatible_specific_location() -> None:
     from vnlegalagent.agents.legal_evidence_analysis.analyze import _complete_from_sources
-    chunk = _scored("cB", "B", "Nội dung của khoản sửa đổi.",
-        {"điều": {"nhãn": "Điều 1", "tiêu_đề": "Sửa đổi Điều 5 của văn bản A"}})
+
+    chunk = _scored(
+        "cB",
+        "B",
+        "Nội dung của khoản sửa đổi.",
+        {"điều": {"nhãn": "Điều 1", "tiêu_đề": "Sửa đổi Điều 5 của văn bản A"}},
+    )
     completed = _complete_from_sources(_change(source_chunk_ids=["cB"]), {"cB": chunk})
     assert completed.target_hierarchy_path == A_PATH
 
@@ -425,14 +489,16 @@ async def test_prompt_includes_original_hierarchy_and_preserves_chunk_id() -> No
 def test_explicit_substitution_uses_location_after_quoted_payload() -> None:
     from vnlegalagent.agents.legal_evidence_analysis.source_spans import directive_path
 
-    chunk = _scored("new", "B", 'Thay cụm từ “Điều 4” bằng cụm từ “Điều 9” tại khoản 2 Điều 7.')
+    chunk = _scored("new", "B", "Thay cụm từ “Điều 4” bằng cụm từ “Điều 9” tại khoản 2 Điều 7.")
     assert directive_path(chunk) == {"điều": {"nhãn": "Điều 7", "khoản": {"nhãn": "Khoản 2"}}}
 
 
 async def test_explicit_replacement_preserves_opening_words_missing_from_model_excerpt() -> None:
     full = "1. Thời hạn xử lý hồ sơ là 7 ngày làm việc."
-    source = _scored("cB", "B", f'Sửa đổi khoản 1 Điều 5 như sau:\n“{full}”')
-    llm = ScriptedLlm(ExtractedChanges(changes=[_change(new_text=full[3:], source_chunk_ids=["cB"])]))
+    source = _scored("cB", "B", f"Sửa đổi khoản 1 Điều 5 như sau:\n“{full}”")
+    llm = ScriptedLlm(
+        ExtractedChanges(changes=[_change(new_text=full[3:], source_chunk_ids=["cB"])])
+    )
     result = await analyze_evidence(_context(TREES, [CHUNKS[0], source]), llm)
     (change,) = result.changes.document_change_trees[0].affected_by[0].changes
     assert change.new_text == full

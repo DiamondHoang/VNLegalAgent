@@ -26,7 +26,10 @@ import pyarrow.parquet as pq
 from neo4j import AsyncGraphDatabase
 from qdrant_client import AsyncQdrantClient
 
-for _stream in (sys.stdout, sys.stderr):  # Windows: console mặc định cp1252 không in được tiếng Việt
+for _stream in (
+    sys.stdout,
+    sys.stderr,
+):  # Windows: console mặc định cp1252 không in được tiếng Việt
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -60,7 +63,7 @@ async def wait_for_services(st: Settings, attempts: int = 60) -> None:
             await driver.verify_connectivity()
             await driver.close()
             return
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             if i == attempts - 1:
                 raise
             say(f"đợi dịch vụ ({type(exc).__name__}) {i + 1}/{attempts}")
@@ -90,7 +93,7 @@ class _Progress:
             try:
                 await self._inner.upsert(items)
                 break
-            except Exception:  # noqa: BLE001
+            except Exception:
                 if attempt == 5:
                     raise
                 await asyncio.sleep(5 * (attempt + 1))
@@ -116,7 +119,9 @@ async def main() -> None:
     pool = await create_pool(st.postgres_dsn)
     await migrate(pool)
     pg = PostgresStore(pool)
-    driver = AsyncGraphDatabase.driver(st.neo4j_uri, auth=(st.neo4j_user, st.neo4j_password.get_secret_value()))
+    driver = AsyncGraphDatabase.driver(
+        st.neo4j_uri, auth=(st.neo4j_user, st.neo4j_password.get_secret_value())
+    )
     graph = Neo4jStore(driver)
     await graph.ensure_schema()
     client = AsyncQdrantClient(url=st.qdrant_url, check_compatibility=False, timeout=300)

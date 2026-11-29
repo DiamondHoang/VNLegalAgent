@@ -86,9 +86,16 @@ class Neo4jStore:
     ) -> list[RelationshipTree]:
         types = relationship_types or list(RelationshipType)
         if full_traversal:
-            return [await self._bfs_tree(i, types, int(max_depth), include_outgoing) for i in document_ids]
+            return [
+                await self._bfs_tree(i, types, int(max_depth), include_outgoing)
+                for i in document_ids
+            ]
         rel_pattern = "|".join(t.value for t in types)  # chỉ giá trị enum
-        v = " AND all(e IN relationships(p) WHERE coalesce(e.verified, true))" if self._verified_only else ""
+        v = (
+            " AND all(e IN relationships(p) WHERE coalesce(e.verified, true))"
+            if self._verified_only
+            else ""
+        )
         # Đường đi không lặp node nên vòng A<->B không quay lại gốc; cạnh song song là đường riêng.
         # Bước 1 đi mọi loại cạnh đã chọn; từ bước 2 chỉ đi cạnh không yếu (xem WEAK_RELATIONSHIPS).
         deep = [t.value for t in types if t not in WEAK_RELATIONSHIPS]
@@ -126,10 +133,14 @@ class Neo4jStore:
             f"MATCH (u:Document){arrow}(x:Document) WHERE u.id IN $ids AND x.id <> u.id{ver} "
             "RETURN u.id AS u, x AS x, e AS e, startNode(e).id AS src ORDER BY u.id, x.id, type(e)"
         )
-        records, _, _ = await self._driver.execute_query("MATCH (d:Document {id: $id}) RETURN d", id=doc_id)
+        records, _, _ = await self._driver.execute_query(
+            "MATCH (d:Document {id: $id}) RETURN d", id=doc_id
+        )
         root_meta = self._meta(records[0]["d"]) if records else None
         top: list[RelationshipNode] = []
-        slots: dict[str, list[RelationshipNode]] = {doc_id: top}  # node -> danh sách con ở lần xuất hiện đầu
+        slots: dict[str, list[RelationshipNode]] = {
+            doc_id: top
+        }  # node -> danh sách con ở lần xuất hiện đầu
         frontier = [doc_id]
         for _ in range(max_depth):
             if not frontier:
@@ -152,7 +163,9 @@ class Neo4jStore:
         props = {k: node[k] for k in _META_FIELDS if k in node}
         return RelationshipDocumentMetadata(**props) if props else None
 
-    def _node(self, rel: Any, node: Any, children: list[RelationshipNode], direction: str) -> RelationshipNode:
+    def _node(
+        self, rel: Any, node: Any, children: list[RelationshipNode], direction: str
+    ) -> RelationshipNode:
         return RelationshipNode(
             document_id=node["id"],
             metadata=self._meta(node),
@@ -164,7 +177,9 @@ class Neo4jStore:
             affected_by=children,
         )
 
-    def _build_tree(self, doc_id: str, paths: list[Any], *, two_way: bool = False) -> RelationshipTree:
+    def _build_tree(
+        self, doc_id: str, paths: list[Any], *, two_way: bool = False
+    ) -> RelationshipTree:
         root_meta: RelationshipDocumentMetadata | None = None
         # Khóa theo chuỗi element_id của cạnh nên cạnh song song không bị gộp.
         nodes: dict[tuple[str, ...], RelationshipNode] = {}

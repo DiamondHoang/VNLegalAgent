@@ -61,30 +61,43 @@ def grade_run(run_dir: Path) -> dict:
     for f in sorted(run_dir.glob("*/final.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
         level, n_cited = classify(d)
-        rows.append({"case_id": d["case_id"], "status": d["status"], "level": level, "n_cited": n_cited})
+        rows.append(
+            {"case_id": d["case_id"], "status": d["status"], "level": level, "n_cited": n_cited}
+        )
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{label(run_dir)}.jsonl").write_text(
-        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+    )
     n = len(rows)
     counts = {lv: sum(r["level"] == lv for r in rows) for lv in LEVELS}
     exact = [int(r["level"] == "exact") for r in rows]
     lo, hi = bootstrap_ci(exact)
-    return {"label": label(run_dir), "n": n, "counts": counts, "accuracy": counts["exact"] / n,
-            "ci": (lo, hi), "lenient": (counts["exact"] + counts["partial"]) / n,
-            "avg_cited": sum(r["n_cited"] for r in rows) / n}
+    return {
+        "label": label(run_dir),
+        "n": n,
+        "counts": counts,
+        "accuracy": counts["exact"] / n,
+        "ci": (lo, hi),
+        "lenient": (counts["exact"] + counts["partial"]) / n,
+        "avg_cited": sum(r["n_cited"] for r in rows) / n,
+    }
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("run_dirs", nargs="+")
     a = p.parse_args()
-    lines = ["| Hệ thống | n | Citation Accuracy (exact) | CI 95% | Bản nới (exact+partial) | exact | partial | same_doc | wrong | none | Trích TB/câu |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "| Hệ thống | n | Citation Accuracy (exact) | CI 95% | Bản nới (exact+partial) | exact | partial | same_doc | wrong | none | Trích TB/câu |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for rd in a.run_dirs:
         r = grade_run((REPO / rd) if not Path(rd).is_absolute() else Path(rd))
         c = r["counts"]
-        lines.append(f"| {r['label']} | {r['n']} | {r['accuracy']:.3f} | {r['ci'][0]:.3f}–{r['ci'][1]:.3f} | {r['lenient']:.3f} "
-                     f"| {c['exact']} | {c['partial']} | {c['same_doc']} | {c['wrong']} | {c['none']} | {r['avg_cited']:.2f} |")
+        lines.append(
+            f"| {r['label']} | {r['n']} | {r['accuracy']:.3f} | {r['ci'][0]:.3f}–{r['ci'][1]:.3f} | {r['lenient']:.3f} "
+            f"| {c['exact']} | {c['partial']} | {c['same_doc']} | {c['wrong']} | {c['none']} | {r['avg_cited']:.2f} |"
+        )
     (OUT / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 

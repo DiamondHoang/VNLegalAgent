@@ -10,6 +10,14 @@ from typing import Any, TypeVar
 
 from langchain_core.tools import StructuredTool
 
+from vnlegalagent.agents.hybrid_retrieval import HybridResult, hybrid_search
+from vnlegalagent.agents.legal_document_retrieval import DocumentRetrievalResult, retrieve_documents
+from vnlegalagent.agents.legal_relationship_retrieval import (
+    RelationshipResult,
+    retrieve_relationships,
+)
+from vnlegalagent.agents.legal_relationship_retrieval.service import STRONG_RELATIONSHIPS
+from vnlegalagent.agents.temporal_validity_engine import canonical_path, run_temporal_rule_engine
 from vnlegalagent.contracts.agents import (
     DocumentRetrievalAction,
     DocumentRetrievalRequest,
@@ -21,11 +29,6 @@ from vnlegalagent.contracts.agents import (
 from vnlegalagent.orchestration.budget import ToolBudget
 from vnlegalagent.orchestration.deps import Deps
 from vnlegalagent.orchestration.trace import StepRecorder
-from vnlegalagent.agents.temporal_validity_engine import canonical_path, run_temporal_rule_engine
-from vnlegalagent.agents.legal_document_retrieval import DocumentRetrievalResult, retrieve_documents
-from vnlegalagent.agents.legal_relationship_retrieval import RelationshipResult, retrieve_relationships
-from vnlegalagent.agents.legal_relationship_retrieval.service import STRONG_RELATIONSHIPS
-from vnlegalagent.agents.hybrid_retrieval import HybridResult, hybrid_search
 
 T = TypeVar("T")
 

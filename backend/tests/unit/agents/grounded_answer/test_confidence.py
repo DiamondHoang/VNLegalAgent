@@ -2,6 +2,7 @@
 
 from datetime import date
 
+from vnlegalagent.agents.grounded_answer.confidence import compute_confidence
 from vnlegalagent.contracts.agents import (
     DocumentValidityResult,
     GroundedLegalAnswer,
@@ -11,7 +12,6 @@ from vnlegalagent.contracts.agents import (
     ValidityDecision,
     ValidityStatus,
 )
-from vnlegalagent.agents.grounded_answer.confidence import compute_confidence
 
 D = date(2026, 1, 1)
 

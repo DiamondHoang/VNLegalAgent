@@ -20,8 +20,7 @@ from vnlegalagent.infrastructure.lexical.tokenizer import tokenize
 class TokenizerTests(unittest.TestCase):
     def test_diacritics_survive_the_split(self) -> None:
         """Thiếu cờ UNICODE thì "điều" bị cắt thành "i" và "u"."""
-        self.assertEqual(tokenize("Điều 5 của Nghị định"),
-                         ["điều", "5", "của", "nghị", "định"])
+        self.assertEqual(tokenize("Điều 5 của Nghị định"), ["điều", "5", "của", "nghị", "định"])
 
     def test_two_spellings_of_the_same_syllable_normalise_together(self) -> None:
         # Dấu tổ hợp so với dấu dựng sẵn. Không NFC thì cùng một chữ thành
@@ -31,8 +30,7 @@ class TokenizerTests(unittest.TestCase):
     def test_syllables_not_words(self) -> None:
         # Tách âm tiết hỏng mềm: "vật tư" vẫn ăn được "vật" của tiêu đề.
         # underthesea thua có ý nghĩa thống kê (p = 0,001, qua Holm).
-        self.assertEqual(tokenize("vật liệu xây dựng"),
-                         ["vật", "liệu", "xây", "dựng"])
+        self.assertEqual(tokenize("vật liệu xây dựng"), ["vật", "liệu", "xây", "dựng"])
 
 
 class DocIdTests(unittest.TestCase):
@@ -44,9 +42,7 @@ class DocIdTests(unittest.TestCase):
 
     def test_a_doc_id_that_itself_contains_an_underscore(self) -> None:
         """218 chunk trong kho như thế. ``split("_", 1)`` cắt nhầm tất cả."""
-        self.assertEqual(
-            doc_id_of("hhtquyetdinh_371_000000_92a65918da8c"), "hhtquyetdinh_371"
-        )
+        self.assertEqual(doc_id_of("hhtquyetdinh_371_000000_92a65918da8c"), "hhtquyetdinh_371")
 
 
 class ParameterTests(unittest.TestCase):
@@ -110,11 +106,9 @@ class ScoringTests(unittest.IsolatedAsyncioTestCase):
         )
         name = "bm25_title"
         sparse.save_npz(os.path.join(self.dir, f"{name}.npz"), matrix)
-        np.save(os.path.join(self.dir, f"{name}.len.npy"),
-                np.asarray(lengths, dtype=np.float32))
+        np.save(os.path.join(self.dir, f"{name}.len.npy"), np.asarray(lengths, dtype=np.float32))
         for suffix, payload in (("vocab.json", vocab), ("ids.json", ids)):
-            with open(os.path.join(self.dir, f"{name}.{suffix}"), "w",
-                      encoding="utf-8") as handle:
+            with open(os.path.join(self.dir, f"{name}.{suffix}"), "w", encoding="utf-8") as handle:
                 json.dump(payload, handle, ensure_ascii=False)
         self.store = Bm25LexicalStore(index_dir=self.dir)
 
@@ -138,9 +132,7 @@ class ScoringTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_doc_id_filter_narrows_the_search(self) -> None:
         result = await self.store.search("vật liệu", doc_ids=["hhtquyetdinh_371"])
-        self.assertEqual(
-            [m.chunk_id for m in result.matches], ["hhtquyetdinh_371_000000_cc"]
-        )
+        self.assertEqual([m.chunk_id for m in result.matches], ["hhtquyetdinh_371_000000_cc"])
 
 
 if __name__ == "__main__":

@@ -38,10 +38,14 @@ def label(run_dir: Path) -> str:
 
 #: Model nhỏ đôi khi viết trạng thái bằng tiếng Việt thay vì mã; quy về mã trước khi so (cùng một nghĩa thì không tính sai).
 _VI_TO_CODE = {
-    "còn hiệu lực": "CON_HIEU_LUC", "hết hiệu lực một phần": "HET_HIEU_LUC_MOT_PHAN",
-    "hết hiệu lực toàn bộ": "HET_HIEU_LUC_TOAN_BO", "hết hiệu lực": "HET_HIEU_LUC_TOAN_BO",
-    "chưa có hiệu lực": "CHUA_CO_HIEU_LUC", "tạm ngưng hiệu lực": "TAM_NGUNG_HIEU_LUC",
-    "tạm ngừng hiệu lực": "TAM_NGUNG_HIEU_LUC", "không xác định": "KHONG_XAC_DINH",
+    "còn hiệu lực": "CON_HIEU_LUC",
+    "hết hiệu lực một phần": "HET_HIEU_LUC_MOT_PHAN",
+    "hết hiệu lực toàn bộ": "HET_HIEU_LUC_TOAN_BO",
+    "hết hiệu lực": "HET_HIEU_LUC_TOAN_BO",
+    "chưa có hiệu lực": "CHUA_CO_HIEU_LUC",
+    "tạm ngưng hiệu lực": "TAM_NGUNG_HIEU_LUC",
+    "tạm ngừng hiệu lực": "TAM_NGUNG_HIEU_LUC",
+    "không xác định": "KHONG_XAC_DINH",
 }
 
 
@@ -68,28 +72,49 @@ def supports_validity(rows: list[dict]) -> bool:
 
 
 def grade_run(run_dir: Path, labels: dict[str, dict]) -> dict | None:
-    finals = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(run_dir.glob("*/final.json"))]
+    finals = [
+        json.loads(f.read_text(encoding="utf-8")) for f in sorted(run_dir.glob("*/final.json"))
+    ]
     if not supports_validity(finals):
         return None
     rows = []
     for d in finals:
         root, gold = next(iter(labels[d["case_id"]].items()))
         got = claimed_status(d, root) if d["status"] == "succeeded" else None
-        rows.append({"case_id": d["case_id"], "category": d["category"], "gold": gold, "claimed": got,
-                     "correct": got == gold})
+        rows.append(
+            {
+                "case_id": d["case_id"],
+                "category": d["category"],
+                "gold": gold,
+                "claimed": got,
+                "correct": got == gold,
+            }
+        )
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{label(run_dir)}.jsonl").write_text(
-        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+    )
 
     def acc(sub: list[dict]) -> str:
-        return f"{sum(r['correct'] for r in sub) / len(sub):.3f} ({sum(r['correct'] for r in sub)}/{len(sub)})" if sub else "–"
+        return (
+            f"{sum(r['correct'] for r in sub) / len(sub):.3f} ({sum(r['correct'] for r in sub)}/{len(sub)})"
+            if sub
+            else "–"
+        )
 
     claimed = [r for r in rows if r["claimed"] is not None]
     changed = [r for r in rows if "changed" in r["category"]]
     unchanged = [r for r in rows if "changed" not in r["category"]]
     wrong = Counter((r["gold"], r["claimed"]) for r in rows if not r["correct"])
-    return {"label": label(run_dir), "all": acc(rows), "claimed": acc(claimed), "n_claimed": len(claimed),
-            "changed": acc(changed), "unchanged": acc(unchanged), "wrong": wrong}
+    return {
+        "label": label(run_dir),
+        "all": acc(rows),
+        "claimed": acc(claimed),
+        "n_claimed": len(claimed),
+        "changed": acc(changed),
+        "unchanged": acc(unchanged),
+        "wrong": wrong,
+    }
 
 
 def main() -> None:
@@ -101,19 +126,30 @@ def main() -> None:
         if line.strip():
             rec = json.loads(line)
             if not rec.get("expected_validity"):
-                raise SystemExit(f"{rec['sample_id']} chưa có expected_validity: chạy label_validity.py trước")
+                raise SystemExit(
+                    f"{rec['sample_id']} chưa có expected_validity: chạy label_validity.py trước"
+                )
             labels[rec["sample_id"]] = rec["expected_validity"]
-    lines = ["| Hệ thống | Accuracy (cả 240 câu) | Accuracy (câu có nêu) | Số câu có nêu | Nhóm thay đổi (42 câu) | Nhóm không thay đổi |",
-             "|---|---|---|---|---|---|"]
+    lines = [
+        "| Hệ thống | Accuracy (cả 240 câu) | Accuracy (câu có nêu) | Số câu có nêu | Nhóm thay đổi (42 câu) | Nhóm không thay đổi |",
+        "|---|---|---|---|---|---|",
+    ]
     details = []
     for rd in a.run_dirs:
         run = (REPO / rd) if not Path(rd).is_absolute() else Path(rd)
         r = grade_run(run, labels)
         if r is None:
-            lines.append(f"| {label(run)} | n/a (hệ thống không xuất trạng thái hiệu lực) | | | | |")
+            lines.append(
+                f"| {label(run)} | n/a (hệ thống không xuất trạng thái hiệu lực) | | | | |"
+            )
             continue
-        lines.append(f"| {r['label']} | {r['all']} | {r['claimed']} | {r['n_claimed']} | {r['changed']} | {r['unchanged']} |")
-        details.append(f"- {r['label']}: sai theo (nhãn -> hệ thống nêu): " + "; ".join(f"{g}->{c}: {n}" for (g, c), n in r["wrong"].most_common(6)))
+        lines.append(
+            f"| {r['label']} | {r['all']} | {r['claimed']} | {r['n_claimed']} | {r['changed']} | {r['unchanged']} |"
+        )
+        details.append(
+            f"- {r['label']}: sai theo (nhãn -> hệ thống nêu): "
+            + "; ".join(f"{g}->{c}: {n}" for (g, c), n in r["wrong"].most_common(6))
+        )
     OUT.mkdir(parents=True, exist_ok=True)
     text = "\n".join(lines) + "\n\n" + "\n".join(details) + "\n"
     (OUT / "summary.md").write_text(text, encoding="utf-8")

@@ -9,13 +9,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from vnlegalagent.contracts.agents import DocumentChunk, SemanticCandidates
-from vnlegalagent.ports.reranker import Reranker
 from vnlegalagent.agents.hybrid_retrieval.parent_context import (
     PARENT_MAX_LEN,
     dieu_heading,
     needs_context,
 )
+from vnlegalagent.contracts.agents import DocumentChunk, SemanticCandidates
+from vnlegalagent.ports.reranker import Reranker
 
 DEFAULT_RERANK_TOP_K = 200
 DEFAULT_MAX_CONTENT_CHARS = 4000

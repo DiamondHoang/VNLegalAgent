@@ -143,9 +143,7 @@ async def search_title(
             unsupported.append(TitleStrategy.FOLDED)
         else:
             try:
-                documents = await store.find_documents_by_folded_title(
-                    title, limit=cap
-                )
+                documents = await store.find_documents_by_folded_title(title, limit=cap)
                 if documents:
                     return answered(documents, TitleStrategy.FOLDED)
                 attempted.append(TitleStrategy.FOLDED)

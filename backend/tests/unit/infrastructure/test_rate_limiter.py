@@ -40,8 +40,11 @@ async def test_smoothed_requests_are_spaced_even_with_concurrent_callers() -> No
 
     ft = FakeTime()
     lim = RateLimiter(
-        requests_per_minute=20, tokens_per_minute=None, smooth_requests=True,
-        clock=ft.clock, sleep=ft.sleep,
+        requests_per_minute=20,
+        tokens_per_minute=None,
+        smooth_requests=True,
+        clock=ft.clock,
+        sleep=ft.sleep,
     )
     starts: list[float] = []
 

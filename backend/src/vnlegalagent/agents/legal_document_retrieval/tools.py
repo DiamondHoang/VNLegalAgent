@@ -81,13 +81,15 @@ def document_retrieval_tools(
         """
         if len(collector.tool_calls) >= max_tool_calls:
             collector.record_refusal(tool_name, **arguments)
-            return _json({
-                "error": f"Đã đạt trần {max_tool_calls} lần gọi tool.",
-                "huong_dan": (
-                    "Không gọi thêm tool nào nữa. Hãy chốt câu trả lời bằng "
-                    "những gì các lần gọi trước đã trả về."
-                ),
-            })
+            return _json(
+                {
+                    "error": f"Đã đạt trần {max_tool_calls} lần gọi tool.",
+                    "huong_dan": (
+                        "Không gọi thêm tool nào nữa. Hãy chốt câu trả lời bằng "
+                        "những gì các lần gọi trước đã trả về."
+                    ),
+                }
+            )
         return None
 
     @tool
@@ -139,27 +141,22 @@ def document_retrieval_tools(
         # tìm lại trong hoàn cảnh ấy, hỏng 3 — và đó là toàn bộ số câu sai
         # còn lại của nhóm. Chặn ở đây chứ không dặn trong prompt: dặn thì
         # nó nghe đúng một nửa số lần.
-        if (
-            collector.settled_documents
-            and title
-            and not so_ky_hieu
-            and not metadata_filters
-        ):
+        if collector.settled_documents and title and not so_ky_hieu and not metadata_filters:
             step = collector.record_call("find_documents", title=title)
             settled = collector.settled_documents
             step.rows = len(settled)
             step.notes["settled"] = True
-            return _json({
-                "error": "Văn bản đã được xác định từ lần tra bằng nguyên "
-                         "văn câu hỏi; không tìm lại theo tiêu đề khác.",
-                "title_strategy": collector.settled_strategy,
-                "count": len(settled),
-                "documents": [
-                    collector.summarise_document(d) for d in settled
-                ],
-                "huong_dan": "Dùng đúng văn bản này. Nếu cần điều khoản thì "
-                             "gọi get_chunks_by_document với `ref` ở trên.",
-            })
+            return _json(
+                {
+                    "error": "Văn bản đã được xác định từ lần tra bằng nguyên "
+                    "văn câu hỏi; không tìm lại theo tiêu đề khác.",
+                    "title_strategy": collector.settled_strategy,
+                    "count": len(settled),
+                    "documents": [collector.summarise_document(d) for d in settled],
+                    "huong_dan": "Dùng đúng văn bản này. Nếu cần điều khoản thì "
+                    "gọi get_chunks_by_document với `ref` ở trên.",
+                }
+            )
         step = collector.record_call(
             "find_documents",
             so_ky_hieu=so_ky_hieu,
@@ -194,16 +191,12 @@ def document_retrieval_tools(
                 payload["title_search_degraded"] = True
         elif documents and title and not so_ky_hieu and not metadata_filters:
             payload["title_strategy"] = str(TitleStrategy.EXACT)
-            payload["title_saturated"] = (
-                len(documents) >= DEFAULT_LADDER_LIMIT
-            )
+            payload["title_saturated"] = len(documents) >= DEFAULT_LADDER_LIMIT
 
         collector.add_documents(documents)
         step.rows = len(documents)
         # Nấc nào trả lời cũng phải đi ra tới dấu vết, không chỉ tới model.
-        step.notes.update(
-            {k: v for k, v in payload.items() if k.startswith("title_")}
-        )
+        step.notes.update({k: v for k, v in payload.items() if k.startswith("title_")})
         payload["count"] = len(documents)
         # Chạm trần nghĩa là còn nữa nhưng bị cắt. Một danh sách bị cắt
         # không định danh được văn bản nào, nên phải nói ra chứ không để
@@ -404,9 +397,7 @@ def document_retrieval_tools(
             keyword=keyword,
             limit=limit,
         )
-        chunks = await store.search_chunks_in_documents(
-            document_ids, keyword=keyword, limit=limit
-        )
+        chunks = await store.search_chunks_in_documents(document_ids, keyword=keyword, limit=limit)
         collector.add_chunks(chunks)
         step.rows = len(chunks)
         variants = keyword_variants(keyword)

@@ -36,7 +36,9 @@ for _stream in (sys.stdout, sys.stderr):  # Windows: console mặc định cp125
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
 BACKEND = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(BACKEND / "scripts" / "agents"))  # tái dùng bộ chạy Document Retrieval Agent đã test
+sys.path.insert(
+    0, str(BACKEND / "scripts" / "agents")
+)  # tái dùng bộ chạy Document Retrieval Agent đã test
 
 from _common import COMPLETE_MARK, model_root, pick_run_dir  # noqa: E402
 from test_legal_document_retrieval import (  # noqa: E402
@@ -56,7 +58,6 @@ from vnlegalagent.agents.query_planning.planner import plan_query  # noqa: E402
 from vnlegalagent.agents.temporal_validity_engine import run_temporal_rule_engine  # noqa: E402
 from vnlegalagent.api.runtime import ProductionRuntime  # noqa: E402
 from vnlegalagent.config import REPO_ROOT, Settings, gpu_available  # noqa: E402
-from vnlegalagent.datasets.e2e import load_e2e_cases  # noqa: E402
 from vnlegalagent.contracts.agents import (  # noqa: E402
     DocumentChangeResult,
     DocumentEvidence,
@@ -69,13 +70,14 @@ from vnlegalagent.contracts.agents import (  # noqa: E402
     TemporalValidityRequest,
 )
 from vnlegalagent.contracts.relationships import LEGAL_EFFECT_RELATIONSHIPS  # noqa: E402
+from vnlegalagent.datasets.e2e import load_e2e_cases  # noqa: E402
 from vnlegalagent.orchestration.workflow import _parent_path, _unverified_edges  # noqa: E402
 
 DATASET = Path(os.environ.get("E2E_DATASET") or REPO_ROOT / "dataset" / "e2e" / "e2e_240.jsonl")
 E2E_BASE = REPO_ROOT / "results" / "e2e" / DATASET.stem  # <tập>/<model>/run_N
 OUT_ROOT = E2E_BASE  # main() đổi sang <tập>/<model>/run_N
 UNSCOPED_EXTRA = 6  # số đoạn tìm trên toàn kho thêm vào khi phạm vi văn bản chỉ là phỏng đoán
-AMEND_TOP_K = 5  #số đoạn tìm theo nội dung câu hỏi trong mỗi văn bản sửa đổi
+AMEND_TOP_K = 5  # số đoạn tìm theo nội dung câu hỏi trong mỗi văn bản sửa đổi
 TOP_K = 20  # mặc định như workflow.py; main() đổi theo HYBRID_RETRIEVAL_RERANK_TOP_K
 
 #: thứ tự cố định các bước: tên tệp ổn định giữa các lần chạy (bước không chạy vẫn có tệp "skipped")
@@ -86,7 +88,10 @@ STAGES = [
     ("legal_document_retrieval_hydrate", "Legal Document Retrieval Agent (lấy nội dung chunk)"),
     ("relations_check", "Relations to check?"),
     ("legal_relationship_retrieval", "Legal Relationship Retrieval Agent"),
-    ("legal_document_retrieval_related", "Legal Document Retrieval Agent (lấy điều khoản tác động)"),
+    (
+        "legal_document_retrieval_related",
+        "Legal Document Retrieval Agent (lấy điều khoản tác động)",
+    ),
     ("legal_evidence_analysis_fuse", "Legal Evidence Analysis Agent (gộp bằng chứng, không LLM)"),
     ("legal_evidence_analysis_extract", "Legal Evidence Analysis Agent (trích thay đổi, LLM)"),
     ("temporal_validity_engine", "Temporal Validity Engine Agent"),
@@ -185,15 +190,23 @@ def count_changes(nodes: list[Any]) -> int:
     return sum(len(n.changes) + count_changes(n.affected_by) for n in nodes)
 
 
-async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settings, doc_runner: Any, log) -> dict[str, Any]:
+async def run_case(
+    case: dict[str, Any], rt: ProductionRuntime, settings: Settings, doc_runner: Any, log
+) -> dict[str, Any]:
     query, as_of = case["question"], date.fromisoformat(case["as_of_date"])
     holder: dict[str, Any] = {"sink": []}
     deps = rt.new_deps()
     deps.llm = RecordingLlm(deps.llm, holder)
-    deps.hybrid = dataclasses.replace(deps.hybrid, candidate_depth=max(deps.hybrid.candidate_depth, TOP_K))  # mỗi nhánh đủ sâu để trả TOP_K
+    deps.hybrid = dataclasses.replace(
+        deps.hybrid, candidate_depth=max(deps.hybrid.candidate_depth, TOP_K)
+    )  # mỗi nhánh đủ sâu để trả TOP_K
     rec = CaseRecorder(OUT_ROOT / case["case_id"], holder, log)
     (rec.dir / "00_input.json").write_text(
-        json.dumps(to_json({"question": query, "as_of_date": as_of, "case": case}), ensure_ascii=False, indent=2),
+        json.dumps(
+            to_json({"question": query, "as_of_date": as_of, "case": case}),
+            ensure_ascii=False,
+            indent=2,
+        ),
         encoding="utf-8",
     )
     diagnostics: list[dict[str, Any]] = []
@@ -217,7 +230,9 @@ async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settin
         untrusted_scope = False
         if route == "LEGAL_DOCUMENT_RETRIEVAL":
             mode = settings.legal_document_retrieval_mode
-            async with rec.step("legal_document_retrieval_entry", {"query": query, "mode": mode}) as st:
+            async with rec.step(
+                "legal_document_retrieval_entry", {"query": query, "mode": mode}
+            ) as st:
                 out = await doc_runner(deps.documents, query)
                 agent_usage = out.get("usage")
                 ev = DocumentEvidence(documents=out["documents"], document_chunks=out["chunks"])
@@ -237,9 +252,16 @@ async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settin
                     for c in (out.get("calls") or [])
                 )  # fmt: skip
             else:
-                diagnostics.append({"code": "document_not_found", "detail": "không tìm thấy văn bản; tìm theo nội dung"})
+                diagnostics.append(
+                    {
+                        "code": "document_not_found",
+                        "detail": "không tìm thấy văn bản; tìm theo nội dung",
+                    }
+                )
         else:
-            rec.skip("legal_document_retrieval_entry", {"route": route}, "planner chọn HYBRID_RETRIEVAL")
+            rec.skip(
+                "legal_document_retrieval_entry", {"route": route}, "planner chọn HYBRID_RETRIEVAL"
+            )
 
         # 3. Hybrid Retrieval (dense + BM25 + rerank nếu có GPU)
         hybrid_in = {"query": query, "doc_ids": scope, "top_k": TOP_K, "rerank_active": deps.reranker is not None,
@@ -251,15 +273,21 @@ async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settin
                 reranker=deps.reranker, config=deps.hybrid,
             )  # fmt: skip
             candidates = result.candidates
-            if untrusted_scope:  # bổ sung vài đoạn tìm theo nội dung trên toàn kho, ngoài phạm vi phỏng đoán
+            if (
+                untrusted_scope
+            ):  # bổ sung vài đoạn tìm theo nội dung trên toàn kho, ngoài phạm vi phỏng đoán
                 wide = await hybrid_search(
                     SemanticRetrievalRequest(query=query, doc_ids=None, top_k=TOP_K),
                     embedder=deps.embedder, store=deps.semantic, documents=deps.documents,
                     reranker=deps.reranker, config=deps.hybrid,
                 )  # fmt: skip
                 have = {m.chunk_id for m in candidates.matches}
-                extra = [m for m in wide.candidates.matches if m.chunk_id not in have][:UNSCOPED_EXTRA]
-                candidates = candidates.model_copy(update={"matches": [*candidates.matches, *extra]})
+                extra = [m for m in wide.candidates.matches if m.chunk_id not in have][
+                    :UNSCOPED_EXTRA
+                ]
+                candidates = candidates.model_copy(
+                    update={"matches": [*candidates.matches, *extra]}
+                )
                 result.missing_chunk_ids = [*result.missing_chunk_ids, *wide.missing_chunk_ids]
             st["output"] = {"matches": candidates.matches, "missing_chunk_ids": result.missing_chunk_ids,
                             "untrusted_scope": untrusted_scope}  # fmt: skip
@@ -307,7 +335,10 @@ async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settin
         # 5. Có quan hệ cần kiểm tra không? (cờ has_relationship của văn bản)
         flagged = [d.id for d in docs if d.has_relationship]
         async with rec.step("relations_check", {"document_ids": [d.id for d in docs]}) as st:
-            st["output"] = {"relations_to_check": bool(flagged), "documents_with_relationship": flagged}
+            st["output"] = {
+                "relations_to_check": bool(flagged),
+                "documents_with_relationship": flagged,
+            }
 
         relationships: list[Any] = []
         if flagged:
@@ -337,7 +368,9 @@ async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settin
             if parents:
                 async with rec.step("legal_document_retrieval_related", {"parents": parents}) as st:
                     have = {d.id for e in evidence for d in e.documents}
-                    wanted = list(dict.fromkeys([*parents, *(c for k in parents.values() for c in k)]))
+                    wanted = list(
+                        dict.fromkeys([*parents, *(c for k in parents.values() for c in k)])
+                    )
                     need = [i for i in wanted if i not in have]
                     if need:
                         res = await retrieve_documents(
@@ -359,7 +392,9 @@ async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settin
                         evidence.append(res.evidence)
                         found[target] = len(res.evidence.document_chunks)
                         if not res.evidence.document_chunks:
-                            diagnostics.append({"code": "change_source_not_found", "ids": [target, *kids]})
+                            diagnostics.append(
+                                {"code": "change_source_not_found", "ids": [target, *kids]}
+                            )
                         # Từ khóa (số hiệu văn bản gốc) thường chỉ trúng đoạn mở đầu của văn bản sửa đổi; tìm thêm
                         # theo nội dung câu hỏi TRONG các văn bản sửa đổi để lấy đúng điều khoản sửa đổi.
                         sem = await hybrid_search(
@@ -376,19 +411,33 @@ async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settin
                             found[target] += len(more.evidence.document_chunks)
                     st["output"] = {"fetched_documents": need, "source_chunks_per_target": found}
             else:
-                rec.skip("legal_document_retrieval_related", None, "không có văn bản tác động có hiệu lực pháp lý")
+                rec.skip(
+                    "legal_document_retrieval_related",
+                    None,
+                    "không có văn bản tác động có hiệu lực pháp lý",
+                )
         else:
-            rec.skip("legal_relationship_retrieval", None, "không có quan hệ cần kiểm tra (Relations to check? = No)")
+            rec.skip(
+                "legal_relationship_retrieval",
+                None,
+                "không có quan hệ cần kiểm tra (Relations to check? = No)",
+            )
             rec.skip("legal_document_retrieval_related", None, "không có quan hệ cần kiểm tra")
 
         # 8. Gộp bằng chứng
-        async with rec.step("legal_evidence_analysis_fuse", {"evidence_sets": len(evidence), "relationship_sets": len(relationships)}) as st:
+        async with rec.step(
+            "legal_evidence_analysis_fuse",
+            {"evidence_sets": len(evidence), "relationship_sets": len(relationships)},
+        ) as st:
             fusion = fuse_evidence(EvidenceFusionRequest(
                 document_evidence=evidence,
                 semantic_candidates=[candidates] if candidates else [],
                 legal_relationships=relationships,
             ))  # fmt: skip
-            diagnostics.extend({"code": d.code, "detail": d.detail, "ids": d.source_ids} for d in fusion.diagnostics)
+            diagnostics.extend(
+                {"code": d.code, "detail": d.detail, "ids": d.source_ids}
+                for d in fusion.diagnostics
+            )
             ctx = fusion.context
             retrieved = ctx.document_chunks
             st["output"] = {"documents": ctx.documents, "chunks": [chunk_view(c) | {"semantic_score": c.semantic_score} for c in ctx.document_chunks],
@@ -396,29 +445,52 @@ async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settin
 
         # 9. Legal Evidence Analysis (chỉ khi có cạnh hiệu lực pháp lý)
         if any(t.affected_by for t in ctx.relationship_trees):
-            async with rec.step("legal_evidence_analysis_extract", {"relationship_trees": ctx.relationship_trees}) as st:
+            async with rec.step(
+                "legal_evidence_analysis_extract", {"relationship_trees": ctx.relationship_trees}
+            ) as st:
                 res = await analyze_evidence(ctx, deps.llm)
                 changes = res.changes
-                diagnostics.extend({"code": d.code, "detail": d.detail, "ids": d.source_ids} for d in res.diagnostics)
-                st["output"] = {"changes": changes, "dropped": [d.model_dump(mode="json") for d in res.diagnostics]}
+                diagnostics.extend(
+                    {"code": d.code, "detail": d.detail, "ids": d.source_ids}
+                    for d in res.diagnostics
+                )
+                st["output"] = {
+                    "changes": changes,
+                    "dropped": [d.model_dump(mode="json") for d in res.diagnostics],
+                }
         else:
             changes = DocumentChangeResult(document_change_trees=[])
-            rec.skip("legal_evidence_analysis_extract", None, "không có quan hệ hiệu lực pháp lý cần trích xuất", changes)
+            rec.skip(
+                "legal_evidence_analysis_extract",
+                None,
+                "không có quan hệ hiệu lực pháp lý cần trích xuất",
+                changes,
+            )
 
         # 10. Temporal Validity Engine
-        async with rec.step("temporal_validity_engine", {"as_of_date": as_of, "document_changes": changes}) as st:
+        async with rec.step(
+            "temporal_validity_engine", {"as_of_date": as_of, "document_changes": changes}
+        ) as st:
             validity = run_temporal_rule_engine(
-                TemporalValidityRequest(as_of_date=as_of, retrieval_context=ctx, document_changes=changes))
+                TemporalValidityRequest(
+                    as_of_date=as_of, retrieval_context=ctx, document_changes=changes
+                )
+            )
             st["output"] = validity
 
         # 11. Grounded Answer
         req = GroundedAnswerRequest(query=query, as_of_date=as_of, retrieval_context=ctx,
                                     document_changes=changes, validity_decision=validity)  # fmt: skip
-        async with rec.step("grounded_answer", {"query": query, "as_of_date": as_of, "chunks_in_context": len(ctx.document_chunks)}) as st:
+        async with rec.step(
+            "grounded_answer",
+            {"query": query, "as_of_date": as_of, "chunks_in_context": len(ctx.document_chunks)},
+        ) as st:
             # NVIDIA: không cắt prompt (hằng số mặc định tính theo trần token cũ).
             no_cap = {"max_prompt_chars": 10**9, "max_total_chars": 10**9}
             answer = await answer_question(req, deps.llm, **no_cap)
-            confidence = compute_confidence(answer, validity, unverified_legal_edges=_unverified_edges(changes))
+            confidence = compute_confidence(
+                answer, validity, unverified_legal_edges=_unverified_edges(changes)
+            )
             direct = None
             if confidence == "low" and not await answer_is_direct(req, answer, deps.llm):
                 direct = False
@@ -454,7 +526,9 @@ async def run_case(case: dict[str, Any], rt: ProductionRuntime, settings: Settin
                             if validity is not None else None),  # trạng thái hiệu lực Temporal Engine tính ra
         "llm_usage": deps.llm.usage().model_dump(), "agent_usage": agent_usage,
     }  # fmt: skip
-    (rec.dir / "final.json").write_text(json.dumps(to_json(final), ensure_ascii=False, indent=2), encoding="utf-8")
+    (rec.dir / "final.json").write_text(
+        json.dumps(to_json(final), ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     return to_json(final)
 
 
@@ -495,7 +569,9 @@ async def main() -> None:
         "nvidia_retry_initial_seconds": settings.nvidia_retry_initial_seconds,
         "nvidia_retry_max_seconds": settings.nvidia_retry_max_seconds,
     }  # fmt: skip
-    (OUT_ROOT / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT_ROOT / "config.json").write_text(
+        json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     log(f"{'CHẠY TIẾP' if resumed else 'CHẠY MỚI'} -> {OUT_ROOT}")
     log(f"cấu hình: {json.dumps(config, ensure_ascii=False)}")
 
@@ -514,13 +590,19 @@ async def main() -> None:
 
         async def one(case: dict[str, Any]) -> dict[str, Any]:
             final_path = OUT_ROOT / case["case_id"] / "final.json"
-            if resumed and final_path.exists():  # câu đã xong (không lỗi) ở lần chạy dở trước -> dùng lại
+            if (
+                resumed and final_path.exists()
+            ):  # câu đã xong (không lỗi) ở lần chạy dở trước -> dùng lại
                 prev = json.loads(final_path.read_text(encoding="utf-8"))
-                if prev.get("status") != "error":  # chỉ chạy lại câu error; failed giữ nguyên kết quả
+                if (
+                    prev.get("status") != "error"
+                ):  # chỉ chạy lại câu error; failed giữ nguyên kết quả
                     log(f"câu {case['case_id']}: đã có kết quả, bỏ qua")
                     return prev
             async with sem:
-                clog = log if conc == 1 else (lambda m, cid=case["case_id"]: log(f"[{cid}] {m}"))  # song song: gắn mã câu vào log
+                clog = (
+                    log if conc == 1 else (lambda m, cid=case["case_id"]: log(f"[{cid}] {m}"))
+                )  # song song: gắn mã câu vào log
                 clog(f"câu {case['case_id']}: {case['question']}")
                 rec = await run_case(case, rt, settings, doc_runner, clog)
                 clog(f"  -> {rec['status']} ({rec['duration_ms']}ms); trả lời: {rec['answer']}")
@@ -531,9 +613,14 @@ async def main() -> None:
     finally:
         await rt.close()
     (OUT_ROOT / "records.jsonl").write_text(
-        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
-    if not any(r["status"] == "error" for r in records):  # còn câu error -> run chưa đủ, lần sau chạy tiếp run này (failed coi là đã xong)
-        (OUT_ROOT / COMPLETE_MARK).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8"
+    )
+    if not any(
+        r["status"] == "error" for r in records
+    ):  # còn câu error -> run chưa đủ, lần sau chạy tiếp run này (failed coi là đã xong)
+        (OUT_ROOT / COMPLETE_MARK).write_text(
+            datetime.now().isoformat(timespec="seconds"), encoding="utf-8"
+        )
     log(f"xong {len(records)} câu; kết quả: {OUT_ROOT}")
 
 

@@ -32,7 +32,12 @@ _FINAL_INSTRUCTION = (
 def _final_text(message) -> str:
     content = getattr(message, "content", message)
     if isinstance(content, list):  # một số model trả list khối (thinking + text)
-        content = "".join(b.get("text", "") if isinstance(b, dict) and b.get("type") == "text" else (b if isinstance(b, str) else "") for b in content)
+        content = "".join(
+            b.get("text", "")
+            if isinstance(b, dict) and b.get("type") == "text"
+            else (b if isinstance(b, str) else "")
+            for b in content
+        )
     return content if isinstance(content, str) else ""
 
 
@@ -44,14 +49,16 @@ def parse_final_json(message, output_model):
         return None
     try:
         return output_model.model_validate(json.loads(m.group(0)))
-    except Exception:  # noqa: BLE001 - rơi về lượt structured riêng
+    except Exception:
         return None
 
 
 class ToolCallingAgent:
     """Chạy một agent bị ràng buộc, chỉ thấy đúng các tool được đưa vào."""
 
-    def __init__(self, model: BaseChatModel, *, system_prompt: str, merge_final: bool = False) -> None:
+    def __init__(
+        self, model: BaseChatModel, *, system_prompt: str, merge_final: bool = False
+    ) -> None:
         self._model = model
         self._merge_final = merge_final  # True: nếu lượt cuối của vòng lặp đã là JSON hợp lệ thì dùng luôn (bớt 1 lần gọi LLM)
         self._system_prompt = system_prompt
@@ -64,9 +71,16 @@ class ToolCallingAgent:
         output_model: type[OutputT],
         max_model_calls: int | None = None,
     ) -> OutputT | None:
-        middleware = [ModelCallLimitMiddleware(run_limit=max_model_calls)] if max_model_calls is not None else []
+        middleware = (
+            [ModelCallLimitMiddleware(run_limit=max_model_calls)]
+            if max_model_calls is not None
+            else []
+        )
         graph = create_agent(
-            model=self._model, tools=list(tools), system_prompt=self._system_prompt, middleware=middleware
+            model=self._model,
+            tools=list(tools),
+            system_prompt=self._system_prompt,
+            middleware=middleware,
         )
         state = await graph.ainvoke({"messages": [{"role": "user", "content": user_message}]})
         if self._merge_final:  # lượt cuối của vòng lặp đã là JSON: khỏi gọi LLM thêm lần nữa
@@ -75,5 +89,7 @@ class ToolCallingAgent:
                 return direct
         messages = [*state["messages"], {"role": "user", "content": _FINAL_INSTRUCTION}]
         structured = self._model.with_structured_output(output_model)
-        result = await structured.ainvoke([{"role": "system", "content": self._system_prompt}, *messages])
+        result = await structured.ainvoke(
+            [{"role": "system", "content": self._system_prompt}, *messages]
+        )
         return result if isinstance(result, output_model) else None

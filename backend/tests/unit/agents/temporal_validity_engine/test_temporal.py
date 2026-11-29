@@ -26,8 +26,8 @@ from fixtures.temporal_examples.examples import (
     node,
     requests_for,
 )
-from vnlegalagent.contracts.agents import TemporalValidityRequest, ValidityDecision
 from vnlegalagent.agents.temporal_validity_engine import canonical_path, run_temporal_rule_engine
+from vnlegalagent.contracts.agents import TemporalValidityRequest, ValidityDecision
 
 EXAMPLES = build_examples()
 CASES = [(ex["name"], req, case) for ex in EXAMPLES for req, case in requests_for(ex)]
@@ -133,14 +133,18 @@ def test_partial_snapshot_without_dated_amender_stays_in_force() -> None:
     assert _run(raw).document_results[0].status.value == "CON_HIEU_LUC"
 
 
-@pytest.mark.parametrize(("as_of", "expected"), [("2026-06-30", "CON_HIEU_LUC"), ("2026-07-01", "HET_HIEU_LUC_MOT_PHAN")])
+@pytest.mark.parametrize(
+    ("as_of", "expected"), [("2026-06-30", "CON_HIEU_LUC"), ("2026-07-01", "HET_HIEU_LUC_MOT_PHAN")]
+)
 def test_partial_snapshot_uses_amender_effective_date(as_of: str, expected: str) -> None:
     raw = _request(as_of, [doc("A", "2024-01-01", None, "Hết hiệu lực một phần")], [], [])
     amender = node("B", "SUA_DOI_BO_SUNG", None, [])
     amender.pop("changes")
     amender["direction"] = "incoming"
     amender["metadata"] = {"ngay_co_hieu_luc": "2026-07-01"}
-    raw["retrieval_context"]["relationship_trees"] = [{"document_id": "A", "affected_by": [amender]}]
+    raw["retrieval_context"]["relationship_trees"] = [
+        {"document_id": "A", "affected_by": [amender]}
+    ]
     assert _run(raw).document_results[0].status.value == expected
 
 
@@ -456,27 +460,55 @@ def test_property_result_independent_of_input_order_and_deterministic(
 
 def _partial_snapshot_with_event(as_of: str, action: str) -> ValidityDecision:
     """A có cột "hết một phần" + văn bản sửa đổi trong đồ thị (hiệu lực 2026-01-01), rồi C tác động toàn văn bản từ 2026-06-01."""
-    raw = _request(as_of, [doc("A", "2024-01-01", None, "Hết hiệu lực một phần"), doc("C", "2026-06-01")], [], [])
+    raw = _request(
+        as_of,
+        [doc("A", "2024-01-01", None, "Hết hiệu lực một phần"), doc("C", "2026-06-01")],
+        [],
+        [],
+    )
     earlier = node("B", "SUA_DOI_BO_SUNG", None, [])
     earlier.pop("changes")
     earlier["direction"] = "incoming"
     earlier["metadata"] = {"ngay_co_hieu_luc": "2026-01-01"}
-    raw["retrieval_context"]["relationship_trees"] = [{"document_id": "A", "affected_by": [earlier]}]
-    change = {"action": action, "target_hierarchy_path": None, "old_text": None, "new_text": None, "source_chunk_ids": []}
-    raw["document_changes"]["document_change_trees"] = [{"document_id": "A", "affected_by": [node("C", action, None, [change])]}]
+    raw["retrieval_context"]["relationship_trees"] = [
+        {"document_id": "A", "affected_by": [earlier]}
+    ]
+    change = {
+        "action": action,
+        "target_hierarchy_path": None,
+        "old_text": None,
+        "new_text": None,
+        "source_chunk_ids": [],
+    }
+    raw["document_changes"]["document_change_trees"] = [
+        {"document_id": "A", "affected_by": [node("C", action, None, [change])]}
+    ]
     return _run(raw)
 
 
 @pytest.mark.parametrize(
     ("as_of", "action", "expected"),
     [
-        ("2026-07-01", "BAI_BO", "HET_HIEU_LUC_TOAN_BO"),  # đã sửa một phần rồi bị bãi bỏ toàn văn bản
+        (
+            "2026-07-01",
+            "BAI_BO",
+            "HET_HIEU_LUC_TOAN_BO",
+        ),  # đã sửa một phần rồi bị bãi bỏ toàn văn bản
         ("2026-07-01", "THAY_THE", "HET_HIEU_LUC_TOAN_BO"),
-        ("2026-03-01", "BAI_BO", "HET_HIEU_LUC_MOT_PHAN"),  # bãi bỏ chưa có hiệu lực: chỉ còn kết quả sửa một phần
+        (
+            "2026-03-01",
+            "BAI_BO",
+            "HET_HIEU_LUC_MOT_PHAN",
+        ),  # bãi bỏ chưa có hiệu lực: chỉ còn kết quả sửa một phần
     ],
 )
-def test_partially_amended_document_repealed_later_is_fully_expired(as_of: str, action: str, expected: str) -> None:
-    status = {r.doc_id: r.status.value for r in _partial_snapshot_with_event(as_of, action).document_results}
+def test_partially_amended_document_repealed_later_is_fully_expired(
+    as_of: str, action: str, expected: str
+) -> None:
+    status = {
+        r.doc_id: r.status.value
+        for r in _partial_snapshot_with_event(as_of, action).document_results
+    }
     assert status["A"] == expected
 
 
@@ -487,7 +519,9 @@ def test_null_end_with_suspended_snapshot_is_suspended() -> None:
 
 
 def test_missing_start_but_end_already_passed_is_expired_and_still_reported() -> None:
-    decision = _run(_request("2025-06-01", [doc("A", None, "2025-01-01", "Hết hiệu lực toàn bộ")], [], []))
+    decision = _run(
+        _request("2025-06-01", [doc("A", None, "2025-01-01", "Hết hiệu lực toàn bộ")], [], [])
+    )
     assert decision.document_results[0].status.value == "HET_HIEU_LUC_TOAN_BO"
     assert decision.missing_effective_dates[0].missing_fields == ["ngay_co_hieu_luc"]
 
@@ -501,11 +535,15 @@ def test_partial_snapshot_document_still_applies_provision_changes() -> None:
     amender.pop("changes")
     amender["direction"] = "incoming"
     amender["metadata"] = {"ngay_co_hieu_luc": "2025-01-01"}
-    raw["retrieval_context"]["relationship_trees"] = [{"document_id": "A", "affected_by": [amender]}]
+    raw["retrieval_context"]["relationship_trees"] = [
+        {"document_id": "A", "affected_by": [amender]}
+    ]
     decision = _run(raw)
     (h,) = decision.hierarchy_results
     assert h.effective_text == "Thời hạn xử lý hồ sơ là 3 ngày làm việc."
-    assert {r.doc_id: r.status.value for r in decision.document_results}["A"] == "HET_HIEU_LUC_MOT_PHAN"
+    assert {r.doc_id: r.status.value for r in decision.document_results}[
+        "A"
+    ] == "HET_HIEU_LUC_MOT_PHAN"
 
 
 def test_correction_alone_does_not_make_document_partially_lapsed() -> None:
@@ -517,13 +555,17 @@ def test_correction_alone_does_not_make_document_partially_lapsed() -> None:
 @pytest.mark.parametrize("with_replacer", [False, True])
 def test_expires_after_end_date(with_replacer: bool) -> None:
     """'Đến hết ngày X' còn hiệu lực: ngày hỏi = ngày hết vẫn CON_HIEU_LUC, kể cả khi văn bản thay thế bắt đầu đúng ngày đó."""
-    raw = _request("2025-06-30", [doc("A", "2024-01-01", "2025-06-30", "Hết hiệu lực toàn bộ")], [], [])
+    raw = _request(
+        "2025-06-30", [doc("A", "2024-01-01", "2025-06-30", "Hết hiệu lực toàn bộ")], [], []
+    )
     amender = node("B", "THAY_THE", None, [])
     amender.pop("changes")
     amender["direction"] = "incoming"
     amender["metadata"] = {"ngay_co_hieu_luc": "2025-06-30"}
     if with_replacer:
-        raw["retrieval_context"]["relationship_trees"] = [{"document_id": "A", "affected_by": [amender]}]
+        raw["retrieval_context"]["relationship_trees"] = [
+            {"document_id": "A", "affected_by": [amender]}
+        ]
     assert _run(raw).document_results[0].status.value == "CON_HIEU_LUC"
     raw["as_of_date"] = "2025-07-01"
     assert _run(raw).document_results[0].status.value == "HET_HIEU_LUC_TOAN_BO"

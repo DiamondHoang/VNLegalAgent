@@ -186,7 +186,9 @@ class RelationshipNode(_Contract):
     name: str
     category: RelationshipCategory
     changes_document: bool
-    direction: Literal["incoming", "outgoing"] = "incoming"  # outgoing: gốc là bên tác động/dẫn chiếu
+    direction: Literal["incoming", "outgoing"] = (
+        "incoming"  # outgoing: gốc là bên tác động/dẫn chiếu
+    )
     affected_by: list[RelationshipNode]
 
 
@@ -249,7 +251,9 @@ class ChangeNode(_Contract):
     changes_document: bool
     changes: list[Change]
     affected_by: list[ChangeNode]
-    direction: Literal["incoming", "outgoing"] = "incoming"  # như RelationshipNode: outgoing = văn bản cha tác động lên nút
+    direction: Literal["incoming", "outgoing"] = (
+        "incoming"  # như RelationshipNode: outgoing = văn bản cha tác động lên nút
+    )
 
 
 class DocumentChangeTree(_Contract):

@@ -62,7 +62,11 @@ Trả về JSON gồm `query` (chép nguyên văn câu hỏi, không sửa) và 
 
 Câu hỏi: {query}
 """
-PLANNER_PROMPTS = {"zero_shot_description": _PROMPT, "zero_shot_rules": _PROMPT_V2, "few_shot": _PROMPT_V3}
+PLANNER_PROMPTS = {
+    "zero_shot_description": _PROMPT,
+    "zero_shot_rules": _PROMPT_V2,
+    "few_shot": _PROMPT_V3,
+}
 
 
 class Clock(Protocol):

@@ -41,13 +41,13 @@ def gpu_available() -> bool:
 
         if torch.cuda.is_available():
             return True
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     try:
         import onnxruntime
 
         return "CUDAExecutionProvider" in onnxruntime.get_available_providers()
-    except Exception:  # noqa: BLE001
+    except Exception:
         return False
 
 
@@ -66,7 +66,9 @@ class Settings(BaseSettings):
     nvidia_api_key: SecretStr | None = None
     nvidia_model: str | None = None
     nvidia_base_url: str | None = None
-    nvidia_reasoning_effort: str | None = None  # "off" tắt thinking; "low"/"medium"/"high" hoặc rỗng
+    nvidia_reasoning_effort: str | None = (
+        None  # "off" tắt thinking; "low"/"medium"/"high" hoặc rỗng
+    )
     nvidia_timeout_seconds: float | None = None  # một request LLM
     nvidia_max_attempts: int | None = None  # số lần thử tối đa mỗi lượt gọi
     nvidia_retry_initial_seconds: float | None = None
@@ -89,7 +91,9 @@ class Settings(BaseSettings):
     neo4j_user: str
     neo4j_password: SecretStr
 
-    embedding_model_dir: Path | None = None  # thư mục mô hình embedding ONNX (tương đối so với gốc repo hoặc tuyệt đối)
+    embedding_model_dir: Path | None = (
+        None  # thư mục mô hình embedding ONNX (tương đối so với gốc repo hoặc tuyệt đối)
+    )
     reranker_model_dir: Path | None = None
 
     # --- phiên bản embedding dùng khi truy xuất: chọn collection trong QDRANT_COLLECTIONS (cả v1 và v2 đã nạp sẵn)
@@ -99,8 +103,12 @@ class Settings(BaseSettings):
     # --- chạy test từng agent (backend/scripts/agents/test_<agent>.py); mọi lựa chọn đều lấy từ .env
     test_concurrency: int = 3  # số câu chạy song song
     test_limit: int | None = None  # chỉ chạy N câu đầu (để trống = cả tập)
-    e2e_concurrency: int = Field(default=1, ge=1)  # số câu e2e chạy song song (1 = tuần tự; gói free hay 429 nên tăng từ từ)
-    query_planning_prompt: Literal["zero_shot_description", "zero_shot_rules", "few_shot"] = "zero_shot_description"
+    e2e_concurrency: int = Field(
+        default=1, ge=1
+    )  # số câu e2e chạy song song (1 = tuần tự; gói free hay 429 nên tăng từ từ)
+    query_planning_prompt: Literal["zero_shot_description", "zero_shot_rules", "few_shot"] = (
+        "zero_shot_description"
+    )
     legal_document_retrieval_mode: Literal["deterministic", "ladder", "agent"] = "agent"
     hybrid_retrieval_rerank: bool = True  # chỉ có tác dụng khi máy có GPU CUDA (xem rerank_enabled)
     hybrid_retrieval_rerank_top_k: int = 200
@@ -116,10 +124,22 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _check_provider(self) -> Self:
         """Nhà cung cấp đang chọn phải có đủ biến trong .env."""
-        need = ["api_key", "model", "base_url", "timeout_seconds", "max_attempts", "retry_initial_seconds",
-                "retry_max_seconds", "retry_jitter_seconds", "requests_per_minute",
-                "agent_timeout_seconds", "agent_max_retries"]
-        missing = [f"NVIDIA_{n.upper()}" for n in need if getattr(self, f"nvidia_{n}") in (None, "")]
+        need = [
+            "api_key",
+            "model",
+            "base_url",
+            "timeout_seconds",
+            "max_attempts",
+            "retry_initial_seconds",
+            "retry_max_seconds",
+            "retry_jitter_seconds",
+            "requests_per_minute",
+            "agent_timeout_seconds",
+            "agent_max_retries",
+        ]
+        missing = [
+            f"NVIDIA_{n.upper()}" for n in need if getattr(self, f"nvidia_{n}") in (None, "")
+        ]
         if missing:
             raise ValueError(f"Thiếu cấu hình NVIDIA trong .env: {', '.join(missing)}")
         depths = self.legal_relationship_retrieval_test_depths

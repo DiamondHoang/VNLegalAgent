@@ -9,8 +9,8 @@ from fakes import (
     make_chunk,
     make_doc,
 )
-from vnlegalagent.contracts.agents import SemanticRetrievalRequest
 from vnlegalagent.agents.hybrid_retrieval import HybridConfig, hybrid_search
+from vnlegalagent.contracts.agents import SemanticRetrievalRequest
 
 
 def _stores(dense: list, sparse: list, *, texts: dict[str, str] | None = None):  # type: ignore[type-arg]

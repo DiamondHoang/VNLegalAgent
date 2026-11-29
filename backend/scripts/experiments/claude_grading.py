@@ -1,4 +1,4 @@
-﻿"""Chấm TAY (Claude, tuần tự, không agent) Answer Correctness theo công thức RAGAS 0.4.4 trên 6 hệ thống.
+"""Chấm TAY (Claude, tuần tự, không agent) Answer Correctness theo công thức RAGAS 0.4.4 trên 6 hệ thống.
 
 Quy trình mỗi câu (đúng RAGAS):
   Correctness = 0.75 * F1 + 0.25 * cosine(bge-m3 local) ; F1 = 2PR/(P+R), P = TP/(TP+FP), R = TP/(TP+FN),
@@ -62,7 +62,10 @@ def load_done(k: str) -> dict[str, dict]:
 
 
 def load_cases(k: str) -> list[dict]:
-    return [json.loads(f.read_text(encoding="utf-8")) for f in sorted((REPO / SYSTEMS[k]).glob("*/final.json"))]
+    return [
+        json.loads(f.read_text(encoding="utf-8"))
+        for f in sorted((REPO / SYSTEMS[k]).glob("*/final.json"))
+    ]
 
 
 def usable(d: dict) -> bool:
@@ -77,8 +80,11 @@ def append(k: str, rows: list[dict]) -> None:
 
 
 def write_zeros(k: str, cases: list[dict], done: dict) -> int:
-    z = [{"case_id": d["case_id"], "correctness": 0.0, "zero_reason": d["status"]}
-         for d in cases if not usable(d) and d["case_id"] not in done]
+    z = [
+        {"case_id": d["case_id"], "correctness": 0.0, "zero_reason": d["status"]}
+        for d in cases
+        if not usable(d) and d["case_id"] not in done
+    ]
     if z:
         append(k, z)
         for r in z:
@@ -127,12 +133,14 @@ def cmd_emb() -> None:
         todo = [d for d in load_cases(k) if usable(d) and d["case_id"] not in c]
         total = len(todo) + len(c)
         for i in range(0, len(todo), B):
-            chunk = todo[i:i + B]
+            chunk = todo[i : i + B]
             vecs = emb.embed_documents([t for d in chunk for t in (d["answer"], d["ground_truth"])])
             for j, d in enumerate(chunk):
                 a, b = np.array(vecs[2 * j]), np.array(vecs[2 * j + 1])
                 c[d["case_id"]] = float(a @ b / np.linalg.norm(a) / np.linalg.norm(b))
-            COS.write_text(json.dumps(cache), encoding="utf-8")  # lưu sau mỗi lô: dừng giữa chừng vẫn giữ được
+            COS.write_text(
+                json.dumps(cache), encoding="utf-8"
+            )  # lưu sau mỗi lô: dừng giữa chừng vẫn giữ được
             print(f"[{k}] cosine {len(c)}/{total}", flush=True)
         print(f"[{k}] xong {len(c)}", flush=True)
 
@@ -142,10 +150,14 @@ def cmd_next(k: str, n: int, noctx: bool = False) -> None:
     cases, done = load_cases(k), load_done(k)
     z = write_zeros(k, cases, done)
     pend = [d for d in cases if usable(d) and d["case_id"] not in done]
-    print(f"## {k}: đã chấm {len(done)}/{len(cases)} (vừa ghi {z} câu 0 điểm) | còn {len(pend)}; in {min(n, len(pend))} câu\n")
+    print(
+        f"## {k}: đã chấm {len(done)}/{len(cases)} (vừa ghi {z} câu 0 điểm) | còn {len(pend)}; in {min(n, len(pend))} câu\n"
+    )
     for d in pend[:n]:
         asof = d["as_of_date"]
-        print(f"### {d['case_id']} | as_of={asof}\nQ: {d['question']}\nGT: {compact(d['ground_truth'])}\nANS: {compact(d['answer'])}")
+        print(
+            f"### {d['case_id']} | as_of={asof}\nQ: {d['question']}\nGT: {compact(d['ground_truth'])}\nANS: {compact(d['answer'])}"
+        )
         if noctx:  # chỉ chấm Correctness: không in contexts
             print()
             continue
@@ -162,7 +174,11 @@ def cmd_next(k: str, n: int, noctx: bool = False) -> None:
             h = ""
             if m:
                 frm, to = m["ngay_co_hieu_luc"], m["ngay_het_hieu_luc"]
-                st = "chưa có hiệu lực" if frm and asof < frm else ("hết hiệu lực" if to and asof >= to else "còn hiệu lực")
+                st = (
+                    "chưa có hiệu lực"
+                    if frm and asof < frm
+                    else ("hết hiệu lực" if to and asof >= to else "còn hiệu lực")
+                )
                 h = f"{m['so_ky_hieu']}; hiệu lực từ {frm or 'không rõ'}{'; hết từ ' + to if to else ''}; tại {asof}: {st}"
             print(f"[{i}] <{h}> {text}")
         print()
@@ -203,8 +219,15 @@ def cmd_add() -> None:
         cos = cache.get(k, {}).get(j["c"])
         if cos is None:
             raise SystemExit(f"chưa có cosine cho {k}/{j['c']}: chạy `emb` trước")
-        r = {"case_id": j["c"], "correctness": 0.75 * f1 + 0.25 * cos,
-             "f1": f1, "cos": cos, "tp": tp, "fp": fp, "fn": fn}
+        r = {
+            "case_id": j["c"],
+            "correctness": 0.75 * f1 + 0.25 * cos,
+            "f1": f1,
+            "cos": cos,
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+        }
         if j.get("n"):
             r["note"] = j["n"]
         per_sys.setdefault(k, []).append(r)
@@ -224,7 +247,11 @@ def cmd_summary() -> None:
         c = [r["correctness"] for r in res if r["correctness"] is not None]
         cs = f"{sum(c) / len(c):.3f} (n={len(c)})" if c else "–"
         lines.append(f"| {k} | {len(res)} | {cs} |")
-    txt = "Judge: Claude (chấm tay, công thức RAGAS 0.4.4)\n\n| Hệ thống | n | Correctness |\n|---|---|---|\n" + "\n".join(lines) + "\n"
+    txt = (
+        "Judge: Claude (chấm tay, công thức RAGAS 0.4.4)\n\n| Hệ thống | n | Correctness |\n|---|---|---|\n"
+        + "\n".join(lines)
+        + "\n"
+    )
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "summary.md").write_text(txt, encoding="utf-8")
     print(txt)

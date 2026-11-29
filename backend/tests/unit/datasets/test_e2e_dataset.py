@@ -1,4 +1,5 @@
 """Kiểm tra bộ E2E v4: cân bằng lĩnh vực (40), độ khó (80), route (120)."""
+
 import json
 import re
 from collections import Counter
@@ -14,14 +15,19 @@ LEAK = re.compile(
 
 
 def _samples() -> list[DatasetSample]:
-    return [DatasetSample.model_validate_json(s) for s in DATASET.read_text(encoding="utf-8").splitlines()]
+    return [
+        DatasetSample.model_validate_json(s)
+        for s in DATASET.read_text(encoding="utf-8").splitlines()
+    ]
 
 
 def test_v4_size_balance_and_uniqueness():
     samples = _samples()
     assert len(samples) == 240
     assert len({s.sample_id for s in samples}) == 240
-    assert len({(s.question, s.as_of_date) for s in samples}) == 240  # cùng câu hỏi chỉ được lặp ở hai mốc ngày khác nhau
+    assert (
+        len({(s.question, s.as_of_date) for s in samples}) == 240
+    )  # cùng câu hỏi chỉ được lặp ở hai mốc ngày khác nhau
     routes = Counter(s.expected_route for s in samples)
     assert routes == {"HYBRID_RETRIEVAL": 120, "LEGAL_DOCUMENT_RETRIEVAL": 120}
     assert set(Counter(s.domain for s in samples).values()) == {40}

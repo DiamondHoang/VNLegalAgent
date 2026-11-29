@@ -19,6 +19,8 @@ from fakes import (
     make_chunk,
     make_doc,
 )
+from vnlegalagent.agents.grounded_answer.answer import AnswerDraft, AnswerVerdict, DraftClaim
+from vnlegalagent.agents.hybrid_retrieval import HybridConfig
 from vnlegalagent.config import Limits
 from vnlegalagent.contracts.agents import (
     DocumentRetrievalAction,
@@ -31,8 +33,6 @@ from vnlegalagent.contracts.agents import (
 from vnlegalagent.contracts.budget import BudgetExceeded
 from vnlegalagent.orchestration.deps import Deps
 from vnlegalagent.orchestration.workflow import _RewrittenQuery, run_query
-from vnlegalagent.agents.grounded_answer.answer import AnswerDraft, AnswerVerdict, DraftClaim
-from vnlegalagent.agents.hybrid_retrieval import HybridConfig
 
 TODAY = date(2026, 11, 18)
 TEXT = "Thời gian thử việc tối đa là 60 ngày đối với công việc có chức danh cần trình độ cao đẳng."
@@ -117,7 +117,9 @@ async def test_step_kinds_llm_vs_deterministic() -> None:
     assert kinds["query_planning"] == "llm" and kinds["grounded_answer"] == "llm"
     assert kinds["hybrid_retrieval"] == "deterministic"
     evidence_kinds = [
-        e.kind for e in runs.events if e.type == "step_started" and e.agent == "legal_evidence_analysis"  # type: ignore[union-attr]
+        e.kind
+        for e in runs.events
+        if e.type == "step_started" and e.agent == "legal_evidence_analysis"  # type: ignore[union-attr]
     ]
     assert evidence_kinds == ["deterministic", "llm"]  # hợp nhất rồi trích xuất thay đổi
 
@@ -182,7 +184,9 @@ async def test_no_evidence_is_failed_with_no_grounded_answer_and_skips_answer_ll
 
 async def test_unsupported_claims_are_failed_with_no_grounded_answer() -> None:
     runs = MemoryRunStore()
-    detail = await run_query(_deps(ScriptedLlm(_plan("HYBRID_RETRIEVAL"), BAD_DRAFT, BAD_DRAFT), runs), "q")
+    detail = await run_query(
+        _deps(ScriptedLlm(_plan("HYBRID_RETRIEVAL"), BAD_DRAFT, BAD_DRAFT), runs), "q"
+    )
     assert detail.status == "failed" and detail.answer is not None
     assert detail.answer.answer is None and detail.answer.rejected_claims[0].claim_id == "k1"
     assert any(d.code == "no_grounded_answer" for d in detail.diagnostics)
@@ -295,8 +299,8 @@ def _chain_world(c_start: str = "2026-01-01") -> dict[str, Any]:
 
 
 def _extraction() -> Any:
-    from vnlegalagent.contracts.agents import ChangeAction
     from vnlegalagent.agents.legal_evidence_analysis import ExtractedChange, ExtractedChanges
+    from vnlegalagent.contracts.agents import ChangeAction
 
     return ExtractedChanges(
         changes=[
@@ -344,7 +348,10 @@ async def test_amendment_chain_flows_through_extraction_and_temporal_engine() ->
         and tools.count("search_chunks_by_document_keyword") == 2
     )
     kinds = {e.agent: e.kind for e in runs.events if e.type == "step_started"}  # type: ignore[union-attr]
-    assert kinds["legal_evidence_analysis"] == "llm" and kinds["temporal_validity_engine"] == "deterministic"
+    assert (
+        kinds["legal_evidence_analysis"] == "llm"
+        and kinds["temporal_validity_engine"] == "deterministic"
+    )
 
 
 async def test_validity_engine_uses_as_of_date_before_the_last_amendment() -> None:

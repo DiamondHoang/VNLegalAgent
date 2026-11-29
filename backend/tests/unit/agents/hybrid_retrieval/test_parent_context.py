@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import unittest
 
-from vnlegalagent.contracts.agents import DocumentChunk
 from vnlegalagent.agents.hybrid_retrieval.parent_context import (
     PARENT_CHARS,
     PARENT_MAX_LEN,
@@ -20,6 +19,7 @@ from vnlegalagent.agents.hybrid_retrieval.parent_context import (
     parent_contexts,
 )
 from vnlegalagent.agents.hybrid_retrieval.rerank import build_rerank_text
+from vnlegalagent.contracts.agents import DocumentChunk
 
 DIEU_4 = {
     "chương": {
@@ -35,8 +35,13 @@ DIEU_4 = {
 
 def chunk(chunk_id: str, text: str, *, doc_id: str = "d1", path=DIEU_4) -> DocumentChunk:
     return DocumentChunk(
-        id=1, qdrant_id=f"q-{chunk_id}", chunk_id=chunk_id, doc_id=doc_id,
-        chunk_type=None, hierarchy_path=path, content_text=text,
+        id=1,
+        qdrant_id=f"q-{chunk_id}",
+        chunk_id=chunk_id,
+        doc_id=doc_id,
+        chunk_type=None,
+        hierarchy_path=path,
+        content_text=text,
     )
 
 
@@ -89,9 +94,7 @@ class NeedsContextTests(unittest.TestCase):
 class ParentContextsTests(unittest.IsolatedAsyncioTestCase):
     async def test_the_chunk_is_not_its_own_context(self) -> None:
         # c1 đứng đầu Điều, nên nó nằm ngay trong kết quả kho trả về.
-        reader = FakeReader(
-            {("d1", "Điều 4"): [("c1", "Chính nó"), ("c2", "Khoản bên cạnh")]}
-        )
+        reader = FakeReader({("d1", "Điều 4"): [("c1", "Chính nó"), ("c2", "Khoản bên cạnh")]})
 
         out = await parent_contexts([chunk("c1", "ngắn")], reader)
 
@@ -155,9 +158,7 @@ class RenderedShapeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_provision_comes_before_the_context(self) -> None:
         # Chạm trần token thì thứ bị cắt phải là ngữ cảnh, không phải bằng chứng.
-        text = build_rerank_text(
-            chunk("c1", "NGUYÊN VĂN"), parent_context="NGỮ CẢNH"
-        )
+        text = build_rerank_text(chunk("c1", "NGUYÊN VĂN"), parent_context="NGỮ CẢNH")
         self.assertLess(text.index("NGUYÊN VĂN"), text.index("NGỮ CẢNH"))
 
     async def test_a_long_chunk_ignores_a_context_handed_to_it(self) -> None:

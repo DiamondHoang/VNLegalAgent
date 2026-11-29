@@ -1,4 +1,5 @@
 """Distinguish depth-correct retrieval from deeper graph coverage."""
+
 import importlib
 from pathlib import Path
 
@@ -31,8 +32,14 @@ def test_failed_empty_retrieval_is_not_a_perfect_match(evaluation):
 
 def test_summary_has_only_five_metrics_and_nearest_rank_p95(evaluation):
     score = evaluation.score_graph({"A": 0}, set(), {"A": 0}, set())
-    summary = evaluation.summarize([
-        {"latency_ms": i, "algorithm_accuracy": score} for i in range(1, 21)
-    ], "algorithm_accuracy")
-    assert set(summary) == {"edge_precision", "edge_recall", "edge_f1", "exact_match", "latency_ms_p95"}
+    summary = evaluation.summarize(
+        [{"latency_ms": i, "algorithm_accuracy": score} for i in range(1, 21)], "algorithm_accuracy"
+    )
+    assert set(summary) == {
+        "edge_precision",
+        "edge_recall",
+        "edge_f1",
+        "exact_match",
+        "latency_ms_p95",
+    }
     assert summary["latency_ms_p95"] == 19

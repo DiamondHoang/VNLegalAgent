@@ -37,12 +37,12 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import AgentTest, dump  # noqa: E402
+from _common import AgentTest, dump
 
-from vnlegalagent.agents.legal_evidence_analysis.analyze import analyze_evidence  # noqa: E402
-from vnlegalagent.agents.legal_evidence_analysis.fusion import fuse_evidence  # noqa: E402
-from vnlegalagent.agents.temporal_validity_engine.paths import canonical_path  # noqa: E402
-from vnlegalagent.contracts.agents import EvidenceFusionRequest  # noqa: E402
+from vnlegalagent.agents.legal_evidence_analysis.analyze import analyze_evidence
+from vnlegalagent.agents.legal_evidence_analysis.fusion import fuse_evidence
+from vnlegalagent.agents.temporal_validity_engine.paths import canonical_path
+from vnlegalagent.contracts.agents import EvidenceFusionRequest
 
 Pair = tuple[str, str]
 
@@ -60,14 +60,27 @@ def _text_ok(got: str | None, want: str | None) -> bool:
         return not g
     # A leading excerpt is permitted; an arbitrary shared substring is not.
     # For example, "được chuyển giao" must not match "không được chuyển giao".
-    return bool(g) and (g == w or (len(g) >= min(40, len(w)) and (w.startswith(g) or g.startswith(w))))
+    return bool(g) and (
+        g == w or (len(g) >= min(40, len(w)) and (w.startswith(g) or g.startswith(w)))
+    )
 
 
-def _gold_changes(nodes: list[dict[str, Any]], parent: str, out: list[dict[str, Any]], nodes_out: list[dict[str, Any]]) -> None:
+def _gold_changes(
+    nodes: list[dict[str, Any]],
+    parent: str,
+    out: list[dict[str, Any]],
+    nodes_out: list[dict[str, Any]],
+) -> None:
     """Gold không ghi direction: mọi nút là bên tác động lên văn bản cha (incoming)."""
     for n in nodes:
         pair: Pair = (n["document_id"], parent)
-        nodes_out.append({"pair": pair, "n_changes": len(n.get("changes", [])), "not_hydrated": bool(n.get("not_hydrated"))})
+        nodes_out.append(
+            {
+                "pair": pair,
+                "n_changes": len(n.get("changes", [])),
+                "not_hydrated": bool(n.get("not_hydrated")),
+            }
+        )
         for c in n.get("changes", []):
             out.append({"pair": pair, "action": c["action"], "path": canonical_path(c.get("target_hierarchy_path")),
                         "old_text": c.get("old_text"), "new_text": c.get("new_text")})  # fmt: skip
@@ -76,7 +89,9 @@ def _gold_changes(nodes: list[dict[str, Any]], parent: str, out: list[dict[str, 
 
 def _got_changes(nodes: list[Any], parent: str, out: list[dict[str, Any]]) -> None:
     for n in nodes:
-        pair: Pair = (parent, n.document_id) if n.direction == "outgoing" else (n.document_id, parent)
+        pair: Pair = (
+            (parent, n.document_id) if n.direction == "outgoing" else (n.document_id, parent)
+        )
         for c in n.changes:
             out.append({"pair": pair, "action": c.action.value, "path": canonical_path(c.target_hierarchy_path),
                         "old_text": c.old_text, "new_text": c.new_text})  # fmt: skip
@@ -88,6 +103,7 @@ def _score(case: dict[str, Any], got: list[dict[str, Any]]) -> dict[str, Any]:
     gnodes: list[dict[str, Any]] = []
     tree = case["gold"]["changes_tree"]
     _gold_changes(tree["affected_by"], tree["document_id"], gold, gnodes)
+
     # Provision labels identify the same location regardless of capitalization.
     def path_key(change: dict[str, Any]) -> tuple[Pair, str, tuple[str, ...]]:
         return change["pair"], change["action"], tuple(label.casefold() for label in change["path"])
@@ -123,7 +139,11 @@ def _score(case: dict[str, Any], got: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _rate(rows: list[dict[str, Any]], found: str, total: str) -> float | None:
     n = sum(r["score"].get(total, 0) for r in rows if r.get("score"))
-    return round(sum(r["score"][found] for r in rows if r.get("score") and total in r["score"]) / n, 4) if n else None
+    return (
+        round(sum(r["score"][found] for r in rows if r.get("score") and total in r["score"]) / n, 4)
+        if n
+        else None
+    )
 
 
 def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -164,16 +184,27 @@ async def main():
         async with sem:
             llm = new_llm()
             t0 = time.perf_counter()
-            row: dict[str, Any] = {"case_id": case["case_id"], "tier": case["tier"], "kind": case["kind"], "error": None}
+            row: dict[str, Any] = {
+                "case_id": case["case_id"],
+                "tier": case["tier"],
+                "kind": case["kind"],
+                "error": None,
+            }
             try:
                 fused = fuse_evidence(EvidenceFusionRequest.model_validate(case["request"]))
                 ids = [c.chunk_id for c in fused.context.document_chunks]
                 g = case["gold"]["context"]
-                diag = Counter(d.code for d in fused.diagnostics if d.code in ("missing_pointer", "content_conflict"))
+                diag = Counter(
+                    d.code
+                    for d in fused.diagnostics
+                    if d.code in ("missing_pointer", "content_conflict")
+                )
                 row["fusion"] = {
                     "keeps_all": sorted(ids) == sorted(g["unique_chunk_ids"]),
                     "no_dup": len(ids) == len(set(ids)),
-                    "diag_ok": all(diag.get(k, 0) == v for k, v in g["expected_diagnostics"].items())
+                    "diag_ok": all(
+                        diag.get(k, 0) == v for k, v in g["expected_diagnostics"].items()
+                    )
                     and set(diag) <= set(g["expected_diagnostics"]),
                     "directive_in_context": set(g["directive_chunk_ids"]) <= set(ids),
                 }
@@ -182,9 +213,11 @@ async def main():
                 for tree in out.changes.document_change_trees:
                     _got_changes(tree.affected_by, tree.document_id, got)
                 row["score"] = _score(case, got)
-                row["got_changes"] = [{**c, "pair": list(c["pair"]), "path": list(c["path"])} for c in got]
+                row["got_changes"] = [
+                    {**c, "pair": list(c["pair"]), "path": list(c["path"])} for c in got
+                ]
                 row["diagnostics"] = [d.code for d in out.diagnostics]
-            except Exception as exc:  # noqa: BLE001 - ghi lại để tính tỷ lệ lỗi
+            except Exception as exc:
                 row["error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
             u = llm.usage()
             row.update({
@@ -199,7 +232,10 @@ async def main():
 
     keep = {c["case_id"] for c in cases}
     prev = {k: v for k, v in t.prev.items() if k in keep}
-    rows = [*prev.values(), *await asyncio.gather(*(one(c) for c in cases if c["case_id"] not in prev))]
+    rows = [
+        *prev.values(),
+        *await asyncio.gather(*(one(c) for c in cases if c["case_id"] not in prev)),
+    ]
     rows.sort(key=lambda r: r["case_id"])
 
     summary: dict[str, Any] = {"all": _aggregate(rows)}
@@ -208,7 +244,19 @@ async def main():
         for r in rows:
             groups[r[key]].append(r)
         summary[f"by_{key}"] = {
-            k: {m: v for m, v in _aggregate(g).items() if m in ("n_cases", "pair_found_rate", "action_match_rate", "location_exact_match_rate", "extra_pairs", "negative_false_positive")}
+            k: {
+                m: v
+                for m, v in _aggregate(g).items()
+                if m
+                in (
+                    "n_cases",
+                    "pair_found_rate",
+                    "action_match_rate",
+                    "location_exact_match_rate",
+                    "extra_pairs",
+                    "negative_false_positive",
+                )
+            }
             for k, g in sorted(groups.items())
         }
     lat = sorted(r["latency_ms"] for r in rows) or [0]

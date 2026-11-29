@@ -79,7 +79,9 @@ class Bm25LexicalStore:
         k1: float = DEFAULT_K1,
         b: float = DEFAULT_B,
     ) -> None:
-        self._dir = index_dir or DEFAULT_INDEX_DIR  # thư mục lấy từ Settings.bm25_index_dir (.env: BM25_INDEX_DIR)
+        self._dir = (
+            index_dir or DEFAULT_INDEX_DIR
+        )  # thư mục lấy từ Settings.bm25_index_dir (.env: BM25_INDEX_DIR)
         self._name = name
         self._k1 = float(k1)
         self._b = float(b)
@@ -123,8 +125,7 @@ class Bm25LexicalStore:
         df = np.diff(matrix.indptr).astype(np.float32)
         self._idf = np.log(1.0 + (n - df + 0.5) / (df + 0.5)).astype(np.float32)
         self._norm = (
-            self._k1
-            * (1 - self._b + self._b * lengths / max(float(lengths.mean()), 1e-6))
+            self._k1 * (1 - self._b + self._b * lengths / max(float(lengths.mean()), 1e-6))
         ).astype(np.float32)
 
         rows_by_doc: dict[str, list[int]] = {}
@@ -152,9 +153,7 @@ class Bm25LexicalStore:
             start, end = matrix.indptr[column], matrix.indptr[column + 1]
             rows = matrix.indices[start:end]
             tf = matrix.data[start:end]
-            scores[rows] += (
-                self._idf[column] * tf * (self._k1 + 1) / (tf + self._norm[rows])
-            )
+            scores[rows] += self._idf[column] * tf * (self._k1 + 1) / (tf + self._norm[rows])
         return scores
 
     def _top(self, query: str, doc_ids: list[str] | None, top_k: int) -> list[tuple[str, float]]:

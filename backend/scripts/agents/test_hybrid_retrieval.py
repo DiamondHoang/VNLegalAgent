@@ -23,16 +23,16 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import AgentTest, run_all  # noqa: E402
-from qdrant_client import AsyncQdrantClient  # noqa: E402
+from _common import AgentTest, run_all
+from qdrant_client import AsyncQdrantClient
 
-from vnlegalagent.agents.hybrid_retrieval.reference import retrieve_reference  # noqa: E402
-from vnlegalagent.config import REPO_ROOT, Settings, gpu_available  # noqa: E402
-from vnlegalagent.infrastructure.embedding import OnnxEmbedder  # noqa: E402
-from vnlegalagent.infrastructure.lexical import Bm25LexicalStore  # noqa: E402
-from vnlegalagent.infrastructure.postgres import PostgresStore, create_pool  # noqa: E402
-from vnlegalagent.infrastructure.qdrant import QdrantStore  # noqa: E402
-from vnlegalagent.infrastructure.reranker import OnnxReranker  # noqa: E402
+from vnlegalagent.agents.hybrid_retrieval.reference import retrieve_reference
+from vnlegalagent.config import REPO_ROOT, Settings, gpu_available
+from vnlegalagent.infrastructure.embedding import OnnxEmbedder
+from vnlegalagent.infrastructure.lexical import Bm25LexicalStore
+from vnlegalagent.infrastructure.postgres import PostgresStore, create_pool
+from vnlegalagent.infrastructure.qdrant import QdrantStore
+from vnlegalagent.infrastructure.reranker import OnnxReranker
 
 INF = 10**9
 TRACE_TOP = 20  # số kết quả đầu lưu vào trace mỗi câu
@@ -44,7 +44,9 @@ def rank_of(ids: list[str], gold: str) -> int:
 
 def metrics(ranks: list[int]) -> dict[str, Any]:
     n = len(ranks) or 1
-    out: dict[str, Any] = {f"R@{k}": round(sum(r <= k for r in ranks) / n, 4) for k in (1, 5, 10, 20)}
+    out: dict[str, Any] = {
+        f"R@{k}": round(sum(r <= k for r in ranks) / n, 4) for k in (1, 5, 10, 20)
+    }
     out["MRR@10"] = round(sum(1 / r if r <= 10 else 0.0 for r in ranks) / n, 4)
     out["MRR@20"] = round(sum(1 / r if r <= 20 else 0.0 for r in ranks) / n, 4)
     out["rec@200"] = round(sum(r <= 200 for r in ranks) / n, 4)
@@ -59,7 +61,14 @@ def _path(p: Path | None, default: str) -> Path:
 
 async def main(version: str):
     st = Settings().model_copy(update={"embedding_version": version})
-    t = AgentTest("hybrid_retrieval", uses_llm=False, dataset_ext="json", key="index", settings=st, variant=version)
+    t = AgentTest(
+        "hybrid_retrieval",
+        uses_llm=False,
+        dataset_ext="json",
+        key="index",
+        settings=st,
+        variant=version,
+    )
     emb_dir = _path(st.embedding_model_dir, "data/models/bge-m3-smoke")
     rr_dir = _path(st.reranker_model_dir, "data/models/bge-reranker-v2-m3")
     bm25_dir = _path(st.bm25_index_dir, "data/bm25")
@@ -73,11 +82,15 @@ async def main(version: str):
         "HYBRID_RETRIEVAL_RERANK_TOP_K": st.hybrid_retrieval_rerank_top_k,
         "POSTGRES_DB": st.postgres_db,
     }
-    entries = json.loads(t.dataset_path.read_text(encoding="utf-8"))["entries"]  # tệp có thêm khóa `dropped`
+    entries = json.loads(t.dataset_path.read_text(encoding="utf-8"))[
+        "entries"
+    ]  # tệp có thêm khóa `dropped`
     entries = entries[: t.limit] if t.limit else entries
     lexical = Bm25LexicalStore(str(bm25_dir))
     if not lexical.available():
-        raise SystemExit(f"Chưa có chỉ mục BM25 ở {bm25_dir}: nạp dữ liệu bằng `python scripts/load_all.py`")
+        raise SystemExit(
+            f"Chưa có chỉ mục BM25 ở {bm25_dir}: nạp dữ liệu bằng `python scripts/load_all.py`"
+        )
     pool = await create_pool(st.postgres_dsn)
     client = AsyncQdrantClient(url=st.qdrant_url, check_compatibility=False, timeout=120)
     kw: dict[str, Any] = dict(
@@ -90,7 +103,9 @@ async def main(version: str):
     )
     done: dict[int, dict[str, Any]] = {int(k): v for k, v in t.prev.items()}
     todo = [i for i in range(len(entries)) if i not in done]
-    t.log(f"{len(entries)} câu, {len(todo)} phải chạy; collection={st.qdrant_collection} db={st.postgres_db}")
+    t.log(
+        f"{len(entries)} câu, {len(todo)} phải chạy; collection={st.qdrant_collection} db={st.postgres_db}"
+    )
     t0 = time.time()
     try:
         for n, i in enumerate(todo, 1):
@@ -99,7 +114,7 @@ async def main(version: str):
                 try:
                     r = await retrieve_reference(e["question"], **kw)
                     break
-                except Exception:  # noqa: BLE001
+                except Exception:
                     if attempt == 5:
                         raise
                     await asyncio.sleep(3 * (attempt + 1))
@@ -107,7 +122,12 @@ async def main(version: str):
 
             def top(c: Any) -> list[dict[str, Any]]:
                 return [
-                    {"rank": m.rank, "chunk_id": m.chunk_id, "doc_id": m.doc_id, "score": round(m.score, 5)}
+                    {
+                        "rank": m.rank,
+                        "chunk_id": m.chunk_id,
+                        "doc_id": m.doc_id,
+                        "score": round(m.score, 5),
+                    }
                     for m in c.matches[:TRACE_TOP]
                 ]
 
@@ -132,7 +152,11 @@ async def main(version: str):
 
     rows = [done[i] for i in sorted(done)]
     summary: dict[str, Any] = {"groups": {}}
-    groups = {"tất cả": lambda r: True, "tầng A": lambda r: r["stratum"] == "A", "tầng B": lambda r: r["stratum"] == "B"}
+    groups = {
+        "tất cả": lambda r: True,
+        "tầng A": lambda r: r["stratum"] == "A",
+        "tầng B": lambda r: r["stratum"] == "B",
+    }
     for name, keep in groups.items():
         sel = [r for r in rows if keep(r)]
         if not sel:

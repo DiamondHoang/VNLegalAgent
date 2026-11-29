@@ -24,7 +24,11 @@ def coerce_citations(value: Any, chunk_ids: bool = False) -> Any:
     out = [({"chunk_id": v} if chunk_ids and _CHUNK_ID.search(v) else {"so_ky_hieu": v}) if isinstance(v, str) else v
            for v in value]  # fmt: skip
     for c in out:  # model nhỏ đôi khi trả provision là dict/list lồng nhau: làm phẳng thành chuỗi
-        if isinstance(c, dict) and c.get("provision") is not None and not isinstance(c["provision"], str):
+        if (
+            isinstance(c, dict)
+            and c.get("provision") is not None
+            and not isinstance(c["provision"], str)
+        ):
             c["provision"] = _flatten(c["provision"])
     return out
 

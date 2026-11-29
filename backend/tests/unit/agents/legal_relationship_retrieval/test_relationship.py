@@ -1,13 +1,13 @@
 """Legal Relationship Retrieval: giới hạn độ sâu/số văn bản, vòng, cạnh song song - T028a."""
 
 from fakes import FakeRelationshipStore
+from vnlegalagent.agents.legal_relationship_retrieval import retrieve_relationships
 from vnlegalagent.contracts.agents import (
     RelationshipNode,
     RelationshipRetrievalRequest,
     RelationshipTree,
     RelationshipType,
 )
-from vnlegalagent.agents.legal_relationship_retrieval import retrieve_relationships
 
 SUA, THAY, REF = (
     RelationshipType.SUA_DOI_BO_SUNG,
@@ -116,12 +116,16 @@ async def test_budget_is_shared_across_roots() -> None:
 
 async def test_default_has_no_document_cap_across_roots() -> None:
     trees = {
-        root: RelationshipTree(document_id=root, affected_by=[node(f"{root}-{i}") for i in range(80)])
+        root: RelationshipTree(
+            document_id=root, affected_by=[node(f"{root}-{i}") for i in range(80)]
+        )
         for root in ("A", "X")
     }
     result = await retrieve_relationships(
-        RelationshipRetrievalRequest(document_ids=["A", "X"]), FakeRelationshipStore(trees),
-        max_depth_limit=3, full_traversal=True,
+        RelationshipRetrievalRequest(document_ids=["A", "X"]),
+        FakeRelationshipStore(trees),
+        max_depth_limit=3,
+        full_traversal=True,
     )
     assert sum(count(t.affected_by) for t in result.relationships.documents) == 160
     assert not result.truncated

@@ -62,9 +62,13 @@ def score_case(d: dict, ranked: list[str] | None = None) -> dict:
         n_retrieved = len(ranked)
     seen = set(ranked)
     covered = [any(c in seen for c in g) for g in groups]
-    row = {"case_id": d["case_id"], "status": d["status"], "n_retrieved": n_retrieved,
-           "context_recall": sum(covered) / len(covered) if covered else None,
-           "full_coverage": all(covered) if covered else None}
+    row = {
+        "case_id": d["case_id"],
+        "status": d["status"],
+        "n_retrieved": n_retrieved,
+        "context_recall": sum(covered) / len(covered) if covered else None,
+        "full_coverage": all(covered) if covered else None,
+    }
     first = next((i for i, cid in enumerate(ranked, 1) if cid in ref_ids), None)
     for k in KS:
         row[f"hit@{k}"] = first is not None and first <= k
@@ -91,20 +95,35 @@ def grade_run(run_dir: Path, hybrid_stage: bool = False) -> dict:
     name = label(run_dir) + ("__hybrid_stage" if hybrid_stage else "")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{name}.jsonl").write_text(
-        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+    )
     rec = [r["context_recall"] for r in rows if r["context_recall"] is not None]
     lo, hi = bootstrap_ci(rec)
-    return {"label": name, "n": len(rows), "recall": mean(rec), "ci": (lo, hi),
-            "full": mean([float(r["full_coverage"]) for r in rows if r["full_coverage"] is not None]),
-            "hits": {k: mean([float(r[f"hit@{k}"]) for r in rows]) for k in (*KS, "all")},
-            "avg_retrieved": mean([r["n_retrieved"] for r in rows])}
+    return {
+        "label": name,
+        "n": len(rows),
+        "recall": mean(rec),
+        "ci": (lo, hi),
+        "full": mean([float(r["full_coverage"]) for r in rows if r["full_coverage"] is not None]),
+        "hits": {k: mean([float(r[f"hit@{k}"]) for r in rows]) for k in (*KS, "all")},
+        "avg_retrieved": mean([r["n_retrieved"] for r in rows]),
+    }
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("run_dirs", nargs="+")
     a = p.parse_args()
-    head = ["Hệ thống", "n", "Context Recall", "CI 95%", "Full coverage", *[f"Hit@{k}" for k in KS], "Hit@all", "Đoạn TB/câu"]
+    head = [
+        "Hệ thống",
+        "n",
+        "Context Recall",
+        "CI 95%",
+        "Full coverage",
+        *[f"Hit@{k}" for k in KS],
+        "Hit@all",
+        "Đoạn TB/câu",
+    ]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for rd in a.run_dirs:
         run = (REPO / rd) if not Path(rd).is_absolute() else Path(rd)
@@ -112,8 +131,11 @@ def main() -> None:
         for stage in variants:
             r = grade_run(run, hybrid_stage=stage)
             h = r["hits"]
-            lines.append(f"| {r['label']} | {r['n']} | {r['recall']:.3f} | {r['ci'][0]:.3f}–{r['ci'][1]:.3f} | {r['full']:.3f} | "
-                         + " | ".join(f"{h[k]:.3f}" for k in (*KS, "all")) + f" | {r['avg_retrieved']:.1f} |")
+            lines.append(
+                f"| {r['label']} | {r['n']} | {r['recall']:.3f} | {r['ci'][0]:.3f}–{r['ci'][1]:.3f} | {r['full']:.3f} | "
+                + " | ".join(f"{h[k]:.3f}" for k in (*KS, "all"))
+                + f" | {r['avg_retrieved']:.1f} |"
+            )
     (OUT / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 

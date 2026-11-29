@@ -73,11 +73,16 @@ class OpenAICompatChat:
             return await self._complete_once(prompt, schema, None)
         while True:
             raw = await self._complete_once(prompt, schema, limit)
-            if raw.response_metadata.get("finish_reason") != "length" or limit >= self._max_output_tokens_cap:
+            if (
+                raw.response_metadata.get("finish_reason") != "length"
+                or limit >= self._max_output_tokens_cap
+            ):
                 return raw
             limit = min(limit * 2, self._max_output_tokens_cap)
 
-    async def _complete_once(self, prompt: str, schema: type[BaseModel], max_tokens: int | None) -> _Raw:
+    async def _complete_once(
+        self, prompt: str, schema: type[BaseModel], max_tokens: int | None
+    ) -> _Raw:
         schema_json = json.dumps(schema.model_json_schema(), ensure_ascii=False)
         body = {
             "model": self._model,
@@ -94,7 +99,9 @@ class OpenAICompatChat:
         }
         if max_tokens is not None:
             body["max_tokens"] = max_tokens
-        if self._reasoning_effort == "off":  # model reasoning (nemotron...): tắt thinking để JSON không bị ăn hết token
+        if (
+            self._reasoning_effort == "off"
+        ):  # model reasoning (nemotron...): tắt thinking để JSON không bị ăn hết token
             body["chat_template_kwargs"] = {"enable_thinking": False}
         elif self._reasoning_effort:
             body["reasoning_effort"] = self._reasoning_effort

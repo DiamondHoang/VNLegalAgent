@@ -5,8 +5,8 @@ from datetime import date
 import pytest
 
 from fakes import FixedClock, ScriptedLlm
-from vnlegalagent.contracts.agents import RetrievalPlan
 from vnlegalagent.agents.query_planning.planner import plan_query
+from vnlegalagent.contracts.agents import RetrievalPlan
 
 TODAY = date(2026, 11, 18)
 CLOCK = FixedClock(TODAY)

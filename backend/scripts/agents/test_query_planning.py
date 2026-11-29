@@ -20,9 +20,9 @@ from types import SimpleNamespace
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import AgentTest, dump , run_all  # noqa: E402
+from _common import AgentTest, dump, run_all
 
-from vnlegalagent.agents.query_planning.planner import PLANNER_PROMPTS, SystemClock, plan_query  # noqa: E402
+from vnlegalagent.agents.query_planning.planner import PLANNER_PROMPTS, SystemClock, plan_query
 
 
 async def main(variant: str):
@@ -30,7 +30,10 @@ async def main(variant: str):
     t.knobs = {"QUERY_PLANNING_PROMPT": variant, "TEST_CONCURRENCY": t.concurrency}
     new_llm = t.llm_factory()
     clock = SystemClock()
-    samples = [SimpleNamespace(**{**r, "as_of_date": date.fromisoformat(r["as_of_date"])}) for r in t.load_cases()]
+    samples = [
+        SimpleNamespace(**{**r, "as_of_date": date.fromisoformat(r["as_of_date"])})
+        for r in t.load_cases()
+    ]
     sem = asyncio.Semaphore(t.concurrency)
     done = 0
 
@@ -41,11 +44,17 @@ async def main(variant: str):
             t0 = time.perf_counter()
             pred, error, plan_dump, diags = None, None, None, []
             try:
-                res = await plan_query(s.question, llm=llm, clock=clock, as_of_date=s.as_of_date, prompt_variant=variant)
+                res = await plan_query(
+                    s.question,
+                    llm=llm,
+                    clock=clock,
+                    as_of_date=s.as_of_date,
+                    prompt_variant=variant,
+                )
                 pred = res.plan.selected_agent if res.plan else None
                 plan_dump = dump(res.plan)
                 diags = dump(getattr(res, "diagnostics", []))
-            except Exception as exc:  # noqa: BLE001 - ghi lại để tính tỷ lệ lỗi schema/ngân sách
+            except Exception as exc:
                 error = f"{type(exc).__name__}: {str(exc)[:160]}"
             u = llm.usage()
             done += 1
@@ -63,10 +72,17 @@ async def main(variant: str):
             return row
 
     prev = {k: v for k, v in t.prev.items() if k in {s.sample_id for s in samples}}
-    rows = [*prev.values(), *await asyncio.gather(*(one(s) for s in samples if s.sample_id not in prev))]
+    rows = [
+        *prev.values(),
+        *await asyncio.gather(*(one(s) for s in samples if s.sample_id not in prev)),
+    ]
 
     def acc(items: list[dict[str, Any]]) -> float:
-        return round(sum(r["expected"] == r["predicted"] for r in items) / len(items), 4) if items else 0.0
+        return (
+            round(sum(r["expected"] == r["predicted"] for r in items) / len(items), 4)
+            if items
+            else 0.0
+        )
 
     summary: dict[str, Any] = {"all": {"n": len(rows), "route_accuracy": acc(rows)}}
     for key in ("difficulty", "category"):
@@ -76,7 +92,8 @@ async def main(variant: str):
         summary[key] = {k: {"n": len(v), "route_accuracy": acc(v)} for k, v in groups.items()}
     summary["schema_or_call_failures"] = sum(r["error"] is not None for r in rows)
     summary["confusion"] = {
-        f"{k[0]}->{k[1]}": v for k, v in Counter((r["expected"], r["predicted"]) for r in rows).items()
+        f"{k[0]}->{k[1]}": v
+        for k, v in Counter((r["expected"], r["predicted"]) for r in rows).items()
     }
     lat = sorted(r["latency_ms"] for r in rows) or [0]
     summary["latency_ms"] = {"p50": lat[len(lat) // 2], "p95": lat[int(len(lat) * 0.95)]}

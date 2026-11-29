@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import unittest
 
-from vnlegalagent.contracts.agents import SemanticCandidate, SemanticCandidates
 from vnlegalagent.agents.hybrid_retrieval.fusion import (
     DEFAULT_FUSION_LIMIT,
     DEFAULT_RRF_K,
@@ -16,6 +15,7 @@ from vnlegalagent.agents.hybrid_retrieval.fusion import (
     fuse,
     reciprocal_rank_fusion,
 )
+from vnlegalagent.contracts.agents import SemanticCandidate, SemanticCandidates
 
 
 def ranked(chunk_ids: list[str], *, with_qdrant_id: bool) -> SemanticCandidates:

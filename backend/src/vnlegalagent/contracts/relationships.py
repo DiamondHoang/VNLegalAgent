@@ -14,4 +14,7 @@ LEGAL_EFFECT_RELATIONSHIPS: tuple[RelationshipType, ...] = (
 
 # Cạnh dẫn chiếu yếu: chỉ lấy ở bước đầu tiên từ văn bản gốc. Đi tiếp qua chúng làm số đường đi bùng nổ quanh các văn bản
 # "trung tâm" (hàng chục nghìn đường) và kéo vào các văn bản không liên quan; chuỗi thay đổi đi qua cạnh mạnh.
-WEAK_RELATIONSHIPS: tuple[RelationshipType, ...] = (RelationshipType.CAN_CU, RelationshipType.DAN_CHIEU)
+WEAK_RELATIONSHIPS: tuple[RelationshipType, ...] = (
+    RelationshipType.CAN_CU,
+    RelationshipType.DAN_CHIEU,
+)

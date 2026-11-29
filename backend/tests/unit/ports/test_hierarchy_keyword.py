@@ -49,4 +49,9 @@ def test_like_patterns_escape_wildcards() -> None:
 def test_match_window_centres_on_hit() -> None:
     text = "x" * 300 + " 28/2025/QĐ-TTg " + "y" * 300
     window = find_match_window(text, ["28/2025/QĐ-TTg"], radius=10)
-    assert window is not None and "28/2025/QĐ-TTg" in window and window.startswith("…") and window.endswith("…")
+    assert (
+        window is not None
+        and "28/2025/QĐ-TTg" in window
+        and window.startswith("…")
+        and window.endswith("…")
+    )

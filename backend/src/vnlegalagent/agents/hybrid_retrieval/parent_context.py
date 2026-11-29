@@ -145,9 +145,7 @@ async def parent_contexts(
     for chunk, label in wanted:
         rows = buckets[order[(chunk.doc_id, label)]]
         parts = [
-            text.strip()
-            for other, text in rows
-            if other != chunk.chunk_id and (text or "").strip()
+            text.strip() for other, text in rows if other != chunk.chunk_id and (text or "").strip()
         ][:siblings]
         if parts:
             contexts[chunk.chunk_id] = CLAUSE_JOIN.join(parts)[:budget]

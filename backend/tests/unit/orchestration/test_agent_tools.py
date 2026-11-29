@@ -16,6 +16,7 @@ from fakes import (
     make_chunk,
     make_doc,
 )
+from vnlegalagent.agents.hybrid_retrieval import HybridConfig
 from vnlegalagent.config import Limits
 from vnlegalagent.contracts.agents import DocumentRetrievalAction as A
 from vnlegalagent.contracts.agents import DocumentRetrievalRequest
@@ -23,7 +24,6 @@ from vnlegalagent.contracts.budget import BudgetExceeded
 from vnlegalagent.orchestration.agent_tools import Toolbox, langchain_tools
 from vnlegalagent.orchestration.deps import Deps
 from vnlegalagent.orchestration.trace import TraceRecorder
-from vnlegalagent.agents.hybrid_retrieval import HybridConfig
 
 
 def _deps(max_tool_calls: int = 100) -> Deps:

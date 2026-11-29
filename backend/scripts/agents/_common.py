@@ -12,8 +12,8 @@ Mỗi lần chạy:
 
 from __future__ import annotations
 
-import os
 import json
+import os
 import re
 import sys
 import time
@@ -21,7 +21,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-for _stream in (sys.stdout, sys.stderr):  # Windows: console mặc định cp1252 không in được tiếng Việt
+for _stream in (
+    sys.stdout,
+    sys.stderr,
+):  # Windows: console mặc định cp1252 không in được tiếng Việt
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
@@ -62,7 +65,9 @@ def model_root(base: Path, settings: Settings, uses_llm: bool = True) -> Path:
 
 def pick_run_dir(parent: Path) -> tuple[Path, bool]:
     """Chọn `parent/run_N`: run mới nhất chưa có `.complete` -> chạy tiếp (True); đã đủ/chưa có -> run kế tiếp (False)."""
-    runs = sorted(int(p.name[4:]) for p in parent.glob("run_*") if p.is_dir() and p.name[4:].isdigit())
+    runs = sorted(
+        int(p.name[4:]) for p in parent.glob("run_*") if p.is_dir() and p.name[4:].isdigit()
+    )
     if runs:
         last = parent / f"run_{runs[-1]}"
         if not (last / COMPLETE_MARK).exists():
@@ -154,7 +159,8 @@ class AgentTest:
         for name in ("result.json", "report.md"):
             (self.dir / name).unlink(missing_ok=True)
         trace.write_text(
-            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in self.prev.values()), encoding="utf-8"
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in self.prev.values()),
+            encoding="utf-8",
         )
         if not self.resumed:
             log.write_text("", encoding="utf-8")
@@ -181,7 +187,14 @@ class AgentTest:
             if isinstance(data, list):
                 cases = data
             else:  # tệp dạng dict: ưu tiên khóa chứa danh sách ca, tránh nhầm với danh sách phụ (vd. `dropped`)
-                key = next((k for k in ("entries", "cases", "samples", "items") if isinstance(data.get(k), list)), None)
+                key = next(
+                    (
+                        k
+                        for k in ("entries", "cases", "samples", "items")
+                        if isinstance(data.get(k), list)
+                    ),
+                    None,
+                )
                 cases = data[key] if key else next(v for v in data.values() if isinstance(v, list))
         return cases[: self.limit] if self.limit else cases
 
@@ -202,18 +215,27 @@ class AgentTest:
             "n_errors": len(errors),
         }
         (self.dir / "result.json").write_text(
-            json.dumps({"meta": meta, "summary": summary, "samples": samples}, ensure_ascii=False, indent=1, default=str),
+            json.dumps(
+                {"meta": meta, "summary": summary, "samples": samples},
+                ensure_ascii=False,
+                indent=1,
+                default=str,
+            ),
             encoding="utf-8",
         )
         (self.dir / "report.md").write_text(self._report(meta, summary, errors), encoding="utf-8")
         if not errors:  # đủ và không lỗi -> lần sau cùng model sẽ mở run mới
-            (self.dir / COMPLETE_MARK).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+            (self.dir / COMPLETE_MARK).write_text(
+                datetime.now().isoformat(timespec="seconds"), encoding="utf-8"
+            )
         self.summary = summary
         self.log(f"xong {len(samples)} câu, {len(errors)} lỗi, {elapsed:.0f}s -> {self.dir}")
         print(json.dumps(summary, ensure_ascii=False, indent=1, default=str))
         return self.dir / "result.json"
 
-    def _report(self, meta: dict[str, Any], summary: dict[str, Any], errors: list[dict[str, Any]]) -> str:
+    def _report(
+        self, meta: dict[str, Any], summary: dict[str, Any], errors: list[dict[str, Any]]
+    ) -> str:
         script = f"backend/scripts/agents/test_{self.agent}.py"
         lines = [
             f"# {self.title}{f' [{self.variant}]' if self.variant else ''} — kết quả test",
@@ -224,7 +246,9 @@ class AgentTest:
             f"- Lệnh chạy: `python {script}`",
         ]
         if self.knobs:
-            lines += ["- Cấu hình (.env): " + ", ".join(f"`{k}={v}`" for k, v in self.knobs.items())]
+            lines += [
+                "- Cấu hình (.env): " + ", ".join(f"`{k}={v}`" for k, v in self.knobs.items())
+            ]
         lines += ["", "## Chỉ số", "", "| chỉ số | giá trị |", "|---|---|"]
         lines += [f"| {k} | {_cell(v)} |" for k, v in _flatten(summary)]
         lines += [
@@ -237,7 +261,9 @@ class AgentTest:
         ]
         if errors:
             lines += ["", f"## Câu lỗi ({len(errors)})", ""]
-            lines += [f"- `{e.get(self.key, '?')}`: {str(e.get('error'))[:200]}" for e in errors[:15]]
+            lines += [
+                f"- `{e.get(self.key, '?')}`: {str(e.get('error'))[:200]}" for e in errors[:15]
+            ]
             if len(errors) > 15:
                 lines.append(f"- … và {len(errors) - 15} câu nữa (xem trace.jsonl)")
         return "\n".join(lines) + "\n"
@@ -274,22 +300,30 @@ async def run_all(agent: str, variants: list[str], runner) -> None:
         res = runner(v)
         done[v] = await res if inspect.isawaitable(res) else res
     first = next(iter(done.values()))
-    root = first.dir.parent.parent  # results/agent-tests/<agent>/<model>  (dir = root/<biến_thể>/run_N)
+    root = (
+        first.dir.parent.parent
+    )  # results/agent-tests/<agent>/<model>  (dir = root/<biến_thể>/run_N)
     flat = {v: dict(_flatten(t.summary)) for v, t in done.items()}
-    keys = [k for k in dict.fromkeys(k for f in flat.values() for k in f) if "confusion" not in k][:60]
+    keys = [k for k in dict.fromkeys(k for f in flat.values() for k in f) if "confusion" not in k][
+        :60
+    ]
     lines = [
         f"# {AGENTS[agent]} — so sánh các biến thể",
         "",
         f"- Model (theo .env): **{first.model_line()}**",
-        "- Biến thể đã chạy: " + ", ".join(
-            f"[{v}]({Path(os.path.relpath(done[v].dir, root)).as_posix()}/report.md)" for v in variants
+        "- Biến thể đã chạy: "
+        + ", ".join(
+            f"[{v}]({Path(os.path.relpath(done[v].dir, root)).as_posix()}/report.md)"
+            for v in variants
         ),
         "- Biến thể dùng cho e2e do .env quyết định, không phải do lần test này.",
         "",
         "| chỉ số | " + " | ".join(variants) + " |",
         "|---|" + "---|" * len(variants),
     ]
-    lines += [f"| {k} | " + " | ".join(_cell(flat[v].get(k, "")) for v in variants) + " |" for k in keys]
+    lines += [
+        f"| {k} | " + " | ".join(_cell(flat[v].get(k, "")) for v in variants) + " |" for k in keys
+    ]
     text = "\n".join(lines) + "\n"
     (root / "report.md").write_text(text, encoding="utf-8")
     print(text)

@@ -158,8 +158,13 @@ class FakeRelationshipStore:
         self.calls: list[tuple[list[str], list[RelationshipType], int]] = []
 
     async def get_relationship_trees(
-        self, document_ids: list[str], relationship_types: list[RelationshipType], max_depth: int,
-        *, include_outgoing: bool = False, full_traversal: bool = False,
+        self,
+        document_ids: list[str],
+        relationship_types: list[RelationshipType],
+        max_depth: int,
+        *,
+        include_outgoing: bool = False,
+        full_traversal: bool = False,
     ) -> list[RelationshipTree]:
         self.calls.append((list(document_ids), list(relationship_types), max_depth))
         return [
@@ -239,9 +244,9 @@ def build_deps(llm: Any, runs: Any, **over: Any) -> Any:
     """Deps hoàn chỉnh bằng kho giả: một văn bản D1 có đoạn c1 về thời gian thử việc."""
     from datetime import UTC, datetime
 
+    from vnlegalagent.agents.hybrid_retrieval import HybridConfig
     from vnlegalagent.config import Limits
     from vnlegalagent.orchestration.deps import Deps
-    from vnlegalagent.agents.hybrid_retrieval import HybridConfig
 
     text = (
         "Thời gian thử việc tối đa là 60 ngày đối với công việc có chức danh cần trình độ cao đẳng."

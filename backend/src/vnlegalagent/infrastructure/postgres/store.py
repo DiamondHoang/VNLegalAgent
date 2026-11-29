@@ -39,7 +39,9 @@ async def create_pool(dsn: str) -> asyncpg.Pool:
     return await asyncpg.create_pool(dsn, init=_init_conn, min_size=1, max_size=5)
 
 
-_MIGRATE_LOCK_ID = 7_283_159  # khóa tư vấn: nhiều process (vd. hai terminal chạy e2e song song) khởi động cùng lúc
+_MIGRATE_LOCK_ID = (
+    7_283_159  # khóa tư vấn: nhiều process (vd. hai terminal chạy e2e song song) khởi động cùng lúc
+)
 
 
 async def migrate(pool: asyncpg.Pool) -> None:
@@ -187,9 +189,7 @@ class PostgresStore:
             for _, label in keys
         ]
         async with self._pool.acquire() as conn:
-            rows = await conn.fetch(
-                _FIRST_CLAUSES, [d for d, _ in keys], paths, int(limit)
-            )
+            rows = await conn.fetch(_FIRST_CLAUSES, [d for d, _ in keys], paths, int(limit))
         buckets: list[list[tuple[str, str]]] = [[] for _ in keys]
         for r in rows:
             buckets[int(r["ord"]) - 1].append((str(r["chunk_id"]), str(r["content_text"] or "")))
@@ -380,8 +380,14 @@ class PostgresStore:
                 if root is None:
                     continue
                 me = re.sub(r"\s+", "", root["so_ky_hieu"] or "")
-                rows = await conn.fetch("SELECT content_text FROM document_chunks WHERE doc_id=$1", rid)
-                keys = {re.sub(r"\s+", "", k) for r in rows for k in _SO_HIEU.findall(r["content_text"] or "")}
+                rows = await conn.fetch(
+                    "SELECT content_text FROM document_chunks WHERE doc_id=$1", rid
+                )
+                keys = {
+                    re.sub(r"\s+", "", k)
+                    for r in rows
+                    for k in _SO_HIEU.findall(r["content_text"] or "")
+                }
                 keys.discard(me)
                 if not keys:
                     out[rid] = []
@@ -389,7 +395,8 @@ class PostgresStore:
                 cands = await conn.fetch(
                     "SELECT id, so_ky_hieu, co_quan_ban_hanh, ngay_co_hieu_luc FROM documents "
                     "WHERE regexp_replace(so_ky_hieu, '[[:space:]]+', '', 'g') = ANY($1::text[]) AND id <> $2",
-                    sorted(keys), rid,
+                    sorted(keys),
+                    rid,
                 )
                 by_key: dict[str, list[Any]] = {}
                 for c in cands:

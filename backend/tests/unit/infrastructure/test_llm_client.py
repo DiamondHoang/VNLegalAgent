@@ -144,11 +144,18 @@ class Listing(BaseModel):
 
 
 def _raw_content(text: str) -> dict[str, Any]:
-    return {"raw": SimpleNamespace(usage_metadata=None, content=text, response_metadata={"finish_reason": "stop"}), "parsed": None}
+    return {
+        "raw": SimpleNamespace(
+            usage_metadata=None, content=text, response_metadata={"finish_reason": "stop"}
+        ),
+        "parsed": None,
+    }
 
 
 async def test_schema_echo_is_not_accepted_as_an_empty_answer_and_is_retried_with_a_hint() -> None:
-    echo = _raw_content('{"$defs":{},"properties":{"items":{"type":"array"}},"title":"Listing","type":"object"}')
+    echo = _raw_content(
+        '{"$defs":{},"properties":{"items":{"type":"array"}},"title":"Listing","type":"object"}'
+    )
     prompts: list[str] = []
 
     class Spy(FakeRunnable):
@@ -158,7 +165,14 @@ async def test_schema_echo_is_not_accepted_as_an_empty_answer_and_is_retried_wit
 
     spy = Spy([echo, _raw_content('{"items": ["a"]}')])
     limiter = RateLimiter(requests_per_minute=24, tokens_per_minute=12_800, sleep=_nosleep)
-    client = RetryingLlmClient(FakeModel(spy), limiter=limiter, max_attempts=3, max_requests=6, max_input_tokens=2000, retry_sleep=_nosleep)  # type: ignore[arg-type]
+    client = RetryingLlmClient(
+        FakeModel(spy),
+        limiter=limiter,
+        max_attempts=3,
+        max_requests=6,
+        max_input_tokens=2000,
+        retry_sleep=_nosleep,
+    )  # type: ignore[arg-type]
     result = await client.generate_structured("hỏi", Listing)
     assert result.items == ["a"]
     assert prompts[0] == "hỏi" and "JSON Schema" in prompts[1] and "`items`" in prompts[1]
@@ -166,13 +180,27 @@ async def test_schema_echo_is_not_accepted_as_an_empty_answer_and_is_retried_wit
 
 async def test_empty_object_is_still_a_valid_empty_answer() -> None:
     limiter = RateLimiter(requests_per_minute=24, tokens_per_minute=12_800, sleep=_nosleep)
-    client = RetryingLlmClient(FakeModel(FakeRunnable([_raw_content("{}")])), limiter=limiter, max_attempts=3, max_requests=6, max_input_tokens=2000, retry_sleep=_nosleep)  # type: ignore[arg-type]
+    client = RetryingLlmClient(
+        FakeModel(FakeRunnable([_raw_content("{}")])),
+        limiter=limiter,
+        max_attempts=3,
+        max_requests=6,
+        max_input_tokens=2000,
+        retry_sleep=_nosleep,
+    )  # type: ignore[arg-type]
     assert (await client.generate_structured("hỏi", Listing)).items == []
 
 
 async def test_schema_echo_twice_is_an_error_not_an_empty_answer() -> None:
     echo = '{"$defs":{},"properties":{},"title":"Listing","type":"object"}'
     limiter = RateLimiter(requests_per_minute=24, tokens_per_minute=12_800, sleep=_nosleep)
-    client = RetryingLlmClient(FakeModel(FakeRunnable([_raw_content(echo), _raw_content(echo)])), limiter=limiter, max_attempts=3, max_requests=6, max_input_tokens=2000, retry_sleep=_nosleep)  # type: ignore[arg-type]
+    client = RetryingLlmClient(
+        FakeModel(FakeRunnable([_raw_content(echo), _raw_content(echo)])),
+        limiter=limiter,
+        max_attempts=3,
+        max_requests=6,
+        max_input_tokens=2000,
+        retry_sleep=_nosleep,
+    )  # type: ignore[arg-type]
     with pytest.raises(ValueError):
         await client.generate_structured("hỏi", Listing)

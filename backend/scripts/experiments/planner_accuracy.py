@@ -26,8 +26,9 @@ BACKEND = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BACKEND / "scripts" / "agents"))
 sys.path.insert(0, str(BACKEND / "scripts" / "experiments"))
 
-from _common import COMPLETE_MARK, model_root, pick_run_dir  # noqa: E402
 from _baseline_common import log_factory, write  # noqa: E402
+from _common import COMPLETE_MARK, model_root, pick_run_dir  # noqa: E402
+
 from vnlegalagent.agents.query_planning.planner import PLANNER_PROMPTS, SystemClock, plan_query  # noqa: E402
 from vnlegalagent.config import REPO_ROOT, Settings  # noqa: E402
 from vnlegalagent.infrastructure.llm import build_llm_client, build_rate_limiter  # noqa: E402
@@ -56,9 +57,15 @@ async def main() -> None:
                 continue
             if not r.get("error"):
                 done[(r["variant"], r["sample_id"], r["rep"])] = r
-    rec_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in done.values()), encoding="utf-8")
+    rec_path.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in done.values()), encoding="utf-8"
+    )
     lock, counter = asyncio.Lock(), {"n": len(done)}
-    rows = [json.loads(line) for line in DATASET.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in DATASET.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     if s.test_limit:
         rows = rows[: s.test_limit]
     limiter = build_rate_limiter(s.limits, s)
@@ -122,18 +129,28 @@ async def main() -> None:
              f"`.env` đang dùng: `{s.query_planning_prompt}`", "",
              "| Biến thể | Accuracy | HYBRID (đúng/n) | DOCUMENT (đúng/n) | Lỗi gọi |", "|---|---|---|---|---|"]  # fmt: skip
     for v, d in summary.items():
-        h, dc = d["by_expected_route"]["HYBRID_RETRIEVAL"], d["by_expected_route"]["LEGAL_DOCUMENT_RETRIEVAL"]
-        lines.append(f"| {v} | {d['accuracy']:.3f} | {h['acc']:.3f} (n={h['n']}) | {dc['acc']:.3f} (n={dc['n']}) | {d['errors']} |")
+        h, dc = (
+            d["by_expected_route"]["HYBRID_RETRIEVAL"],
+            d["by_expected_route"]["LEGAL_DOCUMENT_RETRIEVAL"],
+        )
+        lines.append(
+            f"| {v} | {d['accuracy']:.3f} | {h['acc']:.3f} (n={h['n']}) | {dc['acc']:.3f} (n={dc['n']}) | {d['errors']} |"
+        )
     lines += ["", "## Ma trận nhầm lẫn (kỳ vọng -> chọn)", ""]
     for v, d in summary.items():
         lines.append(f"- **{v}**: " + "; ".join(f"{k}: {n}" for k, n in d["confusion"].items()))
     lines += ["", "## Theo category (đúng/tổng)", ""]
     cats = sorted({c for d in summary.values() for c in d["by_category"]})
     lines += ["| category | " + " | ".join(summary) + " |", "|---|" + "---|" * len(summary)]
-    lines += [f"| {c} | " + " | ".join(d["by_category"].get(c, "–") for d in summary.values()) + " |" for c in cats]
+    lines += [
+        f"| {c} | " + " | ".join(d["by_category"].get(c, "–") for d in summary.values()) + " |"
+        for c in cats
+    ]
     (out_root / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     if not any(r["error"] for r in records):
-        (out_root / COMPLETE_MARK).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+        (out_root / COMPLETE_MARK).write_text(
+            datetime.now().isoformat(timespec="seconds"), encoding="utf-8"
+        )
     print("\n".join(lines))
     log(f"xong; kết quả: {out_root}")
 

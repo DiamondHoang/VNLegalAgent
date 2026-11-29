@@ -66,7 +66,9 @@ class RateLimiter:
                         await self._sleep(spacing_wait)
                         continue
                 used = sum(e.tokens for e in self._window)
-                if len(self._window) < self._rpm and (self._tpm is None or used + estimated_tokens <= self._tpm):
+                if len(self._window) < self._rpm and (
+                    self._tpm is None or used + estimated_tokens <= self._tpm
+                ):
                     break
                 wait = self._window[0].ts + WINDOW_SECONDS - now
                 await self._sleep(max(wait, 0.0))

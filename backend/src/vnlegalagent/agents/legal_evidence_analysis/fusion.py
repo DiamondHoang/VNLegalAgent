@@ -16,7 +16,9 @@ from vnlegalagent.contracts.agents import (
 from vnlegalagent.contracts.runs import Diagnostic
 
 _STAGE = "evidence_fusion"
-FusionOrder = Literal["as_is", "reading", "score"]  # thứ tự đoạn trong ngữ cảnh gộp; ngữ cảnh bị cắt theo ngân sách nên thứ tự quyết định đoạn nào còn lại
+FusionOrder = Literal[
+    "as_is", "reading", "score"
+]  # thứ tự đoạn trong ngữ cảnh gộp; ngữ cảnh bị cắt theo ngân sách nên thứ tự quyết định đoạn nào còn lại
 
 
 def _chunk_no(chunk_id: str) -> int:
@@ -26,7 +28,9 @@ def _chunk_no(chunk_id: str) -> int:
         return 0
 
 
-def _order_chunks(chunks: list[ScoredDocumentChunk], order: FusionOrder) -> list[ScoredDocumentChunk]:
+def _order_chunks(
+    chunks: list[ScoredDocumentChunk], order: FusionOrder
+) -> list[ScoredDocumentChunk]:
     if order == "as_is":
         return chunks
     first_seen = {d: i for i, d in enumerate(dict.fromkeys(c.doc_id for c in chunks))}
@@ -34,7 +38,9 @@ def _order_chunks(chunks: list[ScoredDocumentChunk], order: FusionOrder) -> list
     if order == "reading":
         return sorted(chunks, key=reading)
     # "score": đoạn có điểm ngữ nghĩa lên trước (điểm cao trước), đoạn không có điểm theo thứ tự đọc
-    return sorted(chunks, key=lambda c: (c.semantic_score is None, -(c.semantic_score or 0.0), *reading(c)))
+    return sorted(
+        chunks, key=lambda c: (c.semantic_score is None, -(c.semantic_score or 0.0), *reading(c))
+    )
 
 
 class FusionResult(BaseModel):
@@ -117,7 +123,11 @@ def fuse_evidence(request: EvidenceFusionRequest, *, order: FusionOrder = "score
     context = RetrievalContext(
         documents=list(documents.values()),
         document_chunks=_order_chunks(
-            [ScoredDocumentChunk(**c.model_dump(), semantic_score=scores.get(c.chunk_id)) for c in chunks.values()], order
+            [
+                ScoredDocumentChunk(**c.model_dump(), semantic_score=scores.get(c.chunk_id))
+                for c in chunks.values()
+            ],
+            order,
         ),
         relationship_trees=list(trees.values()),
     )
