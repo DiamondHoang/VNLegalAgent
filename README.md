@@ -193,7 +193,24 @@ Invoke-RestMethod http://localhost:6333/collections
 .\.venv\Scripts\python.exe -m vnlegalagent.cli health
 ```
 
-Cổng mặc định: PostgreSQL `5432`, Qdrant `6333`, Neo4j HTTP `7474` và Bolt `7687`. 
+Cổng mặc định: PostgreSQL `5432`, pgAdmin `5050`, Qdrant `6333`, Neo4j HTTP `7474` và Bolt `7687`.
+
+### Giao diện web của các DB
+
+| DB | Link | Đăng nhập |
+|---|---|---|
+| Qdrant | http://localhost:6333/dashboard | Không cần đăng nhập. |
+| Neo4j | http://localhost:7474 | Connect URL `bolt://localhost:7687`, user `neo4j`, mật khẩu là `NEO4J_PASSWORD` trong `.env`. |
+| PostgreSQL (qua pgAdmin) | http://localhost:5050 | Xem hướng dẫn bên dưới. |
+
+PostgreSQL không có web riêng nên dùng pgAdmin, đã được dựng sẵn cùng `docker compose up -d`.
+
+1. **Đăng nhập pgAdmin:** email `admin@example.com`, mật khẩu `admin`. Muốn đổi, thêm `PGADMIN_EMAIL` và `PGADMIN_PASSWORD` vào `.env` (mẫu chú thích trong `.env.example`) trước lần chạy đầu; không thêm thì dùng mặc định.
+2. **Mở server Postgres:** ở cột trái, bấm vào server `VNLegalAgent (Postgres)` (đã khai báo sẵn trong [docker/pgadmin-servers.json](docker/pgadmin-servers.json)).
+3. **Nhập mật khẩu Postgres:** pgAdmin hỏi mật khẩu, nhập `POSTGRES_PASSWORD` trong `.env` (khác mật khẩu pgAdmin ở bước 1) và tick *Save Password* để lần sau không phải nhập lại.
+4. Dữ liệu nằm ở `Databases > vnla_full > Schemas > public > Tables`.
+
+Server cấu hình sẵn chỉ được nạp khi volume `pgadmindata` còn trống. Nếu đổi `PGADMIN_EMAIL` hoặc `PGADMIN_PASSWORD` sau khi đã chạy, hãy xóa volume này (`docker compose rm -sf pgadmin`, rồi `docker volume rm <tên-project>_pgadmindata`) để áp dụng.
 
 Để chạy lại loader khi cần:
 
