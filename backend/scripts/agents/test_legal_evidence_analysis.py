@@ -170,7 +170,6 @@ def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 async def main():
     t = AgentTest("legal_evidence_analysis", uses_llm=True, dataset_ext="jsonl", key="case_id")
-    s = t.settings
     t.knobs = {
         "TEST_CONCURRENCY": t.concurrency,
     }

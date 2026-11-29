@@ -80,7 +80,7 @@ def main():
             if c["gold"]["hierarchy"]:
                 h = c["gold"]["hierarchy"][0]
                 res = [x for x in out.hierarchy_results if x.doc_id == h["doc_id"]]
-                applied = set(sum([x.applied_source_chunk_ids for x in res], []))
+                applied = {c for x in res for c in x.applied_source_chunk_ids}
                 gold_path = canonical_path(h["hierarchy_path"])
                 hit = [x for x in res if canonical_path(x.hierarchy_path) == gold_path]
                 has_conflict = any(cf.doc_id == h["doc_id"] for cf in out.conflicts)

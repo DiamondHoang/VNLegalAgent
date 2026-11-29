@@ -428,7 +428,7 @@ def _render_changes(request: GroundedAnswerRequest) -> str:
     for tree in request.document_changes.document_change_trees:
         walk(tree.document_id, tree.affected_by, 1)
     if len(lines) > _MAX_CHANGE_LINES:
-        lines = lines[:_MAX_CHANGE_LINES] + [f"- ... và {len(lines) - _MAX_CHANGE_LINES} dòng khác"]
+        lines = [*lines[:_MAX_CHANGE_LINES], f"- ... và {len(lines) - _MAX_CHANGE_LINES} dòng khác"]
     return "\n".join(lines) or "không tìm thấy văn bản tác động"
 
 

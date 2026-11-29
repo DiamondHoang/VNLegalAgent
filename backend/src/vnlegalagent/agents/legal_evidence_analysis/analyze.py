@@ -1145,7 +1145,7 @@ async def analyze_evidence(
                     (d.so_ky_hieu for d in context.documents if d.id == source), None
                 )
                 candidate = _complete_from_sources(candidate, chunk_by_id, target_number)
-                change, problem = _validate(
+                change, _problem = _validate(
                     candidate, askable, chunk_by_id, target_number, source_number
                 )
                 if change is not None:
