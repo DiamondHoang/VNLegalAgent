@@ -4,7 +4,7 @@ import json
 import re
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 import asyncpg  # type: ignore[import-untyped]
@@ -15,7 +15,7 @@ from vnlegalagent.contracts.runs import Diagnostic, RunDetail, RunSummary
 from vnlegalagent.contracts.trace import TraceEvent
 
 _SCHEMA = Path(__file__).with_name("schema.sql")
-_EVENT: TypeAdapter[Any] = TypeAdapter(TraceEvent)  # type: ignore[arg-type]
+_EVENT: TypeAdapter[Any] = TypeAdapter(cast(Any, TraceEvent))
 
 _DOC_COLS = list(DocumentMetadata.model_fields)
 # Allow-list lọc bằng so khớp bằng; không gồm các trường ngày (design.tex).
