@@ -1,0 +1,544 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về nhà ở xã hội, thu hồi đất cho cải tạo đô thị tại Hà Nội, đặc biệt là quyền được mua/ thuê mua nhà ở xã hội và quyền bốc thăm.",
+    "llm_ms": 1763,
+    "tool_ms": 6,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%nho%o%xa%hoi%' OR loai_van_ban ILIKE '%thu%lai%dat%' OR loai_van_ban ILIKE '%cai%trai%do%thi%' OR content_text ILIKE '%mua%thuê%nho%o%xa%hoi%' OR content_text ILIKE '%boc%tham%' OR content_text ILIKE '%quyền%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Hà Nội, chủ sở hữu nhà, người sử dụng đất bị thu hồi để cải tạo, chỉnh trang đô thị mà không mua nhà tái định cư thì được mua, thuê mua nhà ở xã hội như thế nào và có phải bốc thăm không?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Bước 1 gặp lỗi do truy vấn cột content_text không tồn tại ở bảng documents. Cần sửa câu lệnh để JOIN bảng document_chunks để lấy nội dung đoạn luật.",
+    "llm_ms": 1216,
+    "tool_ms": 28,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.loai_van_ban ILIKE '%nhà ở xã hội%' OR d.loai_van_ban ILIKE '%thu hồi đất%' OR d.loai_van_ban ILIKE '%cải tạo đô thị%' OR c.content_text ILIKE '%mua thuê%' OR c.content_text ILIKE '%bốc thăm%' OR c.content_text ILIKE '%quyền%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "0029cac0-80b9-11f1-9e1f-3d35fed60b29",
+        "title": "Nghị quyết số 02/2026/NQ-HĐND Bãi bỏ Nghị quyết số 75/2023/NQ-HĐND ngày 08/12/2023 của HĐND tỉnh Quy định về chính sách hỗ trợ phát triển chăn nuôi đại gia súc tại các xã khu vực III và bản đặc biệt khó khăn giai đoạn 2024-2025 trên địa bàn tỉnh Sơn La",
+        "so_ky_hieu": "02/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-05-14",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "title": "Nghị quyết số 96/2026/NQ-HĐND Quy định giá cụ thể dịch vụ khám bệnh, chữa bệnh thuộc danh mục thanh toán của Quỹ bảo hiểm y tế, giá cụ thể dịch vụ khám bệnh, chữa bệnh do ngân sách nhà nước thanh toán và giá cụ thể dịch vụ khám bệnh, chữa bệnh không thuộc danh mục thanh toán của Quỹ bảo hiểm y tế mà không phải là dịch vụ khám bệnh, chữa bệnh theo yêu cầu tại các cơ sở khám bệnh, chữa bệnh công lập thuộc thành phố Đà Nẵng",
+        "so_ky_hieu": "96/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "title": "Nghị quyết số 96/2026/NQ-HĐND Quy định giá cụ thể dịch vụ khám bệnh, chữa bệnh thuộc danh mục thanh toán của Quỹ bảo hiểm y tế, giá cụ thể dịch vụ khám bệnh, chữa bệnh do ngân sách nhà nước thanh toán và giá cụ thể dịch vụ khám bệnh, chữa bệnh không thuộc danh mục thanh toán của Quỹ bảo hiểm y tế mà không phải là dịch vụ khám bệnh, chữa bệnh theo yêu cầu tại các cơ sở khám bệnh, chữa bệnh công lập thuộc thành phố Đà Nẵng",
+        "so_ky_hieu": "96/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "title": "Nghị quyết số 96/2026/NQ-HĐND Quy định giá cụ thể dịch vụ khám bệnh, chữa bệnh thuộc danh mục thanh toán của Quỹ bảo hiểm y tế, giá cụ thể dịch vụ khám bệnh, chữa bệnh do ngân sách nhà nước thanh toán và giá cụ thể dịch vụ khám bệnh, chữa bệnh không thuộc danh mục thanh toán của Quỹ bảo hiểm y tế mà không phải là dịch vụ khám bệnh, chữa bệnh theo yêu cầu tại các cơ sở khám bệnh, chữa bệnh công lập thuộc thành phố Đà Nẵng",
+        "so_ky_hieu": "96/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "004e3510-9796-11f1-ba15-953f569d6084",
+        "title": "Quyết định số 62/2026/QĐ-UBND Quy định tỷ lệ phần trăm (%) để tính đơn giá thuê đất, đơn giá thuê đất xây dựng công trình ngầm, đơn giá thuê đất đối với phần diện tích đất có mặt nước trên địa bàn tỉnh Lào Cai",
+        "so_ky_hieu": "62/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến mua thuê nhà ở xã hội, bốc thăm và quyền lợi khi thu hồi đất cải tạo đô thị tại Hà Nội",
+    "llm_ms": 774,
+    "tool_ms": 220,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "mua thuê nhà ở xã hội bốc thăm thu hồi đất cải tạo đô thị Hà Nội",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6783,
+        "chunk_id": "185071_000003_2696a7361207",
+        "doc_id": "185071",
+        "so_ky_hieu": "89/2025/NQ-HĐND",
+        "title": "Nghị quyết số 89/2025/NQ-HĐND Về việc sửa đổi, bổ sung một số nội dung tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số nội dung quy định tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội (thực hiện khoản 6 và điểm c khoản 9 Điều 20; khoản 3 Điều 29 Luật Thủ đô số 39/2024/QH15):\"}}",
+        "text": "Bổ sung khoản 4 Điều 6 như sau:\n“4. Chủ sở hữu nhà, người sử dụng đất bị thu hồi để thực hiện các dự án cải tạo, chỉnh trang đô thị mà không đủ điều kiện được bố trí tái định cư, có khó khăn về nhà ở, thì được lựa chọn mua, thuê, thuê mua nhà ở xã hội tại các dự án xây dựng nhà ở xã hội trên địa bàn Thành phố, không phải bốc thăm và không phải đáp ứng các điều kiện về nhà ở, điều kiện về đối tượng, điều kiện về thu nhập theo quy định của pháp luật hiện hành.\nỦy ban nhân dân Thành phố quy định chi tiết các tiêu chí để các chủ sở hữu nhà, người sử dụng đất được mua, thuê, thuê mua theo từng trường hợp cụ thể.”."
+      },
+      {
+        "rank": 2,
+        "score": 0.6723,
+        "chunk_id": "184171_000027_ac9eeb99e1d0",
+        "doc_id": "184171",
+        "so_ky_hieu": "69/2025/NQ-HĐND",
+        "title": "Nghị quyết số 69/2025/NQ-HĐND Quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội\n(Thực hiện khoản 6 và điểm c khoản 9 Điều 20; khoản 3 Điều 29 Luật Thủ đô số 39/2024/QH15)",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hỗ trợ tái định cư\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ HỖ TRỢ DI DỜI, BỒI THƯỜNG, TÁI ĐỊNH CƯ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT\"}}",
+        "text": "Chủ sở hữu nhà, người sử dụng đất bị thu hồi để thực hiện các dự án cải tạo, chỉnh trang đô thị, kể cả các dự án xây dựng hạ tầng tại thành phố Hà Nội mà không mua nhà tái định cư thì được ưu tiên lựa chọn mua, thuê mua nhà ở xã hội tại các dự án xây dựng nhà ở xã hội trên địa bàn Thành phố, không phải bốc thăm và không phải đáp ứng các điều kiện về nhà ở, điều kiện về đối tượng, điều kiện về thu nhập theo quy định của pháp luật hiện hành."
+      },
+      {
+        "rank": 3,
+        "score": 0.6623,
+        "chunk_id": "185071_000002_75f61028f762",
+        "doc_id": "185071",
+        "so_ky_hieu": "89/2025/NQ-HĐND",
+        "title": "Nghị quyết số 89/2025/NQ-HĐND Về việc sửa đổi, bổ sung một số nội dung tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số nội dung quy định tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội (thực hiện khoản 6 và điểm c khoản 9 Điều 20; khoản 3 Điều 29 Luật Thủ đô số 39/2024/QH15):\"}}",
+        "text": "Sửa đổi khoản 3 Điều 6 như sau:\n“3. Chủ sở hữu nhà, người sử dụng đất bị thu hồi để thực hiện các dự án cải tạo, chỉnh trang đô thị đủ điều kiện được bố trí tái định cư phục vụ giải phóng mặt bằng mà không có nhu cầu mua nhà tái định cư thì được lựa chọn mua, thuê mua nhà ở xã hội tại các dự án xây dựng nhà ở xã hội trên địa bàn Thành phố, không phải bốc thăm và không phải đáp ứng các điều kiện về nhà ở, điều kiện về đối tượng, điều kiện về thu nhập theo quy định của pháp luật hiện hành.\nỦy ban nhân dân Thành phố quy định chi tiết các tiêu chí để các chủ sở hữu, người sử dụng đất được mua, thuê, thuê mua theo từng trường hợp cụ thể.”."
+      },
+      {
+        "rank": 4,
+        "score": 0.6426,
+        "chunk_id": "186962_000008_b47ef3f468a8",
+        "doc_id": "186962",
+        "so_ky_hieu": "66.15/2026/NQ-CP",
+        "title": "Nghị quyết số 66.15/2026/NQ-CP Về việc ban hành một cơ chế xử lý khó khăn, vướng mắc do quy định của pháp luật về phát triển nhà ở xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Các cơ chế xử lý khó khăn, vướng mắc\"}}",
+        "text": "Hộ gia đình, cá nhân thuộc trường hợp Nhà nước thu hồi đất, nhà ở vì mục đích quốc phòng, an ninh, để phát triển kinh tế - xã hội vì lợi ích quốc gia, công cộng theo quy định của pháp luật mà chưa được Nhà nước bồi thường bằng nhà ở, đất ở thì được mua, thuê mua nhà ở xã hội không phải bốc thăm và không phải đáp ứng điều kiện về nhà ở, điều kiện về thu nhập theo quy định."
+      },
+      {
+        "rank": 5,
+        "score": 0.6126,
+        "chunk_id": "186852_000084_e48f766b6338",
+        "doc_id": "186852",
+        "so_ky_hieu": "54/2026/NĐ-CP",
+        "title": "Nghị định số 54/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định trong lĩnh vực nhà ở, kinh doanh bất động sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 34\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 38\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU NGHỊ ĐỊNH SỐ 100/2024/NĐ-CP\"}}",
+        "text": "Trường hợp tổng số hồ sơ đăng ký đủ điều kiện trong danh sách tại điểm đ khoản này lớn hơn tổng số căn hộ/căn nhà dự kiến bán thì chủ đầu tư tổ chức việc bốc thăm để lựa chọn người được mua nhà ở xã hội.\nHình thức bốc thăm do chủ đầu tư quyết định nhưng phải có sự giám sát của đại diện Sở Xây dựng địa phương, đại diện Ủy ban nhân dân cấp xã, đại diện Công an cấp xã nơi có dự án, xác nhận vào biên bản kết quả bốc thăm;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6068,
+        "chunk_id": "187352_000080_44c2e7b52d08",
+        "doc_id": "187352",
+        "so_ky_hieu": "30/2026/QĐ-UBND",
+        "title": "Quyết định số 30/2026/QĐ-UBND Ban hành quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ thuê nhà ở trong thời gian chờ bố trí tái định cư theo quy định tại khoản 2 Điều 24 Nghị định số 88/2024/NĐ-CP; cơ chế thưởng đối với người có đất bị thu hồi bàn giao mặt bằng trước thời hạn tại khoản 7 Điều 111; khoản 4 Điều 3 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"BỒI THƯỜNG, HỖ TRỢ, TÁI ĐỊNH CƯ KHI NHÀ NƯỚC THU HỒI ĐẤT\"}}",
+        "text": "Người có đất ở bị thu hồi mà phải di chuyển chỗ ở để thực hiện dự án mà không còn chỗ ở nào khác trong địa bàn cấp xã nơi có đất thu hồi theo quy định tại khoản 4 Điều 3 Nghị quyết số 254/2025/QH15 trong thời gian chờ bố trí tái định cư thì được hỗ trợ tiền thuê nhà ở, cụ thể như sau:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6064,
+        "chunk_id": "182938_000080_e81738c55a44",
+        "doc_id": "182938",
+        "so_ky_hieu": "27/2025/QĐ-UBND",
+        "title": "Quyết định số 27/2025/QĐ-UBND Ban hành Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ tiền thuê nhà ở, thưởng đối với người có đất thu hồi bàn giao mặt bằng trước thời hạn theo quy định tại khoản 7 Điều 111 của Luật Đất đai số 31/2024/QH15\"}, \"tiêu_đề\": \"HỖ TRỢ, BỐ TRÍ TÁI ĐỊNH CƯ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT VỀ BỒI THƯỜNG, HỖ TRỢ, TÁI ĐỊNH CƯ KHI NHÀ NƯỚC THU HỒI ĐẤT\"}}",
+        "text": "Hỗ trợ tiền thuê nhà ở\nNgười có đất ở bị thu hồi để thực hiện dự án đầu tư xây dựng Khu đô thị thì được bồi thường bằng đất ở, nhà ở tại chỗ; trong thời gian chờ bố trí tái định cư được bố trí vào nhà ở tạm hoặc hỗ trợ tiền thuê nhà ở như sau:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6051,
+        "chunk_id": "186498_000004_918c38094e45",
+        "doc_id": "186498",
+        "so_ky_hieu": "10/2026/QĐ-UBND",
+        "title": "Quyết định số 10/2026/QĐ-UBND Về việc sửa đổi, bổ sung một số điều của Quyết định số 56/2024/QĐ-UBND ngày 06/9/2024 của UBND Thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi Nhà nước thu hồi đất trên địa bàn Thành phố",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 56/2024/QĐ-UBND ngày 06/9/2024 của UBND Thành phố:\"}}",
+        "text": "Sửa đổi Điều 17 như sau:\n“Người có đất ở bị thu hồi trong thời gian chờ bố trí tái định cư được bố trí tạm cư vào quỹ nhà thuộc sở hữu Nhà nước. Trường hợp tự lo tạm cư thì được hỗ trợ tiền thuê nhà tạm cư trong thời gian chờ bố trí tái định cư với mức 2.500.000 đồng (hai triệu năm trăm nghìn đồng)/nhân khẩu thực tế ăn ở tại nơi thu hồi đất/tháng hoặc 5.000.000 đồng (năm triệu đồng)/hộ độc thân/tháng, nhưng mức hỗ trợ không quá 15.000.000 đồng (mười lăm triệu đồng)/thửa đất ở thu hồi/tháng.”"
+      },
+      {
+        "rank": 9,
+        "score": 0.6043,
+        "chunk_id": "187483_000023_34d135132ab3",
+        "doc_id": "187483",
+        "so_ky_hieu": "17/2026/QĐ-UBND",
+        "title": "Quyết định số 17/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định chi tiết một số nội dung về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn thành phố Hải Phòng ban hành kèm theo Quyết định số 171/2025/QĐ-UBND ngày 24/9/2025 của Uỷ ban nhân dân thành phố",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"tiêu_đề\": \"Sửa đổi, bổ sung khoản 1 Điều 15\"}}",
+        "text": "“1. Người có đất ở bị thu hồi để thực hiện dự án đầu tư xây dựng khu đô thị thì được bồi thường bằng đất ở, nhà ở tại chỗ; trong thời gian chờ bố trí tái định cư mà không được bố trí vào nhà ở tạm thì được hỗ trợ tiền thuê nhà ở, mức và thời gian hỗ trợ, cụ thể như sau:"
+      },
+      {
+        "rank": 10,
+        "score": 0.6016,
+        "chunk_id": "179134_000030_a280d6b279ac",
+        "doc_id": "179134",
+        "so_ky_hieu": "008/2025/QĐ-UBND",
+        "title": "Quyết định số 008/2025/QĐ-UBND Quy định tiêu chuẩn, đối tượng, điều kiện được mua, thuê, thuê mua nhà ở xã hội trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tiêu chuẩn ưu tiên mua, thuê, thuê mua nhà ở xã hội\"}}",
+        "text": "Việc xác định tỷ lệ đối tượng thuộc diện ưu tiên tại khoản 1 và khoản 2 Điều này không phải bốc thăm để được mua, thuê, thuê mua nhà ở xã hội thực hiện theo quy định tại khoản 2 Điều 38 Nghị định số 100/2024/NĐ-CP ngày 26 tháng 7 năm 2024 của Chính phủ."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản gốc (89/2025/NQ-HĐND và 69/2025/NQ-HĐND) cần kiểm tra xem đã được sửa đổi/bãi bỏ trước ngày 2026-01-10 hay chưa",
+    "llm_ms": 1105,
+    "tool_ms": 498,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185071",
+        "184171"
+      ],
+      "doc_ids_used": [
+        "185071",
+        "184171"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185071",
+        "so_ky_hieu": "89/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "5d5c3600-7525-11f1-9778-8b058efc6240",
+            "so_ky_hieu": "66/2026/NQ-HĐND",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "184171",
+        "so_ky_hieu": "69/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "185071",
+            "so_ky_hieu": "89/2025/NQ-HĐND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-26",
+            "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+            "affected_by": [
+              {
+                "document_id": "5d5c3600-7525-11f1-9778-8b058efc6240",
+                "so_ky_hieu": "66/2026/NQ-HĐND",
+                "relationship": "BAI_BO",
+                "direction": "incoming",
+                "ngay_co_hieu_luc": "2026-07-01",
+                "tinh_trang_hieu_luc": "Còn hiệu lực",
+                "affected_by": []
+              }
+            ]
+          },
+          {
+            "document_id": "5d5c3600-7525-11f1-9778-8b058efc6240",
+            "so_ky_hieu": "66/2026/NQ-HĐND",
+            "relationship": "THAY_THE",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm nội dung chi tiết về quyền mua thuê nhà ở xã hội và điều kiện bốc thăm theo các văn bản khác (như Nghị định 54/2026/NĐ-CP) để bổ sung cho câu trả lời.",
+    "llm_ms": 1829,
+    "tool_ms": 188,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "mua thuê nhà ở xã hội bốc thăm điều kiện pháp lý",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.721,
+        "chunk_id": "179134_000031_038eb667e329",
+        "doc_id": "179134",
+        "so_ky_hieu": "008/2025/QĐ-UBND",
+        "title": "Quyết định số 008/2025/QĐ-UBND Quy định tiêu chuẩn, đối tượng, điều kiện được mua, thuê, thuê mua nhà ở xã hội trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Tiêu chuẩn ưu tiên mua, thuê, thuê mua nhà ở xã hội\"}}",
+        "text": "Trường hợp đối tượng quy định tại điểm a, điểm b và điểm c và điểm d khoản 2 Điều này thì không phải bốc thăm cạnh tranh với các nhóm đối tượng khác, trừ trường hợp số hồ sơ đăng ký của bốn nhóm đối tượng này nhiều hơn số căn hộ nhà ở xã hội dùng để bán, cho thuê, cho thuê mua."
+      },
+      {
+        "rank": 2,
+        "score": 0.7191,
+        "chunk_id": "186962_000008_b47ef3f468a8",
+        "doc_id": "186962",
+        "so_ky_hieu": "66.15/2026/NQ-CP",
+        "title": "Nghị quyết số 66.15/2026/NQ-CP Về việc ban hành một cơ chế xử lý khó khăn, vướng mắc do quy định của pháp luật về phát triển nhà ở xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Các cơ chế xử lý khó khăn, vướng mắc\"}}",
+        "text": "Hộ gia đình, cá nhân thuộc trường hợp Nhà nước thu hồi đất, nhà ở vì mục đích quốc phòng, an ninh, để phát triển kinh tế - xã hội vì lợi ích quốc gia, công cộng theo quy định của pháp luật mà chưa được Nhà nước bồi thường bằng nhà ở, đất ở thì được mua, thuê mua nhà ở xã hội không phải bốc thăm và không phải đáp ứng điều kiện về nhà ở, điều kiện về thu nhập theo quy định."
+      },
+      {
+        "rank": 3,
+        "score": 0.701,
+        "chunk_id": "186852_000084_e48f766b6338",
+        "doc_id": "186852",
+        "so_ky_hieu": "54/2026/NĐ-CP",
+        "title": "Nghị định số 54/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định trong lĩnh vực nhà ở, kinh doanh bất động sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 34\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 38\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU NGHỊ ĐỊNH SỐ 100/2024/NĐ-CP\"}}",
+        "text": "Trường hợp tổng số hồ sơ đăng ký đủ điều kiện trong danh sách tại điểm đ khoản này lớn hơn tổng số căn hộ/căn nhà dự kiến bán thì chủ đầu tư tổ chức việc bốc thăm để lựa chọn người được mua nhà ở xã hội.\nHình thức bốc thăm do chủ đầu tư quyết định nhưng phải có sự giám sát của đại diện Sở Xây dựng địa phương, đại diện Ủy ban nhân dân cấp xã, đại diện Công an cấp xã nơi có dự án, xác nhận vào biên bản kết quả bốc thăm;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6975,
+        "chunk_id": "179134_000030_a280d6b279ac",
+        "doc_id": "179134",
+        "so_ky_hieu": "008/2025/QĐ-UBND",
+        "title": "Quyết định số 008/2025/QĐ-UBND Quy định tiêu chuẩn, đối tượng, điều kiện được mua, thuê, thuê mua nhà ở xã hội trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tiêu chuẩn ưu tiên mua, thuê, thuê mua nhà ở xã hội\"}}",
+        "text": "Việc xác định tỷ lệ đối tượng thuộc diện ưu tiên tại khoản 1 và khoản 2 Điều này không phải bốc thăm để được mua, thuê, thuê mua nhà ở xã hội thực hiện theo quy định tại khoản 2 Điều 38 Nghị định số 100/2024/NĐ-CP ngày 26 tháng 7 năm 2024 của Chính phủ."
+      },
+      {
+        "rank": 5,
+        "score": 0.6824,
+        "chunk_id": "f3e6d9e0-79da-11f1-834b-c95277a94c4d_000065_28dd637afb1e",
+        "doc_id": "f3e6d9e0-79da-11f1-834b-c95277a94c4d",
+        "so_ky_hieu": "72/2026/NQ-HĐND",
+        "title": "Nghị quyết số 72/2026/NQ-HĐND Quy định cơ chế, chính sách về đầu tư, phát triển và hỗ trợ nhà ở trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hỗ trợ nhà ở chính sách\"}, \"tiêu_đề\": \"CHÍNH SÁCH HỖ TRỢ NHÀ Ở\"}}",
+        "text": "Đối tượng quy định tại điểm đ khoản 1 Điều 7 Nghị quyết này được mua, thuê mua, thuê nhà ở tại dự án xây dựng nhà ở xã hội mà không phải bốc thăm và không phải đáp ứng các điều kiện về nhà ở, điều kiện về đối tượng, điều kiện về thu nhập theo quy định của pháp luật về nhà ở;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6704,
+        "chunk_id": "f3e6d9e0-79da-11f1-834b-c95277a94c4d_000077_19db160736fc",
+        "doc_id": "f3e6d9e0-79da-11f1-834b-c95277a94c4d",
+        "so_ky_hieu": "72/2026/NQ-HĐND",
+        "title": "Nghị quyết số 72/2026/NQ-HĐND Quy định cơ chế, chính sách về đầu tư, phát triển và hỗ trợ nhà ở trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Chính sách xã hội về nhà ở đối với cán bộ, công chức, viên chức trên địa bàn Thành phố\"}, \"tiêu_đề\": \"CHÍNH SÁCH HỖ TRỢ NHÀ Ở\"}}",
+        "text": "Trình tự bán, cho thuê mua nhà ở xã hội không phải bốc thăm được thực hiện theo quy định như sau:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6618,
+        "chunk_id": "179134_000009_3f844b7375ad",
+        "doc_id": "179134",
+        "so_ky_hieu": "008/2025/QĐ-UBND",
+        "title": "Quyết định số 008/2025/QĐ-UBND Quy định tiêu chuẩn, đối tượng, điều kiện được mua, thuê, thuê mua nhà ở xã hội trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Điều kiện mua, thuê, thuê mua, nhà ở xã hội\"}}",
+        "text": "Đối tượng mua, thuê mua nhà ở xã hội phải đáp ứng các điều kiện về nhà ở và thu nhập quy định tại Điều 78 Luật Nhà ở; Điều 29, Điều 30 Nghị định số 100/2024/NĐ-CP ngày 26 tháng 7 năm 2024 của Chính phủ quy định chi tiết một số điều của Luật Nhà ở về phát triển, quản lý nhà ở xã hội và Điều 9 Nghị quyết số 201/2025/QH15 ngày 29 tháng 5 năm 2025 của Quốc hội."
+      },
+      {
+        "rank": 8,
+        "score": 0.6617,
+        "chunk_id": "180878_000025_3f7a37be40ea",
+        "doc_id": "180878",
+        "so_ky_hieu": "70/2025/QĐ-UBND",
+        "title": "Quyết định số 70/2025/QĐ-UBND Ban hành Quy định về đối tượng, điều kiện được mua, \nthuê, thuê mua nhà ở xã hội trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Điều kiện được mua, thuê, thuê mua nhà ở xã hội\"}, \"tiêu_đề\": \"ĐỐI TƯỢNG, ĐIỀU KIỆN ĐƯỢC MUA, THUÊ MUA NHÀ Ở XÃ HỘI\"}}",
+        "text": "Trường hợp đối tượng quy định tại khoản 2 và khoản 3 nêu tại Điều 4 quy định này được mua, thuê mua nhà ở xã hội thì phải đáp ứng đủ các điều kiện về nhà ở quy định tại điểm a khoản 1 Quy định này, chưa được hưởng chính sách hỗ trợ về nhà ở quy định tại khoản 3 Điều 77 của Luật Nhà ở năm 2023, thuộc trường hợp hộ gia đình nghèo, cận nghèo theo quy định của Chính phủ."
+      },
+      {
+        "rank": 9,
+        "score": 0.6541,
+        "chunk_id": "5c6befa0-9600-11f1-9dd6-49b010347c3e_000022_72d8c8cc75e9",
+        "doc_id": "5c6befa0-9600-11f1-9dd6-49b010347c3e",
+        "so_ky_hieu": "77/2026/QĐ-UBND",
+        "title": "Quyết định số 77/2026/QĐ-UBND Quy định về đối tượng và điều kiện được mua, thuê, thuê mua nhà ở xã hội trên địa bàn tỉnh An Giang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "Người mua, thuê mua nhà ở xã hội chịu trách nhiệm chứng minh việc đáp ứng các điều kiện quy định tại Điều 3, 4 của Quyết định này khi đăng ký mua, thuê mua nhà ở xã hội; trường hợp sau khi mua, thuê mua nhà ở xã hội mà bị phát hiện không đảm bảo điều kiện thì sẽ bị thu hồi nhà ở xã hội theo quy định của pháp luật."
+      },
+      {
+        "rank": 10,
+        "score": 0.6505,
+        "chunk_id": "184043_000013_682609958868",
+        "doc_id": "184043",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Quy định tiêu chuẩn, đối tượng và điều kiện được mua, thuê, thuê mua nhà ở xã hội trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Điều kiện mua, thuê, thuê mua nhà ở xã hội\"}}",
+        "text": "Đối tượng quy định tại khoản 1 Điều 4 của Quyết định này đang có đăng ký thường trú ngoài tỉnh Gia Lai được mua, thuê mua nhà ở xã hội phải đáp ứng các điều kiện về nhà ở và thu nhập theo quy định tại khoản 1 Điều 78 Luật số 27/2023/QH15; Điều 29, Điều 30 Nghị định số 100/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Nhà ở về phát triển và quản lý nhà ở xã hội được sửa đổi, bổ sung bởi Nghị định số 261/2025/NĐ-CP và phải đáp ứng các điều kiện sau:"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3469,
+    "reasoning": "Đã tìm thấy các văn bản quy định chính: Nghị quyết 89/2025/NQ-HĐND (đang bị sửa đổi bởi 66/2026/NQ-HĐND) và Nghị quyết 69/2025/NQ-HĐND. Cần kiểm tra tình trạng hiệu lực tại ngày 2026-01-10 và cung cấp câu trả lời dựa trên nội dung đã đọc."
+  }
+]

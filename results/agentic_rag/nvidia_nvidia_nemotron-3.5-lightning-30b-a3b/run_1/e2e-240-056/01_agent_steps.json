@@ -1,0 +1,472 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến hỗ trợ doanh nghiệp đăng ký và duy trì tài khoản bán hàng trên sàn TMĐT quốc tế tại tỉnh Nghệ An.",
+    "llm_ms": 1432,
+    "tool_ms": 14,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%sàn thương mại điện tử%' OR title ILIKE '%TMĐT%' OR title ILIKE '%bán hàng%' OR content_text ILIKE '%sàn thương mại điện tử%' OR content_text ILIKE '%TMĐT%' OR content_text ILIKE '%bán hàng%') AND tinh_trang_hieu_luc != 'DA_BI_XOA' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Nghệ An, doanh nghiệp được hỗ trợ bao nhiêu khi đăng ký thành công tài khoản và khi duy trì tài khoản bán hàng trên các sàn thương mại điện tử quốc tế?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về 'sàn thương mại điện tử' hoặc 'TMĐT'.",
+    "llm_ms": 1447,
+    "tool_ms": 232,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%sàn thương mại điện tử%' OR d.title ILIKE '%TMĐT%' OR d.title ILIKE '%bán hàng%' OR c.content_text ILIKE '%sàn thương mại điện tử%' OR c.content_text ILIKE '%TMĐT%' OR c.content_text ILIKE '%bán hàng%') AND d.tinh_trang_hieu_luc != 'DA_BI_XOA' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "00c34790-6e21-11f1-a836-1f5192273ec6",
+        "title": "Quyết định số 43/2026/QĐ-UBND Bãi bỏ Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu và Quyết định số 30/2022/QĐ-UBND ngày 23 tháng 8 năm 2022 sửa đổi, bổ sung một số điều của Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu",
+        "so_ky_hieu": "43/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "00c34790-6e21-11f1-a836-1f5192273ec6",
+        "title": "Quyết định số 43/2026/QĐ-UBND Bãi bỏ Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu và Quyết định số 30/2022/QĐ-UBND ngày 23 tháng 8 năm 2022 sửa đổi, bổ sung một số điều của Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu",
+        "so_ky_hieu": "43/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "00c34790-6e21-11f1-a836-1f5192273ec6",
+        "title": "Quyết định số 43/2026/QĐ-UBND Bãi bỏ Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu và Quyết định số 30/2022/QĐ-UBND ngày 23 tháng 8 năm 2022 sửa đổi, bổ sung một số điều của Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu",
+        "so_ky_hieu": "43/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "00c34790-6e21-11f1-a836-1f5192273ec6",
+        "title": "Quyết định số 43/2026/QĐ-UBND Bãi bỏ Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu và Quyết định số 30/2022/QĐ-UBND ngày 23 tháng 8 năm 2022 sửa đổi, bổ sung một số điều của Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu",
+        "so_ky_hieu": "43/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "00c34790-6e21-11f1-a836-1f5192273ec6",
+        "title": "Quyết định số 43/2026/QĐ-UBND Bãi bỏ Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu và Quyết định số 30/2022/QĐ-UBND ngày 23 tháng 8 năm 2022 sửa đổi, bổ sung một số điều của Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu",
+        "so_ky_hieu": "43/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "00c34790-6e21-11f1-a836-1f5192273ec6",
+        "title": "Quyết định số 43/2026/QĐ-UBND Bãi bỏ Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu và Quyết định số 30/2022/QĐ-UBND ngày 23 tháng 8 năm 2022 sửa đổi, bổ sung một số điều của Quyết định số 16/2021/QĐ-UBND ngày 18 tháng 5 năm 2021 của Ủy ban nhân dân tỉnh ban hành giá dịch vụ sử dụng diện tích bán hàng tại chợ trên địa bàn tỉnh Lai Châu",
+        "so_ky_hieu": "43/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "023fcf20-6ae4-11f1-992d-1d06c676b079",
+        "title": "Quyết định số 68/2026/QĐ-UBND Ban hành quy chế phối hợp và thực hiện công bố giá vật liệu xây dựng trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-15",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "03b1a510-85b3-11f1-851a-5b076861d5f3",
+        "title": "Nghị quyết số 11/2026/NQ-HĐND Ban hành Quy định nội dung và các mức chi hỗ trợ hoạt động xúc tiến thương mại tỉnh Quảng Trị",
+        "so_ky_hieu": "11/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "03b1a510-85b3-11f1-851a-5b076861d5f3",
+        "title": "Nghị quyết số 11/2026/NQ-HĐND Ban hành Quy định nội dung và các mức chi hỗ trợ hoạt động xúc tiến thương mại tỉnh Quảng Trị",
+        "so_ky_hieu": "11/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "03ca9af0-7502-11f1-99a6-ef6d7515a758",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Ban hành Quy định chính sách hỗ trợ phát triển nông nghiệp, lâm nghiệp, thủy sản trên địa bàn tỉnh Thái Nguyên",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật đối với Dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn Nhà nước và Dịch vụ chủ yếu tại chợ ngoài dịch vụ do Nhà nước định giá trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến hỗ trợ doanh nghiệp đăng ký/duy trì tài khoản TMĐT tại Nghệ An, cần đọc nội dung đoạn luật trong document_chunks.",
+    "llm_ms": 933,
+    "tool_ms": 326,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hỗ trợ doanh nghiệp đăng ký duy trì tài khoản bán hàng sàn thương mại điện tử quốc tế Nghệ An",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.638,
+        "chunk_id": "186124_000032_c0263084f1b1",
+        "doc_id": "186124",
+        "so_ky_hieu": "38/2025/NQ-HĐND",
+        "title": "Nghị quyết số 38/2025/NQ-HĐND Quy định một số chính sách hỗ trợ các hoạt động xúc tiến thương mại và phát triển xuất khẩu trên địa bàn tỉnh Nghệ An",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ\"}}",
+        "text": "Hỗ trợ duy trì tài khoản trên các sàn thương mại điện tử quốc tế: Mức hỗ trợ 70% chi phí nhưng không quá 50 triệu đồng/năm/đơn vị tham gia và không quá 02 năm kể từ thời điểm đơn vị tham gia đăng ký thành công tài khoản."
+      },
+      {
+        "rank": 2,
+        "score": 0.6361,
+        "chunk_id": "186124_000031_6bf0bbf9db10",
+        "doc_id": "186124",
+        "so_ky_hieu": "38/2025/NQ-HĐND",
+        "title": "Nghị quyết số 38/2025/NQ-HĐND Quy định một số chính sách hỗ trợ các hoạt động xúc tiến thương mại và phát triển xuất khẩu trên địa bàn tỉnh Nghệ An",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ\"}}",
+        "text": "Hỗ trợ đăng ký thành công tài khoản bán sản phẩm, dịch vụ trên các sàn thương mại điện tử quốc tế. Mức hỗ trợ 70% giá trị hợp đồng tư vấn đăng ký thành công tài khoản 01 lần/1 đơn vị nhưng không quá 100 triệu đồng/hợp đồng;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6329,
+        "chunk_id": "185393_000151_0b769467cd82",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hỗ trợ tham gia các sàn thương mại điện tử quốc tế\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI TRÊN MÔI TRƯỜNG MẠNG\"}}",
+        "text": "Đối với phí duy trì tài khoản trên các sàn thương mại điện tử quốc tế không quá 50 triệu đồng/năm/đơn vị tham gia."
+      },
+      {
+        "rank": 4,
+        "score": 0.6326,
+        "chunk_id": "185393_000135_4249de269315",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xây dựng khu vực trưng bày, giới thiệu hàng hóa xuất khẩu trên các sàn giao dịch thương mại điện tử\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI TRÊN MÔI TRƯỜNG MẠNG\"}}",
+        "text": "Duy trì tư cách thành viên cơ bản cho tài khoản của đơn vị tham gia tối đa 12 tháng; duy trì tư cách thành viên đặc biệt cho đơn vị chủ trì tối đa 12 tháng để khai thác thông tin khách hàng cung cấp cho đơn vị tham gia."
+      },
+      {
+        "rank": 5,
+        "score": 0.6138,
+        "chunk_id": "185393_000241_f0f5091a7938",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ĐƠN ĐỀ NGHỊ HỖ TRỢ\nTham gia sàn thương mại điện tử quốc tế\ntừ Chính sách xúc tiến thương mại thành phố Đà Nẵng\nKính gửi: Sở Công Thương thành phố Đà Nẵng\n1. Thông tin về đơn vị tham gia [4]\na) Tên đơn vị đề nghị hỗ trợ: .........................................................................\n........................................................................................................................\nb) Loại hình tổ chức/doanh nghiệp: (chọn 01 trong các lựa chọn)\n🞎 Công ty 🞎 Hợp tác xã, liên hiệp hợp tác xã\n🞎 Chi nhánh doanh nghiệp, là thành viên hiệp hội doanh nghiệp:\n.........................................................................................................................\nTrường hợp chọn ô này. Thông tin liên hệ hội/hiệp hội doanh nghiệp:…….\n........................................................................................................................\n🞎 Tổ chức xúc tiến thương mại\n🞎 Khác: ..................................................................................................\nc) Giấy chứng nhận đăng ký doanh nghiệp hoặc tương đương số: ................ Do: ..................................................................................................................\nCấp lần đầu ngày: …./…./….....Lần thay đổi gần nhất:………/……./…….\nd) Mã số thuế: .........................................................................................\nđ) Địa chỉ trụ sở chính: .......................................................................…"
+      },
+      {
+        "rank": 6,
+        "score": 0.6128,
+        "chunk_id": "185393_000148_04fca8aea4d0",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ tham gia các sàn thương mại điện tử quốc tế\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI TRÊN MÔI TRƯỜNG MẠNG\"}}",
+        "text": "Nội dung hỗ trợ: Thuê tư vấn, phí tài khoản người bán, phí giới thiệu, phí hoàn thiện đơn hàng, phí lưu kho, chi phí đăng ký mã vạch sản phẩm, chi phí thiết kế và chụp ảnh sản phẩm, chi phí quảng cáo trên sàn thương mại điện tử."
+      },
+      {
+        "rank": 7,
+        "score": 0.6113,
+        "chunk_id": "b4bb1300-96fc-11f1-a221-51277c79712d_000008_8bf0e9b749ae",
+        "doc_id": "b4bb1300-96fc-11f1-a221-51277c79712d",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "title": "Quyết định số 112/2026/QĐ-UBND Quy định chi tiết khoản 1 Điều 4 Nghị quyết số 26/2026/NQ-HĐND ngày 09 tháng 6 năm 2026 của Hội đồng nhân dân tỉnh về việc Quy định mức hỗ trợ một số chi phí cho doanh nghiệp thành lập mới trên địa bàn tỉnh Thái Nguyên giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự, thủ tục hỗ trợ\"}}",
+        "text": "Doanh nghiệp có nhu cầu hỗ trợ thực hiện đăng ký hỗ trợ (kèm theo Hóa đơn tài chính hợp lệ của đơn vị cung cấp dịch vụ chữ ký số) gửi Sở Tài chính (gửi trực tiếp hoặc qua dịch vụ bưu chính công ích)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6058,
+        "chunk_id": "187650_000075_b3a3f9858326",
+        "doc_id": "187650",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành Quy chế quản lý và thực hiện Chương trình xúc tiến thương mại tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tổ chức, tham gia các hoạt động xúc tiến thương mại trên môi trường mạng\"}, \"tiêu_đề\": \"NỘI DUNG CHƯƠNG TRÌNH , MỨC HỖ TRỢ , MỨC CHI\"}}",
+        "text": "Nội dung thực hiện: Thuê tư vấn, hỗ trợ mở tài khoản trên sàn giao dịch thương mại điện tử; mở tài khoản, duy trì tư cách thành viên; thiết kế nhận diện chung gian hàng của các đơn vị tham gia; tuyên truyền, quảng bá, mời các đơn vị tham gia, giao dịch; xây dựng hình ảnh, video, số hóa các sản phẩm trưng bày của đơn vị tham gia; nâng hạng gian hàng và sử dụng dịch vụ gia tăng của sàn giao dịch thương mại điện tử; hướng dẫn, đào tạo kỹ năng tham gia sàn giao dịch thương mại điện tử; Tổ chức, quản lý của đơn vị chủ trì."
+      },
+      {
+        "rank": 9,
+        "score": 0.6009,
+        "chunk_id": "eaf544b0-7c01-11f1-86ad-3fac3caf9dd6_000085_0e7b578ed004",
+        "doc_id": "eaf544b0-7c01-11f1-86ad-3fac3caf9dd6",
+        "so_ky_hieu": "240/2026/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 240/2026/NĐ-CP QUY ĐỊNH CHI TIẾT VÀ BIỆN PHÁP THI HÀNH MỘT SỐ ĐIỀU VỀ CƠ CHẾ, CHÍNH SÁCH PHÁT HUY NGUỒN LỰC XÂY DỰNG, VẬN HÀNH HỆ SINH THÁI TẬN DỤNG CÁC HIỆP ĐỊNH THƯƠNG MẠI TỰ DO VÀ QUỸ XÚC TIẾN XUẤT KHẨU NGÀNH HÀNG THEO NGHỊ QUYẾT SỐ 250/2025/QH15 NGÀY 10 THÁNG 12 NĂM 2025 CỦA QUỐC HỘI VỀ MỘT SỐ CƠ CHẾ, CHÍNH SÁCH ĐẶC THÙ NHẰM NÂNG CAO HIỆU QUẢ HỘI NHẬP QUỐC TẾ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Các nguồn lực hỗ trợ doanh nghiệp, hợp tác xã và hộ kinh doanh thuộc Hệ sinh thái tận dụng các FTA\"}, \"tiêu_đề\": \"NGUỒN LỰC VÀ CƠ CHẾ QUẢN LÝ, SỬ DỤNG CÁC NGUỒN LỰC TRONG HỆ SINH THÁI TẬN DỤNG CÁC FTA\"}}",
+        "text": "Hỗ trợ tối đa 50% chi phí duy trì tài khoản trên các sàn thương mại điện tử trong nước và quốc tế thuộc chương trình, kế hoạch và hoạt động của Hệ sinh thái tận dụng các FTA cho chủ thể là doanh nghiệp, hợp tác xã và hộ kinh doanh nhưng không quá 50 triệu đồng/năm/chủ thể và không quá 02 năm kể từ thời điểm doanh nghiệp, hợp tác xã và hộ kinh doanh đăng ký thành công tài khoản trên sàn thương mại điện tử quốc tế;"
+      },
+      {
+        "rank": 10,
+        "score": 0.5991,
+        "chunk_id": "185393_000150_f9ec9bcc802c",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hỗ trợ tham gia các sàn thương mại điện tử quốc tế\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI TRÊN MÔI TRƯỜNG MẠNG\"}}",
+        "text": "Đối với thuê tư vấn; chi phí đăng ký tài khoản trên các sàn thương mại điện tử quốc tế không quá 100 triệu đồng/hợp đồng/năm/đơn vị tham gia."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm nội dung cụ thể về mức hỗ trợ duy trì tài khoản tại Nghệ An (chunks rank 1-2 đã có nhưng cần kiểm tra chính xác), và tìm tài liệu khác tại các tỉnh để so sánh hoặc bổ sung.",
+    "llm_ms": 1250,
+    "tool_ms": 218,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hỗ trợ doanh nghiệp đăng ký duy trì tài khoản bán hàng sàn thương mại điện tử quốc tế Nghệ An",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.638,
+        "chunk_id": "186124_000032_c0263084f1b1",
+        "doc_id": "186124",
+        "so_ky_hieu": "38/2025/NQ-HĐND",
+        "title": "Nghị quyết số 38/2025/NQ-HĐND Quy định một số chính sách hỗ trợ các hoạt động xúc tiến thương mại và phát triển xuất khẩu trên địa bàn tỉnh Nghệ An",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ\"}}",
+        "text": "Hỗ trợ duy trì tài khoản trên các sàn thương mại điện tử quốc tế: Mức hỗ trợ 70% chi phí nhưng không quá 50 triệu đồng/năm/đơn vị tham gia và không quá 02 năm kể từ thời điểm đơn vị tham gia đăng ký thành công tài khoản."
+      },
+      {
+        "rank": 2,
+        "score": 0.6361,
+        "chunk_id": "186124_000031_6bf0bbf9db10",
+        "doc_id": "186124",
+        "so_ky_hieu": "38/2025/NQ-HĐND",
+        "title": "Nghị quyết số 38/2025/NQ-HĐND Quy định một số chính sách hỗ trợ các hoạt động xúc tiến thương mại và phát triển xuất khẩu trên địa bàn tỉnh Nghệ An",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ\"}}",
+        "text": "Hỗ trợ đăng ký thành công tài khoản bán sản phẩm, dịch vụ trên các sàn thương mại điện tử quốc tế. Mức hỗ trợ 70% giá trị hợp đồng tư vấn đăng ký thành công tài khoản 01 lần/1 đơn vị nhưng không quá 100 triệu đồng/hợp đồng;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6329,
+        "chunk_id": "185393_000151_0b769467cd82",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hỗ trợ tham gia các sàn thương mại điện tử quốc tế\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI TRÊN MÔI TRƯỜNG MẠNG\"}}",
+        "text": "Đối với phí duy trì tài khoản trên các sàn thương mại điện tử quốc tế không quá 50 triệu đồng/năm/đơn vị tham gia."
+      },
+      {
+        "rank": 4,
+        "score": 0.6326,
+        "chunk_id": "185393_000135_4249de269315",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xây dựng khu vực trưng bày, giới thiệu hàng hóa xuất khẩu trên các sàn giao dịch thương mại điện tử\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI TRÊN MÔI TRƯỜNG MẠNG\"}}",
+        "text": "Duy trì tư cách thành viên cơ bản cho tài khoản của đơn vị tham gia tối đa 12 tháng; duy trì tư cách thành viên đặc biệt cho đơn vị chủ trì tối đa 12 tháng để khai thác thông tin khách hàng cung cấp cho đơn vị tham gia."
+      },
+      {
+        "rank": 5,
+        "score": 0.6138,
+        "chunk_id": "185393_000241_f0f5091a7938",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ĐƠN ĐỀ NGHỊ HỖ TRỢ\nTham gia sàn thương mại điện tử quốc tế\ntừ Chính sách xúc tiến thương mại thành phố Đà Nẵng\nKính gửi: Sở Công Thương thành phố Đà Nẵng\n1. Thông tin về đơn vị tham gia [4]\na) Tên đơn vị đề nghị hỗ trợ: .........................................................................\n........................................................................................................................\nb) Loại hình tổ chức/doanh nghiệp: (chọn 01 trong các lựa chọn)\n🞎 Công ty 🞎 Hợp tác xã, liên hiệp hợp tác xã\n🞎 Chi nhánh doanh nghiệp, là thành viên hiệp hội doanh nghiệp:\n.........................................................................................................................\nTrường hợp chọn ô này. Thông tin liên hệ hội/hiệp hội doanh nghiệp:…….\n........................................................................................................................\n🞎 Tổ chức xúc tiến thương mại\n🞎 Khác: ..................................................................................................\nc) Giấy chứng nhận đăng ký doanh nghiệp hoặc tương đương số: ................ Do: ..................................................................................................................\nCấp lần đầu ngày: …./…./….....Lần thay đổi gần nhất:………/……./…….\nd) Mã số thuế: .........................................................................................\nđ) Địa chỉ trụ sở chính: .......................................................................…"
+      },
+      {
+        "rank": 6,
+        "score": 0.6128,
+        "chunk_id": "185393_000148_04fca8aea4d0",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ tham gia các sàn thương mại điện tử quốc tế\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI TRÊN MÔI TRƯỜNG MẠNG\"}}",
+        "text": "Nội dung hỗ trợ: Thuê tư vấn, phí tài khoản người bán, phí giới thiệu, phí hoàn thiện đơn hàng, phí lưu kho, chi phí đăng ký mã vạch sản phẩm, chi phí thiết kế và chụp ảnh sản phẩm, chi phí quảng cáo trên sàn thương mại điện tử."
+      },
+      {
+        "rank": 7,
+        "score": 0.6113,
+        "chunk_id": "b4bb1300-96fc-11f1-a221-51277c79712d_000008_8bf0e9b749ae",
+        "doc_id": "b4bb1300-96fc-11f1-a221-51277c79712d",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "title": "Quyết định số 112/2026/QĐ-UBND Quy định chi tiết khoản 1 Điều 4 Nghị quyết số 26/2026/NQ-HĐND ngày 09 tháng 6 năm 2026 của Hội đồng nhân dân tỉnh về việc Quy định mức hỗ trợ một số chi phí cho doanh nghiệp thành lập mới trên địa bàn tỉnh Thái Nguyên giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự, thủ tục hỗ trợ\"}}",
+        "text": "Doanh nghiệp có nhu cầu hỗ trợ thực hiện đăng ký hỗ trợ (kèm theo Hóa đơn tài chính hợp lệ của đơn vị cung cấp dịch vụ chữ ký số) gửi Sở Tài chính (gửi trực tiếp hoặc qua dịch vụ bưu chính công ích)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6058,
+        "chunk_id": "187650_000075_b3a3f9858326",
+        "doc_id": "187650",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành Quy chế quản lý và thực hiện Chương trình xúc tiến thương mại tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tổ chức, tham gia các hoạt động xúc tiến thương mại trên môi trường mạng\"}, \"tiêu_đề\": \"NỘI DUNG CHƯƠNG TRÌNH , MỨC HỖ TRỢ , MỨC CHI\"}}",
+        "text": "Nội dung thực hiện: Thuê tư vấn, hỗ trợ mở tài khoản trên sàn giao dịch thương mại điện tử; mở tài khoản, duy trì tư cách thành viên; thiết kế nhận diện chung gian hàng của các đơn vị tham gia; tuyên truyền, quảng bá, mời các đơn vị tham gia, giao dịch; xây dựng hình ảnh, video, số hóa các sản phẩm trưng bày của đơn vị tham gia; nâng hạng gian hàng và sử dụng dịch vụ gia tăng của sàn giao dịch thương mại điện tử; hướng dẫn, đào tạo kỹ năng tham gia sàn giao dịch thương mại điện tử; Tổ chức, quản lý của đơn vị chủ trì."
+      },
+      {
+        "rank": 9,
+        "score": 0.6009,
+        "chunk_id": "eaf544b0-7c01-11f1-86ad-3fac3caf9dd6_000085_0e7b578ed004",
+        "doc_id": "eaf544b0-7c01-11f1-86ad-3fac3caf9dd6",
+        "so_ky_hieu": "240/2026/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 240/2026/NĐ-CP QUY ĐỊNH CHI TIẾT VÀ BIỆN PHÁP THI HÀNH MỘT SỐ ĐIỀU VỀ CƠ CHẾ, CHÍNH SÁCH PHÁT HUY NGUỒN LỰC XÂY DỰNG, VẬN HÀNH HỆ SINH THÁI TẬN DỤNG CÁC HIỆP ĐỊNH THƯƠNG MẠI TỰ DO VÀ QUỸ XÚC TIẾN XUẤT KHẨU NGÀNH HÀNG THEO NGHỊ QUYẾT SỐ 250/2025/QH15 NGÀY 10 THÁNG 12 NĂM 2025 CỦA QUỐC HỘI VỀ MỘT SỐ CƠ CHẾ, CHÍNH SÁCH ĐẶC THÙ NHẰM NÂNG CAO HIỆU QUẢ HỘI NHẬP QUỐC TẾ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Các nguồn lực hỗ trợ doanh nghiệp, hợp tác xã và hộ kinh doanh thuộc Hệ sinh thái tận dụng các FTA\"}, \"tiêu_đề\": \"NGUỒN LỰC VÀ CƠ CHẾ QUẢN LÝ, SỬ DỤNG CÁC NGUỒN LỰC TRONG HỆ SINH THÁI TẬN DỤNG CÁC FTA\"}}",
+        "text": "Hỗ trợ tối đa 50% chi phí duy trì tài khoản trên các sàn thương mại điện tử trong nước và quốc tế thuộc chương trình, kế hoạch và hoạt động của Hệ sinh thái tận dụng các FTA cho chủ thể là doanh nghiệp, hợp tác xã và hộ kinh doanh nhưng không quá 50 triệu đồng/năm/chủ thể và không quá 02 năm kể từ thời điểm doanh nghiệp, hợp tác xã và hộ kinh doanh đăng ký thành công tài khoản trên sàn thương mại điện tử quốc tế;"
+      },
+      {
+        "rank": 10,
+        "score": 0.5991,
+        "chunk_id": "185393_000150_f9ec9bcc802c",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hỗ trợ tham gia các sàn thương mại điện tử quốc tế\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI TRÊN MÔI TRƯỜNG MẠNG\"}}",
+        "text": "Đối với thuê tư vấn; chi phí đăng ký tài khoản trên các sàn thương mại điện tử quốc tế không quá 100 triệu đồng/hợp đồng/năm/đơn vị tham gia."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4780,
+    "reasoning": "Đã tìm thấy các văn bản pháp lý tại tỉnh Nghệ An (Nghị quyết 38/2025/NQ-HĐND) quy định chính sách hỗ trợ doanh nghiệp về tài khoản bán hàng trên sàn TMĐT quốc tế. Cần tổng hợp mức hỗ trợ đăng ký và duy trì tài khoản kèm theo hiệu lực tại ngày 2026-01-01."
+  }
+]

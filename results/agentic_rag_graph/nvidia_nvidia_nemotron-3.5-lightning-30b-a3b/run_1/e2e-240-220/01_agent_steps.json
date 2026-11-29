@@ -1,0 +1,465 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản gốc theo số hiệu Quyết định 22/2026/QĐ-UBND",
+    "llm_ms": 1104,
+    "tool_ms": 11,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%22/2026/QĐ-UBND%' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "98f54b90-9972-11f1-8980-c10a94cac0b9",
+        "title": "Quyết định số 122/2026/QĐ-UBND Quy định thẩm quyền quyết định phê duyệt chủ trương và dự kiến kinh phí thực hiện mua sắm, sửa chữa, cải tạo, nâng cấp tài sản, trang thiết bị; thuê hàng hóa, dịch vụ; phê duyệt chủ trương và dự kiến chi phí sửa chữa, cải tạo, nâng cấp, mở rộng, xây dựng mới hạng mục công trình trong các dự án đã đầu tư xây dựng; quyết định phê duyệt dự kiến chi phí thực hiện hoạt động quy hoạch của các cơ quan, đơn vị, địa phương sử dụng kinh phí chi thường xuyên ngân sách nhà nước trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "122/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-25",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-07.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Quyết định 22/2026/QĐ-UBND của UBND thành phố Đồng Nai, đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng; đánh giá cuối kỳ; và đánh giá tác động của nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo thực hiện theo điều nào của Nghị định số 267/2025/NĐ-CP?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản liên quan đến nội dung câu hỏi trong kho Qdrant",
+    "llm_ms": 796,
+    "tool_ms": 376,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Quyết định 22/2026/QĐ-UBND UBND thành phố Đồng Nai đánh giá trong kỳ cấp tiếp kinh phí điều chỉnh hợp đồng đánh giá cuối kỳ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6952,
+        "chunk_id": "3357b390-6ab0-11f1-b66b-b3a1e8e51cab_000001_09e794a2b6a3",
+        "doc_id": "3357b390-6ab0-11f1-b66b-b3a1e8e51cab",
+        "so_ky_hieu": "03/2026/NQ-HĐND",
+        "title": "Nghị quyết số 03/2026/NQ-HĐND Quy định về mức miễn tiền thuê đất đối với cơ sở thực hiện xã hội hóa đối với các hoạt động trong lĩnh vực giáo dục, dạy nghề, y tế, văn hóa, thể thao, môi trường trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "bàn thành phố Đồng Nai; Báo cáo thẩm tra số 29/BC-BKTNS ngày 10 tháng 6 năm 2026 của Ban Kinh tế - Ngân sách Hội đồng nhân dân thành phố; ý kiến thảo luận của đại biểu Hội đồng nhân dân thành phố tại kỳ họp."
+      },
+      {
+        "rank": 2,
+        "score": 0.6748,
+        "chunk_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35_000001_1addd101d39e",
+        "doc_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức chi bảo đảm cho công tác phổ biến, giáo dục pháp luật; chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ở cơ sở trên địa bàn thành phố Đồng Nai; Báo cáo thẩm tra số 60/BC-BPC ngày 30 tháng 6 năm 2026 của Ban Pháp chế Hội đồng nhân dân thành phố; ý kiến thảo luận của đại biểu Hội đồng nhân dân thành phố tại kỳ họp;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6717,
+        "chunk_id": "f985aea0-a6e7-11f1-bd8b-33fa7923f340_000042_b89fea04f982",
+        "doc_id": "f985aea0-a6e7-11f1-bd8b-33fa7923f340",
+        "so_ky_hieu": "26/2026/NQ-HĐND",
+        "title": "Nghị quyết số 26/2026/NQ-HĐND Quy định số lượng, chức danh, mức phụ cấp, hỗ trợ đối với người hoạt động không chuyên trách và các chức danh tham gia hoạt động ở thôn, tổ dân phố trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Trường hợp các văn bản quy phạm pháp luật được dẫn chiếu để áp dụng tại Nghị quyết này được sửa đổi, bổ sung hoặc thay thế thì áp dụng theo các văn bản sửa đổi, bổ sung hoặc thay thế.\nNghị quyết này đã được Hội đồng nhân dân thành phố Đồng Nai khóa I, Kỳ họp thứ 5 thông qua ngày 28 tháng 8 năm 2026./."
+      },
+      {
+        "rank": 4,
+        "score": 0.6706,
+        "chunk_id": "0d995ff0-7ff0-11f1-91ae-85be572ded9d_000004_abe39994a851",
+        "doc_id": "0d995ff0-7ff0-11f1-91ae-85be572ded9d",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 03/2026/NQ-HĐND ngày 10 tháng 4 năm 2026 của Hội đồng nhân dân tỉnh Đồng Nai quy định áp dụng hình thức lựa chọn nhà đầu tư trong trường hợp đặc biệt đối với dự án PPP loại hợp đồng Xây dựng - Chuyển giao (dự án BT) và dự án đầu tư có sử dụng đất (dự án ngoài đầu tư công) trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản của Điều 3 Nghị quyết số 03/2026/NQ-HĐND ngày 10 tháng 4 năm 2026 của Hội đồng nhân dân tỉnh Đồng Nai Quy định áp dụng hình thức lựa chọn nhà đầu tư trong trường hợp đặc biệt đối với dự án PPP loại hợp đồng Xây dựng - Chuyển giao (dự án BT) và dự án đầu tư có sử dụng đất (dự án ngoài đầu tư công) trên địa bàn tỉnh Đồng Nai, như sau:\"}}",
+        "text": "Sửa đổi, bổ sung đoạn thứ hai điểm đ khoản 4 Điều 3 như sau:\nThay thế cụm từ “điểm a, điểm b khoản 2 Điều 78 Nghị định số 214/2025/NĐ-CP” tại đoạn thứ hai điểm đ khoản 4 Điều 3 bằng cụm từ “điểm g khoản 2 Điều 78 Nghị định số 214/2025/NĐ-CP”."
+      },
+      {
+        "rank": 5,
+        "score": 0.6694,
+        "chunk_id": "df907ac0-a6e7-11f1-a4d9-137e3585137b_000024_c0838cbf9b4a",
+        "doc_id": "df907ac0-a6e7-11f1-a4d9-137e3585137b",
+        "so_ky_hieu": "25/2026/NQ-HĐND",
+        "title": "Nghị quyết số 25/2026/NQ-HĐND Quy định nội dung và mức chi hỗ trợ doanh nghiệp nâng cao năng suất, chất lượng sản phẩm, hàng hóa giai đoạn 2026 - 2030 trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Nghị quyết này thay thế Nghị quyết số 20/2021/NQ-HĐND ngày 08 tháng 12 năm 2021 của Hội đồng nhân dân tỉnh Đồng Nai quy định nội dung chi, mức chi thực hiện các nhiệm vụ hỗ trợ doanh nghiệp nâng cao năng suất và chất lượng sản phẩm, hàng hóa giai đoạn 2021 - 2030 trên địa bàn thành phố Đồng Nai."
+      },
+      {
+        "rank": 6,
+        "score": 0.6694,
+        "chunk_id": "178622_000020_8c1b03436156",
+        "doc_id": "178622",
+        "so_ky_hieu": "36/2025/QĐ-UBND",
+        "title": "Quyết định số 36/2025/QĐ-UBND Bãi bỏ các Quyết định của Ủy ban nhân dân tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 19\"}, \"tiêu_đề\": \"Bãi bỏ toàn bộ các quyết định\"}}",
+        "text": "Quyết định số 22/2023/QĐ-UBND ngày 19 tháng 5 năm 2023 của Ủy ban nhân dân tỉnh ban hành quy chế quản lý kinh phí khuyến công và quy định mức chi cụ thể cho các hoạt động khuyến công tỉnh Đồng Nai."
+      },
+      {
+        "rank": 7,
+        "score": 0.6683,
+        "chunk_id": "182723_000001_f548a419ccae",
+        "doc_id": "182723",
+        "so_ky_hieu": "44/2025/QĐ-UBND",
+        "title": "Quyết định số 44/2025/QĐ-UBND Ban hành Quy chế phối hợp thẩm định đề nghị chấp thuận, điều chỉnh chủ trương đầu tư; cấp, điều chỉnh Giấy chứng nhận đăng ký đầu tư đối với các dự án đầu tư sản xuất, kinh doanh ngoài các Khu công nghiệp, khu kinh tế trên địa bàn tỉnh Đồng Nai.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quyết định này có hiệu lực kể từ ngày 20 tháng 10 năm 2025 và thay thế các Quyết định sau:\"}}",
+        "text": "Quyết định số 17/2022/QĐ-UBND ngày 29 tháng 3 năm 2022 của Ủy ban nhân dân tỉnh Đồng Nai ban hành Quy chế phối hợp thẩm định đề nghị chấp thuận chủ trương đầu tư, cấp Giấy chứng nhận đăng ký đầu tư đối với các dự án đầu tư sản xuất, kinh doanh ngoài các Khu công nghiệp, Khu kinh tế trên địa bàn tỉnh Đồng Nai."
+      },
+      {
+        "rank": 8,
+        "score": 0.6681,
+        "chunk_id": "df907ac0-a6e7-11f1-a4d9-137e3585137b_000026_9a8a2e41f7cd",
+        "doc_id": "df907ac0-a6e7-11f1-a4d9-137e3585137b",
+        "so_ky_hieu": "25/2026/NQ-HĐND",
+        "title": "Nghị quyết số 25/2026/NQ-HĐND Quy định nội dung và mức chi hỗ trợ doanh nghiệp nâng cao năng suất, chất lượng sản phẩm, hàng hóa giai đoạn 2026 - 2030 trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Trường hợp các văn bản dẫn chiếu tại Nghị quyết này được sửa đổi, bổ sung, thay thế thì thực hiện theo các văn bản sửa đổi, bổ sung hoặc thay thế đó.\nNghị quyết này đã được Hội đồng nhân dân thành phố Đồng Nai khóa I, Kỳ họp thứ 5 thông qua ngày 28 tháng 8 năm 2026./."
+      },
+      {
+        "rank": 9,
+        "score": 0.668,
+        "chunk_id": "41841130-8a35-11f1-929b-350857f30153_000006_17497289b9dd",
+        "doc_id": "41841130-8a35-11f1-929b-350857f30153",
+        "so_ky_hieu": "1814/QĐ-UBND",
+        "title": "Quyết định số 1814/QĐ-UBND Về việc bãi bỏ một số văn bản quy phạm pháp luật trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Quyết định</td><td data-col=\"2\">43/2019/QĐ-UBND</td><td data-col=\"3\">17/12/2019</td><td data-col=\"4\">Bổ sung vào nội dung được sửa đổi tại khoản 9 Điều 1 Quyết định số 24/2018/QĐ-UBND ngày 07/5/2018 của Ủy ban nhân dân tỉnh về việc sửa đổi, bổ sung một số điều của Quy định ban hành kèm theo Quyết định số 32/2016/QĐ-UBND ngày 19/5/2016 của UBND tỉnh Đồng Nai</td><td data-col=\"5\">Ủy ban nhân dân tỉnh Đồng Nai</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Quyết định</td><td data-col=\"2\">19/2017/QĐ-UBND</td><td data-col=\"3\">29/5/2017</td><td data-col=\"4\">Sửa đổi Điều 4 Quyết định số 17/2017/QĐ-UBND ngày 15/5/2017 của UBND tỉnh về việc quy định hệ số điều chỉnh giá đất năm 2017 trên địa bàn tỉnh Đồng Nai</td><td data-col=\"5\">Ủy ban nhân dân tỉnh Đồng Nai</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Quyết định</td><td data-col=\"2\">30/2016/QĐ-UBND</td><td data-col=\"3\">05/5/2016</td><td data-col=\"4\">Điều chỉnh, bổ sung một số nội dung, mức chi phục vụ bầu cử đại biểu Quốc hội khóa XIV và đại biểu Hội đồng nhân dân các cấp tỉnh Đồng Nai nhiệm kỳ 2016 - 2021 tại Quy định kèm theo Quyết định số 11/2016/QĐ-UBND ngày 08/3/2016 của UBND tỉnh Đồng Nai</td><td data-col=\"5\">Ủy ban nhân dân tỉnh Đồng Nai</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Quyết định</td><td data-col=\"2\">42/2015/QĐ-UBND</td><td data-col=\"3\">30/11/2015</td><td data-col=\"4\">Ban hành Quy định một số cơ chế, chính sách ưu đãi, khuyến khích đầu tư v…"
+      },
+      {
+        "rank": 10,
+        "score": 0.6671,
+        "chunk_id": "8f2b1370-802b-11f1-b476-5d10bbc59031_000019_7917a126e1bc",
+        "doc_id": "8f2b1370-802b-11f1-b476-5d10bbc59031",
+        "so_ky_hieu": "09/2026/NQ-HĐND",
+        "title": "Nghị quyết số 09/2026/NQ-HĐND Quy định về phí thẩm định hồ sơ cấp Giấy chứng nhận quyền sử dụng đất lần đầu trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết này thay thế Nghị quyết số 22/2024/NQ-HĐND ngày 29 tháng 11 năm 2024 của Hội đồng nhân dân tỉnh Đồng Nai quy định phí thẩm định hồ sơ cấp giấy chứng nhận quyền sử dụng đất trên địa bàn tỉnh Đồng Nai."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản có so_ky_hieu '22/2026/NQ-HĐND' có thể là Nghị quyết cần tìm. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-07 hay không.",
+    "llm_ms": 1173,
+    "tool_ms": 19,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "69e25990-8a29-11f1-bd30-8f8cf3ad5e35"
+      ],
+      "doc_ids_used": [
+        "69e25990-8a29-11f1-bd30-8f8cf3ad5e35"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản quy phạm pháp luật (Nghị định, Quyết định) liên quan đến việc đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng và đánh giá tác động nhiệm vụ khoa học công nghệ Đổi mới sáng tạo theo Nghị định 267/2025/NĐ-CP để xác định điều khoản cụ thể.",
+    "llm_ms": 1163,
+    "tool_ms": 276,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 267 2025 đánh giá trong kỳ cấp tiếp kinh phí điều chỉnh hợp đồng đánh giá cuối kỳ nhiệm vụ khoa học công nghệ đổi moi sang tao",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7494,
+        "chunk_id": "17d3eae0-8a35-11f1-9107-5160d0f2ceca_000011_4aae5040d7dc",
+        "doc_id": "17d3eae0-8a35-11f1-9107-5160d0f2ceca",
+        "so_ky_hieu": "117/2026/QĐ-UBND",
+        "title": "Quyết định số 117/2026/QĐ-UBND Phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo; quản lý nhiệm vụ đổi mới sáng tạo và xác nhận nội dung trong lĩnh vực đổi mới sáng tạo",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo theo Nghị định số 267/2025/NĐ-CP\"}}",
+        "text": "Đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng giao nhiệm vụ và chấm dứt thực hiện nhiệm vụ theo quy định tại khoản 1, 2, 4, 5, 6, 7 Điều 16 Nghị định số 267/2025/NĐ-CP."
+      },
+      {
+        "rank": 2,
+        "score": 0.7427,
+        "chunk_id": "8ce54940-85a9-11f1-bd87-6f6db1553ec6_000030_eb34ab4131c3",
+        "doc_id": "8ce54940-85a9-11f1-bd87-6f6db1553ec6",
+        "so_ky_hieu": "84/2026/QD-UBND",
+        "title": "Quyết định số 84/2026/QĐ-UBND Ban hành Quy định phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng giao nhiệm vụ và chấm dứt thực hiện nhiệm vụ theo quy định tại khoản 1, khoản 2, khoản 5, khoản 6 , khoản 7, khoản 9 Điều 16 Nghị định số 267/2025/NĐ-CP\"}, \"tiêu_đề\": \"NỘI DUNG PHÂN CẤP\"}}",
+        "text": "Xem xét, điều chỉnh hợp đồng giao nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo theo quy định tại khoản 6 Điều 16 Nghị định số 267/2025/NĐ-CP."
+      },
+      {
+        "rank": 3,
+        "score": 0.742,
+        "chunk_id": "9d2ad500-6f9b-11f1-abe6-01f74a4cf459_000018_02e6fe8b657b",
+        "doc_id": "9d2ad500-6f9b-11f1-abe6-01f74a4cf459",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "title": "Quyết định số 22/2026/QĐ-UBND Phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nội dung phân cấp cho cơ quan quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo giải quyết các vấn đề về khoa học và công nghệ theo Nghị định số 267/2025/NĐ-CP và Thông tư số 36/2025/TT-BKHCN\"}}",
+        "text": "Đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng giao nhiệm vụ và chấm dứt thực hiện nhiệm vụ quy định tại khoản 1, khoản 2, khoản 3, khoản 4, khoản 5, khoản 6 và khoản 7 Điều 16 Nghị định số 267/2025/NĐ-CP."
+      },
+      {
+        "rank": 4,
+        "score": 0.7413,
+        "chunk_id": "187706_000013_43b915f7c49f",
+        "doc_id": "187706",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo; quản lý nhiệm vụ khoa học và công nghệ; quản lý nhiệm vụ đổi mới sáng tạo và xác nhận nội dung trong lĩnh vực đổi mới sáng tạo",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Về phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo; quản lý nhiệm vụ khoa học và công nghệ theo Nghị định số 267/2025/NĐ-CP và Thông tư số 36/2025/TT-BKHCN\"}}",
+        "text": "Đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng giao nhiệm vụ và chấm dứt thực hiện nhiệm vụ được quy định tại khoản 1, 2, 3, 4, 5, 6 và 7 Điều 16 Nghị định số 267/2025/NĐ-CP."
+      },
+      {
+        "rank": 5,
+        "score": 0.7265,
+        "chunk_id": "186113_000053_5edeaae26f59",
+        "doc_id": "186113",
+        "so_ky_hieu": "36/2025/TT-BKHCN",
+        "title": "Thông tư số 36/2025/TT-BKHCN Quy định khung về trình tự, thủ tục xây dựng, thẩm định, ban hành, quản lý, tổ chức thực hiện chương trình khoa học, công nghệ và đổi mới sáng tạo và quy định về trình tự, thủ tục xét tài trợ, đặt hàng, ký hợp đồng, tổ chức thực hiện, chấm dứt thực hiện, thanh lý hợp đồng giao nhiệm vụ và đánh giá đối với nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Trình tự, thủ tục thực hiện đánh giá, điều chỉnh, chấm dứt thực hiện, thanh lý hợp đồng giao nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo\"}}",
+        "text": "Căn cứ kết quả đánh giá trong kỳ, cơ quan quản lý nhiệm vụ có thể xem xét cấp tiếp kinh phí thực hiện, điều chỉnh hợp đồng hoặc đề nghị tổ chức chủ trì chấm dứt nhiệm vụ theo quy định tại khoản 5, 6 và 7 Điều 16 Nghị định số 267/2025/NĐ-CP."
+      },
+      {
+        "rank": 6,
+        "score": 0.7263,
+        "chunk_id": "b5127b10-60f4-11f1-a514-7bb51f7904fc_000016_b6f7c3ed43aa",
+        "doc_id": "b5127b10-60f4-11f1-a514-7bb51f7904fc",
+        "so_ky_hieu": "41/2026/QĐ-UBND",
+        "title": "Quyết định 41/2026/QĐ-UBND Quy định quản lý các chương trình, nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo\"}}",
+        "text": "Đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng giao nhiệm vụ và chấm dứt thực hiện nhiệm vụ đang triển khai theo quy định tại Điều 16 Nghị định số 267/2025/NĐ-CP;\nê) Đánh giá cuối kỳ, đánh giá hiệu quả đầu ra của nhiệm vụ theo quy định tại Điều 17 Nghị định số 267/2025/NĐ-CP;"
+      },
+      {
+        "rank": 7,
+        "score": 0.7237,
+        "chunk_id": "415b8b90-42ad-11f1-acb1-f9d8255adfce_000010_545c25f39a65",
+        "doc_id": "415b8b90-42ad-11f1-acb1-f9d8255adfce",
+        "so_ky_hieu": "27/2026/QD-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND ngày 23/4/2026 của Ủy ban nhân dân tỉnh Điện Biên Phân cấp quản lý nhà nước đối với một số lĩnh vực khoa học và công nghệ  trên địa bàn tỉnh Điện Biên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo\"}}",
+        "text": "Đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng giao nhiệm vụ và chấm dứt thực hiện nhiệm vụ theo quy định tại khoản 1, 2, 3, 4, 5, 6, 7 Điều 16 Nghị định số 267/2025/NĐ-CP; khoản 1, 2, 4 Điều 6 Thông tư số 36/2025/TT-BKHCN."
+      },
+      {
+        "rank": 8,
+        "score": 0.7234,
+        "chunk_id": "488ba7b0-74e9-11f1-a5c2-9f8c9b9c6450_000043_e524ca9575c6",
+        "doc_id": "488ba7b0-74e9-11f1-a5c2-9f8c9b9c6450",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND Ban hành Quy định quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước trên địa bàn tỉnh Bắc Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"tiêu_đề\": \"Đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng giao nhiệm vụ và chấm dứt thực hiện nhiệm vụ\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng giao nhiệm vụ và chấm dứt thực hiện nhiệm vụ thực hiện theo quy định tại Điều 16 Nghị định số 267/2025/NĐ-CP."
+      },
+      {
+        "rank": 9,
+        "score": 0.7226,
+        "chunk_id": "0a8e2230-8416-11f1-9514-8b59c2c56adf_000094_2fa7ab971369",
+        "doc_id": "0a8e2230-8416-11f1-9514-8b59c2c56adf",
+        "so_ky_hieu": "22/2026/TT-BCA",
+        "title": "Thông tư số 22/2026/TT-BCA Quy định chương trình, nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo thuộc phạm vi quản lý của Bộ Công an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đánh giá trong kỳ, cấp tiếp kinh phí và điều chỉnh hợp đồng nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo đặt hàng\"}, \"tiêu_đề\": \"QUẢN LÝ NHIỆM VỤ KHOA HỌC, CÔNG NGHỆ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"CÁC QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Điều chỉnh hợp đồng giao nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo đặt hàng được thực hiện theo quy định tại khoản 6 Điều 16 của Nghị định số 267/2025/NĐ-CP."
+      },
+      {
+        "rank": 10,
+        "score": 0.7203,
+        "chunk_id": "0a8e2230-8416-11f1-9514-8b59c2c56adf_000092_f116319eb49d",
+        "doc_id": "0a8e2230-8416-11f1-9514-8b59c2c56adf",
+        "so_ky_hieu": "22/2026/TT-BCA",
+        "title": "Thông tư số 22/2026/TT-BCA Quy định chương trình, nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo thuộc phạm vi quản lý của Bộ Công an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đánh giá trong kỳ, cấp tiếp kinh phí và điều chỉnh hợp đồng nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo đặt hàng\"}, \"tiêu_đề\": \"QUẢN LÝ NHIỆM VỤ KHOA HỌC, CÔNG NGHỆ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"CÁC QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đánh giá trong kỳ nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo đặt hàng được thực hiện theo quy định tại Điều 16 của Nghị định số 267/2025/NĐ-CP."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản quy phạm pháp luật (Nghị định, Thông tư) cụ thể về điều 16 khoản 1 và điều 17 để xác định nội dung đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng và đánh giá cuối kỳ theo Nghị định 267/2025/NĐ-CP",
+    "llm_ms": 1464,
+    "tool_ms": 209,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 267 2025 dieu 16 dieu 17 danh gia trong ky cap tiep kinh phi dieu chinh hop dong danh gia cuoi ky nhiem vu khoa hoc cong nghe doi moi sang tao",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.5684,
+        "chunk_id": "b5127b10-60f4-11f1-a514-7bb51f7904fc_000101_b29018bd5059",
+        "doc_id": "b5127b10-60f4-11f1-a514-7bb51f7904fc",
+        "so_ky_hieu": "41/2026/QĐ-UBND",
+        "title": "Quyết định 41/2026/QĐ-UBND Quy định quản lý các chương trình, nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, biểu mẫu, trình tự đánh giá cuối kỳ, đánh giá hiệu quả đầu ra, chấm dứt, thanh lý nhiệm vụ khoa học và công nghệ\"}}",
+        "text": "Phương thức đánh giá của Tổ chuyên gia theo quy định tại điểm a khoản 2, Điều 16 Nghị định số 267/2025/NĐ-CP;"
+      },
+      {
+        "rank": 2,
+        "score": 0.5613,
+        "chunk_id": "3b90f0f0-9aec-11f1-bedd-69e27b8128a7_000133_28d7751bdcc0",
+        "doc_id": "3b90f0f0-9aec-11f1-bedd-69e27b8128a7",
+        "so_ky_hieu": "74/2026/QĐ-UBND",
+        "title": "Quyết định số 74/2026/QĐ-UBND Ban hành Quy định một số nội dung trong quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Tổ chuyên gia đánh giá cuối kỳ, đánh giá hiệu quả đầu ra của nhiệm vụ\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Sở Khoa học và Công nghệ gửi văn bản Thông báo về kết quả đánh giá và báo cáo đánh giá cho tổ chức chủ trì theo quy định tại điểm đ khoản 4 Điều 17 Nghị định số 267/2025/NĐ-CP ."
+      },
+      {
+        "rank": 3,
+        "score": 0.5591,
+        "chunk_id": "3b90f0f0-9aec-11f1-bedd-69e27b8128a7_000105_2c26cb9e9977",
+        "doc_id": "3b90f0f0-9aec-11f1-bedd-69e27b8128a7",
+        "so_ky_hieu": "74/2026/QĐ-UBND",
+        "title": "Quyết định số 74/2026/QĐ-UBND Ban hành Quy định một số nội dung trong quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Tổ chuyên gia đánh giá cuối kỳ, đánh giá hiệu quả đầu ra của nhiệm vụ\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Tiêu chí, nhiệm vụ, trách nhiệm và yêu cầu đối với thành viên Tổ chuyên gia thực hiện theo quy định tại điểm b, c, d khoản 4, Điều 17, Nghị định số 267/2025/NĐ-CP ;"
+      },
+      {
+        "rank": 4,
+        "score": 0.5573,
+        "chunk_id": "9d2ad500-6f9b-11f1-abe6-01f74a4cf459_000033_39be5831e6f6",
+        "doc_id": "9d2ad500-6f9b-11f1-abe6-01f74a4cf459",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "title": "Quyết định số 22/2026/QĐ-UBND Phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nội dung phân cấp cho cơ quan quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo giải quyết các vấn đề về sáng tạo theo Nghị định số 268/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, chấm dứt Hợp đồng tài trợ thực hiện nhiệm vụ đổi mới sáng tạo quy định tại Điều 17 Nghị định số 268/2025/NĐ-CP."
+      },
+      {
+        "rank": 5,
+        "score": 0.5552,
+        "chunk_id": "3b90f0f0-9aec-11f1-bedd-69e27b8128a7_000075_55e8c0291587",
+        "doc_id": "3b90f0f0-9aec-11f1-bedd-69e27b8128a7",
+        "so_ky_hieu": "74/2026/QĐ-UBND",
+        "title": "Quyết định số 74/2026/QĐ-UBND Ban hành Quy định một số nội dung trong quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Tổ thẩm định kinh phí thực hiện nhiệm vụ\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Sở Khoa học và Công nghệ thông báo kết quả thẩm định kinh phí đến tổ chức đăng ký theo quy định tại điểm c, khoản 7, Điều 12, Nghị định số 267/2025/NĐ-CP ."
+      },
+      {
+        "rank": 6,
+        "score": 0.5547,
+        "chunk_id": "ca9cb290-84b5-11f1-9e01-ad8df65914ff_000001_1e0af93691c2",
+        "doc_id": "ca9cb290-84b5-11f1-9e01-ad8df65914ff",
+        "so_ky_hieu": "50/2026/QĐ-UBND",
+        "title": "Quyết định số 50/2026/QĐ-UBND Ban hành Quy định khu vực, địa điểm đổ thải, nhận chìm đối với vật chất nạo vét từ các hệ thống giao thông đường thủy nội địa và đường biển trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "cứ Nghị định số 136/2025/NĐ-CP của Chính phủ quy định phân quyền, phân cấp trong lĩnh vực nông nghiệp và môi trường;"
+      },
+      {
+        "rank": 7,
+        "score": 0.5519,
+        "chunk_id": "3b90f0f0-9aec-11f1-bedd-69e27b8128a7_000117_245c52b8d63e",
+        "doc_id": "3b90f0f0-9aec-11f1-bedd-69e27b8128a7",
+        "so_ky_hieu": "74/2026/QĐ-UBND",
+        "title": "Quyết định số 74/2026/QĐ-UBND Ban hành Quy định một số nội dung trong quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Tổ chuyên gia đánh giá cuối kỳ, đánh giá hiệu quả đầu ra của nhiệm vụ\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Hồ sơ đánh giá theo quy định tại khoản 2, Điều 17, Nghị định số 267/2025/NĐ-CP ;"
+      },
+      {
+        "rank": 8,
+        "score": 0.5503,
+        "chunk_id": "b73e7ec0-8412-11f1-8aab-5bab5264b2b5_000184_d53c249f1c88",
+        "doc_id": "b73e7ec0-8412-11f1-8aab-5bab5264b2b5",
+        "so_ky_hieu": "25/2026/TT-BCT",
+        "title": "Thông tư số 25/2026/TT-BCT Quy định quản lý chương trình, nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "_______________________\n1 Đánh giá theo quy định tại khoản điểm a khoản 1 Điều 17 Nghị định số 267/2025/NĐ-CP.\n2 Đánh giá theo quy định tại khoản điểm b khoản 1 Điều 17 Nghị định số 267/2025/NĐ-CP."
+      },
+      {
+        "rank": 9,
+        "score": 0.5494,
+        "chunk_id": "186142_000095_76e22ef6eafc",
+        "doc_id": "186142",
+        "so_ky_hieu": "43/2025/TT-BKHCN",
+        "title": "Thông tư số 43/2025/TT-BKHCN Quy định quản lý hỗ trợ hoạt động nâng cao năng lực khoa học và công nghệ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ tham dự và báo cáo kết quả nghiên cứu tại hội nghị, hội thảo khoa học quốc tế\"}, \"tiêu_đề\": \"NỘI DUNG, ĐIỀU KIỆN, TIÊU CHÍ, HỒ SƠ ĐĂNG KÝ HỖ TRỢ HOẠT ĐỘNG NÂNG CAO NĂNG LỰC KHOA HỌC VÀ CÔNG NGHỆ\"}}",
+        "text": "Nội dung hỗ trợ thực hiện theo quy định tại khoản 1 Điều 52 Nghị định số 267/2025/NĐ-CP."
+      },
+      {
+        "rank": 10,
+        "score": 0.5489,
+        "chunk_id": "17d3eae0-8a35-11f1-9107-5160d0f2ceca_000011_4aae5040d7dc",
+        "doc_id": "17d3eae0-8a35-11f1-9107-5160d0f2ceca",
+        "so_ky_hieu": "117/2026/QĐ-UBND",
+        "title": "Quyết định số 117/2026/QĐ-UBND Phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo; quản lý nhiệm vụ đổi mới sáng tạo và xác nhận nội dung trong lĩnh vực đổi mới sáng tạo",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo theo Nghị định số 267/2025/NĐ-CP\"}}",
+        "text": "Đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng giao nhiệm vụ và chấm dứt thực hiện nhiệm vụ theo quy định tại khoản 1, 2, 4, 5, 6, 7 Điều 16 Nghị định số 267/2025/NĐ-CP."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 1497,
+    "reasoning": "Đã tìm thấy các văn bản quy định về đánh giá trong kỳ, cấp tiếp kinh phí, điều chỉnh hợp đồng và đánh giá cuối kỳ theo Nghị định 267/2025/NĐ-CP (khoản 1-7 Điều 16). Câu hỏi yêu cầu điều khoản nào áp dụng cho Đồng Nai tại ngày 2026-07-07. Các văn bản chính là Nghị quyết 22/2026/NQ-HĐND của HĐND TP Đồng Nai và các văn bản liên quan đến Nghị định 267/2025/NĐ-CP. Không cần thêm bước tìm kiếm."
+  }
+]

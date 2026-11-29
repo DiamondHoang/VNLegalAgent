@@ -1,0 +1,607 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về trợ cấp xã hội cho trẻ em dưới 3 tuổi tại tỉnh Tuyên Quang, lọc theo điều kiện hộ nghèo/khối cận nghèo.",
+    "llm_ms": 1308,
+    "tool_ms": 11,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (so_ky_hieu ILIKE '%trợ cấp%' OR title ILIKE '%trợ cấp%' OR content_text ILIKE '%trợ cấp%') AND (loai_van_ban LIKE '%%%' OR loai_van_ban IS NULL) LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Tuyên Quang, trẻ em dưới 3 tuổi thuộc hộ nghèo, hộ cận nghèo chưa hưởng trợ cấp xã hội hằng tháng có được hưởng không, và mức trợ cấp được tính bằng mức chuẩn nhân hệ số bao nhiêu theo độ tuổi?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về trợ cấp xã hội.",
+    "llm_ms": 1247,
+    "tool_ms": 32,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.so_ky_hieu ILIKE '%trợ cấp%' OR d.title ILIKE '%trợ cấp%') AND c.content_text ILIKE '%trợ cấp%' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "d8606b10-9d2e-11f1-8515-b3a00d23e757",
+        "title": "Nghị quyết số 25/2026/NQ-HĐND Quy định mức trợ cấp ngày công lao động đối với người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã trên địa bàn tỉnh Lào Cai",
+        "so_ky_hieu": "25/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-21",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "d8606b10-9d2e-11f1-8515-b3a00d23e757",
+        "title": "Nghị quyết số 25/2026/NQ-HĐND Quy định mức trợ cấp ngày công lao động đối với người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã trên địa bàn tỉnh Lào Cai",
+        "so_ky_hieu": "25/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-21",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "d8606b10-9d2e-11f1-8515-b3a00d23e757",
+        "title": "Nghị quyết số 25/2026/NQ-HĐND Quy định mức trợ cấp ngày công lao động đối với người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã trên địa bàn tỉnh Lào Cai",
+        "so_ky_hieu": "25/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-21",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "d8606b10-9d2e-11f1-8515-b3a00d23e757",
+        "title": "Nghị quyết số 25/2026/NQ-HĐND Quy định mức trợ cấp ngày công lao động đối với người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã trên địa bàn tỉnh Lào Cai",
+        "so_ky_hieu": "25/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-21",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "d8606b10-9d2e-11f1-8515-b3a00d23e757",
+        "title": "Nghị quyết số 25/2026/NQ-HĐND Quy định mức trợ cấp ngày công lao động đối với người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã trên địa bàn tỉnh Lào Cai",
+        "so_ky_hieu": "25/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-21",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "59ba5fe0-8678-11f1-8043-67a5a4b625a6",
+        "title": "Nghị quyết số 23/2026/NQ-HĐND Quy định mức trợ cấp trẻ em mầm non, hỗ trợ giáo viên mầm non và nhóm trẻ độc lập dân lập, tư thục ở địa bàn có khu công nghiệp trên địa bàn tỉnh Quảng Trị",
+        "so_ky_hieu": "23/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "59ba5fe0-8678-11f1-8043-67a5a4b625a6",
+        "title": "Nghị quyết số 23/2026/NQ-HĐND Quy định mức trợ cấp trẻ em mầm non, hỗ trợ giáo viên mầm non và nhóm trẻ độc lập dân lập, tư thục ở địa bàn có khu công nghiệp trên địa bàn tỉnh Quảng Trị",
+        "so_ky_hieu": "23/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "59ba5fe0-8678-11f1-8043-67a5a4b625a6",
+        "title": "Nghị quyết số 23/2026/NQ-HĐND Quy định mức trợ cấp trẻ em mầm non, hỗ trợ giáo viên mầm non và nhóm trẻ độc lập dân lập, tư thục ở địa bàn có khu công nghiệp trên địa bàn tỉnh Quảng Trị",
+        "so_ky_hieu": "23/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "59ba5fe0-8678-11f1-8043-67a5a4b625a6",
+        "title": "Nghị quyết số 23/2026/NQ-HĐND Quy định mức trợ cấp trẻ em mầm non, hỗ trợ giáo viên mầm non và nhóm trẻ độc lập dân lập, tư thục ở địa bàn có khu công nghiệp trên địa bàn tỉnh Quảng Trị",
+        "so_ky_hieu": "23/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "59ba5fe0-8678-11f1-8043-67a5a4b625a6",
+        "title": "Nghị quyết số 23/2026/NQ-HĐND Quy định mức trợ cấp trẻ em mầm non, hỗ trợ giáo viên mầm non và nhóm trẻ độc lập dân lập, tư thục ở địa bàn có khu công nghiệp trên địa bàn tỉnh Quảng Trị",
+        "so_ky_hieu": "23/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "581bccf0-8579-11f1-b21a-eb6ab760ca6d",
+        "title": "Nghị quyết số 74/2026/NQ-HĐND Quy định tỷ lệ chi phí quản lý, mức chi trả thù lao cho người trực tiếp chi trả và mức chi phí chi trả cho tổ chức dịch vụ chi trả trợ cấp cho người có công với cách mạng, thân nhân của người có công với cách mạng và người trực tiếp tham gia kháng chiến trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "74/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "581bccf0-8579-11f1-b21a-eb6ab760ca6d",
+        "title": "Nghị quyết số 74/2026/NQ-HĐND Quy định tỷ lệ chi phí quản lý, mức chi trả thù lao cho người trực tiếp chi trả và mức chi phí chi trả cho tổ chức dịch vụ chi trả trợ cấp cho người có công với cách mạng, thân nhân của người có công với cách mạng và người trực tiếp tham gia kháng chiến trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "74/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "581bccf0-8579-11f1-b21a-eb6ab760ca6d",
+        "title": "Nghị quyết số 74/2026/NQ-HĐND Quy định tỷ lệ chi phí quản lý, mức chi trả thù lao cho người trực tiếp chi trả và mức chi phí chi trả cho tổ chức dịch vụ chi trả trợ cấp cho người có công với cách mạng, thân nhân của người có công với cách mạng và người trực tiếp tham gia kháng chiến trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "74/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "581bccf0-8579-11f1-b21a-eb6ab760ca6d",
+        "title": "Nghị quyết số 74/2026/NQ-HĐND Quy định tỷ lệ chi phí quản lý, mức chi trả thù lao cho người trực tiếp chi trả và mức chi phí chi trả cho tổ chức dịch vụ chi trả trợ cấp cho người có công với cách mạng, thân nhân của người có công với cách mạng và người trực tiếp tham gia kháng chiến trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "74/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "581bccf0-8579-11f1-b21a-eb6ab760ca6d",
+        "title": "Nghị quyết số 74/2026/NQ-HĐND Quy định tỷ lệ chi phí quản lý, mức chi trả thù lao cho người trực tiếp chi trả và mức chi phí chi trả cho tổ chức dịch vụ chi trả trợ cấp cho người có công với cách mạng, thân nhân của người có công với cách mạng và người trực tiếp tham gia kháng chiến trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "74/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "27df7520-95f8-11f1-b412-0f70b454bd2e",
+        "title": "Nghị quyết số 27/2026/NQ-HĐND Quy định tiêu chí thành lập, tiêu chí số lượng thành viên tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng, trợ cấp đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh ninh bình",
+        "so_ky_hieu": "27/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "27df7520-95f8-11f1-b412-0f70b454bd2e",
+        "title": "Nghị quyết số 27/2026/NQ-HĐND Quy định tiêu chí thành lập, tiêu chí số lượng thành viên tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng, trợ cấp đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh ninh bình",
+        "so_ky_hieu": "27/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "27df7520-95f8-11f1-b412-0f70b454bd2e",
+        "title": "Nghị quyết số 27/2026/NQ-HĐND Quy định tiêu chí thành lập, tiêu chí số lượng thành viên tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng, trợ cấp đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh ninh bình",
+        "so_ky_hieu": "27/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "27df7520-95f8-11f1-b412-0f70b454bd2e",
+        "title": "Nghị quyết số 27/2026/NQ-HĐND Quy định tiêu chí thành lập, tiêu chí số lượng thành viên tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng, trợ cấp đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh ninh bình",
+        "so_ky_hieu": "27/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "27df7520-95f8-11f1-b412-0f70b454bd2e",
+        "title": "Nghị quyết số 27/2026/NQ-HĐND Quy định tiêu chí thành lập, tiêu chí số lượng thành viên tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng, trợ cấp đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh ninh bình",
+        "so_ky_hieu": "27/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản về trợ cấp trẻ em dưới 3 tuổi, hộ nghèo/khối cận nghèo tại Tuyên Quang. Kết quả Bước 1 cho thấy các văn bản trợ cấp chung (Lào Cai, Quảng Trị, Quảng Ngãi, Ninh Bình) nhưng chưa tìm thấy Tuyên Quang. Cần tìm kiếm ngữ nghĩa rộng hơn.",
+    "llm_ms": 1038,
+    "tool_ms": 216,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trợ cấp trẻ em dưới 3 tuổi hộ nghèo Tuyên Quang",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.658,
+        "chunk_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e_000001_d2309fe064f7",
+        "doc_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e",
+        "so_ky_hieu": "33/2026/NQ-HĐND",
+        "title": "Nghị quyết 33/2026/NQ-HĐND Hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em có hoàn cảnh khó khăn trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em dưới 16 tuổi không có nguồn nuôi dưỡng, chưa được hưởng chính sách trợ giúp xã hội hiện hành của nhà nước, thường trú trên địa bàn tỉnh Tuyên Quang (sau đây gọi chung là trẻ em) thuộc một trong các trường hợp sau đây:"
+      },
+      {
+        "rank": 2,
+        "score": 0.633,
+        "chunk_id": "44ad8f90-8020-11f1-9ffc-3b5e8d8745a0_000012_ce9de355badd",
+        "doc_id": "44ad8f90-8020-11f1-9ffc-3b5e8d8745a0",
+        "so_ky_hieu": "26/2026/NQ-HĐND",
+        "title": "Nghị quyết số 26/2026/NQ-HĐND Quy định một số chính sách trợ giúp xã hội trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chính sách trợ giúp xã hội\"}}",
+        "text": "Trẻ em dưới 03 tuổi thuộc hộ nghèo, hộ cận nghèo không thuộc đối tượng quy định tại các khoản 1, 3 và 6 Điều 5 Nghị định số 20/2021/NĐ-CP và điểm a khoản 1 Điều này đang sống tại các địa bàn không thuộc thôn vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn; xã vùng đồng bào dân tộc thiểu số và miền núi;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6234,
+        "chunk_id": "185455_000005_0d0d599f02f6",
+        "doc_id": "185455",
+        "so_ky_hieu": "41/2025/NQ-HĐND",
+        "title": "Nghị quyết số 41/2025/NQ-HĐND Quy định một số chính sách trợ giúp xã hội trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Trẻ em dưới 03 tuổi thuộc hộ nghèo, hộ cận nghèo theo chuẩn của Chính phủ quy định chưa hưởng trợ cấp xã hội theo quy định tại Nghị định số 20/2021/NĐ-CP."
+      },
+      {
+        "rank": 4,
+        "score": 0.6195,
+        "chunk_id": "185627_000011_97e17dc845b3",
+        "doc_id": "185627",
+        "so_ky_hieu": "'90/2025/NQ-HĐND",
+        "title": "Nghị quyết số '90/2025/NQ-HĐND Quy định đối tượng khó khăn khác được hưởng chính sách trợ giúp xã hội và mức chi phí chi trả thông qua tổ chức dịch vụ chi trả trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng khó khăn khác được hưởng chính sách trợ giúp xã hội\"}}",
+        "text": "Trẻ em dưới 3 tuổi thuộc diện hộ nghèo, hộ cận nghèo và không thuộc đối tượng quy định tại khoản 1, 3, 6, 7 Điều 5 Nghị định số 20/2021/NĐ-CP."
+      },
+      {
+        "rank": 5,
+        "score": 0.6161,
+        "chunk_id": "59ba5fe0-8678-11f1-8043-67a5a4b625a6_000010_7be6af7abe05",
+        "doc_id": "59ba5fe0-8678-11f1-8043-67a5a4b625a6",
+        "so_ky_hieu": "23/2026/NQ-HĐND",
+        "title": "Nghị quyết số 23/2026/NQ-HĐND Quy định mức trợ cấp trẻ em mầm non, hỗ trợ giáo viên mầm non và nhóm trẻ độc lập dân lập, tư thục ở địa bàn có khu công nghiệp trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ\"}}",
+        "text": "Được trợ cấp 160.000 đồng/trẻ/tháng."
+      },
+      {
+        "rank": 6,
+        "score": 0.6155,
+        "chunk_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e_000000_530ac8cd5bd5",
+        "doc_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e",
+        "so_ky_hieu": "33/2026/NQ-HĐND",
+        "title": "Nghị quyết 33/2026/NQ-HĐND Hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em có hoàn cảnh khó khăn trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15, được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Trẻ em số 102/2016/QH13, được sửa đổi, bổ sung bởi Luật số 28/2018/QH14, Luật số 59/2024/QH15, Luật số 81/2025/QH15;\nCăn cứ Luật Trợ giúp pháp lý số 11/2017/QH14, được sửa đổi, bổ sung bởi Luật số 53/2024/QH15 và Luật số 59/2024/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Nghị định số 144/2017/NĐ-CP của Chính phủ Quy định chi tiết một số điều của Luật Trợ giúp pháp lý;\nCăn cứ Nghị định số 20/2021/NĐ-CP của Chính phủ Quy định chính sách trợ giúp xã hội đối với đối tượng bảo trợ xã hội, được sửa đổi, bổ sung bởi Nghị định số 76/2024/NĐ-CP;\nCăn cứ Nghị định số 73/2026/NĐ-CP của Chính phủ Quy định chi tiết và hướng dẫn thi hành một số điều của Luật Ngân sách nhà nước;\nXét Tờ trình số 65/TTr-UBND ngày 12 tháng 5 năm 2026 của Ủy ban nhân dân tỉnh về dự thảo Nghị quyết Hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em có hoàn cảnh khó khăn trên địa bàn tỉnh Tuyên Quang; Báo cáo thẩm tra số 107/BC-HĐND ngày 25 tháng 5 năm 2026 của Ban Văn hóa - Xã hội Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết Hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em có hoàn cảnh khó khăn trên địa bàn tỉnh Tuyên Quang."
+      },
+      {
+        "rank": 7,
+        "score": 0.6123,
+        "chunk_id": "32fb0be0-60b0-11f1-a180-c95d40935874_000011_0a78e07da7cf",
+        "doc_id": "32fb0be0-60b0-11f1-a180-c95d40935874",
+        "so_ky_hieu": "28/2026/NQ-HĐND",
+        "title": "Nghị quyết 28/2026/NQ-HĐND Quy định chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ và mức hỗ trợ đối với trẻ em mầm non là con công nhân, người lao động làm việc tại khu công nghiệp; mức hỗ trợ đối với giáo viên mầm non làm việc tại cơ sở giáo dục mầm non ngoài công lập ở địa bàn có khu công nghiệp trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ\"}}",
+        "text": "Trẻ em nhà trẻ học tại các cơ sở giáo dục mầm non ngoài công lập trên địa bàn tỉnh Tuyên Quang đảm bảo một trong những điều kiện quy định tại điểm a, b, c, d, đ khoản 1 Điều 7 Nghị định số 105/2020/NĐ-CP, được sửa đổi, bổ sung tại Nghị định số 104/2022/NĐ-CP hoặc là người dân tộc thiểu số rất ít người theo quy định của Chính phủ được hỗ trợ ăn trưa 360.000 đồng/trẻ/tháng. Thời gian hỗ trợ tính theo số tháng học thực tế nhưng không quá 9 tháng/năm học."
+      },
+      {
+        "rank": 8,
+        "score": 0.6111,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000014_74b921b389f2",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Trẻ em dưới 03 tuổi thuộc hộ nghèo quy định tại điểm a khoản 1 Điều 2 Nghị quyết số 41/2025/NQ-HĐND."
+      },
+      {
+        "rank": 9,
+        "score": 0.6037,
+        "chunk_id": "7aef3fb0-6543-11f1-b8a0-7376a561d7e2_000005_821b23621112",
+        "doc_id": "7aef3fb0-6543-11f1-b8a0-7376a561d7e2",
+        "so_ky_hieu": "11/2026/NQ-HĐND",
+        "title": "Nghị quyết số 11/2026/NQ-HĐND Quy định chính sách trợ giúp xã hội đối với đối tượng khó khăn khác trên địa bàn tỉnh Vĩnh Long chưa được quy định tại Nghị định số 20/2021/NĐ-CP ngày 15 tháng 3 năm 2021 của Chính phủ quy định chính sách trợ giúp xã hội đối với đối tượng bảo trợ xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Trẻ em dưới 3 tuổi thuộc hộ nghèo, trừ đối tượng trẻ em đã được hưởng chính sách theo khoản 7 Điều 5 Nghị định số 20/2021/NĐ-CP."
+      },
+      {
+        "rank": 10,
+        "score": 0.6018,
+        "chunk_id": "184125_000011_fe5e44832b51",
+        "doc_id": "184125",
+        "so_ky_hieu": "63/2025/NQ-HĐND",
+        "title": "Nghị quyết số 63/2025/NQ-HĐND Quy định mức chuẩn trợ giúp xã hội và chính sách trợ giúp xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trợ cấp xã hội hằng tháng đối với trẻ em; người từ đủ 16 tuổi đến dưới 22 tuổi tại cộng đồng\"}}",
+        "text": "Đối tượng hưởng trợ cấp: Trẻ em; người từ đủ 16 tuổi đến dưới 22 tuổi đang học văn hóa, học nghề, học tại các Trung tâm Giáo dục nghề nghiệp - Giáo dục thường xuyên, học cao đẳng, đại học văn bằng thứ nhất; các đối tượng này thuộc một trong các trường hợp sau:"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm các văn bản quy định trợ cấp trẻ em dưới 3 tuổi tại Tuyên Quang để xác định điều kiện và mức trợ cấp",
+    "llm_ms": 857,
+    "tool_ms": 196,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trợ cấp trẻ em dưới 3 tuổi Tuyên Quang",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6757,
+        "chunk_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e_000001_d2309fe064f7",
+        "doc_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e",
+        "so_ky_hieu": "33/2026/NQ-HĐND",
+        "title": "Nghị quyết 33/2026/NQ-HĐND Hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em có hoàn cảnh khó khăn trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em dưới 16 tuổi không có nguồn nuôi dưỡng, chưa được hưởng chính sách trợ giúp xã hội hiện hành của nhà nước, thường trú trên địa bàn tỉnh Tuyên Quang (sau đây gọi chung là trẻ em) thuộc một trong các trường hợp sau đây:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6378,
+        "chunk_id": "32fb0be0-60b0-11f1-a180-c95d40935874_000011_0a78e07da7cf",
+        "doc_id": "32fb0be0-60b0-11f1-a180-c95d40935874",
+        "so_ky_hieu": "28/2026/NQ-HĐND",
+        "title": "Nghị quyết 28/2026/NQ-HĐND Quy định chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ và mức hỗ trợ đối với trẻ em mầm non là con công nhân, người lao động làm việc tại khu công nghiệp; mức hỗ trợ đối với giáo viên mầm non làm việc tại cơ sở giáo dục mầm non ngoài công lập ở địa bàn có khu công nghiệp trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ\"}}",
+        "text": "Trẻ em nhà trẻ học tại các cơ sở giáo dục mầm non ngoài công lập trên địa bàn tỉnh Tuyên Quang đảm bảo một trong những điều kiện quy định tại điểm a, b, c, d, đ khoản 1 Điều 7 Nghị định số 105/2020/NĐ-CP, được sửa đổi, bổ sung tại Nghị định số 104/2022/NĐ-CP hoặc là người dân tộc thiểu số rất ít người theo quy định của Chính phủ được hỗ trợ ăn trưa 360.000 đồng/trẻ/tháng. Thời gian hỗ trợ tính theo số tháng học thực tế nhưng không quá 9 tháng/năm học."
+      },
+      {
+        "rank": 3,
+        "score": 0.6241,
+        "chunk_id": "59ba5fe0-8678-11f1-8043-67a5a4b625a6_000010_7be6af7abe05",
+        "doc_id": "59ba5fe0-8678-11f1-8043-67a5a4b625a6",
+        "so_ky_hieu": "23/2026/NQ-HĐND",
+        "title": "Nghị quyết số 23/2026/NQ-HĐND Quy định mức trợ cấp trẻ em mầm non, hỗ trợ giáo viên mầm non và nhóm trẻ độc lập dân lập, tư thục ở địa bàn có khu công nghiệp trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ\"}}",
+        "text": "Được trợ cấp 160.000 đồng/trẻ/tháng."
+      },
+      {
+        "rank": 4,
+        "score": 0.6211,
+        "chunk_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e_000000_530ac8cd5bd5",
+        "doc_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e",
+        "so_ky_hieu": "33/2026/NQ-HĐND",
+        "title": "Nghị quyết 33/2026/NQ-HĐND Hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em có hoàn cảnh khó khăn trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15, được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Trẻ em số 102/2016/QH13, được sửa đổi, bổ sung bởi Luật số 28/2018/QH14, Luật số 59/2024/QH15, Luật số 81/2025/QH15;\nCăn cứ Luật Trợ giúp pháp lý số 11/2017/QH14, được sửa đổi, bổ sung bởi Luật số 53/2024/QH15 và Luật số 59/2024/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Nghị định số 144/2017/NĐ-CP của Chính phủ Quy định chi tiết một số điều của Luật Trợ giúp pháp lý;\nCăn cứ Nghị định số 20/2021/NĐ-CP của Chính phủ Quy định chính sách trợ giúp xã hội đối với đối tượng bảo trợ xã hội, được sửa đổi, bổ sung bởi Nghị định số 76/2024/NĐ-CP;\nCăn cứ Nghị định số 73/2026/NĐ-CP của Chính phủ Quy định chi tiết và hướng dẫn thi hành một số điều của Luật Ngân sách nhà nước;\nXét Tờ trình số 65/TTr-UBND ngày 12 tháng 5 năm 2026 của Ủy ban nhân dân tỉnh về dự thảo Nghị quyết Hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em có hoàn cảnh khó khăn trên địa bàn tỉnh Tuyên Quang; Báo cáo thẩm tra số 107/BC-HĐND ngày 25 tháng 5 năm 2026 của Ban Văn hóa - Xã hội Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết Hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em có hoàn cảnh khó khăn trên địa bàn tỉnh Tuyên Quang."
+      },
+      {
+        "rank": 5,
+        "score": 0.6158,
+        "chunk_id": "0f276830-6ae2-11f1-9242-45d2e350487d_000000_7bec455d5ca7",
+        "doc_id": "0f276830-6ae2-11f1-9242-45d2e350487d",
+        "so_ky_hieu": "60/2026/QĐ-UBND",
+        "title": "Quyết định số 60/2026/QĐ-UBND Quy định danh mục nghề đào tạo, mức chi phí đào tạo cho từng nghề, mức hỗ trợ cụ thể đối với từng nhóm đối tượng đào tạo trình độ sơ cấp, đào tạo dưới 03 tháng trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Giáo dục nghề nghiệp số 124/2025/QH15;\nCăn cứ Quyết định số 46/2015/QĐ-TTg của Thủ tướng Chính phủ quy định chính sách hỗ trợ đào tạo trình độ sơ cấp, đào tạo dưới 03 tháng;\nCăn cứ Quyết định số 12/2024/QĐ-TTg của Thủ tướng Chính phủ quy định về cơ chế, chính sách giải quyết việc làm và đào tạo nghề cho người có đất thu hồi;\nCăn cứ Thông tư số 42/2015/TT-BLĐTBXH của Bộ trưởng Bộ Lao động - Thương binh và Xã hội quy định về đào tạo trình độ sơ cấp được sửa đổi bổ sung bởi Thông tư số 34/2018/TT-BLĐTBXH;\nCăn cứ Thông tư số 43/2015/TT-BLĐTBXH của Bộ trưởng Bộ Lao động - Thương binh và Xã hội quy định về đào tạo thường xuyên được sửa đổi bổ sung bởi Thông tư số 34/2018/TT-BLĐTBXH, Thông tư số 11/2025/TT-BGDĐT;\nCăn cứ Thông tư số 152/2016/TT-BTC của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 03 tháng được sửa đổi bổ sung bởi Thông tư số 40/2019/TT-BTC, Thông tư số 43/2023/TT-BTC, Thông tư 27/2026/TT-BTC;\nTheo đề nghị của Giám đốc Sở Giáo dục và Đào tạo;\nUỷ ban nhân dân ban hành Quyết định quy định danh mục nghề đào tạo, mức chi phí đào tạo cho từng nghề, mức hỗ trợ cụ thể đối với từng nhóm đối tượng đào tạo trình độ sơ cấp, đào tạo dưới 03 tháng trên địa bàn tỉnh Tuyên Quang ."
+      },
+      {
+        "rank": 6,
+        "score": 0.6084,
+        "chunk_id": "0f276830-6ae2-11f1-9242-45d2e350487d_000034_c96a4d82c2e0",
+        "doc_id": "0f276830-6ae2-11f1-9242-45d2e350487d",
+        "so_ky_hieu": "60/2026/QĐ-UBND",
+        "title": "Quyết định số 60/2026/QĐ-UBND Quy định danh mục nghề đào tạo, mức chi phí đào tạo cho từng nghề, mức hỗ trợ cụ thể đối với từng nhóm đối tượng đào tạo trình độ sơ cấp, đào tạo dưới 03 tháng trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục III\nMỨC HỖ TRỢ CHI PHÍ ĐÀO TẠO ĐỐI VỚI NGƯỜI KHUYẾT TẬT\n(Ban hành kèm theo Quyết định số: 60/2026/QĐ-UBND ngày 31 tháng 6 năm 2026 của Uỷ ban nhân dân tỉnh Tuyên Quang)"
+      },
+      {
+        "rank": 7,
+        "score": 0.6046,
+        "chunk_id": "32fb0be0-60b0-11f1-a180-c95d40935874_000000_6aefba9426f7",
+        "doc_id": "32fb0be0-60b0-11f1-a180-c95d40935874",
+        "so_ky_hieu": "28/2026/NQ-HĐND",
+        "title": "Nghị quyết 28/2026/NQ-HĐND Quy định chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ và mức hỗ trợ đối với trẻ em mầm non là con công nhân, người lao động làm việc tại khu công nghiệp; mức hỗ trợ đối với giáo viên mầm non làm việc tại cơ sở giáo dục mầm non ngoài công lập ở địa bàn có khu công nghiệp trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành Văn bản quy phạm pháp luật số 64/2025/QH15, được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Giáo dục số 43/2019/QH14, được sửa đổi, bổ sung bởi Luật số 123/2025/QH15;\nCăn cứ Nghị định số 105/2020/NĐ-CP của Chính phủ Quy định chính sách phát triển giáo dục mầm non, được sửa đổi, bổ sung bởi Nghị định số 104/2022/NĐ-CP;\nXét Tờ trình số 84/TTr-UBND ngày 19 tháng 5 năm 2026 của Ủy ban nhân dân tỉnh về dự thảo nghị quyết Quy định chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ và mức hỗ trợ đối với trẻ em mầm non là con công nhân, người lao động làm việc tại khu công nghiệp; mức hỗ trợ đối với giáo viên mầm non làm việc tại cơ sở giáo dục mầm non ngoài công lập ở địa bàn có khu công nghiệp trên địa bàn tỉnh Tuyên Quang; Báo cáo thẩm tra số 106/BC-HĐND ngày 25 tháng 5 năm 2026 của Ban Văn hóa - Xã hội Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết Quy định chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ và mức hỗ trợ đối với trẻ em mầm non là con công nhân, người lao động làm việc tại khu công nghiệp; mức hỗ trợ đối với giáo viên mầm non làm việc tại cơ sở giáo dục mầm non ngoài công lập ở địa bàn có khu công nghiệp trên địa bàn tỉnh Tuyên Quang."
+      },
+      {
+        "rank": 8,
+        "score": 0.5999,
+        "chunk_id": "32fb0be0-60b0-11f1-a180-c95d40935874_000024_afe9be543583",
+        "doc_id": "32fb0be0-60b0-11f1-a180-c95d40935874",
+        "so_ky_hieu": "28/2026/NQ-HĐND",
+        "title": "Nghị quyết 28/2026/NQ-HĐND Quy định chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ và mức hỗ trợ đối với trẻ em mầm non là con công nhân, người lao động làm việc tại khu công nghiệp; mức hỗ trợ đối với giáo viên mầm non làm việc tại cơ sở giáo dục mầm non ngoài công lập ở địa bàn có khu công nghiệp trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Nghị quyết số 07/2020/NQ-HĐND ngày 15 tháng 12 năm 2020 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ và mức hỗ trợ đối với trẻ em mầm non là con công nhân, người lao động làm việc tại khu công nghiệp; mức hỗ trợ đối với giáo viên mầm non làm việc tại cơ sở giáo dục mầm non dân lập, tư thục ở địa bàn có khu công nghiệp trên địa bàn tỉnh Tuyên Quang;"
+      },
+      {
+        "rank": 9,
+        "score": 0.5972,
+        "chunk_id": "183162_000006_f89f00f3d54f",
+        "doc_id": "183162",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định chính sách, chế độ đối với người làm việc ngoài chỉ tiêu biên chế tại các Hội do Đảng, Nhà nước giao nhiệm vụ ở cấp tỉnh, cấp huyện trước thời điểm ngày 01 tháng 7 năm 2025 chịu sự tác động do thực hiện sắp xếp tổ chức bộ máy, đơn vị hành chính các cấp theo Kết luận số 183-KL/TW ngày 01 tháng 8 năm 2025 của Bộ Chính trị, Ban Bí thư",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức trợ cấp\"}}",
+        "text": "Trợ cấp 03 tháng tiền lương hiện hưởng."
+      },
+      {
+        "rank": 10,
+        "score": 0.5955,
+        "chunk_id": "183396_000006_d54bcb439bad",
+        "doc_id": "183396",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định chính sách, chế độ đối với người làm việc ngoài chỉ tiêu biên chế tại các Hội do Đảng, Nhà nước giao nhiệm vụ ở cấp tỉnh, cấp huyện trước thời điểm ngày 01 tháng 7 năm 2025 chịu sự tác động do thực hiện sắp xếp tổ chức bộ máy, đơn vị hành chính các cấp theo Kết luận số 183-KL/TW ngày 01 tháng 8 năm 2025 của Bộ Chính trị, Ban Bí thư",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức trợ cấp\"}}",
+        "text": "Trợ cấp 03 tháng tiền lương hiện hưởng."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "keyword_search",
+    "reasoning": "Tìm nội dung cụ thể về mức trợ cấp và hệ số theo độ tuổi cho trẻ em dưới 3 tuổi tại Tuyên Quang",
+    "llm_ms": 1073,
+    "tool_ms": 59,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trợ cấp trẻ em dưới 3 tuổi Tuyên Quang mức chuẩn hệ số",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 40.061,
+        "chunk_id": "185455_000042_5df8eb6af0cd",
+        "doc_id": "185455",
+        "so_ky_hieu": "41/2025/NQ-HĐND",
+        "title": "Nghị quyết số 41/2025/NQ-HĐND Quy định một số chính sách trợ giúp xã hội trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức trợ giúp xã hội\"}}",
+        "text": "Trợ cấp nuôi dưỡng hàng tháng cho mỗi đối tượng bằng mức chuẩn trợ giúp xã hội do Chính phủ quy định nhân với hệ số tương ứng:\nHệ số 5,0 đối với trẻ em dưới 04 tuổi.\nHệ số 4,0 đối với các đối tượng từ đủ 04 tuổi trở lên."
+      },
+      {
+        "rank": 2,
+        "score": 37.4954,
+        "chunk_id": "f4036da0-84d2-11f1-b335-ff230efef2ba_000015_0932aab3e15d",
+        "doc_id": "f4036da0-84d2-11f1-b335-ff230efef2ba",
+        "so_ky_hieu": "59/2026/NQ-HĐND",
+        "title": "Nghị quyết số 59/2026/NQ-HĐND Quy định đối tượng khó khăn khác chưa quy định tại Nghị định số 20/2021/NĐ-CP được hưởng chính sách trợ giúp xã hội; mức chi phí chi trả chính sách trợ giúp xã hội hàng tháng, hưu trí xã hội hàng tháng; hỗ trợ tiền ăn cho trẻ em khuyết tật thuộc gia đình hộ nghèo và hộ cận nghèo tại các cơ sở bảo trợ xã hội ngoài công lập trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đối tượng khó khăn khác chưa quy định tại Nghị định số 20/2021/NĐ-CP được hưởng chính sách trợ giúp xã hội\"}}",
+        "text": "Trợ cấp xã hội hàng tháng\nCác đối tượng quy định tại khoản 1 Điều này được hưởng chế độ trợ cấp xã hội hàng tháng với mức bằng mức chuẩn trợ giúp xã hội theo quy định của Chính phủ nhân với hệ số 1,5. Riêng đối tượng là trẻ em dưới 4 tuổi nhân với hệ số 2,0."
+      },
+      {
+        "rank": 3,
+        "score": 35.3755,
+        "chunk_id": "184260_000010_06efabda50b7",
+        "doc_id": "184260",
+        "so_ky_hieu": "277/2025/NĐ-CP",
+        "title": "Nghị định số 277/2025/NĐ-CP quy định chi tiết thi hành Nghị quyết số 218/2025/QH15 ngày 26 tháng 6 năm 2025 của Quốc hội về phổ cập giáo dục mầm non cho trẻ em từ 3 đến 5 tuổi.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Chính sách ưu tiên phát triển giáo dục mầm non ở xã có điều kiện kinh tế - xã hội đặc biệt khó khăn, xã thuộc vùng khó khăn, vùng đồng bào dân tộc thiểu số và miền núi, biên giới, hải đảo, bãi ngang, ven biển, khu đông dân cư, địa bàn có khu, cụm công nghiệp, khu chế xuất\"}, \"tiêu_đề\": \"ĐẦU TƯ PHÁT TRIỂN MẠNG LƯỚI TRƯỜNG, LỚP,\"}}",
+        "text": "Được hỗ trợ kinh phí trông trưa đối với trẻ em từ 3 đến 5 tuổi: Mỗi nhóm 25 trẻ em từ 3 - 4 tuổi, trong đó ít nhất có 8 trẻ em từ 3 đến 4 tuổi bán trú thì được hưởng 01 định mức; mỗi nhóm 30 trẻ em từ 4 - 5 tuổi, trong đó ít nhất có 10 trẻ em từ 4 đến 5 tuổi bán trú thì được hưởng 01 định mức là 700.000 đồng/tháng/nhóm trẻ em và được hưởng không quá 9 tháng/năm học. Số dư từ 50% trở lên so với số trẻ em từ 3 đến 5 tuổi và số trẻ em từ 3 đến 5 tuổi bán trú của mỗi nhóm thì được tính 01 định mức."
+      },
+      {
+        "rank": 4,
+        "score": 35.0419,
+        "chunk_id": "184125_000033_adc9800c2e58",
+        "doc_id": "184125",
+        "so_ky_hieu": "63/2025/NQ-HĐND",
+        "title": "Nghị quyết số 63/2025/NQ-HĐND Quy định mức chuẩn trợ giúp xã hội và chính sách trợ giúp xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đối tượng có hoàn cảnh khó khăn của thành phố Hà Nội được tiếp nhận, chăm sóc, nuôi dưỡng trong cơ sở trợ giúp xã hội thuộc Sở Y tế quản lý\"}}",
+        "text": "Hệ số 5,0 đối với trẻ em dưới 04 tuổi."
+      },
+      {
+        "rank": 5,
+        "score": 34.6848,
+        "chunk_id": "185176_000026_57959bf88b75",
+        "doc_id": "185176",
+        "so_ky_hieu": "103/2025/NQ-HĐND",
+        "title": "Nghị quyết số 103/2025/NQ-HĐND Quy định mức trợ giúp xã hội, đối tượng khó khăn hưởng chính sách trợ giúp xã hội trên địa bàn tỉnh Bắc Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chế độ chăm sóc nuôi dưỡng tại cơ sở trợ giúp xã hội, nhà xã hội; đơn vị sự nghiệp công lập trực thuộc Sở Y tế có chức năng, nhiệm vụ chăm sóc, nuôi dưỡng đối tượng quy định tại điểm c và g khoản 2 Điều 1 Nghị quyết này\"}}",
+        "text": "Mức trợ cấp nuôi dưỡng hằng tháng\nHệ số 6,0 đối với trẻ em dưới 04 tuổi; hệ số 5,0 đối với các đối tượng từ đủ 4 tuổi trở lên.\nĐối tượng có nguyện vọng được tiếp tục nuôi dưỡng tại cơ sở trợ giúp xã hội, đơn vị sự nghiệp công lập trực thuộc Sở Y tế đến năm 22 tuổi."
+      },
+      {
+        "rank": 6,
+        "score": 33.9299,
+        "chunk_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e_000001_d2309fe064f7",
+        "doc_id": "6af333b0-60b0-11f1-bd1d-65cfa9c6de7e",
+        "so_ky_hieu": "33/2026/NQ-HĐND",
+        "title": "Nghị quyết 33/2026/NQ-HĐND Hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em có hoàn cảnh khó khăn trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định hỗ trợ kinh phí thực hiện hoàn tất thủ tục hưởng chế độ trợ giúp xã hội đối với trẻ em dưới 16 tuổi không có nguồn nuôi dưỡng, chưa được hưởng chính sách trợ giúp xã hội hiện hành của nhà nước, thường trú trên địa bàn tỉnh Tuyên Quang (sau đây gọi chung là trẻ em) thuộc một trong các trường hợp sau đây:"
+      },
+      {
+        "rank": 7,
+        "score": 33.5927,
+        "chunk_id": "185455_000005_0d0d599f02f6",
+        "doc_id": "185455",
+        "so_ky_hieu": "41/2025/NQ-HĐND",
+        "title": "Nghị quyết số 41/2025/NQ-HĐND Quy định một số chính sách trợ giúp xã hội trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Trẻ em dưới 03 tuổi thuộc hộ nghèo, hộ cận nghèo theo chuẩn của Chính phủ quy định chưa hưởng trợ cấp xã hội theo quy định tại Nghị định số 20/2021/NĐ-CP."
+      },
+      {
+        "rank": 8,
+        "score": 33.2648,
+        "chunk_id": "185331_000013_ce098a7faefb",
+        "doc_id": "185331",
+        "so_ky_hieu": "34/2025/NQ-HĐND",
+        "title": "Nghị quyết số 34/2025/NQ-HĐND Quy định mức chuẩn trợ giúp xã hội, mức trợ cấp hưu trí xã hội, mức trợ giúp xã hội, đối tượng khó khăn được hưởng chính sách trợ giúp xã hội, mức chi phí chi trả chính sách trợ giúp xã hội trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Đối tượng khó khăn khác chưa được quy định tại Nghị định số 20/2021/NĐ-CP\"}}",
+        "text": "Trẻ em dưới 3 tuổi thuộc diện hộ nghèo, hộ cận nghèo chưa được hưởng trợ cấp xã hội hằng tháng theo quy định tại Nghị định số 20/2021/NĐ-CP."
+      },
+      {
+        "rank": 9,
+        "score": 32.3603,
+        "chunk_id": "186213_000024_30a8c27a8f4d",
+        "doc_id": "186213",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định đối tượng khó khăn được hưởng trợ giúp xã hội thường xuyên tại cộng đồng và mức trợ cấp nuôi dưỡng cho người được nuôi dưỡng tại các cơ sở trợ giúp xã hội tiếp tục tham gia học trung cấp, cao đẳng và đại học; các đối tượng là nạn nhân bị nhiễm chất độc da cam/dioxin có hoàn cảnh đặc biệt khó khăn không đủ điều kiện chăm sóc, nuôi dưỡng tại gia đình cần được chăm sóc, nuôi dưỡng tại các cơ sở trợ giúp xã hội công lập trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chế độ chăm sóc, nuôi dưỡng tại các cơ sở trợ giúp xã hội công lập đối với các đối tượng là nạn nhân bị nhiễm chất độc da cam/dioxin có hoàn cảnh đặc biệt khó khăn không đủ điều kiện chăm sóc, nuôi dưỡng tại gia đình\"}}",
+        "text": "Đối tượng dưới 04 tuổi: Mức trợ cấp hệ số 5,0 nhân với mức chuẩn trợ giúp xã hội theo quy định của Chính phủ;"
+      },
+      {
+        "rank": 10,
+        "score": 32.0713,
+        "chunk_id": "185203_000025_1b76918534a5",
+        "doc_id": "185203",
+        "so_ky_hieu": "90/2025/NQ-HĐND",
+        "title": "Nghị quyết số 90/2025/NQ-HĐND Quy định chính sách trợ giúp xã hội đối với đối tượng bảo trợ xã hội và các đối tượng khác trên địa bàn tỉnh Quảng Ninh giai đoạn 2026-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}, \"tiêu_đề\": \"TRỢ GIÚP XÃ HỘI TẠI CỘNG ĐỒNG\"}}",
+        "text": "Đối tượng quy định tại điểm a, b, c, d, đ khoản 1 Điều 4 Nghị quyết này: Hệ số 2,5 đối với trẻ em dưới 04 tuổi; hệ số 1,5 đối với đối tượng từ đủ 04 tuổi đến dưới 16 tuổi."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4262,
+    "reasoning": "Tìm thấy các văn bản quy định trợ cấp trẻ em dưới 3 tuổi thuộc hộ nghèo, hộ cận nghèo. Từ kết quả keyword_search (chunks 185455_000042_5df8eb6af0cd và 184125_000033_adc9800c2e58) cho thấy: trẻ em dưới 3 tuổi thuộc hộ nghèo, hộ cận nghèo chưa được hưởng trợ cấp xã hội hằng tháng theo Nghị định 20/2021/NĐ-CP. Tuy nhiên, các văn bản quy định của các tỉnh (Đà Nẵng, Hà Nội, Tuyên Quang) đều quy định trợ cấp với mức chuẩn nhân hệ số: hệ số 5,0 đối với trẻ em dưới 04 tuổi. Cần kiểm tra văn bản Tuyên Quang cụ thể về mức trợ cấp và điều kiện."
+  }
+]

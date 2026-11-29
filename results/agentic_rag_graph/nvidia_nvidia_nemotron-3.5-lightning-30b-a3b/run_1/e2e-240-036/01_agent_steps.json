@@ -1,0 +1,337 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến 'Thanh Hóa', 'bảo vệ an ninh', 'trật tự', 'cơ sở', 'làm nhiệm vụ ban đêm', 'bồi dưỡng' để xác định văn bản quy định.",
+    "llm_ms": 1428,
+    "tool_ms": 30,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE d.title ILIKE '%Thanh Hóa%' AND d.content_text ILIKE '%bồi dưỡng%' AND d.content_text ILIKE '%ban đêm%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-17.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Thanh Hóa, người tham gia lực lượng bảo vệ an ninh, trật tự ở cơ sở làm nhiệm vụ ban đêm được bồi dưỡng bao nhiêu mỗi đêm?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: content_text nằm ở bảng document_chunks, cần JOIN với documents để tìm văn bản về Thanh Hóa, bồi dưỡng ban đêm.",
+    "llm_ms": 1939,
+    "tool_ms": 446,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.title ILIKE '%Thanh Hóa%' AND c.content_text ILIKE '%bồi dưỡng%' AND c.content_text ILIKE '%ban đêm%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 và 2 dùng ILIKE trên content_text nhưng có thể do ký tự đặc biệt hoặc phân đoạn chunk gây lỗi. Sử dụng semantic_search với mô tả ngữ nghĩa về 'bồi dưỡng ban đêm' tại Thanh Hóa sẽ tìm được chunk phù hợp hơn.",
+    "llm_ms": 997,
+    "tool_ms": 276,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "bồi dưỡng ban đêm Thanh Hóa lực lượng an ninh trật tự",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6846,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000016_37d714170e05",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Mức tiền bồi dưỡng đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi làm nhiệm vụ từ 22 giờ ngày hôm trước đến 06 giờ sáng ngày hôm sau, ngày nghỉ, ngày lễ, khi thực hiện công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm theo quy định của pháp luật về lao động."
+      },
+      {
+        "rank": 2,
+        "score": 0.6766,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000017_cdebca599ef9",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Mức tiền bồi dưỡng đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi làm nhiệm vụ từ 22 giờ ngày hôm trước đến 06 giờ sáng ngày hôm sau được bồi dưỡng 50.000 đồng/người/đêm, không quá 200.000 đồng/người/tháng."
+      },
+      {
+        "rank": 3,
+        "score": 0.6349,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000019_2bca95beb1fd",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Mức tiền bồi dưỡng ngày công lao động tăng thêm đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi làm nhiệm vụ tại những nơi thuộc khu vực biên giới, miền núi, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, vùng đồng bào dân tộc thiểu số hoặc tại đơn vị hành chính cấp xã trọng điểm về quốc phòng: Bồi dưỡng 50.000 đồng/người/ngày, không quá 300.000 đồng/người/tháng."
+      },
+      {
+        "rank": 4,
+        "score": 0.6348,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000018_cd6a4923f140",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Mức tiền bồi dưỡng đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi làm nhiệm vụ ngày nghỉ, ngày lễ, khi thực hiện công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm theo quy định của pháp luật về lao động được bồi dưỡng 100.000 đồng/người/ngày, không quá 300.000 đồng/người/tháng"
+      },
+      {
+        "rank": 5,
+        "score": 0.6116,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000014_cea9935a5f5a",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "(Có Phụ lục kèm theo)"
+      },
+      {
+        "rank": 6,
+        "score": 0.6069,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000012_69d133847b8f",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Mức hỗ trợ thường xuyên hằng tháng:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6045,
+        "chunk_id": "186659_000007_9cad96cf0b75",
+        "doc_id": "186659",
+        "so_ky_hieu": "02/2026/NQ-HĐND",
+        "title": "Nghị quyết số 02/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức chi đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Khánh Hòa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở và nguồn kinh phí thực hiện\"}}",
+        "text": "Khi làm nhiệm vụ từ đủ 04 giờ trở lên trong khung giờ từ 22 giờ đêm ngày hôm trước đến 06 giờ sáng ngày hôm sau, ngày nghỉ, ngày lễ theo kế hoạch bảo đảm an ninh, trật tự và tuần tra được cấp có thẩm quyền phê duyệt:\nMức chi bồi dưỡng: 100.000 đồng/người/ngày (đêm)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6014,
+        "chunk_id": "185383_000020_a68adb33365d",
+        "doc_id": "185383",
+        "so_ky_hieu": "'34/2025/NQ-HĐND",
+        "title": "Nghị quyết số '34/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ và số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ thường xuyên hằng tháng và mức hỗ trợ, bồi dưỡng khác \nđối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi được cử đi bồi dưỡng, huấn luyện, thực hiện nhiệm vụ theo sự phân công của cấp có thẩm quyền hoặc được điều động, huy động thực hiện nhiệm vụ\"}}",
+        "text": "Khi làm nhiệm vụ từ 22 giờ ngày hôm trước đến 06 giờ sáng ngày hôm sau, ngày nghỉ, ngày lễ theo quy định của pháp luật về lao động được mức tiền bồi dưỡng 100.000 đồng/người/đêm, nhưng không quá 10 đêm/người/tháng."
+      },
+      {
+        "rank": 9,
+        "score": 0.5991,
+        "chunk_id": "27df7520-95f8-11f1-b412-0f70b454bd2e_000016_5542dbb841d1",
+        "doc_id": "27df7520-95f8-11f1-b412-0f70b454bd2e",
+        "so_ky_hieu": "27/2026/NQ-HĐND",
+        "title": "Nghị quyết số 27/2026/NQ-HĐND Quy định tiêu chí thành lập, tiêu chí số lượng thành viên tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng, trợ cấp đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh ninh bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức bồi dưỡng đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi thực hiện nhiệm vụ theo sự phân công của cấp có thẩm quyền hoặc khi được điều động, huy động thực hiện nhiệm vụ\"}}",
+        "text": "Khi làm nhiệm vụ từ 22 giờ ngày hôm trước đến 06 giờ sáng ngày hôm sau, ngày nghỉ, ngày lễ, khi thực hiện công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm theo quy định của pháp luật về lao động được bồi dưỡng như sau:"
+      },
+      {
+        "rank": 10,
+        "score": 0.5976,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000020_b0ac6195941a",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Các nội dung chi theo quy định tại khoản 1 Điều 26 Luật Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản chính là Nghị quyết 21/2026/NQ-HĐND về Thanh Hóa. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-17 hay không.",
+    "llm_ms": 962,
+    "tool_ms": 39,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe"
+      ],
+      "doc_ids_used": [
+        "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản khác trong cùng một văn bản (doc_id 7f9893c0) hoặc các văn bản khác liên quan đến số lượng người được bồi dưỡng mỗi đêm theo quy định tại Thanh Hóa",
+    "llm_ms": 936,
+    "tool_ms": 239,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "bồi dưỡng ban đêm số lượng người mỗi đêm Thanh Hóa",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6866,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000017_cdebca599ef9",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Mức tiền bồi dưỡng đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi làm nhiệm vụ từ 22 giờ ngày hôm trước đến 06 giờ sáng ngày hôm sau được bồi dưỡng 50.000 đồng/người/đêm, không quá 200.000 đồng/người/tháng."
+      },
+      {
+        "rank": 2,
+        "score": 0.6391,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000016_37d714170e05",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Mức tiền bồi dưỡng đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi làm nhiệm vụ từ 22 giờ ngày hôm trước đến 06 giờ sáng ngày hôm sau, ngày nghỉ, ngày lễ, khi thực hiện công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm theo quy định của pháp luật về lao động."
+      },
+      {
+        "rank": 3,
+        "score": 0.6376,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000019_2bca95beb1fd",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Mức tiền bồi dưỡng ngày công lao động tăng thêm đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi làm nhiệm vụ tại những nơi thuộc khu vực biên giới, miền núi, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, vùng đồng bào dân tộc thiểu số hoặc tại đơn vị hành chính cấp xã trọng điểm về quốc phòng: Bồi dưỡng 50.000 đồng/người/ngày, không quá 300.000 đồng/người/tháng."
+      },
+      {
+        "rank": 4,
+        "score": 0.6332,
+        "chunk_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000018_cd6a4923f140",
+        "doc_id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng và mức chi cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa\"}}",
+        "text": "Mức tiền bồi dưỡng đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi làm nhiệm vụ ngày nghỉ, ngày lễ, khi thực hiện công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm theo quy định của pháp luật về lao động được bồi dưỡng 100.000 đồng/người/ngày, không quá 300.000 đồng/người/tháng"
+      },
+      {
+        "rank": 5,
+        "score": 0.6275,
+        "chunk_id": "185383_000020_a68adb33365d",
+        "doc_id": "185383",
+        "so_ky_hieu": "'34/2025/NQ-HĐND",
+        "title": "Nghị quyết số '34/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ và số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ thường xuyên hằng tháng và mức hỗ trợ, bồi dưỡng khác \nđối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi được cử đi bồi dưỡng, huấn luyện, thực hiện nhiệm vụ theo sự phân công của cấp có thẩm quyền hoặc được điều động, huy động thực hiện nhiệm vụ\"}}",
+        "text": "Khi làm nhiệm vụ từ 22 giờ ngày hôm trước đến 06 giờ sáng ngày hôm sau, ngày nghỉ, ngày lễ theo quy định của pháp luật về lao động được mức tiền bồi dưỡng 100.000 đồng/người/đêm, nhưng không quá 10 đêm/người/tháng."
+      },
+      {
+        "rank": 6,
+        "score": 0.6168,
+        "chunk_id": "185740_000017_5b3bb9afcd8f",
+        "doc_id": "185740",
+        "so_ky_hieu": "21/2025/NQ-HĐND",
+        "title": "Nghị quyết số 21/2025/NQ-HĐND quy định tiêu chí thành lập, số lượng thành viên Tổ bảo vệ an ninh, trật tự và mức hỗ trợ, bồi dưỡng đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng\"}}",
+        "text": "Hỗ trợ bồi dưỡng.\nKhi có quyết định triệu tập của Chủ tịch Ủy ban nhân dân cấp xã để thực hiện nhiệm vụ bảo đảm an ninh, trật tự hoặc tuần tra ban đêm theo kế hoạch của cấp có thẩm quyền phê duyệt từ 22 giờ đêm hôm trước đến 6 giờ sáng hôm sau, ngày nghỉ, ngày lễ, khi thực hiện công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm theo quy định của pháp luật về lao động thì được hỗ trợ 100.000 đồng/người/ca (mỗi ca 08 giờ)."
+      },
+      {
+        "rank": 7,
+        "score": 0.6105,
+        "chunk_id": "186659_000007_9cad96cf0b75",
+        "doc_id": "186659",
+        "so_ky_hieu": "02/2026/NQ-HĐND",
+        "title": "Nghị quyết số 02/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức chi đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Khánh Hòa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở và nguồn kinh phí thực hiện\"}}",
+        "text": "Khi làm nhiệm vụ từ đủ 04 giờ trở lên trong khung giờ từ 22 giờ đêm ngày hôm trước đến 06 giờ sáng ngày hôm sau, ngày nghỉ, ngày lễ theo kế hoạch bảo đảm an ninh, trật tự và tuần tra được cấp có thẩm quyền phê duyệt:\nMức chi bồi dưỡng: 100.000 đồng/người/ngày (đêm)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6055,
+        "chunk_id": "185383_000021_8efe059848b3",
+        "doc_id": "185383",
+        "so_ky_hieu": "'34/2025/NQ-HĐND",
+        "title": "Nghị quyết số '34/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ và số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ thường xuyên hằng tháng và mức hỗ trợ, bồi dưỡng khác \nđối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức hỗ trợ, bồi dưỡng đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở khi được cử đi bồi dưỡng, huấn luyện, thực hiện nhiệm vụ theo sự phân công của cấp có thẩm quyền hoặc được điều động, huy động thực hiện nhiệm vụ\"}}",
+        "text": "Khi thực hiện công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm theo quy định của pháp luật về lao động được hưởng mức tiền bồi dưỡng 95.000 đồng/người/đêm, nhưng không quá 10 đêm/người/tháng."
+      },
+      {
+        "rank": 9,
+        "score": 0.5922,
+        "chunk_id": "183562_000022_7ae7bd73d187",
+        "doc_id": "183562",
+        "so_ky_hieu": "20/2025/NQ-HĐND",
+        "title": "Nghị quyết số 20/2025/NQ-HĐND Quy định tiêu chí thành lập, số lượng thành viên, mức hỗ trợ, bồi thường và bảo đảm điều kiện hoạt động của Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Mức chi, mức hỗ trợ, bồi dưỡng hàng tháng\"}}",
+        "text": "Hỗ trợ thực hiện nhiệm vụ bảo đảm an ninh, trật tự hoặc tuần tra ban đêm\nKhi được phân công hoặc huy động thực hiện nhiệm vụ bảo đảm an ninh, trật tự hoặc tuần tra ban đêm theo kế hoạch được cấp có thẩm quyền phê duyệt (tính từ 22 giờ đêm hôm trước đến 06 giờ sáng hôm sau), thành viên Tổ bảo vệ an ninh, trật tự được hỗ trợ 150.000 đồng/người/đêm, tối đa không quá 15 đêm/người/tháng (kể cả các ngày thứ bảy, chủ nhật và lễ, tết).\nViệc chi trả được thực hiện căn cứ danh sách, kế hoạch và xác nhận thực tế do Trưởng Công an cấp xã tổng hợp, trình Chủ tịch Ủy ban nhân dân cấp xã phê duyệt."
+      },
+      {
+        "rank": 10,
+        "score": 0.592,
+        "chunk_id": "184452_000021_84457da96951",
+        "doc_id": "184452",
+        "so_ky_hieu": "54/2025/NQ-HĐND",
+        "title": "Nghị quyết số 54/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và mức chi đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn Thành phố Hồ Chí Minh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức bồi dưỡng khi làm nhiệm vụ từ 22 giờ ngày hôm trước đến 06 giờ sáng ngày hôm sau, ngày nghỉ, ngày lễ; khi thực hiện công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm theo quy định của pháp luật về lao động\"}}",
+        "text": "Khi làm nhiệm vụ từ 22 giờ ngày hôm trước đến 06 giờ sáng ngày hôm sau được bồi dưỡng 150.000 đồng/người/đêm, không quá 10 đêm/người/tháng."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2807,
+    "reasoning": "Tìm thấy văn bản 21/2026/NQ-HĐND cho Thanh Hóa. Câu trả lời dựa trên chunk_id 7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe_000017: 50.000 đồng/người/đêm."
+  }
+]

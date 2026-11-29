@@ -1,0 +1,632 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về điều kiện cá nhân cư trú theo số hiệu hoặc từ khóa trong bảng documents.",
+    "llm_ms": 1294,
+    "tool_ms": 72,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%luật%' AND (title ILIKE '%cư trú%' OR title ILIKE '%cá nhân%' OR so_ky_hieu ILIKE '%cư trú%') ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "186570",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "so_ky_hieu": "128/2025/QH15",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "187045",
+        "title": "Luật Thuế thu nhập cá nhân số 109/2025/QH15",
+        "so_ky_hieu": "109/2025/QH15",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần"
+      },
+      {
+        "id": "6dbee1e0-6e19-11f1-91ec-bfa56133551d",
+        "title": "Luật sửa đổi, bổ sung một số điều của Luật Thuế thu nhập cá nhân, Luật Thuế giá trị gia tăng, Luật Thuế thu nhập doanh nghiệp và Luật Thuế tiêu thụ đặc biệt số 09/2026/QH16",
+        "so_ky_hieu": "09/2026/QH16",
+        "ngay_co_hieu_luc": "2026-04-24",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179252",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "so_ky_hieu": "91/2025/QH15",
+        "ngay_co_hieu_luc": "2026-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Cá nhân được coi là cá nhân cư trú khi đáp ứng những điều kiện nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem luật 128/2025/QH15 (tìm thấy ở bước 1) có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-07-01 hay không.",
+    "llm_ms": 791,
+    "tool_ms": 76,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "186570"
+      ],
+      "doc_ids_used": [
+        "186570"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các điều khoản về định nghĩa cá nhân cư trú trong luật 128/2025/QH15",
+    "llm_ms": 887,
+    "tool_ms": 201,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "điều khoản định nghĩa cá nhân cư trú",
+      "doc_ids": [
+        "186570"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6205,
+        "chunk_id": "186570_000005_09f0f8f5be44",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú là người đang bị hạn chế quyền đi lại ngoài phạm vi địa bàn xã, phường, đặc khu nơi người đó cư trú hoặc phạm vi địa bàn đơn vị quân đội quản lý trong thời hạn theo quy định của Bộ luật Tố tụng hình sự nhằm bảo đảm sự có mặt của họ theo giấy triệu tập của cơ quan có thẩm quyền tố tụng, bao gồm bị can; bị cáo; người bị yêu cầu dẫn độ; người đang chờ chấp hành án phạt tù."
+      },
+      {
+        "rank": 2,
+        "score": 0.5805,
+        "chunk_id": "186570_000275_734c39062226",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Được đi khỏi nơi cư trú vì lý do bất khả kháng hoặc do trở ngại khách quan; trường hợp đi khỏi nơi cư trú vì lý do chính đáng khác thì phải được cơ quan có thẩm quyền cho phép;"
+      },
+      {
+        "rank": 3,
+        "score": 0.5787,
+        "chunk_id": "186570_000283_530e67c6b950",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Không đi khỏi phạm vi địa bàn xã, phường, đặc khu hoặc phạm vi địa bàn do đơn vị quân đội quản lý theo lệnh cấm đi khỏi nơi cư trú của người có thẩm quyền, trừ trường hợp quy định tại điểm a khoản 1 Điều này;"
+      },
+      {
+        "rank": 4,
+        "score": 0.5783,
+        "chunk_id": "186570_000016_8f28cb1ab38d",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nguyên tắc quản lý, thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Bảo đảm cho người bị tạm giữ, người bị tạm giam, người bị cấm đi khỏi nơi cư trú thực hiện quyền con người, quyền và nghĩa vụ của công dân nếu không bị hạn chế bởi Luật này và quy định khác của pháp luật có liên quan."
+      },
+      {
+        "rank": 5,
+        "score": 0.5778,
+        "chunk_id": "186570_000307_009237721461",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VIII\", \"điều\": {\"nhãn\": \"Điều 48\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chế độ, chính sách đối với cơ quan, tổ chức, cá nhân trong quản lý, thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"BẢO ĐẢM ĐIỀU KIỆN QUẢN LÝ, THI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Sĩ quan, hạ sĩ quan, quân nhân chuyên nghiệp, chiến sĩ, binh sĩ Công an nhân dân, Quân đội nhân dân và công nhân, viên chức công an, quốc phòng làm nhiệm vụ quản lý, thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú được hưởng chế độ, chính sách ưu đãi theo quy định của pháp luật."
+      },
+      {
+        "rank": 6,
+        "score": 0.5732,
+        "chunk_id": "186570_000306_84c4527c82db",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VIII\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Cơ sở dữ liệu về thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"BẢO ĐẢM ĐIỀU KIỆN QUẢN LÝ, THI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Việc xây dựng, thu thập, lưu trữ, xử lý, bảo vệ, khai thác, sử dụng Cơ sở dữ liệu về thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú do Chính phủ quy định."
+      },
+      {
+        "rank": 7,
+        "score": 0.573,
+        "chunk_id": "186570_000274_7ef159c73810",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú có quyền sau đây:"
+      },
+      {
+        "rank": 8,
+        "score": 0.5728,
+        "chunk_id": "186570_000284_11eb43c79492",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Có mặt theo yêu cầu của Trưởng Công an cấp xã nơi người bị cấm đi khỏi nơi cư trú đang cư trú hoặc người đứng đầu đơn vị quân đội đang quản lý, theo dõi;"
+      },
+      {
+        "rank": 9,
+        "score": 0.5721,
+        "chunk_id": "186570_000294_fae19e984e7d",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 44\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử lý trường hợp người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú thực hiện một trong các hành vi thuộc trường hợp bị áp dụng biện pháp giáo dục tại xã, phường, đặc khu theo quy định của pháp luật về xử lý vi phạm hành chính trừ trường hợp quy định tại khoản 1 Điều này thì xử lý như sau:"
+      },
+      {
+        "rank": 10,
+        "score": 0.5708,
+        "chunk_id": "186570_000001_73e19d3b0882",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Luật này quy định về nguyên tắc, trình tự, thủ tục thi hành các biện pháp ngăn chặn trong tố tụng hình sự gồm tạm giữ, tạm giam, cấm đi khỏi nơi cư trú; tổ chức, nhiệm vụ, quyền hạn, mô hình của cơ quan quản lý, thi hành tạm giữ, tạm giam, cấm đi khỏi nơi cư trú; quyền, nghĩa vụ của người bị tạm giữ, người bị tạm giam, người bị cấm đi khỏi nơi cư trú; trách nhiệm của cơ quan, tổ chức, cá nhân có liên quan trong thi hành biện pháp ngăn chặn tạm giữ, tạm giam, cấm đi khỏi nơi cư trú."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các điều khoản định nghĩa 'cá nhân cư trú' trong văn bản luật 128/2025/QH15 đã tìm thấy",
+    "llm_ms": 2722,
+    "tool_ms": 351,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "điều khoản định nghĩa cá nhân cư trú",
+      "doc_ids": [
+        "186570"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6205,
+        "chunk_id": "186570_000005_09f0f8f5be44",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú là người đang bị hạn chế quyền đi lại ngoài phạm vi địa bàn xã, phường, đặc khu nơi người đó cư trú hoặc phạm vi địa bàn đơn vị quân đội quản lý trong thời hạn theo quy định của Bộ luật Tố tụng hình sự nhằm bảo đảm sự có mặt của họ theo giấy triệu tập của cơ quan có thẩm quyền tố tụng, bao gồm bị can; bị cáo; người bị yêu cầu dẫn độ; người đang chờ chấp hành án phạt tù."
+      },
+      {
+        "rank": 2,
+        "score": 0.5805,
+        "chunk_id": "186570_000275_734c39062226",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Được đi khỏi nơi cư trú vì lý do bất khả kháng hoặc do trở ngại khách quan; trường hợp đi khỏi nơi cư trú vì lý do chính đáng khác thì phải được cơ quan có thẩm quyền cho phép;"
+      },
+      {
+        "rank": 3,
+        "score": 0.5787,
+        "chunk_id": "186570_000283_530e67c6b950",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Không đi khỏi phạm vi địa bàn xã, phường, đặc khu hoặc phạm vi địa bàn do đơn vị quân đội quản lý theo lệnh cấm đi khỏi nơi cư trú của người có thẩm quyền, trừ trường hợp quy định tại điểm a khoản 1 Điều này;"
+      },
+      {
+        "rank": 4,
+        "score": 0.5783,
+        "chunk_id": "186570_000016_8f28cb1ab38d",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nguyên tắc quản lý, thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Bảo đảm cho người bị tạm giữ, người bị tạm giam, người bị cấm đi khỏi nơi cư trú thực hiện quyền con người, quyền và nghĩa vụ của công dân nếu không bị hạn chế bởi Luật này và quy định khác của pháp luật có liên quan."
+      },
+      {
+        "rank": 5,
+        "score": 0.5778,
+        "chunk_id": "186570_000307_009237721461",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VIII\", \"điều\": {\"nhãn\": \"Điều 48\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chế độ, chính sách đối với cơ quan, tổ chức, cá nhân trong quản lý, thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"BẢO ĐẢM ĐIỀU KIỆN QUẢN LÝ, THI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Sĩ quan, hạ sĩ quan, quân nhân chuyên nghiệp, chiến sĩ, binh sĩ Công an nhân dân, Quân đội nhân dân và công nhân, viên chức công an, quốc phòng làm nhiệm vụ quản lý, thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú được hưởng chế độ, chính sách ưu đãi theo quy định của pháp luật."
+      },
+      {
+        "rank": 6,
+        "score": 0.5732,
+        "chunk_id": "186570_000306_84c4527c82db",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VIII\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Cơ sở dữ liệu về thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"BẢO ĐẢM ĐIỀU KIỆN QUẢN LÝ, THI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Việc xây dựng, thu thập, lưu trữ, xử lý, bảo vệ, khai thác, sử dụng Cơ sở dữ liệu về thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú do Chính phủ quy định."
+      },
+      {
+        "rank": 7,
+        "score": 0.573,
+        "chunk_id": "186570_000274_7ef159c73810",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú có quyền sau đây:"
+      },
+      {
+        "rank": 8,
+        "score": 0.5728,
+        "chunk_id": "186570_000284_11eb43c79492",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Có mặt theo yêu cầu của Trưởng Công an cấp xã nơi người bị cấm đi khỏi nơi cư trú đang cư trú hoặc người đứng đầu đơn vị quân đội đang quản lý, theo dõi;"
+      },
+      {
+        "rank": 9,
+        "score": 0.5721,
+        "chunk_id": "186570_000294_fae19e984e7d",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 44\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử lý trường hợp người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú thực hiện một trong các hành vi thuộc trường hợp bị áp dụng biện pháp giáo dục tại xã, phường, đặc khu theo quy định của pháp luật về xử lý vi phạm hành chính trừ trường hợp quy định tại khoản 1 Điều này thì xử lý như sau:"
+      },
+      {
+        "rank": 10,
+        "score": 0.5708,
+        "chunk_id": "186570_000001_73e19d3b0882",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Luật này quy định về nguyên tắc, trình tự, thủ tục thi hành các biện pháp ngăn chặn trong tố tụng hình sự gồm tạm giữ, tạm giam, cấm đi khỏi nơi cư trú; tổ chức, nhiệm vụ, quyền hạn, mô hình của cơ quan quản lý, thi hành tạm giữ, tạm giam, cấm đi khỏi nơi cư trú; quyền, nghĩa vụ của người bị tạm giữ, người bị tạm giam, người bị cấm đi khỏi nơi cư trú; trách nhiệm của cơ quan, tổ chức, cá nhân có liên quan trong thi hành biện pháp ngăn chặn tạm giữ, tạm giam, cấm đi khỏi nơi cư trú."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 765,
+    "tool_ms": 710,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "định nghĩa cá nhân cư trú",
+      "doc_ids": [
+        "186570"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 19.1964,
+        "chunk_id": "186570_000265_60eb54d07884",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 40\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nhiệm vụ, quyền hạn của Ủy ban nhân dân cấp xã, đơn vị quân đội được giao quản lý, theo dõi người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Yêu cầu người bị cấm đi khỏi nơi cư trú thực hiện đầy đủ nghĩa vụ đã cam kết; lập biên bản người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ;"
+      },
+      {
+        "rank": 2,
+        "score": 18.8426,
+        "chunk_id": "186570_000001_73e19d3b0882",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Luật này quy định về nguyên tắc, trình tự, thủ tục thi hành các biện pháp ngăn chặn trong tố tụng hình sự gồm tạm giữ, tạm giam, cấm đi khỏi nơi cư trú; tổ chức, nhiệm vụ, quyền hạn, mô hình của cơ quan quản lý, thi hành tạm giữ, tạm giam, cấm đi khỏi nơi cư trú; quyền, nghĩa vụ của người bị tạm giữ, người bị tạm giam, người bị cấm đi khỏi nơi cư trú; trách nhiệm của cơ quan, tổ chức, cá nhân có liên quan trong thi hành biện pháp ngăn chặn tạm giữ, tạm giam, cấm đi khỏi nơi cư trú."
+      },
+      {
+        "rank": 3,
+        "score": 18.7738,
+        "chunk_id": "186570_000247_a9b3a0af7889",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 38\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Gửi lệnh cấm đi khỏi nơi cư trú và phổ biến quyền, nghĩa vụ cho người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Người ra lệnh cấm đi khỏi nơi cư trú có trách nhiệm phổ biến quyền và nghĩa vụ cho người bị cấm đi khỏi nơi cư trú khi giao lệnh cấm đi khỏi nơi cư trú cho người đó."
+      },
+      {
+        "rank": 4,
+        "score": 18.0156,
+        "chunk_id": "186570_000279_90eaca61a85c",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú có nghĩa vụ sau đây:"
+      },
+      {
+        "rank": 5,
+        "score": 17.6845,
+        "chunk_id": "186570_000289_6cc900b6832d",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Giải quyết vắng mặt tại nơi cư trú đối với người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú khi đi khỏi nơi cư trú phải thực hiện khai báo tạm vắng theo quy định của pháp luật về cư trú. Người bị cấm đi khỏi nơi cư trú khi đến nơi cư trú mới phải trình báo với Trưởng Công an cấp xã nơi mình đến tạm trú, lưu trú; hết thời hạn tạm trú, lưu trú phải có xác nhận của Trưởng Công an cấp xã nơi tạm trú, lưu trú. Trường hợp người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ, Trưởng Công an cấp xã nơi người đó đến tạm trú, lưu trú phải thông báo ngay cho Trưởng Công an cấp xã hoặc đơn vị quân đội được giao quản lý, theo dõi đã giải quyết cho vắng mặt tại nơi cư trú kèm theo tài liệu có liên quan."
+      },
+      {
+        "rank": 6,
+        "score": 17.0156,
+        "chunk_id": "186570_000254_ed05b0d37d9c",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 39\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Thi hành lệnh cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Biên bản về việc vi phạm nghĩa vụ của người bị cấm đi khỏi nơi cư trú (nếu có);"
+      },
+      {
+        "rank": 7,
+        "score": 16.5561,
+        "chunk_id": "186570_000268_816e4bf51db6",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 40\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ, quyền hạn của Ủy ban nhân dân cấp xã, đơn vị quân đội được giao quản lý, theo dõi người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Thông báo cho cơ quan có thẩm quyền về việc người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ;"
+      },
+      {
+        "rank": 8,
+        "score": 16.3871,
+        "chunk_id": "186570_000296_a7a210611611",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 44\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Xử lý trường hợp người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Sau khi vi phạm lần đầu, nếu người bị cấm đi khỏi nơi cư trú tiếp tục vi phạm nghĩa vụ quy định tại khoản 2 Điều 41 của Luật này thì Trưởng Công an cấp xã hoặc đơn vị quân đội được giao quản lý, theo dõi người bị cấm đi khỏi nơi cư trú lập biên bản vi phạm nghĩa vụ và đề nghị người có thẩm quyền thay đổi biện pháp ngăn chặn."
+      },
+      {
+        "rank": 9,
+        "score": 16.1975,
+        "chunk_id": "186570_000297_dd133be41b40",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 44\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Xử lý trường hợp người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ không thuộc trường hợp quy định tại khoản 1 và khoản 2 Điều này thì xử lý như sau:"
+      },
+      {
+        "rank": 10,
+        "score": 16.0382,
+        "chunk_id": "186570_000295_1ddc6825acf6",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 44\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xử lý trường hợp người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Vi phạm lần đầu thì Trưởng Công an cấp xã hoặc đơn vị quân đội được giao quản lý, theo dõi người bị cấm đi khỏi nơi cư trú lập biên bản vi phạm nghĩa vụ, tổ chức kiểm điểm và thông báo cho người ra lệnh cấm đi khỏi nơi cư trú;"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm các điều khoản định nghĩa 'cá nhân cư trú' trong văn bản luật 128/2025/QH15 đã tìm thấy ở Bước 1",
+    "llm_ms": 2275,
+    "tool_ms": 828,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "định nghĩa cá nhân cư trú",
+      "doc_ids": [
+        "186570"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.5801,
+        "chunk_id": "186570_000005_09f0f8f5be44",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người bị cấm đi khỏi nơi cư trú là người đang bị hạn chế quyền đi lại ngoài phạm vi địa bàn xã, phường, đặc khu nơi người đó cư trú hoặc phạm vi địa bàn đơn vị quân đội quản lý trong thời hạn theo quy định của Bộ luật Tố tụng hình sự nhằm bảo đảm sự có mặt của họ theo giấy triệu tập của cơ quan có thẩm quyền tố tụng, bao gồm bị can; bị cáo; người bị yêu cầu dẫn độ; người đang chờ chấp hành án phạt tù."
+      },
+      {
+        "rank": 2,
+        "score": 0.5326,
+        "chunk_id": "186570_000282_4ed1f5d59029",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Chịu sự quản lý, theo dõi của Trưởng Công an cấp xã nơi người bị cấm đi khỏi nơi cư trú đang cư trú, đơn vị quân đội đang quản lý, theo dõi người bị cấm đi khỏi nơi cư trú;"
+      },
+      {
+        "rank": 3,
+        "score": 0.5293,
+        "chunk_id": "186570_000269_ec07008dcd86",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 40\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Nhiệm vụ, quyền hạn của Ủy ban nhân dân cấp xã, đơn vị quân đội được giao quản lý, theo dõi người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Xác minh, điểm danh, kiểm diện đối với người bị cấm đi khỏi nơi cư trú khi đi khỏi nơi cư trú mà không xin phép."
+      },
+      {
+        "rank": 4,
+        "score": 0.5289,
+        "chunk_id": "186570_000275_734c39062226",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Được đi khỏi nơi cư trú vì lý do bất khả kháng hoặc do trở ngại khách quan; trường hợp đi khỏi nơi cư trú vì lý do chính đáng khác thì phải được cơ quan có thẩm quyền cho phép;"
+      },
+      {
+        "rank": 5,
+        "score": 0.5276,
+        "chunk_id": "186570_000305_875e58a6d169",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VIII\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Cơ sở dữ liệu về thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"BẢO ĐẢM ĐIỀU KIỆN QUẢN LÝ, THI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Cơ sở dữ liệu về thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú do Bộ Công an thống nhất quản lý và là bộ phận của Cơ sở dữ liệu quốc gia về thông tin phòng, chống tội phạm nhằm phục vụ công tác quản lý nhà nước về thi hành tạm giữ, tạm giam và cấm đi khỏi nơi cư trú."
+      },
+      {
+        "rank": 6,
+        "score": 0.5262,
+        "chunk_id": "186570_000284_11eb43c79492",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Có mặt theo yêu cầu của Trưởng Công an cấp xã nơi người bị cấm đi khỏi nơi cư trú đang cư trú hoặc người đứng đầu đơn vị quân đội đang quản lý, theo dõi;"
+      },
+      {
+        "rank": 7,
+        "score": 0.5259,
+        "chunk_id": "186570_000280_f90509e34873",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Trình diện Trưởng Công an cấp xã nơi người bị cấm đi khỏi nơi cư trú đang cư trú, đơn vị quân đội đang quản lý, theo dõi người bị cấm đi khỏi nơi cư trú;"
+      },
+      {
+        "rank": 8,
+        "score": 0.5258,
+        "chunk_id": "186570_000299_bc5d08c7a15b",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 44\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Xử lý trường hợp người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Vi phạm lần thứ hai thì Trưởng Công an cấp xã hoặc đơn vị quân đội được giao quản lý, theo dõi người bị cấm đi khỏi nơi cư trú lập biên bản vi phạm nghĩa vụ, tổ chức kiểm điểm, nhắc nhở và thông báo cho người ra lệnh cấm đi khỏi nơi cư trú;"
+      },
+      {
+        "rank": 9,
+        "score": 0.5255,
+        "chunk_id": "186570_000300_30301c5a8c43",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 44\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Xử lý trường hợp người bị cấm đi khỏi nơi cư trú vi phạm nghĩa vụ\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Vi phạm lần thứ ba thì Trưởng Công an cấp xã hoặc đơn vị quân đội được giao quản lý, theo dõi người bị cấm đi khỏi nơi cư trú lập biên bản vi phạm nghĩa vụ và đề nghị người có thẩm quyền thay đổi biện pháp ngăn chặn."
+      },
+      {
+        "rank": 10,
+        "score": 0.5249,
+        "chunk_id": "186570_000273_6a517da71139",
+        "doc_id": "186570",
+        "so_ky_hieu": "128/2025/QH15",
+        "title": "LUẬT\nTHI HÀNH TẠM GIỮ, TẠM GIAM VÀ CẤM ĐI KHỎI NƠI CƯ TRÚ SỐ 128/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 40\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nhiệm vụ, quyền hạn của Ủy ban nhân dân cấp xã, đơn vị quân đội được giao quản lý, theo dõi người bị cấm đi khỏi nơi cư trú\"}, \"tiêu_đề\": \"THI HÀNH BIỆN PHÁP NGĂN CHẶN CẤM ĐI KHỎI NƠI CƯ TRÚ\"}}",
+        "text": "Phối hợp với Trưởng Công an cấp xã giải quyết cho người bị cấm đi khỏi nơi cư trú được thay đổi nơi cư trú theo quy định của Luật này và pháp luật về cư trú."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2773,
+    "reasoning": "Đã tìm thấy định nghĩa về cá nhân cư trú trong Điều 2 Khoản 3 Luật 128/2025/QH15: Người bị cấm đi khỏi nơi cư trú là người đang bị hạn chế quyền đi lại ngoài phạm vi địa bàn xã, phường, đặc khu nơi người đó cư trú hoặc phạm vi địa bàn đơn vị quân đội quản lý trong thời hạn theo quy định của Bộ luật Tố tụng hình sự nhằm bảo đảm sự có mặt của họ theo giấy triệu tập của cơ quan có thẩm quyền tố tụng. Không tìm thấy điều kiện về 'cá nhân cư trú' riêng lẻ, chỉ có định nghĩa về 'người bị cấm đi khỏi nơi cư trú'."
+  }
+]

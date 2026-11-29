@@ -1,0 +1,337 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến khoản vay ODA, vay ưu đãi và thời gian ý kiến của Bộ Tài chính khi hồ sơ không hợp lệ.",
+    "llm_ms": 2151,
+    "tool_ms": 14,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%vay ODA%' OR title ILIKE '%vay ưu đãi%' OR title ILIKE '%Bộ Tài chính%' OR content_text ILIKE '%vay ODA%' OR content_text ILIKE '%vay ưu đãi%') AND tinh_trang_hieu_luc != 'DA_BI_BAI_BO' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Đề xuất khoản vay ODA, vay ưu đãi nước ngoài có hồ sơ không hợp lệ thì Bộ Tài chính phải có ý kiến bằng văn bản trong bao lâu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text không tồn tại ở bảng documents, cần JOIN với document_chunks để tìm nội dung về vay ODA/vay ưu đãi.",
+    "llm_ms": 1655,
+    "tool_ms": 606,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%vay ODA%' OR d.title ILIKE '%vay ưu đãi%' OR d.title ILIKE '%Bộ Tài chính%' OR c.content_text ILIKE '%vay ODA%' OR c.content_text ILIKE '%vay ưu đãi%') AND d.tinh_trang_hieu_luc != 'DA_BI_BAI_BO' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "186977",
+        "title": "Thông tư số 157/2025/TT-BTС Hướng dẫn đăng ký và sử dụng tài khoản tại Kho bạc Nhà nước",
+        "so_ky_hieu": "157/2025/TT-BTС",
+        "ngay_co_hieu_luc": null,
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "186977",
+        "title": "Thông tư số 157/2025/TT-BTС Hướng dẫn đăng ký và sử dụng tài khoản tại Kho bạc Nhà nước",
+        "so_ky_hieu": "157/2025/TT-BTС",
+        "ngay_co_hieu_luc": null,
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "186977",
+        "title": "Thông tư số 157/2025/TT-BTС Hướng dẫn đăng ký và sử dụng tài khoản tại Kho bạc Nhà nước",
+        "so_ky_hieu": "157/2025/TT-BTС",
+        "ngay_co_hieu_luc": null,
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "187446",
+        "title": "Nghị quyết số 120/2026/UBTVQH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 70/2025/UBTVQH15 ngày\n07 tháng 02 năm 2025 của Ủy ban Thường vụ Quốc hội quy định về nguyên\ntắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách nhà\nnước giai đoạn 2026 - 2030",
+        "so_ky_hieu": "120/2026/UBTVQH15",
+        "ngay_co_hieu_luc": null,
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "26aa3d50-9df7-11f1-b3b3-d5db2a8a6075",
+        "title": "Thông tư số 119/2026/TT-BTC Hướng dẫn chế độ kế toán đối với các khoản vay, trả nợ của Chính phủ, chính quyền địa phương; thống kê, theo dõi các khoản nợ cho vay lại và bảo lãnh Chính phủ",
+        "so_ky_hieu": "119/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2027-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "26aa3d50-9df7-11f1-b3b3-d5db2a8a6075",
+        "title": "Thông tư số 119/2026/TT-BTC Hướng dẫn chế độ kế toán đối với các khoản vay, trả nợ của Chính phủ, chính quyền địa phương; thống kê, theo dõi các khoản nợ cho vay lại và bảo lãnh Chính phủ",
+        "so_ky_hieu": "119/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2027-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "26aa3d50-9df7-11f1-b3b3-d5db2a8a6075",
+        "title": "Thông tư số 119/2026/TT-BTC Hướng dẫn chế độ kế toán đối với các khoản vay, trả nợ của Chính phủ, chính quyền địa phương; thống kê, theo dõi các khoản nợ cho vay lại và bảo lãnh Chính phủ",
+        "so_ky_hieu": "119/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2027-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "26aa3d50-9df7-11f1-b3b3-d5db2a8a6075",
+        "title": "Thông tư số 119/2026/TT-BTC Hướng dẫn chế độ kế toán đối với các khoản vay, trả nợ của Chính phủ, chính quyền địa phương; thống kê, theo dõi các khoản nợ cho vay lại và bảo lãnh Chính phủ",
+        "so_ky_hieu": "119/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2027-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "26aa3d50-9df7-11f1-b3b3-d5db2a8a6075",
+        "title": "Thông tư số 119/2026/TT-BTC Hướng dẫn chế độ kế toán đối với các khoản vay, trả nợ của Chính phủ, chính quyền địa phương; thống kê, theo dõi các khoản nợ cho vay lại và bảo lãnh Chính phủ",
+        "so_ky_hieu": "119/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2027-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "26aa3d50-9df7-11f1-b3b3-d5db2a8a6075",
+        "title": "Thông tư số 119/2026/TT-BTC Hướng dẫn chế độ kế toán đối với các khoản vay, trả nợ của Chính phủ, chính quyền địa phương; thống kê, theo dõi các khoản nợ cho vay lại và bảo lãnh Chính phủ",
+        "so_ky_hieu": "119/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2027-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "9bc66930-a2c3-11f1-9497-af4babae8b8b",
+        "title": "Thông tư số 125/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 83/2024/TT-BTC ngày 26 tháng 11 năm 2024 của Bộ trưởng Bộ Tài chính hướng dẫn cơ chế, chính sách về giá dịch vụ trong lĩnh vực chứng khoán do Nhà nước định giá áp dụng tại Sở Giao dịch Chứng khoán Việt Nam và các công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và Thông tư số 34/2026/TT-BTC ngày 30 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định đặc điểm kinh tế - kỹ thuật của dịch vụ trong lĩnh vực chứng khoán của Sở Giao dịch Chứng khoán Việt Nam và công ty con, Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam và công ty con do Nhà nước định giá",
+        "so_ky_hieu": "125/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-10-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến vay ODA/vay ưu đãi và ý kiến Bộ Tài chính về hồ sơ không hợp lệ, giới hạn kết quả cho các văn bản về tài chính.",
+    "llm_ms": 937,
+    "tool_ms": 336,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "vay ODA vay ưu đãi hồ sơ không hợp lệ ý kiến Bộ Tài chính",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7556,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000480_c458bee8b2c8",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 30d\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Trình tự, thủ tục, hồ sơ đàm phán, ký, phê chuẩn, phê duyệt, sửa đổi, bổ sung, gia hạn, chấm dứt hiệu lực điều ước quốc tế về vốn ODA không hoàn lại\"}}",
+        "text": "Trường hợp hồ sơ không hợp lệ hoặc nội dung Đề xuất khoản vay ODA, vay ưu đãi nước ngoài không phù hợp với quy định tại khoản 1 Điều này, trong thời hạn 05 ngày làm việc, Bộ Tài chính có ý kiến bằng văn bản đề nghị cơ quan đề xuất khoản vay hoàn thiện nội dung, hồ sơ Đề xuất khoản vay."
+      },
+      {
+        "rank": 2,
+        "score": 0.7531,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000182_a8d5e011a662",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 30d\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Trình tự, thủ tục, hồ sơ đàm phán, ký, phê chuẩn, phê duyệt, sửa đổi, bổ sung, gia hạn, chấm dứt hiệu lực điều ước quốc tế về vốn ODA không hoàn lại\"}}",
+        "text": "Trường hợp hồ sơ không hợp lệ hoặc nội dung Đề xuất khoản vay ODA, vay ưu đãi nước ngoài không phù hợp với quy định tại khoản 1 Điều này, trong thời hạn 05 ngày làm việc, Bộ Tài chính có ý kiến bằng văn bản đề nghị cơ quan đề xuất khoản vay hoàn thiện nội dung, hồ sơ Đề xuất khoản vay."
+      },
+      {
+        "rank": 3,
+        "score": 0.7466,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000302_ca8043778d17",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Trường hợp hồ sơ không hợp lệ hoặc nội dung Đề xuất khoản vay ODA, vay ưu đãi nước ngoài không phù hợp với quy định tại khoản 1 Điều này, trong thời hạn 05 ngày làm việc Bộ Tài chính có ý kiến bằng văn bản đề nghị cơ quan đề xuất khoản vay hoàn thiện hồ sơ, nội dung Đề xuất khoản vay."
+      },
+      {
+        "rank": 4,
+        "score": 0.7455,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000036_3ce78aee3f25",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Trường hợp hồ sơ không hợp lệ hoặc nội dung Đề xuất khoản vay ODA, vay ưu đãi nước ngoài không phù hợp với quy định tại khoản 1 Điều này, trong thời hạn 05 ngày làm việc Bộ Tài chính có ý kiến bằng văn bản đề nghị cơ quan đề xuất khoản vay hoàn thiện hồ sơ, nội dung Đề xuất khoản vay."
+      },
+      {
+        "rank": 5,
+        "score": 0.6758,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000068_3999d6ceced6",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Bộ Tài chính lấy ý kiến của Bộ Ngoại giao, Bộ Tư pháp; Bộ Công an, Bộ Quốc phòng (đối với dự án thuộc lĩnh vực an ninh, quốc phòng) và các cơ quan liên quan về đề xuất đàm phán điều ước quốc tế về vay ODA, vay ưu đãi nước ngoài. Các cơ quan được lấy ý kiến trả lời Bộ Tài chính bằng văn bản trong thời hạn 07 ngày làm việc kể từ ngày nhận được hồ sơ lấy ý kiến;"
+      },
+      {
+        "rank": 6,
+        "score": 0.674,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000351_c8e8634e5c15",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Bộ Tài chính lấy ý kiến của Bộ Ngoại giao, Bộ Tư pháp; Bộ Công an, Bộ Quốc phòng (đối với dự án thuộc lĩnh vực an ninh, quốc phòng) và các cơ quan liên quan về đề xuất đàm phán điều ước quốc tế về vay ODA, vay ưu đãi nước ngoài. Các cơ quan được lấy ý kiến trả lời Bộ Tài chính bằng văn bản trong thời hạn 07 ngày làm việc kể từ ngày nhận được hồ sơ lấy ý kiến;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6722,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000036_c8c2e773495f",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Hồ sơ yêu cầu cấp ý kiến pháp lý đối với các thỏa thuận vay ODA, vay ưu đãi nước ngoài nhân danh Chính phủ gồm:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6687,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000295_847bed2e1e26",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Các bộ, cơ quan trung ương, Ủy ban nhân dân cấp tỉnh, gửi Đề xuất khoản vay ODA, vay ưu đãi nước ngoài cho Bộ Tài chính theo Mẫu tại Phụ lục II ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6671,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000029_8486919bad54",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Các bộ, cơ quan trung ương, Ủy ban nhân dân cấp tỉnh, gửi Đề xuất khoản vay ODA, vay ưu đãi nước ngoài cho Bộ Tài chính theo Mẫu tại Phụ lục II ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6652,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000039_b2696ac3aa63",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Trường hợp thay đổi các nội dung của Đề xuất khoản vay đã được Thủ tướng Chính phủ phê duyệt quy định tại điểm c khoản 1 của Điều này, trừ nội dung quy định tại điểm a, khoản 3 Điều này: Cơ quan đề xuất khoản vay gửi văn bản, báo cáo về lý do điều chỉnh để Bộ Tài chính trình Thủ tướng Chính phủ xem xét, phê duyệt trước khi thực hiện các thủ tục phê duyệt đầu tư hoặc điều chỉnh phê duyệt đầu tư theo quy định;"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3315,
+    "reasoning": "Đã tìm thấy quy định tại Nghị định 119/2026/NĐ-CP: trong thời hạn 05 ngày làm việc, Bộ Tài chính có ý kiến bằng văn bản đề nghị cơ quan đề xuất khoản vay hoàn thiện nội dung, hồ sơ khi hồ sơ không hợp lệ hoặc nội dung đề xuất không phù hợp."
+  }
+]

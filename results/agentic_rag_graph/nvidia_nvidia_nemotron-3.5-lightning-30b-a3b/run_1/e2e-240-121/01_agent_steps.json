@@ -1,0 +1,344 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản gốc theo tiêu đề hoặc số hiệu để lấy nội dung điều 6",
+    "llm_ms": 1168,
+    "tool_ms": 13,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, content_text FROM documents WHERE title ILIKE '%Nghị quyết 254/2025%' OR so_ky_hieu ILIKE '%254/2025%' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai, Điểm d, Khoản 1, Điều 6 quy định cụ thể nội dung gì về “Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất”?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi bước 1: Cột content_text không tồn tại ở bảng documents. Cần JOIN bảng document_chunks để lấy nội dung đoạn luật.",
+    "llm_ms": 956,
+    "tool_ms": 30,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, c.content_text FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.title ILIKE '%Nghị quyết 254/2025%' OR d.so_ky_hieu ILIKE '%254/2025%' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "186273",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "so_ky_hieu": "254/2025/QH15",
+        "content_text": "Các trường hợp khác do Chính phủ quy định."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn nội dung chi tiết về Điều 6 để xác định nội dung cụ thể về nguyên tắc định giá, thời điểm thu thập thông tin và phương pháp định giá đất",
+    "llm_ms": 50514,
+    "tool_ms": 838,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị quyết số 254/2025/QH15 Điều 6 nguyên tắc định giá đất thời điểm thu thập thông pháp định giá",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7824,
+        "chunk_id": "186273_000081_3dda201200ee",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Phương pháp định giá đất theo nguyên tắc thị trường;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7813,
+        "chunk_id": "186273_000080_fb17694be6e1",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Việc định giá đất phải bảo đảm các nguyên tắc sau đây:"
+      },
+      {
+        "rank": 3,
+        "score": 0.7717,
+        "chunk_id": "186273_000082_7d02febef0f6",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Tuân thủ đúng phương pháp, trình tự, thủ tục định giá đất;"
+      },
+      {
+        "rank": 4,
+        "score": 0.7675,
+        "chunk_id": "186273_000083_7c830743020e",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Bảo đảm trung thực, khách quan, công khai, minh bạch;"
+      },
+      {
+        "rank": 5,
+        "score": 0.7562,
+        "chunk_id": "186273_000087_1db002ac24f1",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Các phương pháp định giá đất theo quy định của Chính phủ."
+      },
+      {
+        "rank": 6,
+        "score": 0.7362,
+        "chunk_id": "186273_000085_fa38bea8af3c",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Bảo đảm hài hòa lợi ích giữa Nhà nước, người sử dụng đất và nhà đầu tư."
+      },
+      {
+        "rank": 7,
+        "score": 0.7232,
+        "chunk_id": "186273_000084_7832399ab7b4",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Bảo đảm tính độc lập giữa tổ chức tư vấn xác định giá đất, Hội đồng thẩm định bảng giá đất, thẩm định hệ số điều chỉnh giá đất và cơ quan hoặc người có thẩm quyền quyết định giá đất;"
+      },
+      {
+        "rank": 8,
+        "score": 0.705,
+        "chunk_id": "3ca00970-8ed7-11f1-b046-bd1a4040a511_000003_cb7890c388d8",
+        "doc_id": "3ca00970-8ed7-11f1-b046-bd1a4040a511",
+        "so_ky_hieu": "86/2026/QĐ-UBND",
+        "title": "Quyết định số 86/2026/QĐ-UBND quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Hệ số điều chỉnh giá đất quy định tại Quyết định này được áp dụng để xác định giá đất đối với các trường hợp quy định tại khoản 6 Điều 3 và Điều 5 Nghị quyết số 254/2025/QH15."
+      },
+      {
+        "rank": 9,
+        "score": 0.704,
+        "chunk_id": "187149_000031_de22e02df1ac",
+        "doc_id": "187149",
+        "so_ky_hieu": "85/2025/NQ-HĐND",
+        "title": "Nghị quyết số 85/2025/NQ-HĐND Quyết định bảng giá đất lần đầu sử dụng từ ngày 01/01/2026 trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Trường hợp các hồ sơ thực hiện thủ tục hành chính đã tiếp nhận đầy đủ, hợp lệ theo quy định trước ngày Nghị quyết này có hiệu lực thi hành thì áp dụng giá đất tại thời điểm tiếp nhận hồ sơ, trừ trường hợp quy định tại điểm a khoản 3 Điều 155 Luật Đất đai năm 2024."
+      },
+      {
+        "rank": 10,
+        "score": 0.6992,
+        "chunk_id": "186273_000086_af19cbde4b5e",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Thông tin giá đất đầu vào quy định tại các điểm a, b và c khoản 3 Điều 158 của Luật Đất đai để xây dựng, sửa đổi, bổ sung bảng giá đất, hệ số điều chỉnh giá đất là thông tin được hình thành trong thời gian 24 tháng trở về trước tính từ thời điểm có văn bản giao nhiệm vụ xây dựng, sửa đổi, bổ sung bảng giá đất, hệ số điều chỉnh giá đất của cơ quan nhà nước có thẩm quyền."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Đã tìm thấy văn bản gốc (doc_id 186273) chứa Điều 6 Khoản 1. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-01-01 không.",
+    "llm_ms": 969,
+    "tool_ms": 232,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "186273"
+      ],
+      "doc_ids_used": [
+        "186273"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm các nội dung chi tiết hơn về Điều 6 Khoản 1 (đặc biệt là Điểm d) và các điều khoản liên quan đến nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất từ văn bản Nghị quyết 254/2025/QH15.",
+    "llm_ms": 1148,
+    "tool_ms": 245,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị quyết 254/2025/QH15 Điều 6 nguyên tắc định giá đất thời điểm thu thập thông tin phương pháp định giá đất điểm d",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7795,
+        "chunk_id": "186273_000082_7d02febef0f6",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Tuân thủ đúng phương pháp, trình tự, thủ tục định giá đất;"
+      },
+      {
+        "rank": 2,
+        "score": 0.779,
+        "chunk_id": "186273_000080_fb17694be6e1",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Việc định giá đất phải bảo đảm các nguyên tắc sau đây:"
+      },
+      {
+        "rank": 3,
+        "score": 0.7775,
+        "chunk_id": "186273_000081_3dda201200ee",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Phương pháp định giá đất theo nguyên tắc thị trường;"
+      },
+      {
+        "rank": 4,
+        "score": 0.7623,
+        "chunk_id": "186273_000083_7c830743020e",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Bảo đảm trung thực, khách quan, công khai, minh bạch;"
+      },
+      {
+        "rank": 5,
+        "score": 0.7499,
+        "chunk_id": "186273_000087_1db002ac24f1",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Các phương pháp định giá đất theo quy định của Chính phủ."
+      },
+      {
+        "rank": 6,
+        "score": 0.7387,
+        "chunk_id": "186273_000085_fa38bea8af3c",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Bảo đảm hài hòa lợi ích giữa Nhà nước, người sử dụng đất và nhà đầu tư."
+      },
+      {
+        "rank": 7,
+        "score": 0.7345,
+        "chunk_id": "186273_000084_7832399ab7b4",
+        "doc_id": "186273",
+        "so_ky_hieu": "254/2025/QH15",
+        "title": "Nghị quyết số 254/2025/QH15 Quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Nguyên tắc định giá đất, thời điểm thu thập thông tin, phương pháp định giá đất\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ, CHÍNH SÁCH THÁO GỠ KHÓ KHĂN,\"}}",
+        "text": "Bảo đảm tính độc lập giữa tổ chức tư vấn xác định giá đất, Hội đồng thẩm định bảng giá đất, thẩm định hệ số điều chỉnh giá đất và cơ quan hoặc người có thẩm quyền quyết định giá đất;"
+      },
+      {
+        "rank": 8,
+        "score": 0.698,
+        "chunk_id": "3ca00970-8ed7-11f1-b046-bd1a4040a511_000003_cb7890c388d8",
+        "doc_id": "3ca00970-8ed7-11f1-b046-bd1a4040a511",
+        "so_ky_hieu": "86/2026/QĐ-UBND",
+        "title": "Quyết định số 86/2026/QĐ-UBND quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Hệ số điều chỉnh giá đất quy định tại Quyết định này được áp dụng để xác định giá đất đối với các trường hợp quy định tại khoản 6 Điều 3 và Điều 5 Nghị quyết số 254/2025/QH15."
+      },
+      {
+        "rank": 9,
+        "score": 0.69,
+        "chunk_id": "184666_000012_fd8670c0963b",
+        "doc_id": "184666",
+        "so_ky_hieu": "33/2025/NQ-HĐND",
+        "title": "Nghị quyết số 33/2025/NQ-HĐND Ban hành quy định về Bảng giá đất lần đầu năm 2026 trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Nguyên tắc khi xác định giá đất\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thực hiện theo quy định tại khoản 1 Điều 158 Luật Đất đai năm 2024."
+      },
+      {
+        "rank": 10,
+        "score": 0.6893,
+        "chunk_id": "183266_000019_979189bd7304",
+        "doc_id": "183266",
+        "so_ky_hieu": "138/2025/QĐ-UBND",
+        "title": "Quyết định số 138/2025/QĐ-UBND Ban hành quy định định mức kinh tế - kỹ thuật lập, điều chỉnh quy hoạch, kế hoạch sử dụng đất trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Cơ sở xây dựng định mức\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Nghị định số 226/2025/NĐ-CP ngày 15 tháng 8 năm 2025 của Chính phủ về việc sửa đổi, bổ sung một số điều của các Nghị định quy định chi tiết thi hành Luật Đất đai;"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2823,
+    "reasoning": "Đã tìm thấy nội dung chính của Điều 6 Khoản 1 Nghị quyết 254/2025/QH15 về nguyên tắc định giá đất tại thời điểm 2026-01-01. Văn bản còn hiệu lực, không có văn bản sửa đổi/bãi bỏ. Cần tổng hợp 4 nguyên tắc chính từ các chunk đã đọc."
+  }
+]

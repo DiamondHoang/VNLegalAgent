@@ -1,0 +1,476 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản Nghị định số 218/2025/NĐ-CP để lấy chunk chứa Khoản 1, Điều 7 về Mức phạt tiền và thẩm quyền xử phạt.",
+    "llm_ms": 1354,
+    "tool_ms": 11,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: jsonb ~~ unknown\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT c.content_text, c.chunk_id, c.doc_id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc FROM document_chunks c JOIN documents d ON c.doc_id = d.id WHERE d.so_ky_hieu ILIKE '%218/2025/NĐ-CP%' AND c.hierarchy_path LIKE '%Điều 7%' AND c.chunk_type = 'điều' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: jsonb ~~ unknown\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-08-05.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu, Khoản 1, Điều 7 quy định cụ thể nội dung gì về “Mức phạt tiền và thẩm quyền xử phạt”?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn JSONB bằng phép cast sang text và điều chỉnh điều kiện tìm kiếm điều 7 đúng theo cấu trúc hierarchy_path JSONB",
+    "llm_ms": 1536,
+    "tool_ms": 83,
+    "error": null,
+    "args": {
+      "sql": "SELECT c.content_text, c.chunk_id, c.doc_id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc FROM document_chunks c JOIN documents d ON c.doc_id = d.id WHERE d.so_ky_hieu ILIKE '%218/2025/NĐ-CP%' AND c.hierarchy_path::text LIKE '%Điều 7%' AND c.chunk_type = 'điều' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 695,
+    "tool_ms": 735,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định số 218/2025/NĐ-CP Khoản 1 Điều 7 mức phạt thẩm quyền xử phạt",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7249,
+        "chunk_id": "180281_000092_b2d63adaa69e",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức phạt tiền và thẩm quyền xử phạt\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Thẩm quyền phạt tiền của các chức danh tại Mục 12 Chương II, Mục 2 Chương III Nghị định này là thẩm quyền đối với cá nhân; thẩm quyền phạt tiền đối với tổ chức bằng 02 lần thẩm quyền phạt tiền đối với cá nhân."
+      },
+      {
+        "rank": 2,
+        "score": 0.7148,
+        "chunk_id": "c30f4280-751b-11f1-9da1-8d4aca03d986_000009_47e17df70cf6",
+        "doc_id": "c30f4280-751b-11f1-9da1-8d4aca03d986",
+        "so_ky_hieu": "56/2026/NQ-HĐND",
+        "title": "Nghị quyết số 56/2026/NQ-HĐND Quy định về mức tiền phạt đối với một số hành vi vi phạm hành chính trong lĩnh vực an ninh, trật tự, an toàn xã hội; giao thông đường bộ liên quan trật tự đô thị trên địa bàn thành phố Hà Nội (thực hiện điểm b khoản 1 Điều 14 Luật Thủ đô số 02/2026/QH16)",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung chính sách\"}}",
+        "text": "Thẩm quyền xử phạt\nNgười có thẩm quyền xử phạt đối với các hành vi vi phạm quy định tại Nghị định số 282/2025/NĐ-CP, Nghị định số 168/2024/NĐ-CP và Nghị định số 189/2025/NĐ-CP của Chính phủ quy định chi tiết Luật Xử lý vi phạm hành chính về thẩm quyền xử phạt vi phạm hành chính có thẩm quyền xử phạt tương ứng với hành vi vi phạm quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 3,
+        "score": 0.7117,
+        "chunk_id": "183403_000036_e5335b082cff",
+        "doc_id": "183403",
+        "so_ky_hieu": "20/2025/NQ-HĐND",
+        "title": "Nghị quyết số 20/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ, thời gian hỗ trợ, tiêu chí và đối tượng được hỗ trợ thuê trực tiếp tài sản kết cấu hạ tầng khoa học và công nghệ không thông qua đấu giá để hoạt động",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "Thực hiện thẩm quyền theo quy định tại điểm c, khoản 3 Điều 7 Nghị quyết số 226/2025/QH15."
+      },
+      {
+        "rank": 4,
+        "score": 0.7104,
+        "chunk_id": "ef1b3830-657a-11f1-93be-f3ea99be3542_000010_c8bfbfa9c5c9",
+        "doc_id": "ef1b3830-657a-11f1-93be-f3ea99be3542",
+        "so_ky_hieu": "13/2026/NQ-HĐND",
+        "title": "Nghị quyết số 13/2026/NQ-HĐND Quy định mức tiền phạt đối với một số hành vi vi phạm hành chính trong lĩnh vực văn hóa, quảng cáo trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Thẩm quyền xử phạt\"}}",
+        "text": "Người có thẩm quyền phạt tiền đối với các hành vi vi phạm hành chính quy định tại Nghị định số 87/2026/NĐ-CP có thẩm quyền xử phạt tương ứng với mức tiền phạt đối với các hành vi vi phạm quy định tại Điều 4 Nghị quyết này."
+      },
+      {
+        "rank": 5,
+        "score": 0.7058,
+        "chunk_id": "186752_000027_3c6569340bfd",
+        "doc_id": "186752",
+        "so_ky_hieu": "31/2026/NĐ-CP",
+        "title": "Nghị định số 31/2026/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực lưu trữ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức phạt tiền; thẩm quyền xử phạt đối với cá nhân, tổ chức\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thẩm quyền xử phạt của các chức danh được quy định tại Nghị định này là thẩm quyền xử phạt đối với một hành vi vi phạm hành chính của cá nhân. Trong trường hợp phạt tiền, thẩm quyền phạt tiền được xác định căn cứ vào mức tối đa của khung tiền phạt quy định đối với từng hành vi vi phạm cụ thể; thẩm quyền xử phạt đối với tổ chức gấp hai lần thẩm quyền xử phạt đối với cá nhân."
+      },
+      {
+        "rank": 6,
+        "score": 0.7001,
+        "chunk_id": "f8f22070-50e0-11f1-bc86-e1295469da47_000048_d52b78bb586f",
+        "doc_id": "f8f22070-50e0-11f1-bc86-e1295469da47",
+        "so_ky_hieu": "98/2026/NĐ-CP",
+        "title": "Nghị định 98/2026/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực bảo trợ, trợ giúp xã hội và trẻ em",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức phạt tiền, thẩm quyền áp dụng mức phạt tiền\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thẩm quyền xử phạt vi phạm hành chính của một chức danh quy định tại Điều 39, Điều 40, Điều 41, Điều 42, Điều 43, Điều 44 và Điều 45 Nghị định này là thẩm quyền áp dụng đối với một hành vi vi phạm hành chính của cá nhân; trong trường hợp phạt tiền, thẩm quyền xử phạt vi phạm hành chính đối với tổ chức gấp hai lần thẩm quyền xử phạt đối với cá nhân có cùng hành vi vi phạm."
+      },
+      {
+        "rank": 7,
+        "score": 0.6992,
+        "chunk_id": "187553_000591_2acd4f094e93",
+        "doc_id": "187553",
+        "so_ky_hieu": "79/2026/NĐ-CP",
+        "title": "Nghị định số 79/2026/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quản lý, bảo vệ biên giới quốc gia",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức phạt tiền và thẩm quyền phạt tiền trong lĩnh vực quản lý, bảo vệ biên giới quốc gia\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Thẩm quyền xử phạt vi phạm hành chính quy định tại Chương III Nghị định này là thẩm quyền xử phạt đối với cá nhân. Trong trường hợp phạt tiền, thẩm quyền xử phạt đối với tổ chức bằng hai lần thẩm quyền xử phạt đối với cá nhân."
+      },
+      {
+        "rank": 8,
+        "score": 0.6975,
+        "chunk_id": "187553_000054_eadca61606c5",
+        "doc_id": "187553",
+        "so_ky_hieu": "79/2026/NĐ-CP",
+        "title": "Nghị định số 79/2026/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quản lý, bảo vệ biên giới quốc gia",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức phạt tiền và thẩm quyền phạt tiền trong lĩnh vực quản lý, bảo vệ biên giới quốc gia\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Thẩm quyền xử phạt vi phạm hành chính quy định tại Chương III Nghị định này là thẩm quyền xử phạt đối với cá nhân. Trong trường hợp phạt tiền, thẩm quyền xử phạt đối với tổ chức bằng hai lần thẩm quyền xử phạt đối với cá nhân."
+      },
+      {
+        "rank": 9,
+        "score": 0.6967,
+        "chunk_id": "179347_000052_f43559d6c0d2",
+        "doc_id": "179347",
+        "so_ky_hieu": "189/2025/NĐ-CP",
+        "title": "Nghị định số 189/2025/NĐ-CP Quy định chi tiết Luật Xử lý vi phạm hành chính \nvề thẩm quyền xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thẩm quyền của Thanh tra\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Phạt tiền đến 10% mức tiền phạt tối đa đối với lĩnh vực tương ứng quy định tại Điều 24 của Luật Xử lý vi phạm hành chính;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6961,
+        "chunk_id": "187101_000043_f8938c30627b",
+        "doc_id": "187101",
+        "so_ky_hieu": "340/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 340/2025/NĐ-CP QUY ĐỊNH VỀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC TIỀN TỆ VÀ NGÂN HÀNG",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hình thức xử phạt, mức phạt tiền, thẩm quyền phạt tiền, biện pháp khắc phục hậu quả và nguyên tắc xử phạt\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thẩm quyền phạt tiền của từng chức danh quy định tại Chương III Nghị định này là thẩm quyền áp dụng đối với một hành vi vi phạm hành chính của cá nhân và được xác định căn cứ vào mức phạt tiền tối đa áp dụng đối với cá nhân quy định tại điểm a, b khoản này. Mức phạt tiền theo thẩm quyền đối với một hành vi vi phạm hành chính của tổ chức bằng 02 lần mức phạt tiền đối với cá nhân."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 và 2 tìm không thấy nội dung chính xác do lỗi toán tử JSONB và không khớp điều 7. Bước 3 tìm được kết quả rank 1 trùng khớp exactly với tiêu đề 'Mức phạt tiền và thẩm quyền xử phạt' trong Điều 7 của Nghị định 218/2025/NĐ-CP (Khoản 3). Cần đọc thêm chunk khác cùng doc_id 180281 để kiểm tra Khoản 1 và xác định trạng thái hiệu lực tại 2025-08-05.",
+    "llm_ms": 1467,
+    "tool_ms": 182,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định số 218/2025/NĐ-CP Khoản 1 Điều 7 mức phạt thẩm quyền xử phạt",
+      "doc_ids": [
+        "180281"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7249,
+        "chunk_id": "180281_000092_b2d63adaa69e",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức phạt tiền và thẩm quyền xử phạt\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Thẩm quyền phạt tiền của các chức danh tại Mục 12 Chương II, Mục 2 Chương III Nghị định này là thẩm quyền đối với cá nhân; thẩm quyền phạt tiền đối với tổ chức bằng 02 lần thẩm quyền phạt tiền đối với cá nhân."
+      },
+      {
+        "rank": 2,
+        "score": 0.69,
+        "chunk_id": "180281_000091_e73dd3701d8a",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức phạt tiền và thẩm quyền xử phạt\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Mức phạt tiền quy định tại Chương II; Chương III Nghị định này là mức phạt được áp dụng đối với hành vi vi phạm hành chính của cá nhân. Đối với tổ chức có cùng hành vi vi phạm, mức phạt tiền bằng 02 lần mức phạt tiền đối với cá nhân."
+      },
+      {
+        "rank": 3,
+        "score": 0.6491,
+        "chunk_id": "180281_000458_42c9a73016d8",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 55\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Quản lý thị trường\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 7.500.000 đồng;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6396,
+        "chunk_id": "180281_000518_30b4de7d4a7b",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 57\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Cảnh sát biển Việt Nam\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 75.000.000 đồng;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6359,
+        "chunk_id": "180281_000440_d4acdea6be4a",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 54\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Công an nhân dân\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 75.000.000 đồng;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6357,
+        "chunk_id": "180281_000001_15dfe963b146",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Nghị định này quy định về hành vi vi phạm hành chính; hành vi vi phạm hành chính đã kết thúc và hành vi vi phạm hành chính đang thực hiện; hình thức xử phạt, mức xử phạt, biện pháp khắc phục hậu quả đối với từng hành vi vi phạm hành chính; đối tượng bị xử phạt; thẩm quyền xử phạt, mức phạt tiền cụ thể theo từng chức danh và thẩm quyền lập biên bản đối với vi phạm hành chính; việc thi hành các hình thức xử phạt vi phạm hành chính, các biện pháp khắc phục hậu quả trong lĩnh vực quốc phòng, cơ yếu."
+      },
+      {
+        "rank": 7,
+        "score": 0.6333,
+        "chunk_id": "180281_000090_4242dcefd824",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức phạt tiền và thẩm quyền xử phạt\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Mức phạt tiền tối đa đối với cá nhân trong lĩnh vực quốc phòng, cơ yếu là 75.000.000 đồng và 150.000.000 đồng đối với tổ chức."
+      },
+      {
+        "rank": 8,
+        "score": 0.6329,
+        "chunk_id": "180281_000499_6e4051840db9",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 57\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Cảnh sát biển Việt Nam\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 7.500.000 đồng;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6311,
+        "chunk_id": "180281_000496_353b6e0210f4",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 57\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Cảnh sát biển Việt Nam\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 3.750.000 đồng;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6302,
+        "chunk_id": "180281_000469_144df2cd0bc7",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 55\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Quản lý thị trường\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 75.000.000 đồng;"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm nội dung Khoản 1 Điều 7 về mức phạt và thẩm quyền xử phạt trong văn bản 218/2025/NĐ-CP",
+    "llm_ms": 1088,
+    "tool_ms": 61,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định số 218/2025/NĐ-CP Khoản 1 Điều 7 mức phạt thẩm quyền xử phạt",
+      "doc_ids": [
+        "180281"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7249,
+        "chunk_id": "180281_000092_b2d63adaa69e",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức phạt tiền và thẩm quyền xử phạt\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Thẩm quyền phạt tiền của các chức danh tại Mục 12 Chương II, Mục 2 Chương III Nghị định này là thẩm quyền đối với cá nhân; thẩm quyền phạt tiền đối với tổ chức bằng 02 lần thẩm quyền phạt tiền đối với cá nhân."
+      },
+      {
+        "rank": 2,
+        "score": 0.69,
+        "chunk_id": "180281_000091_e73dd3701d8a",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức phạt tiền và thẩm quyền xử phạt\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Mức phạt tiền quy định tại Chương II; Chương III Nghị định này là mức phạt được áp dụng đối với hành vi vi phạm hành chính của cá nhân. Đối với tổ chức có cùng hành vi vi phạm, mức phạt tiền bằng 02 lần mức phạt tiền đối với cá nhân."
+      },
+      {
+        "rank": 3,
+        "score": 0.6491,
+        "chunk_id": "180281_000458_42c9a73016d8",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 55\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Quản lý thị trường\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 7.500.000 đồng;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6396,
+        "chunk_id": "180281_000518_30b4de7d4a7b",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 57\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Cảnh sát biển Việt Nam\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 75.000.000 đồng;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6359,
+        "chunk_id": "180281_000440_d4acdea6be4a",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 54\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Công an nhân dân\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 75.000.000 đồng;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6357,
+        "chunk_id": "180281_000001_15dfe963b146",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Nghị định này quy định về hành vi vi phạm hành chính; hành vi vi phạm hành chính đã kết thúc và hành vi vi phạm hành chính đang thực hiện; hình thức xử phạt, mức xử phạt, biện pháp khắc phục hậu quả đối với từng hành vi vi phạm hành chính; đối tượng bị xử phạt; thẩm quyền xử phạt, mức phạt tiền cụ thể theo từng chức danh và thẩm quyền lập biên bản đối với vi phạm hành chính; việc thi hành các hình thức xử phạt vi phạm hành chính, các biện pháp khắc phục hậu quả trong lĩnh vực quốc phòng, cơ yếu."
+      },
+      {
+        "rank": 7,
+        "score": 0.6333,
+        "chunk_id": "180281_000090_4242dcefd824",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức phạt tiền và thẩm quyền xử phạt\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Mức phạt tiền tối đa đối với cá nhân trong lĩnh vực quốc phòng, cơ yếu là 75.000.000 đồng và 150.000.000 đồng đối với tổ chức."
+      },
+      {
+        "rank": 8,
+        "score": 0.6329,
+        "chunk_id": "180281_000499_6e4051840db9",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 57\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Cảnh sát biển Việt Nam\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 7.500.000 đồng;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6311,
+        "chunk_id": "180281_000496_353b6e0210f4",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 57\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Cảnh sát biển Việt Nam\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 3.750.000 đồng;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6302,
+        "chunk_id": "180281_000469_144df2cd0bc7",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 12\", \"điều\": {\"nhãn\": \"Điều 55\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Quản lý thị trường\"}, \"tiêu_đề\": \"THẨM QUYỀN LẬP BIÊN BẢN VÀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Phạt tiền đến 75.000.000 đồng;"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem Nghị định 218/2025/NĐ-CP có bị sửa đổi/bãi bỏ trước ngày 2025-08-05 hay không",
+    "llm_ms": 1116,
+    "tool_ms": 30,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "180281"
+      ],
+      "doc_ids_used": [
+        "180281"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3501,
+    "reasoning": "Đã tìm thấy nội dung Khoản 1 Điều 7 của Nghị định 218/2025/NĐ-CP qua semantic_search trên doc_id 180281. Cần trả lời câu hỏi về mức phạt tiền và thẩm quyền xử phạt tại ngày 2025-08-05. Kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ (affected_by rỗng), tình trạng hiệu lực là 'Còn hiệu lực'. Cần tổng hợp nội dung chính xác từ các chunk đã đọc."
+  }
+]

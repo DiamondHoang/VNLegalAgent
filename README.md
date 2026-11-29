@@ -1,198 +1,292 @@
-# VNLegalAgent
+﻿# VNLegalAgent
 
-## Chuẩn bị dữ liệu
+**Hỏi đáp pháp luật Việt Nam có truy xuất nguồn, trích dẫn điều khoản và kiểm tra hiệu lực theo thời điểm.**
 
-1. Truy cập [thư mục Google Drive của dự án](https://drive.google.com/drive/folders/1I3vzTAizTtOmZQSP6VEQRjMskaqeg14R?usp=sharing) và tải file ZIP chứa dữ liệu.
-2. Giải nén file ZIP, sau đó đặt thư mục `data` trực tiếp vào thư mục gốc `VNLegalAgent`.
-3. Kiểm tra cấu trúc sau khi giải nén phải có dạng `VNLegalAgent/data/...` như cây thư mục bên dưới, không để lồng thành `VNLegalAgent/data/data/...`.
+Hệ thống dùng 7 agent để lập kế hoạch, tìm văn bản, truy xuất nội dung, duyệt quan hệ pháp lý, phân tích bằng chứng, kiểm tra hiệu lực và tạo câu trả lời. Các baseline BM25, Dense RAG, Hybrid RAG và Agentic RAG dùng chung kho dữ liệu để đối chiếu.
 
-> **Bắt buộc:** Phải tải và đặt dữ liệu đúng vị trí trước khi chạy Docker Compose. PostgreSQL cần `data/export/metadata.json`, `data/export/relationships.json` và `data/processed/document_chunks.json`; Neo4j cần hai file trong `data/export`; Qdrant cần `data/processed/document_chunk_embeddings.jsonl`. Nếu thiếu file, bước khởi tạo/import tương ứng ghi rõ đường dẫn lỗi vào log và giao diện web của database đó chưa được mở.
+![Kiến trúc VNLegalAgent](figures/architecture.png)
 
-## Cấu trúc thư mục
+| Thành phần | Vai trò |
+|---|---|
+| PostgreSQL | Metadata văn bản và nội dung chunk dùng làm nguồn trích dẫn |
+| Qdrant | Tìm kiếm vector với hai phiên bản embedding V1/V2 |
+| BM25 | Chỉ mục từ khóa cục bộ, kết hợp với vector trong Hybrid Retrieval |
+| Neo4j | Quan hệ sửa đổi, bổ sung, bãi bỏ và các liên kết giữa văn bản |
+| NVIDIA API | LLM phục vụ lập kế hoạch, gọi công cụ, phân tích và trả lời |
+| ONNX Runtime | Chạy embedding và reranker cục bộ |
 
-```text
-VNLegalAgent/
-├── crawler/                 # Thu thập dữ liệu văn bản pháp luật
-├── data/                    # Tải từ Google Drive và giải nén vào đây
-│   ├── raw/                 # Dữ liệu thô
-│   ├── cleaned/             # Dữ liệu đã làm sạch
-│   ├── export/              # Dữ liệu import vào PostgreSQL và Neo4j
-│   └── processed/           # Chunks và embeddings cho PostgreSQL/Qdrant
-├── database/
-│   ├── neo4j/               # Job import đồ thị
-│   ├── postgres/            # SQL khởi tạo và nạp PostgreSQL
-│   └── qdrant/              # Job import vector
-├── docs/                    # Tài liệu kiến trúc và kế hoạch
-├── processing/              # Pipeline xử lý, chunk và embedding dữ liệu
-├── src/vnlegalagent/        # Mã nguồn ứng dụng
-├── tests/                   # Test suite
-├── docker-compose.yml       # Cấu hình dịch vụ và các job import
-├── docker-compose.cpu.yml   # Cấu hình chạy bằng CPU
-├── docker-compose.gpu.yml   # Cấu hình chạy bằng NVIDIA GPU
-├── Dockerfile
-├── requirements.txt
-└── README.md
-```
+## Tải dữ liệu và mô hình (làm trước tiên)
 
-## Quy tắc Git bắt buộc
+Thư mục `data/` bị Git ignore nên **không có sẵn khi clone repo**. Tải thư mục `data` về trước khi làm bất kỳ bước nào ở dưới:
 
-**Không commit trực tiếp vào branch `main`.** Mọi thay đổi phải được thực hiện
-trên một branch riêng, sau đó tạo Pull Request để review và merge vào `main`.
+**Link tải: <https://drive.google.com/drive/folders/1I3vzTAizTtOmZQSP6VEQRjMskaqeg14R?usp=sharing>**
 
-## Quy ước commit message
+Giải nén hoặc chép vào thư mục gốc dự án sao cho đường dẫn là `VNLegalAgent/data/...`. Đường dẫn bên trong phải khớp `.env` (`EMBEDDING_MODEL_DIR`, `RERANKER_MODEL_DIR`, `BM25_INDEX_DIR`).
 
-Dự án sử dụng định dạng [Conventional Commits](https://www.conventionalcommits.org/):
+> **Dung lượng:** `data/` nặng khoảng 30 GB, trong đó hai file embedding chiếm 28 GB (mỗi file ~14 GB). Cần chừa đủ ổ đĩa, và thêm dung lượng cho Docker volume khi nạp DB.
+
+### Cấu trúc thư mục `data/`
 
 ```text
-<type>: <mô tả ngắn>
+data/
+├── cleaned/                                   # Dữ liệu đã làm sạch
+│   ├── metadata.parquet                       #   Metadata văn bản        → nạp Neo4j, PostgreSQL
+│   ├── relationships.parquet                  #   Quan hệ giữa văn bản    → nạp Neo4j
+│   └── content.parquet                        #   Nội dung văn bản
+├── processed/                                 # Chunk và embedding (~28 GB)
+│   ├── document_chunks.json                   #   Các chunk đã chia
+│   ├── document_chunk_embeddings.V1.jsonl     #   Embedding V1 → Qdrant `document_chunks_full`
+│   └── document_chunk_embeddings.V2.jsonl     #   Embedding V2 → Qdrant `document_chunks_full_v2`
+├── models/                                    # Mô hình ONNX chạy cục bộ (~1 GB)
+│   ├── bge-m3-smoke/                          #   Embedding truy vấn
+│   └── bge-reranker-v2-m3/                    #   Reranker (cần GPU CUDA)
+├── bm25/                                      # Chỉ mục BM25; loader dựng lại từ PostgreSQL nếu thiếu
+├── raw/                                       # Dữ liệu thô từ crawler (chỉ cần để chạy lại crawler/processing)
+└── eda/                                       # Báo cáo khám phá dữ liệu (không bắt buộc)
 ```
 
-Một số `type` thường dùng:
+Để **nạp DB và chạy truy xuất**, bắt buộc phải có `cleaned/`, `processed/` và `models/`. `raw/` và `eda/` chỉ dùng khi chạy lại pipeline trong `crawler/` và `processing/`.
 
-- `feat`: thêm tính năng mới.
-- `fix`: sửa lỗi.
-- `docs`: chỉ thay đổi tài liệu.
-- `refactor`: tái cấu trúc code nhưng không thay đổi hành vi.
-- `test`: thêm hoặc sửa kiểm thử.
-- `perf`: cải thiện hiệu năng.
-- `chore`: công việc bảo trì, cấu hình hoặc dependency.
+## Cài đặt
 
-Viết mô tả ngắn gọn, dùng chữ thường và không đặt dấu chấm ở cuối. Ví dụ:
+ Chạy các lệnh dưới đây bằng **PowerShell tại thư mục gốc dự án**, trừ khi có hướng dẫn chuyển thư mục.
 
-```text
-feat: add document detail parser
-fix: preserve chunk hierarchy
-docs: add commit conventions
-refactor: move imports to module level
-```
+> **Bắt buộc cài Python 3.12**. Python 3.11 trở xuống hoặc 3.13 trở lên không cài được backend. Có thể cài 3.12 song song với bản khác và chọn bằng `py -3.12` (Windows) hoặc `python3.12` (Linux/macOS). Kiểm tra bằng `py -3.12 --version`.
 
-Với thay đổi không tương thích ngược, thêm `!` sau `type`, ví dụ:
-`feat!: change document response schema`.
-
-## Quy trình commit
-
-1. Đồng bộ branch `main`:
-
-   ```powershell
-   git switch main
-   git pull origin main
-   ```
-
-2. Tạo branch cho công việc. Dùng tên ngắn, mô tả rõ mục đích:
-
-   ```powershell
-   git switch -c feature/ten-chuc-nang
-   ```
-
-   Ví dụ:
-
-   ```powershell
-   git switch -c feature/document-chunker
-   git switch -c fix/chunk-hierarchy
-   ```
-
-3. Kiểm tra các file thay đổi trước khi commit:
-
-   ```powershell
-   git status
-   git diff
-   ```
-
-4. Chỉ thêm các file thuộc công việc hiện tại, rồi commit:
-
-   ```powershell
-   git add processing/chunk_documents.py
-   git commit -m "feat: them document chunker"
-   ```
-
-5. Push branch lên remote:
-
-   ```powershell
-   git push -u origin feature/ten-chuc-nang
-   ```
-
-6. Tạo Pull Request từ branch của bạn vào `main`. Chỉ merge sau khi đã review.
-
-## Trước khi tạo Pull Request
+### Môi trường CPU
 
 ```powershell
-git status
-git diff main...HEAD
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install --no-deps -e ./backend
+Copy-Item .env.example .env
 ```
 
-- Không đưa `.venv`, file checkpoint, embedding output hoặc dữ liệu sinh ra vào commit.
-- Không dùng `git add .` nếu chưa kiểm tra `git status`.
-- Không dùng `git push origin main`.
+Lệnh cài editable (`-e ./backend`) giúp các script import được `vnlegalagent` từ mọi thư mục. `--no-deps` dùng lại các thư viện đã cài từ requirements.
 
-## Chạy Docker Compose với CPU hoặc GPU
+Trên Linux/macOS, tạo môi trường bằng `python3.12 -m venv .venv`, thay đường dẫn Python bằng `.venv/bin/python` và dùng `cp .env.example .env`.
 
-Mặc định chạy với CPU:
+### Cần cài những gói nào?
+
+| File | Nội dung |
+|---|---|
+| `requirements.txt` | Bộ cài CPU: common + backend + `onnxruntime` |
+| `requirements-common.txt` | Crawler và xử lý dữ liệu: Scrapy, PyArrow, lxml, NumPy, tokenizers, Hugging Face Hub |
+| `requirements-backend.txt` | LangChain/LangGraph, `langchain-openai`, HTTPX, Pydantic, driver DB, SciPy và công cụ test/lint |
+| `requirements-gpu.txt` | Common + backend + ONNX Runtime GPU |
+
+**Sau khi cài `requirements.txt`, không cần cài riêng `langchain-openai`, `httpx` hay `pytest`.** Các gói này đã nằm trong danh sách phụ thuộc. `langchain-openai` phục vụ agent gọi công cụ qua API NVIDIA tương thích OpenAI; HTTPX phục vụ LLM client.
+
+Kiểm tra môi trường:
 
 ```powershell
-docker compose up -d --build
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -c "import vnlegalagent, langchain_openai, httpx, asyncpg, qdrant_client, neo4j, onnxruntime; print('Dependencies OK')"
 ```
 
-Để chạy với NVIDIA GPU (CUDA 12.8):
+### Môi trường GPU NVIDIA (optional)
+
+Trong môi trường ảo mới, dùng lệnh sau **thay cho** bước cài `requirements.txt`:
 
 ```powershell
-docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+.\.venv\Scripts\python.exe -m pip install -r requirements-gpu.txt
+.\.venv\Scripts\python.exe -m pip install --no-deps -e ./backend
+.\.venv\Scripts\python.exe -c "import onnxruntime as ort; print(ort.get_available_providers())"
 ```
 
-Docker Compose hiện chỉ dựng các cơ sở dữ liệu PostgreSQL, Qdrant và Neo4j (kèm
-các job import dữ liệu), chưa chạy ứng dụng/API.
+Cần driver NVIDIA phù hợp; trên Windows cần Microsoft Visual C++ Runtime. Không cài đồng thời `onnxruntime` và `onnxruntime-gpu` trong cùng môi trường. GPU hoạt động khi danh sách provider có `CUDAExecutionProvider`. PyTorch không bắt buộc cho pipeline ONNX; runner Transformers trong `notebooks/kaggle/` có bộ phụ thuộc riêng.
 
-> **Lưu ý:** Sau khi chạy lệnh, các database và job import cần một khoảng thời gian để nạp hết dữ liệu. Giao diện pgAdmin chỉ khởi động khi PostgreSQL đã nạp document và chunk; Qdrant Dashboard và Neo4j Browser chỉ mở cổng sau khi job import tương ứng kết thúc thành công. Hãy theo dõi log nếu giao diện chưa truy cập được.
+### Công cụ test và lint (optional)
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pytest pytest-asyncio pytest-json-report pytest-cov hypothesis jsonschema testcontainers ruff mypy
+cd backend
+..\.venv\Scripts\python.exe -m pytest tests/unit
+cd ..
+```
+
+Backend dùng chung `.venv` ở gốc, không có môi trường riêng. Danh sách đầy đủ gói dev nằm ở `[project.optional-dependencies].dev` trong `backend/pyproject.toml`.
+
+## Cấu hình `.env`
+
+`.env` bị Git ignore nên không có sẵn khi clone. Tạo từ file mẫu rồi điền giá trị, và khởi động lại script hoặc `docker compose up -d` sau mỗi lần sửa:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**Bắt buộc tự điền** (file mẫu để trống): `NVIDIA_API_KEY` (lấy từ tài khoản NVIDIA), `POSTGRES_PASSWORD` và `NEO4J_PASSWORD` (tự đặt, Docker dùng chính các giá trị này để tạo DB). Các biến còn lại đã có mặc định dùng được.
+
+| Nhóm | Biến (mặc định) | Ý nghĩa |
+|---|---|---|
+| Kết nối DB | `POSTGRES_HOST` (`localhost`), `POSTGRES_PORT` (`5432`), `POSTGRES_USER` (`vnla`), `POSTGRES_DB` (`vnla_full`), `QDRANT_URL` (`http://localhost:6333`), `NEO4J_URI` (`bolt://localhost:7687`), `NEO4J_USER` (`neo4j`) | Khớp `docker-compose.yml`, thường không cần đổi |
+| LLM | `NVIDIA_MODEL`, `NVIDIA_BASE_URL`, `NVIDIA_REASONING_EFFORT` (`off`) | Mô hình, endpoint tương thích OpenAI và mức suy luận |
+| Tốc độ và retry | `NVIDIA_REQUESTS_PER_MINUTE` (`10`), `NVIDIA_TIMEOUT_SECONDS` (`120`), `NVIDIA_MAX_ATTEMPTS` (`5`), `NVIDIA_RETRY_INITIAL/MAX/JITTER_SECONDS` (`15`/`60`/`5`), `NVIDIA_MAX_OUTPUT_TOKENS` (`12288`), `NVIDIA_AGENT_TIMEOUT_SECONDS` (`5`), `NVIDIA_AGENT_MAX_RETRIES` (`4`) | Giới hạn request/phút, timeout, số lần thử và thời gian chờ giữa các lần thử lại, số token đầu ra tối đa |
+| Mô hình cục bộ | `EMBEDDING_MODEL_DIR` (`data/models/bge-m3-smoke`), `RERANKER_MODEL_DIR` (`data/models/bge-reranker-v2-m3`), `BM25_INDEX_DIR` (`data/bm25`) | Đường dẫn tính từ gốc repo, trỏ vào `data/` đã tải |
+| Embedding | `EMBEDDING_VERSION` (`v2`) | Chọn bộ embedding (và collection Qdrant tương ứng) dùng khi chạy e2e và truy xuất: `v1` là `document_chunks_full`, `v2` là `document_chunks_full_v2`. Cả hai đã nạp sẵn, đổi giá trị này là đổi bộ embedding chạy |
+
+### Cấu hình tốt nhất cho e2e
+
+Workflow e2e đọc các biến này. Script test riêng của 4 agent có nhiều biến thể (Query Planning, Legal Document Retrieval, Hybrid Retrieval, Legal Relationship Retrieval) chạy **tất cả** biến thể rồi ghi bảng so sánh; bảng dưới là biến thể tốt nhất đã chọn. Ba agent còn lại chỉ có một cấu hình.
+
+| Biến | Mặc định | Giá trị chọn được |
+|---|---|---|
+| `QUERY_PLANNING_PROMPT` | `few_shot` | `zero_shot_description`, `zero_shot_rules`, `few_shot` |
+| `LEGAL_DOCUMENT_RETRIEVAL_MODE` | `agent` | `deterministic`, `ladder`, `agent` |
+| `HYBRID_RETRIEVAL_RERANK` | `true` | `true`, `false`. Chỉ có tác dụng khi có GPU CUDA, không có thì tự tắt |
+| `HYBRID_RETRIEVAL_RERANK_TOP_K` | `20` | Số ứng viên đưa vào reranker |
+| `LEGAL_RELATIONSHIP_RETRIEVAL_MAX_DEPTH` | `5` | Độ sâu BFS tối đa trong Neo4j, không giới hạn số văn bản (độ sâu 5 cho recall 1.0) |
+| `LEGAL_RELATIONSHIP_RETRIEVAL_TEST_DEPTHS` | `[1,2,3,5]` | Các độ sâu script test so sánh; mốc đối chiếu là độ sâu lớn nhất |
+
+### Chạy thử và baseline
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `TEST_LIMIT` | tắt | Chỉ chạy N câu đầu; bỏ `#` để bật, ví dụ `TEST_LIMIT=5` |
+| `TEST_CONCURRENCY` | `3` | Test từng agent: số câu chạy song song |
+| `E2E_CONCURRENCY` | `1` | e2e: số câu song song (`1` là tuần tự); tăng dần nếu không gặp HTTP 429 |
+| `E2E_DATASET` | `dataset/e2e/e2e_240.jsonl` | Tập câu hỏi cho e2e và baseline |
+| `RAG_MODE` / `RAG_TOP_K` | `bm25` / `20` | `baseline_rag.py`: `bm25`, `dense` hoặc `hybrid`; số đoạn đưa vào prompt |
+| `AGENTIC_MAX_STEPS` / `AGENTIC_GRAPH` | `8` / `0` | `baseline_agentic_rag.py`: số bước tối đa; `1` thêm công cụ `get_relationships` (Neo4j) |
+
+Các biến chạy thử và baseline đang để chú thích trong `.env.example`; bỏ `#` để dùng. Kết quả ghi vào `results/agent-tests/<agent>/<model>/run_N/` và `results/e2e/<tập>/<model>/run_N/`; run dở của cùng model tự chạy tiếp, run đã đủ thì mở run mới.
+
+**Lần đầu:** đặt `TEST_LIMIT=5` và `E2E_CONCURRENCY=1` để thử. Gặp HTTP 429 thì giảm `NVIDIA_REQUESTS_PER_MINUTE` và tăng thời gian chờ retry. Muốn chạy đủ dataset thì bỏ `TEST_LIMIT` ở cả `.env` lẫn terminal.
+
+## Dựng và nạp cơ sở dữ liệu
+
+Từ thư mục gốc, khởi động Docker rồi chạy:
+
+```powershell
+docker compose up -d
+docker compose logs -f loader
+```
+
+Service `loader` chạy một lần rồi thoát. Khi các bước đã hoàn tất, loader ở trạng thái exited là bình thường. Script hỗ trợ bỏ qua phần đã nạp đủ và tiếp tục phần còn dở.
+
+| Bước | Đích | Nguồn |
+|---|---|---|
+| 1 | Neo4j: văn bản và cạnh quan hệ | `metadata.parquet`, `relationships.parquet` |
+| 2 | PostgreSQL + Qdrant `document_chunks_full` | Embedding V1 |
+| 3 | Qdrant `document_chunks_full_v2` | Embedding V2 |
+| 4 | Chỉ mục BM25 cục bộ | Nội dung từ PostgreSQL |
+
+Kiểm tra dịch vụ và hai collection:
 
 ```powershell
 docker compose ps
-docker compose logs -f postgres neo4j-import qdrant-import
+Invoke-RestMethod http://localhost:6333/collections
+.\.venv\Scripts\python.exe -m vnlegalagent.cli health
 ```
 
-Sau khi dữ liệu tương ứng đã nạp xong, có thể truy cập các giao diện web:
+Cổng mặc định: PostgreSQL `5432`, Qdrant `6333`, Neo4j HTTP `7474` và Bolt `7687`. 
 
-- PostgreSQL qua pgAdmin: `http://127.0.0.1:5050`
-- Qdrant Dashboard: `http://127.0.0.1:6333/dashboard`
-- Neo4j Browser: `http://127.0.0.1:7474`
-
-Nếu thiếu dữ liệu, xem lỗi cụ thể bằng `docker compose logs postgres neo4j-import qdrant-import`. Các file khởi tạo PostgreSQL chạy lần lượt theo tên `01-create-documents.sql`, `02-load-documents.sql`, `03-create-and-load-document-chunks.sql` trên volume mới.
-
-## PostgreSQL và Qdrant
-
-PostgreSQL lưu metadata, hierarchy và nội dung của chunk. Qdrant lưu embedding
-`Float16(1024)` và HNSW index. Hai nơi dùng chung `qdrant_id`, là UUID v5 được tạo
-ổn định từ `chunk_id` với namespace của dự án.
-
-Khi chạy Docker Compose trên volume mới:
-
-1. PostgreSQL nạp `document_chunks.json` vào bảng `document_chunks`.
-2. `qdrant-import` đọc streaming `document_chunk_embeddings.jsonl`.
-3. Qdrant tạm tắt vector indexing trong khi bulk upload.
-4. Sau khi upload xong, Qdrant bật HNSW indexing chạy nền.
-
-Theo dõi quá trình upload:
+Để chạy lại loader khi cần:
 
 ```powershell
-docker compose logs -f qdrant-import
+docker compose run --rm loader
 ```
 
-Theo dõi Qdrant:
+Hoặc chỉ dựng DB rồi nạp bằng Python trên máy:
 
 ```powershell
-docker compose logs -f qdrant
+docker compose up -d postgres qdrant neo4j
+.\.venv\Scripts\python.exe backend/scripts/load_all.py
 ```
 
-Qdrant HTTP API và dashboard được mở tại `http://127.0.0.1:6333`. Có thể kiểm tra
-collection bằng:
+## Chạy thử e2e
+
+Tập mặc định là [e2e_240.jsonl](dataset/e2e/e2e_240.jsonl), gồm 240 câu. Sau khi DB và mô hình đã sẵn sàng:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:6333/collections/document_chunks
+$env:TEST_LIMIT = "5"
+$env:E2E_CONCURRENCY = "1"
+.\.venv\Scripts\python.exe backend/scripts/e2e/run_e2e.py
+Remove-Item Env:TEST_LIMIT
+Remove-Item Env:E2E_CONCURRENCY
 ```
 
-Kết quả vector search trả về UUID point. Ứng dụng dùng UUID đó để lấy nội dung
-từ PostgreSQL:
+Hai biến trên chỉ ghi đè cấu hình trong phiên terminal. Muốn chạy đủ dataset, bỏ `TEST_LIMIT` cả trong terminal lẫn `.env`.
 
-```sql
-SELECT chunk_id, doc_id, chunk_type, hierarchy_path, content_text
-FROM document_chunks
-WHERE qdrant_id = ANY(:qdrant_ids);
+Kết quả nằm ở `results/e2e/<dataset>/<model>/run_N/`: `config.json`, `run.log`, `records.jsonl` và thư mục từng câu với log các bước, `final.json`. Run chưa hoàn tất sẽ được chạy tiếp; các câu lỗi được thử lại, run hoàn tất sẽ mở số run mới.
+
+## Test từng agent và các baseline
+
+### Đánh giá agent
+
+```powershell
+.\.venv\Scripts\python.exe backend/scripts/agents/test_query_planning.py
+.\.venv\Scripts\python.exe backend/scripts/agents/test_legal_document_retrieval.py
+.\.venv\Scripts\python.exe backend/scripts/agents/test_hybrid_retrieval.py
+.\.venv\Scripts\python.exe backend/scripts/agents/test_legal_relationship_retrieval.py
+.\.venv\Scripts\python.exe backend/scripts/agents/test_legal_evidence_analysis.py
+.\.venv\Scripts\python.exe backend/scripts/agents/test_temporal_validity_engine.py
+.\.venv\Scripts\python.exe backend/scripts/agents/test_grounded_answer.py
 ```
+
+Dataset ở `dataset/agent-tests/`, kết quả ở `results/agent-tests/`. Cấu hình lấy từ `.env`; xem [hướng dẫn test agent](backend/scripts/agents/README.md) để biết các biến thể và điều kiện riêng.
+
+### Baseline
+
+```powershell
+$env:RAG_MODE = "bm25"       # bm25 | dense | hybrid
+.\.venv\Scripts\python.exe -X utf8 backend/scripts/experiments/baseline_rag.py
+Remove-Item Env:RAG_MODE
+
+.\.venv\Scripts\python.exe -X utf8 backend/scripts/experiments/baseline_agentic_rag.py
+
+$env:AGENTIC_GRAPH = "1"
+.\.venv\Scripts\python.exe -X utf8 backend/scripts/experiments/baseline_agentic_rag.py
+Remove-Item Env:AGENTIC_GRAPH
+```
+
+Các baseline dùng chung LLM và kho dữ liệu. Xem [thiết kế so sánh baseline](docs/baseline-comparison.md).
+
+### Tính chỉ số
+
+Trong `backend/`, thay `<run_dir>` bằng đường dẫn thư mục kết quả:
+
+```powershell
+cd backend
+../.venv/Scripts/python.exe scripts/e2e/score_e2e.py <run_dir>
+../.venv/Scripts/python.exe scripts/experiments/retrieval_metrics.py <run_dir>
+../.venv/Scripts/python.exe scripts/experiments/citation_accuracy.py <run_dir>
+../.venv/Scripts/python.exe scripts/experiments/validity_accuracy.py <run_dir>
+../.venv/Scripts/python.exe scripts/experiments/latency.py <run_dir>
+cd ..
+```
+
+Các script trên tính chỉ số từ kết quả đã lưu, không gọi LLM. `planner_accuracy.py` là một lượt đánh giá riêng **có gọi LLM**. Chấm Answer Correctness bằng `claude_grading.py` với các lệnh `status`, `emb`, `next`, `add`, `summary`; kết quả chấm được giữ ở `results/grading/claude/`.
+
+## Kiểm thử và chất lượng mã
+
+Chạy trong `backend/`, dùng đúng Python của môi trường đã cài:
+
+```powershell
+cd backend
+../.venv/Scripts/python.exe -m pytest tests/unit -q
+../.venv/Scripts/python.exe -m pytest tests/unit/infrastructure -q
+../.venv/Scripts/python.exe -m ruff check .
+../.venv/Scripts/python.exe -m mypy
+cd ..
+```
+
+Integration test nằm trong `backend/tests/integration/`; xem fixture của từng nhóm để chuẩn bị dịch vụ cần thiết. Contract test hiện đọc schema từ `specs/001-legal-qa-multiagent/contracts/` và `docs/architecture_examples/contracts.schema.json`; cần có các fixture này trước khi chạy `pytest tests/contract`. Thư mục ví dụ trong `docs` đã được dọn, còn `.tex` đã nhúng nội dung để biên dịch độc lập với các file ví dụ đó.
+
+## Cấu trúc dự án
+
+```text
+backend/       Mã nguồn vnlegalagent, script nạp dữ liệu, đánh giá và test
+crawler/       Thu thập văn bản nguồn
+processing/    Làm sạch, chia chunk, sinh embedding
+notebooks/     Thí nghiệm và runner Kaggle
+data/          Corpus, model và chỉ mục cục bộ — không commit
+dataset/       Dataset đánh giá agent và e2e
+docker/        Dockerfile cho loader
+docs/          Thiết kế kiến trúc và so sánh baseline
+figures/       Sơ đồ kiến trúc
+results/       Kết quả chạy; giữ riêng dữ liệu chấm tay
+```
+
+

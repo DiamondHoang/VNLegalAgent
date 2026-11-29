@@ -1,0 +1,601 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về trách nhiệm về tiền lương, thù lao của người đại diện và kiểm soát viên tại doanh nghiệp nhà nước, lọc theo từ khóa 'tiền lương thù lao người đại diện kiểm soát viên doanh nghiệp nhà nước'.",
+    "llm_ms": 1491,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE title ILIKE '%tiền lương%' AND title ILIKE '%thù lao%' AND title ILIKE '%người đại diện%' AND title ILIKE '%kiểm soát viên%' AND title ILIKE '%doanh nghiệp nhà nước%' LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-09-15.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Hội đồng thành viên hoặc Chủ tịch công ty ở doanh nghiệp nhà nước nắm 100% vốn có trách nhiệm gì về tiền lương, thù lao của người đại diện và kiểm soát viên?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 734,
+    "tool_ms": 472,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hội đồng thành viên chủ tịch công ty doanh nghiệp nhà nước trách nhiệm tiền lương thù lao kiểm soát viên",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7125,
+        "chunk_id": "182977_000104_fc723820a6a7",
+        "doc_id": "182977",
+        "so_ky_hieu": "98/2025/QĐ-UBND",
+        "title": "Quyết định số 98/2025/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Huế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}, \"tiêu_đề\": \"VỊ TRÍ, CHỨC NĂNG, NHIỆM VỤ, QUYỀN HẠN\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 2,
+        "score": 0.709,
+        "chunk_id": "179811_000100_7fc6ef3125e0",
+        "doc_id": "179811",
+        "so_ky_hieu": "69/2025/QĐ-UBND",
+        "title": "Quyết định số 69/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 3,
+        "score": 0.7086,
+        "chunk_id": "178597_000622_5fc4b07d966b",
+        "doc_id": "178597",
+        "so_ky_hieu": "12/2025/NQ-HĐND",
+        "title": "Nghị quyết số 12/2025/NQ-HĐND Sửa đổi, bổ sung một số Điều của Quy định ban hành kèm theo Nghị quyết số 28/2021/NQ-HĐND ngày 08 tháng 12 năm 2021 của Hội đồng nhân dân tỉnh Lào Cai quy định về phân cấp nguồn thu, nhiệm vụ chi; tỷ lệ phần trăm (%) phân chia các khoản thu giữa các cấp ngân sách ở địa phương; định mức phân bổ dự toán chi thường xuyên ngân sách địa phương tỉnh Lào Cai giai đoạn 2022-2025",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 84\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thù lao, tiền lương và lợi ích khác của người quản lý công ty và Kiểm soát viên\"}, \"tiêu_đề\": \"CÔNG TY TRÁCH NHIỆM HỮU HẠN MỘT THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"CÔNG TY TRÁCH NHIỆM HỮU HẠN\"}}",
+        "text": "Chủ sở hữu công ty quyết định mức thù lao, tiền lương và lợi ích khác của thành viên Hội đồng thành viên, Chủ tịch công ty và Kiểm soát viên. Thù lao, tiền lương và lợi ích khác của người quản lý công ty và Kiểm soát viên được tính vào chi phí kinh doanh theo quy định của pháp luật về thuế, pháp luật có liên quan và được thể hiện thành mục riêng trong báo cáo tài chính hằng năm của công ty."
+      },
+      {
+        "rank": 4,
+        "score": 0.7075,
+        "chunk_id": "179888_000099_3ac63c8cc49d",
+        "doc_id": "179888",
+        "so_ky_hieu": "'11/2025/QĐ-UBND",
+        "title": "Quyết định số '11/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 5,
+        "score": 0.7073,
+        "chunk_id": "180719_000100_b5b86c00b5e7",
+        "doc_id": "180719",
+        "so_ky_hieu": "69/2025/QĐ-UBND",
+        "title": "Quyết định số 69/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 6,
+        "score": 0.7072,
+        "chunk_id": "179465_000110_2ce2ab4d2aa4",
+        "doc_id": "179465",
+        "so_ky_hieu": "'01/2025/QĐ-UBND",
+        "title": "Quyết định số '01/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}, \"tiêu_đề\": \"CHỨC NĂNG, NHIỆM VỤ, QUYỀN HẠN\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân cấp tỉnh là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 7,
+        "score": 0.7066,
+        "chunk_id": "179570_000101_954fd8a8eef2",
+        "doc_id": "179570",
+        "so_ky_hieu": "'10/2025/QĐ-UBND",
+        "title": "Quyết định số '10/2025/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ, quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan địa diện chủ sở hữu;"
+      },
+      {
+        "rank": 8,
+        "score": 0.7061,
+        "chunk_id": "e8286710-79a6-11f1-8439-17badf8fb241_000105_35cf52aee273",
+        "doc_id": "e8286710-79a6-11f1-8439-17badf8fb241",
+        "so_ky_hieu": "38/2026/QĐ-UBND",
+        "title": "Quyết định số 38/2026/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN, CƠ CẤU TỔ CHỨC VÀ BIÊN CHẾ\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu."
+      },
+      {
+        "rank": 9,
+        "score": 0.705,
+        "chunk_id": "182192_000099_9ed3f05cb1e7",
+        "doc_id": "182192",
+        "so_ky_hieu": "55/2025/QĐ-UBND",
+        "title": "Quyết định số 55/2025/QĐ-UBND Về việc quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân Thành phố là cơ quan địa diện chủ sở hữu;"
+      },
+      {
+        "rank": 10,
+        "score": 0.7032,
+        "chunk_id": "180398_000100_31b28887b5e0",
+        "doc_id": "180398",
+        "so_ky_hieu": "40/2025/QĐ-UBND",
+        "title": "Quyết định số 40/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Lai Châu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân tỉnh là cơ quan đại diện chủ sở hữu;"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Đã tìm thấy 10 văn bản liên quan đến trách nhiệm về tiền lương, thù lao cho người đại diện và kiểm soát viên tại doanh nghiệp nhà nước. Cần kiểm tra xem các văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2025-09-15 không.",
+    "llm_ms": 1452,
+    "tool_ms": 344,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "182977",
+        "179811",
+        "178597",
+        "179888",
+        "180719",
+        "179465",
+        "179570",
+        "e8286710-79a6-11f1-8439-17badf8fb241",
+        "182192",
+        "180398"
+      ],
+      "doc_ids_used": [
+        "182977",
+        "179811",
+        "178597",
+        "179888",
+        "180719",
+        "179465",
+        "179570",
+        "e8286710-79a6-11f1-8439-17badf8fb241",
+        "182192",
+        "180398"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "182977",
+        "so_ky_hieu": "98/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "179811",
+        "so_ky_hieu": "69/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "178597",
+        "so_ky_hieu": "12/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "184727",
+            "so_ky_hieu": "16/2025/NQ-HĐND",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-01-01",
+            "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+            "affected_by": [
+              {
+                "document_id": "2609f780-6645-11f1-afc5-35b2c6e19ba2",
+                "so_ky_hieu": "04/2026/NQ-HĐND",
+                "relationship": "BAI_BO",
+                "direction": "incoming",
+                "ngay_co_hieu_luc": "2026-06-01",
+                "tinh_trang_hieu_luc": "Còn hiệu lực",
+                "affected_by": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "document_id": "179888",
+        "so_ky_hieu": "'11/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "180719",
+        "so_ky_hieu": "69/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "179465",
+        "so_ky_hieu": "'01/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "179570",
+        "so_ky_hieu": "'10/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "e8286710-79a6-11f1-8439-17badf8fb241",
+        "so_ky_hieu": "38/2026/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "182192",
+        "so_ky_hieu": "55/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "180398",
+        "so_ky_hieu": "40/2025/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản khác có nội dung tương tự về trách nhiệm tiền lương, thù lao cho người đại diện và kiểm soát viên tại doanh nghiệp nhà nước để bổ sung bằng chứng.",
+    "llm_ms": 929,
+    "tool_ms": 283,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "doanh nghiệp nhà nước người đại diện kiểm soát viên tiền lương thù lao hội đồng thành viên nhiệm vụ quyền hạn",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7498,
+        "chunk_id": "182977_000104_fc723820a6a7",
+        "doc_id": "182977",
+        "so_ky_hieu": "98/2025/QĐ-UBND",
+        "title": "Quyết định số 98/2025/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Huế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}, \"tiêu_đề\": \"VỊ TRÍ, CHỨC NĂNG, NHIỆM VỤ, QUYỀN HẠN\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7476,
+        "chunk_id": "e8286710-79a6-11f1-8439-17badf8fb241_000105_35cf52aee273",
+        "doc_id": "e8286710-79a6-11f1-8439-17badf8fb241",
+        "so_ky_hieu": "38/2026/QĐ-UBND",
+        "title": "Quyết định số 38/2026/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN, CƠ CẤU TỔ CHỨC VÀ BIÊN CHẾ\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu."
+      },
+      {
+        "rank": 3,
+        "score": 0.7469,
+        "chunk_id": "179465_000110_2ce2ab4d2aa4",
+        "doc_id": "179465",
+        "so_ky_hieu": "'01/2025/QĐ-UBND",
+        "title": "Quyết định số '01/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}, \"tiêu_đề\": \"CHỨC NĂNG, NHIỆM VỤ, QUYỀN HẠN\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân cấp tỉnh là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 4,
+        "score": 0.7437,
+        "chunk_id": "179160_000111_d6c8ff297332",
+        "doc_id": "179160",
+        "so_ky_hieu": "015/2025/QĐ-UBND",
+        "title": "Quyết định số 015/2025/QĐ-UBND Ban hành quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN, CƠ CẤU TỔ CHỨC VÀ BIÊN CHẾ\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân tỉnh là cơ quan đại diện chủ sở hữu."
+      },
+      {
+        "rank": 5,
+        "score": 0.7387,
+        "chunk_id": "179670_000099_bd24ef0a5ad9",
+        "doc_id": "179670",
+        "so_ky_hieu": "'03/2025/QĐ-UBND",
+        "title": "Quyết định số '03/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm soát, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân tỉnh là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 6,
+        "score": 0.7354,
+        "chunk_id": "180398_000100_31b28887b5e0",
+        "doc_id": "180398",
+        "so_ky_hieu": "40/2025/QĐ-UBND",
+        "title": "Quyết định số 40/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Lai Châu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân tỉnh là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 7,
+        "score": 0.7353,
+        "chunk_id": "179888_000099_3ac63c8cc49d",
+        "doc_id": "179888",
+        "so_ky_hieu": "'11/2025/QĐ-UBND",
+        "title": "Quyết định số '11/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 8,
+        "score": 0.7347,
+        "chunk_id": "179223_000099_1391ee8907e6",
+        "doc_id": "179223",
+        "so_ky_hieu": "04/2025/QĐ-UBND",
+        "title": "Quyết định số 04/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân tỉnh là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 9,
+        "score": 0.7338,
+        "chunk_id": "182214_000099_96e2dcd971ce",
+        "doc_id": "182214",
+        "so_ky_hieu": "105/2025/QĐ-UBND",
+        "title": "Quyết định số 105/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân tỉnh là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 10,
+        "score": 0.7338,
+        "chunk_id": "179443_000104_89a32e7a8e8d",
+        "doc_id": "179443",
+        "so_ky_hieu": "07/2025/QĐ-UBND,",
+        "title": "Quyết định số 07/2025/QĐ-UBND, Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân tỉnh là cơ quan đại diện chủ sở hữu;"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem các văn bản quan trọng nhất (98/2025/QĐ-UBND, 69/2025/QĐ-UBND, 12/2025/NQ-HĐND) có bị sửa đổi/bãi bỏ trước ngày 2025-09-15 hay không",
+    "llm_ms": 1140,
+    "tool_ms": 93,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "182977",
+        "179811",
+        "178597"
+      ],
+      "doc_ids_used": [
+        "182977",
+        "179811",
+        "178597"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "182977",
+        "so_ky_hieu": "98/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "179811",
+        "so_ky_hieu": "69/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "178597",
+        "so_ky_hieu": "12/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "184727",
+            "so_ky_hieu": "16/2025/NQ-HĐND",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-01-01",
+            "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+            "affected_by": [
+              {
+                "document_id": "2609f780-6645-11f1-afc5-35b2c6e19ba2",
+                "so_ky_hieu": "04/2026/NQ-HĐND",
+                "relationship": "BAI_BO",
+                "direction": "incoming",
+                "ngay_co_hieu_luc": "2026-06-01",
+                "tinh_trang_hieu_luc": "Còn hiệu lực",
+                "affected_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm các văn bản khác về trách nhiệm về tiền lương, thù lao cho Hội đồng thành viên/Chủ tịch công ty doanh nghiệp nhà nước 100% vốn, bổ sung cho kết quả đã có",
+    "llm_ms": 1091,
+    "tool_ms": 218,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hội đồng thành viên chủ tịch công ty doanh nghiệp nhà nước 100% vốn trách nhiệm tiền lương thù lao kiểm soát viên",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7251,
+        "chunk_id": "182977_000104_fc723820a6a7",
+        "doc_id": "182977",
+        "so_ky_hieu": "98/2025/QĐ-UBND",
+        "title": "Quyết định số 98/2025/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Huế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}, \"tiêu_đề\": \"VỊ TRÍ, CHỨC NĂNG, NHIỆM VỤ, QUYỀN HẠN\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7184,
+        "chunk_id": "183256_000052_59967bfa6642",
+        "doc_id": "183256",
+        "so_ky_hieu": "'31/2025/QĐ-UBND",
+        "title": "Quyết định số '31/2025/QĐ-UBND Ban hành quy định trách nhiệm, quyền hạn và phân cấp quản lý cán bộ, công chức, viên chức; người giữ chức danh, chức vụ và người đại diện phần vốn nhà nước tại doanh nghiệp thuộc thẩm quyền của Ủy ban nhân dân tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Trách nhiệm, quyền hạn và phân cấp quản lý của Chủ tịch Ủy ban nhân dân tỉnh\"}, \"tiêu_đề\": \"TRÁCH NHIỆM, QUYỀN HẠN VÀ PHÂN CẤP QUẢN LÝ\"}}",
+        "text": "Chủ tịch Hội đồng thành viên, thành viên Hội đồng thành viên, Chủ tịch Công ty, Kiểm soát viên doanh nghiệp do Nhà nước nắm giữ 100% vốn điều lệ; người đại diện phần vốn nhà nước tại doanh nghiệp có phần vốn nhà nước."
+      },
+      {
+        "rank": 3,
+        "score": 0.7178,
+        "chunk_id": "179811_000100_7fc6ef3125e0",
+        "doc_id": "179811",
+        "so_ky_hieu": "69/2025/QĐ-UBND",
+        "title": "Quyết định số 69/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 4,
+        "score": 0.7172,
+        "chunk_id": "179942_000234_4970fc956f51",
+        "doc_id": "179942",
+        "so_ky_hieu": "68/2025/QH15",
+        "title": "Luật Quản lý và đầu tư vốn nhà nước tại doanh nghiệp số 68/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 36\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quyền, trách nhiệm của Hội đồng thành viên, Chủ tịch công ty tại doanh nghiệp do Nhà nước nắm giữ 100% vốn điều lệ\"}, \"tiêu_đề\": \"ĐẠI DIỆN CHỦ SỞ HỮU NHÀ NƯỚC, NGƯỜI ĐẠI DIỆN PHÀN VÓN CỦA DOANH NGHIỆP, KIỂM SOÁT VIÊN\"}}",
+        "text": "Ban hành quy chế tài chính, quy chế quản lý nợ phải thu, phải trả, quy chế quản lý và sử dụng tài sản cố định, quy chế tiền lương, thù lao, tiền thưởng và các quy chế khác của doanh nghiệp."
+      },
+      {
+        "rank": 5,
+        "score": 0.7172,
+        "chunk_id": "179465_000110_2ce2ab4d2aa4",
+        "doc_id": "179465",
+        "so_ky_hieu": "'01/2025/QĐ-UBND",
+        "title": "Quyết định số '01/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}, \"tiêu_đề\": \"CHỨC NĂNG, NHIỆM VỤ, QUYỀN HẠN\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân cấp tỉnh là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 6,
+        "score": 0.7165,
+        "chunk_id": "179888_000099_3ac63c8cc49d",
+        "doc_id": "179888",
+        "so_ky_hieu": "'11/2025/QĐ-UBND",
+        "title": "Quyết định số '11/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 7,
+        "score": 0.7158,
+        "chunk_id": "179570_000101_954fd8a8eef2",
+        "doc_id": "179570",
+        "so_ky_hieu": "'10/2025/QĐ-UBND",
+        "title": "Quyết định số '10/2025/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ, quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan địa diện chủ sở hữu;"
+      },
+      {
+        "rank": 8,
+        "score": 0.7152,
+        "chunk_id": "179223_000099_1391ee8907e6",
+        "doc_id": "179223",
+        "so_ky_hieu": "04/2025/QĐ-UBND",
+        "title": "Quyết định số 04/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân tỉnh là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 9,
+        "score": 0.7147,
+        "chunk_id": "180719_000100_b5b86c00b5e7",
+        "doc_id": "180719",
+        "so_ky_hieu": "69/2025/QĐ-UBND",
+        "title": "Quyết định số 69/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân thành phố là cơ quan đại diện chủ sở hữu;"
+      },
+      {
+        "rank": 10,
+        "score": 0.7146,
+        "chunk_id": "180398_000100_31b28887b5e0",
+        "doc_id": "180398",
+        "so_ky_hieu": "40/2025/QĐ-UBND",
+        "title": "Quyết định số 40/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Lai Châu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn một thành viên do Nhà nước nắm giữ 100% vốn điều lệ do Ủy ban nhân dân tỉnh là cơ quan đại diện chủ sở hữu;"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3903,
+    "reasoning": "Đã tìm thấy các văn bản quy định nhiệm vụ kiểm soát tiền lương, thù lao cho Trưởng ban kiểm soát và Kiểm soát viên tại công ty trách nhiệm hữu hạn 100% vốn do Nhà nước nắm giữ. Văn bản 182977 (Quyết định 98/2025/QĐ-UBND) và 178597 (Nghị quyết 12/2025/NQ-HĐND) chứa nội dung trực tiếp trả lời câu hỏi. Kết luận: Hội đồng thành viên hoặc Chủ tịch công ty có trách nhiệm kiểm tra, giám sát cơ chế tiền lương, thù lao, tiền thưởng đối với Trưởng ban kiểm soát và Kiểm soát viên."
+  }
+]

@@ -1,0 +1,432 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm số hiệu văn bản Nghị định 50/2026/NĐ-CP để xác định chính xác văn bản nguồn và doc_id.",
+    "llm_ms": 1650,
+    "tool_ms": 53,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%50/2026/N%C2%ADCDP%' OR title ILIKE '%50/2026/N%C2%ADCDP%' LIMIT 1;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-31.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất, Khoản 4, Điều 4 quy định cụ thể nội dung gì về “Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15”?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu nội dung Nghị định 50/2026 bằng tìm kiếm ngữ nghĩa vì kết quả sql_query rỗng",
+    "llm_ms": 978,
+    "tool_ms": 263,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 50/2026/NĐ-CP chi tiết điều 4 khoản 2 điều 5 Nghị quyết 254/2025/QH15 thuê đất",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7338,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000020_bf46b1ba39e2",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đơn giá thuê đất theo quy định tại Điều 26 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung tại khoản 14 Điều 13 Nghị định này)."
+      },
+      {
+        "rank": 2,
+        "score": 0.7216,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000019_8d1edc0d8e18",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Thời hạn cho thuê đất, thời hạn gia hạn sử dụng đất theo quy định tại Điều 25 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung bởi Nghị định số 291/2025/NĐ-CP)."
+      },
+      {
+        "rank": 3,
+        "score": 0.7171,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000018_359e536484d7",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Diện tích tính tiền thuê đất theo quy định tại Điều 24 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung bởi Nghị định số 291/2025/NĐ-CP)."
+      },
+      {
+        "rank": 4,
+        "score": 0.7157,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000022_dd7592b236f4",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chính sách miễn, giảm tiền thuê đất của Nhà nước."
+      },
+      {
+        "rank": 5,
+        "score": 0.705,
+        "chunk_id": "f4e87ab0-5815-11f1-9e2d-a1d725526bc1_000001_2fdccebea560",
+        "doc_id": "f4e87ab0-5815-11f1-9e2d-a1d725526bc1",
+        "so_ky_hieu": "19/2026/QĐ-UBND",
+        "title": "Quyết định 19/2026/QĐ-UBND Về việc phân cấp, ủy quyền thẩm quyền thực hiện một số nhiệm vụ thuộc thẩm quyền của Ủy ban nhân dân tỉnh trong lĩnh vực đất đai trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "sung một số điều của các nghị định quy định chi tiết thi hành Luật Đất đai;\nCăn cứ Nghị định số 49/2026/NĐ-CP ngày 31/01/2026 của Chính phủ quy định chi tiết và hướng dẫn một số điều của Nghị quyết số 254/2025/QH15 của Quốc hội;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6982,
+        "chunk_id": "933f6c70-5819-11f1-8c71-6302a5590473_000001_2fce53c57229",
+        "doc_id": "933f6c70-5819-11f1-8c71-6302a5590473",
+        "so_ky_hieu": "21/2026/QĐ-UBND",
+        "title": "Quyết định 21/2026/QĐ-UBND Ban hành quy định chi tiết một số điều nghị quyết số 254/2025/qh15 của quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "quy định chi tiết thi hành Nghị quyết số 254/2025/QH15 ngày 11/12/2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất;"
+      },
+      {
+        "rank": 7,
+        "score": 0.692,
+        "chunk_id": "22897700-8a5a-11f1-b282-3f9bf7d0d43b_000001_e59df9f5a43e",
+        "doc_id": "22897700-8a5a-11f1-b282-3f9bf7d0d43b",
+        "so_ky_hieu": "121/2026/QĐ-UBND",
+        "title": "Quyết định số 121/2026/QĐ-UBND Ban hành Quy định trình tự, thủ tục cho thuê quỹ đất ngắn hạn trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "của Chính phủ quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6895,
+        "chunk_id": "c374d820-6472-11f1-acbc-311b0d71faa2_000001_a28ab2c7646e",
+        "doc_id": "c374d820-6472-11f1-acbc-311b0d71faa2",
+        "so_ky_hieu": "71/2026/NQ-HĐND",
+        "title": "Nghị quyết số 71/2026/NQ-HĐND Về chính sách đất đai đối với đồng bào dân tộc thiểu số sinh sống trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "một số điều của Nghị quyết số 254/2025/QH15 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6885,
+        "chunk_id": "65afea90-768d-11f1-8b65-bd51fb8674af_000001_b4853a584756",
+        "doc_id": "65afea90-768d-11f1-8b65-bd51fb8674af",
+        "so_ky_hieu": "93/2026/QĐ-UBND",
+        "title": "Quyết định số 93 /2026/QĐ-UBND Ban hành Quy định về định mức kinh tế - kỹ thuật đo đạc lập bản đồ địa chính, lập hồ sơ địa chính, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "226/2025/NĐ-CP ngày 15 tháng 8 năm 2025 của Chính phủ sửa đổi, bổ sung một số điều của các Nghị định quy định chi tiết thi hành Luật Đất đai;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6822,
+        "chunk_id": "b9657710-9521-11f1-a5a5-2b404a6ff2dc_000001_03853351a737",
+        "doc_id": "b9657710-9521-11f1-a5a5-2b404a6ff2dc",
+        "so_ky_hieu": "79/2026/QĐ-UBND",
+        "title": "Quyết định số 79/2026/QĐ-UBND Ban hành quy định trình tự, thủ tục hành chính về đất đai trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất;"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản (chunk) trong Nghị định 50/2026/NĐ-CP liên quan đến mục 'Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết 254/2025/QH15' (đã xuất hiện trong kết quả rank 1-4).",
+    "llm_ms": 1067,
+    "tool_ms": 219,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết 254/2025/QH15",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.8033,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000022_dd7592b236f4",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chính sách miễn, giảm tiền thuê đất của Nhà nước."
+      },
+      {
+        "rank": 2,
+        "score": 0.7996,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000018_359e536484d7",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Diện tích tính tiền thuê đất theo quy định tại Điều 24 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung bởi Nghị định số 291/2025/NĐ-CP)."
+      },
+      {
+        "rank": 3,
+        "score": 0.7954,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000020_bf46b1ba39e2",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đơn giá thuê đất theo quy định tại Điều 26 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung tại khoản 14 Điều 13 Nghị định này)."
+      },
+      {
+        "rank": 4,
+        "score": 0.7705,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000021_65631afebf5b",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Hình thức Nhà nước cho thuê đất trả tiền thuê đất hằng năm hoặc cho thuê đất trả tiền thuê đất một lần cho cả thời gian thuê."
+      },
+      {
+        "rank": 5,
+        "score": 0.7558,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000019_8d1edc0d8e18",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Thời hạn cho thuê đất, thời hạn gia hạn sử dụng đất theo quy định tại Điều 25 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung bởi Nghị định số 291/2025/NĐ-CP)."
+      },
+      {
+        "rank": 6,
+        "score": 0.7481,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000002_53bd871cf068",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Căn cứ tính tiền sử dụng đất, tiền thuê đất quy định tại các khoản 1, 2 và 6 Điều 5 Nghị quyết số 254/2025/QH15.\nsử dụng đất, tiền thuê đất khi chuyển mục đích sử dụng định tại điểm b khoản 2 và điểm d khoản 13 Điều 3, khoản 10 Điều 4, khoản 2 và điểm b khoản 3 Điều 10 Nghị quyết số 254/2025/QH15."
+      },
+      {
+        "rank": 7,
+        "score": 0.7457,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000023_e495197f13be",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chi phí xây dựng hạ tầng theo quy định tại điểm a, điểm b khoản 4 Điều 3 Nghị định này.\nTrường hợp giá đất tính tiền thuê đất là giá đất cụ thể hoặc trường hợp hệ số điều chỉnh giá đất hoặc bảng giá đất được xác định chưa bao gồm chi phí xây dựng hạ tầng thì căn cứ tính tiền thuê đất không bao gồm chi phí xây dựng hạ tầng của dự án."
+      },
+      {
+        "rank": 8,
+        "score": 0.7414,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000010_103c70bb2f87",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Căn cứ tính tiền sử dụng đất quy định tại khoản 1 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Diện tích đất tính tiền sử dụng đất theo quy định tại Điều 4 Nghị định số 103/2024/NĐ-CP ngày 30 tháng 7 năm 2024 của Chính phủ quy định về tiền sử dụng đất, tiền thuê đất (được sửa đổi, bổ sung bởi Nghị định số 291/2025/NĐ-CP)."
+      },
+      {
+        "rank": 9,
+        "score": 0.7254,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000017_0b50c1b67dc6",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Căn cứ tính tiền sử dụng đất quy định tại khoản 1 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Tỷ lệ tính thu tiền sử dụng đất là 100%, trừ các trường hợp được quy định cụ thể tại điểm c khoản 2 Điều 10 Nghị quyết số 254/2025/QH15, khoản 4 Điều 6, các Điều 9, 10, 11 và 12 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung tại các điểm d, đ và e khoản 22 Điều 1 Nghị định số 291/2025/NĐ-CP)."
+      },
+      {
+        "rank": 10,
+        "score": 0.7226,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000013_bfb5c669b611",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Căn cứ tính tiền sử dụng đất quy định tại khoản 1 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chi phí xây dựng hạ tầng:"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 2230,
+    "tool_ms": 182,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 50/2026 NĐ-CP Điều 4 Khoản 1 Khoản 2 Khoản 3 Khoản 4 Khoản 5 Khoản 6 Căn cứ tính tiền thuê đất",
+      "doc_ids": [
+        "99391630-5b07-11f1-a02d-c7bf6cb95c18"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.8352,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000020_bf46b1ba39e2",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đơn giá thuê đất theo quy định tại Điều 26 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung tại khoản 14 Điều 13 Nghị định này)."
+      },
+      {
+        "rank": 2,
+        "score": 0.8233,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000018_359e536484d7",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Diện tích tính tiền thuê đất theo quy định tại Điều 24 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung bởi Nghị định số 291/2025/NĐ-CP)."
+      },
+      {
+        "rank": 3,
+        "score": 0.7965,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000021_65631afebf5b",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Hình thức Nhà nước cho thuê đất trả tiền thuê đất hằng năm hoặc cho thuê đất trả tiền thuê đất một lần cho cả thời gian thuê."
+      },
+      {
+        "rank": 4,
+        "score": 0.7951,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000022_dd7592b236f4",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chính sách miễn, giảm tiền thuê đất của Nhà nước."
+      },
+      {
+        "rank": 5,
+        "score": 0.78,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000019_8d1edc0d8e18",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Thời hạn cho thuê đất, thời hạn gia hạn sử dụng đất theo quy định tại Điều 25 Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung bởi Nghị định số 291/2025/NĐ-CP)."
+      },
+      {
+        "rank": 6,
+        "score": 0.7754,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000010_103c70bb2f87",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Căn cứ tính tiền sử dụng đất quy định tại khoản 1 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Diện tích đất tính tiền sử dụng đất theo quy định tại Điều 4 Nghị định số 103/2024/NĐ-CP ngày 30 tháng 7 năm 2024 của Chính phủ quy định về tiền sử dụng đất, tiền thuê đất (được sửa đổi, bổ sung bởi Nghị định số 291/2025/NĐ-CP)."
+      },
+      {
+        "rank": 7,
+        "score": 0.7748,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000023_e495197f13be",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Căn cứ tính tiền thuê đất quy định tại khoản 2 Điều 5 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chi phí xây dựng hạ tầng theo quy định tại điểm a, điểm b khoản 4 Điều 3 Nghị định này.\nTrường hợp giá đất tính tiền thuê đất là giá đất cụ thể hoặc trường hợp hệ số điều chỉnh giá đất hoặc bảng giá đất được xác định chưa bao gồm chi phí xây dựng hạ tầng thì căn cứ tính tiền thuê đất không bao gồm chi phí xây dựng hạ tầng của dự án."
+      },
+      {
+        "rank": 8,
+        "score": 0.7563,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000104_80a41e7ee870",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 13\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung tại Nghị định số 291/2025/NĐ-CP) của Chính phủ quy định về tiền sử dụng đất, tiền thuê đất\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Giá đất để tính tiền thuê đất là giá đất theo quy định tại Điều 5 Nghị định này; được xác định theo đơn vị đồng/mét vuông (đồng/m2)."
+      },
+      {
+        "rank": 9,
+        "score": 0.7535,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000002_53bd871cf068",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Căn cứ tính tiền sử dụng đất, tiền thuê đất quy định tại các khoản 1, 2 và 6 Điều 5 Nghị quyết số 254/2025/QH15.\nsử dụng đất, tiền thuê đất khi chuyển mục đích sử dụng định tại điểm b khoản 2 và điểm d khoản 13 Điều 3, khoản 10 Điều 4, khoản 2 và điểm b khoản 3 Điều 10 Nghị quyết số 254/2025/QH15."
+      },
+      {
+        "rank": 10,
+        "score": 0.7396,
+        "chunk_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18_000084_f090f715f10c",
+        "doc_id": "99391630-5b07-11f1-a02d-c7bf6cb95c18",
+        "so_ky_hieu": "50/2026/NĐ-CP",
+        "title": "Nghị định 50/2026/NĐ-CP Quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 103/2024/NĐ-CP (được sửa đổi, bổ sung tại Nghị định số 291/2025/NĐ-CP) của Chính phủ quy định về tiền sử dụng đất, tiền thuê đất\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Sửa đổi, bổ sung khoản 5 Điều 11 như sau:\n\"5. Giá đất tính tiền sử dụng đất đối với các trường hợp quy định tại các khoản 1, 2, 3, và 4 Điều này là giá đất theo quy định tại Điều 5 Nghị định này.\""
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4820,
+    "reasoning": "Đã tìm thấy các đoạn văn bản (chunk) trong Nghị định 50/2026/NĐ-CP giải thích Căn cứ tính tiền thuê đất theo Khoản 2 Điều 5 Nghị quyết 254/2025/QH15. Cần tổng hợp nội dung từ các đoạn liên quan (đơn giá, diện tích, hình thức trả thuế...) và kiểm tra tình trạng hiệu lực tại ngày 2026-01-31."
+  }
+]

@@ -1,0 +1,2413 @@
+% !TeX program = xelatex
+% Examples are embedded; no architecture_examples directory is needed.
+% Build from docs/: xelatex -interaction=nonstopmode -halt-on-error architecture_design.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont[Scale=0.82]{Consolas}
+\usepackage{graphicx,xcolor,longtable,booktabs,array,amsmath}
+\usepackage{fvextra}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small VNLegalAgent}
+\rhead{\small Architecture Document}
+\cfoot{\thepage}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setcounter{tocdepth}{2}
+\sloppy
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\pdfstringdefDisableCommands{\def\code#1{#1}}
+\DefineVerbatimEnvironment{codeblock}{Verbatim}{fontsize=\small,breaklines=true,breakanywhere=true,frame=single,framesep=2mm}
+\newcommand{\design}{\textbf{[Đề xuất]}}
+\newcommand{\referenceimpl}{\textbf{[Tham chiếu]}}
+\newcommand{\current}{\textbf{[Đã có mã]}}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{22mm}
+{\Huge\sffamily\bfseries VNLegalAgent\par}
+\vspace{8mm}
+{\LARGE Architecture Document\par}
+\vspace{6mm}
+{\large Đặc tả dữ liệu, agent, quy tắc và chiến lược đánh giá\par}
+\vspace{16mm}
+\includegraphics[width=\textwidth]{../figures/architecture.png}
+\vfill
+{\large Thiết kế tham chiếu ngày 17/11/2026\par}
+\vspace{3mm}
+{\normalsize Tài liệu triển khai dự kiến; không phải báo cáo kết quả benchmark.\par}
+\end{titlepage}
+\tableofcontents
+\clearpage
+
+\section{Mục tiêu, trạng thái và ranh giới kiến trúc}
+\subsection{Mục tiêu và sơ đồ kiến trúc}
+VNLegalAgent trả lời câu hỏi pháp luật bằng nội dung truy xuất có nguồn, thông tin quan hệ giữa văn bản và thời điểm cần áp dụng. Tài liệu này cụ thể hóa hình kiến trúc thành hợp đồng dữ liệu, công cụ, thuật toán và phương pháp kiểm thử để có thể bàn giao triển khai.
+
+Sơ đồ \code{figures/architecture.png} mô tả kiến trúc của \code{vn-legal-agent}. Query Planning Agent chọn điểm vào Legal Document Retrieval hoặc Hybrid Retrieval. Legal Document Retrieval lấy nội dung và metadata từ PostgreSQL. Hybrid Retrieval dùng Qdrant và BM25 để tìm chunk ứng viên, còn Legal Relationship Retrieval dùng Neo4j để tìm văn bản tác động. Sau truy xuất, Legal Evidence Analysis hợp nhất bằng chứng và trích xuất thay đổi, Temporal Validity Engine áp dụng quy tắc theo ngày, và Grounded Answer Agent tạo câu trả lời có trích dẫn, ngày áp dụng và mức độ chắc chắn.
+
+\begin{longtable}{p{.18\linewidth}p{.74\linewidth}}
+\toprule Nhãn & Cách hiểu \\\midrule\endhead
+\current & Crawler, làm sạch dữ liệu, chunking và hai biến thể embedding đã có mã triển khai.\\
+\referenceimpl & Mô tả dựa trên schema, fixture hoặc hành vi triển khai được tham chiếu.\\
+\design & Hành vi cần xây dựng hoặc hoàn thiện. Các tham số mặc định trong tài liệu là cấu hình khởi đầu để thử nghiệm, không phải kết quả tối ưu đã đo.\\
+\bottomrule\end{longtable}
+
+\design\ Workflow cần được kết nối và kiểm thử đầu cuối. Temporal Validity Engine cần kiểm thử theo từng action, scope và ngày biên.
+
+\subsection{Các bất biến thiết kế}
+\begin{enumerate}
+\item Qdrant trả con trỏ ứng viên. Chỉ nội dung lấy qua Document Retrieval mới được đưa vào evidence chính thức.
+\item Neo4j lưu quan hệ cấp văn bản; cạnh không thay thế bằng chứng điều khoản. Một cạnh sửa đổi không chứng minh mọi điều của văn bản đích đều thay đổi.
+\item LLM chọn công cụ hoặc trích xuất cấu trúc; code quyết định việc nối ID, kiểm tra nguồn, dedup, giới hạn duyệt và temporal rule.
+\item Không sửa nguồn để khớp output của LLM. Text tổng hợp có hiệu lực phải phân biệt với text nguyên bản và có lineage tới các chunk nguồn.
+\item Chỉ chọn một entry retrieval; workflow có thể chuyển tiếp sang agent khác. Việc chọn Document không cấm gọi Semantic sau khi đã biết \code{doc_id}.
+\item Không thêm node ``Enough evidence?''. Lỗi/thiếu nguồn được ghi vào state và chuyển thành unknown hoặc output không kết luận được trong các bước hiện có.
+\end{enumerate}
+
+\subsection{Mốc thời gian và giới hạn nghiệp vụ}
+\design\ \code{as_of_date} là ngày cần xác định quy định áp dụng, không phải ngày ban hành và cũng không phải thời điểm crawl. Khi câu hỏi không chỉ định ngày, lấy ngày tiếp nhận request tại \code{Asia/Ho_Chi_Minh}, ghi cố định vào state trước khi chạy. Không đọc lại đồng hồ ở từng agent. Nếu câu hỏi có ngày không đầy đủ hoặc hai mốc khác vai trò, cần làm rõ thay vì tự gán một ngày chính xác.
+
+Các ngày trong contract dùng ISO \code{YYYY-MM-DD}; crawler hiện xuất chuỗi \code{DD/MM/YYYY}. Adapter chịu trách nhiệm chuyển đổi và kiểm tra, không dùng so sánh chuỗi ngày. \code{tinh_trang_hieu_luc} từ portal là snapshot tham khảo, không thay thế hiệu lực lịch sử tại ngày hỏi.
+
+Việc một quy định có hiệu lực không tự chứng minh áp dụng cho mọi chủ thể/địa bàn hoặc sự kiện xảy ra trước đó. Điều khoản chuyển tiếp, ngoại lệ và phạm vi áp dụng phải có evidence riêng. Nếu chưa hỗ trợ, trả unknown kèm giới hạn; không coi temporal engine là bộ suy luận pháp luật tổng quát.
+
+\section{Lưu trữ và hợp đồng nối dữ liệu}
+\subsection{Vai trò của ba database}
+PostgreSQL là nguồn phục vụ metadata và nội dung chunk. Qdrant lập chỉ mục vector và BM25 bổ sung truy xuất từ khóa cho Hybrid Retrieval. Neo4j phục vụ các cạnh có hướng và mở rộng văn bản tác động. Không có transaction hay foreign key chung giữa ba hệ thống; tính nhất quán được kiểm tra ở pipeline ingest và khi hydrate.
+
+\begin{codeblock}
+documents.id = document_chunks.doc_id
+             = qdrant.payload.doc_id = neo4j.Document.id
+document_chunks.chunk_id = qdrant.payload.chunk_id
+document_chunks.qdrant_id = qdrant.point.id
+qdrant_id = UUIDv5(5b46dbca-5694-51d5-a9bc-6400b9144c27, chunk_id)
+\end{codeblock}
+
+Không dùng số ký hiệu để join: số ký hiệu có thể trùng giữa cơ quan/địa phương. \code{document_chunks.id} là identity cục bộ của PostgreSQL, có thể đổi khi import lại; không dùng làm Qdrant ID hoặc citation ID.
+
+\subsection{PostgreSQL: bảng documents}
+\referenceimpl\ Bảng này có các field dưới đây; ngoài khóa chính, mọi metadata có thể null, riêng \code{has_relationship} không null và mặc định false.
+\begin{longtable}{p{.29\linewidth}p{.15\linewidth}p{.48\linewidth}}
+\toprule Field & Kiểu & Ý nghĩa và sử dụng \\\midrule\endhead
+\code{id} & text, PK & ID nguyên gốc portal, chuẩn hóa thành string; nối cả ba kho.\\
+\code{title} & text & Tiêu đề nguyên bản; tìm văn bản, hiển thị nguồn.\\
+\code{so_ky_hieu} & text & Số/ký hiệu văn bản; tra cứu nhưng không unique.\\
+\code{ngay_ban_hanh} & date & Ngày ban hành, không mặc định bằng ngày hiệu lực.\\
+\code{loai_van_ban} & text & Luật, nghị định, thông tư và phân loại khác.\\
+\code{ngay_co_hieu_luc} & date & Ngày bắt đầu hiệu lực cấp văn bản; temporal dùng làm baseline.\\
+\code{ngay_het_hieu_luc} & date & Ngày hết hiệu lực theo nguồn; null nghĩa chưa biết/không được cung cấp, không chứng minh còn hiệu lực vĩnh viễn.\\
+\code{nganh} & text & Nhãn ngành; crawler có thể nối nhiều giá trị bằng dấu phẩy.\\
+\code{linh_vuc} & text & Nhãn lĩnh vực; không tự suy từ chủ đề câu hỏi thành equality filter.\\
+\code{co_quan_ban_hanh} & text & Cơ quan ban hành; lọc metadata và phân biệt văn bản trùng số.\\
+\code{chuc_danh} & text & Chức danh người ký.\\
+\code{nguoi_ky} & text & Tên người ký; không phải đối tượng chịu tác động.\\
+\code{pham_vi} & text & Phạm vi metadata, ví dụ Trung ương/Địa phương; không thay thế kiểm tra địa bàn chi tiết.\\
+\code{tinh_trang_hieu_luc} & text & Trạng thái tại lần thu thập; không dùng trực tiếp trả lời ngày lịch sử.\\
+\code{has_relationship} & boolean & Có xuất hiện ở một trong hai đầu cạnh của file quan hệ hay không; không có nghĩa chắc chắn có incoming hoặc legal-effect edge.\\
+\bottomrule\end{longtable}
+
+\current\ Crawler có thêm \code{ngay_dang_cong_bao}; SQL và \code{DocumentMetadata} tham khảo chưa expose field này. Không tuyên bố đã lưu trong bảng. \design\ Có thể bổ sung field khi cần, qua migration và cập nhật contract; không dùng ngày công báo thay ngày hiệu lực.
+
+Index hiện tham khảo: PK \code{documents(id)}, partial index \code{documents_has_relationship_idx ON documents(id) WHERE has_relationship}. Index tìm tiêu đề phụ thuộc migration riêng; không mô tả là luôn có. Equality metadata allow-list hiện không gồm các field ngày. Planner có thể chọn Document khi câu hỏi nói ngày ban hành, nhưng adapter muốn đáp ứng phải bổ sung truy vấn range; đây là khoảng trống giao diện.
+
+\subsection{PostgreSQL: bảng document\_chunks}
+\begin{longtable}{p{.27\linewidth}p{.22\linewidth}p{.43\linewidth}}
+\toprule Field & Kiểu / ràng buộc & Ý nghĩa \\\midrule\endhead
+\code{id} & bigint identity, PK & Số nội bộ của bản ghi chunk.\\
+\code{qdrant_id} & UUID, unique, NN & UUIDv5 tính từ chunk ID và namespace cố định.\\
+\code{chunk_id} & text, unique, NN & Định danh chunk từ pipeline; citation và nối vector.\\
+\code{doc_id} & text, NN, index & ID văn bản chứa chunk; SQL tham khảo chưa khai báo FK tới documents.\\
+\code{chunk_type} & text, nullable & Chương/mục/điều/khoản/điểm hoặc null cho phần không phân cấp.\\
+\code{hierarchy_path} & jsonb, NN & Cây vị trí pháp lý, mặc định object rỗng; không làm phẳng mất cha.\\
+\code{content_text} & text, NN & Nguồn text đã xử lý; bảng có thể là HTML đã làm sạch.\\
+\bottomrule\end{longtable}
+NN nghĩa NOT NULL. \current\ Chunk ID có dạng \code{doc_id_index_digest}, digest là 12 ký tự đầu SHA1 của chuỗi \code{doc_id + NUL + index + NUL + content}. Đây là định danh cho một snapshot chunk, không phải định danh điều khoản ổn định qua mọi lần chỉnh nội dung. Đổi nội dung hoặc thứ tự có thể làm đổi ID.
+
+Hierarchy giữ nesting và nhãn/tiêu đề, ví dụ xem bản ghi A ở dưới. Không giả định văn bản nào cũng có chương: root có thể là điều. Chunk có hierarchy giữ nguyên đơn vị pháp lý dù dài; chunk không cấu trúc mới chịu giới hạn chia nhỏ. Không ghép đoạn pháp lý ngắn với đoạn hàng xóm chỉ để đạt độ dài embedding.
+
+\subsection{Bản ghi PostgreSQL cụ thể}
+Toàn bộ năm văn bản A/B/C/D/E ở file \code{postgres_documents.json}; hai bản ghi A/B dưới đây đủ mọi field theo SQL tham khảo. Tất cả là dữ liệu giả lập, không phải số hiệu hay nội dung pháp luật thực.
+\begin{codeblock}
+{"id":"A","title":"Văn bản giả lập A","so_ky_hieu":"DEMO-A",
+ "ngay_ban_hanh":"2024-01-01","loai_van_ban":"Văn bản giả lập",
+ "ngay_co_hieu_luc":"2024-01-01","ngay_het_hieu_luc":null,
+ "nganh":"Minh họa","linh_vuc":"Hồ sơ giả lập",
+ "co_quan_ban_hanh":"Cơ quan giả lập","chuc_danh":null,
+ "nguoi_ky":null,"pham_vi":"Giả lập",
+ "tinh_trang_hieu_luc":"Chưa xác minh","has_relationship":true}
+{"id":"B","title":"Văn bản giả lập B","so_ky_hieu":"DEMO-B",
+ "ngay_ban_hanh":"2025-01-01","loai_van_ban":"Văn bản giả lập",
+ "ngay_co_hieu_luc":"2025-01-01","ngay_het_hieu_luc":null,
+ "nganh":"Minh họa","linh_vuc":"Hồ sơ giả lập",
+ "co_quan_ban_hanh":"Cơ quan giả lập","chuc_danh":null,
+ "nguoi_ky":null,"pham_vi":"Giả lập",
+ "tinh_trang_hieu_luc":"Chưa xác minh","has_relationship":true}
+\end{codeblock}
+\begin{codeblock}
+[
+  {
+    "id": 1,
+    "qdrant_id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+    "chunk_id": "A_000000_1c4303ed1f46",
+    "doc_id": "A",
+    "chunk_type": "khoản",
+    "hierarchy_path": {
+      "điều": {
+        "nhãn": "Điều 5",
+        "tiêu_đề": "Thời hạn xử lý hồ sơ",
+        "khoản": {
+          "nhãn": "Khoản 1"
+        }
+      }
+    },
+    "content_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc."
+  },
+  {
+    "id": 2,
+    "qdrant_id": "b99a7f39-35ad-55e5-b4de-55ef9d6fcfc9",
+    "chunk_id": "B_000000_b212bc00d46a",
+    "doc_id": "B",
+    "chunk_type": "khoản",
+    "hierarchy_path": {
+      "điều": {
+        "nhãn": "Điều 1",
+        "tiêu_đề": "Sửa đổi A",
+        "khoản": {
+          "nhãn": "Khoản 1"
+        }
+      }
+    },
+    "content_text": "Thay khoản 1 Điều 5 của A bằng: Thời hạn xử lý hồ sơ là 7 ngày làm việc."
+  },
+  {
+    "id": 3,
+    "qdrant_id": "ad879031-3de2-545c-93a7-f027de723660",
+    "chunk_id": "C_000000_d97ea54ef14d",
+    "doc_id": "C",
+    "chunk_type": "điều",
+    "hierarchy_path": {
+      "điều": {
+        "nhãn": "Điều 1"
+      }
+    },
+    "content_text": "Trong khoản 1 Điều 1 của B, thay cụm từ 7 ngày làm việc bằng 5 ngày làm việc; áp dụng từ ngày 01/01/2026 cho quy định tại A."
+  },
+  {
+    "id": 4,
+    "qdrant_id": "a3d3c7aa-59c9-5863-bb9f-61cd85a9459a",
+    "chunk_id": "D_000000_816838d2914a",
+    "doc_id": "D",
+    "chunk_type": "điều",
+    "hierarchy_path": {
+      "điều": {
+        "nhãn": "Điều 1"
+      }
+    },
+    "content_text": "Dẫn chiếu khoản 1 Điều 5 của A để tra cứu thời hạn xử lý hồ sơ."
+  },
+  {
+    "id": 5,
+    "qdrant_id": "6898cd6e-ed7f-56ef-8b7b-2d5724d14521",
+    "chunk_id": "E_000000_3d3ea2e579b3",
+    "doc_id": "E",
+    "chunk_type": "điều",
+    "hierarchy_path": {
+      "điều": {
+        "nhãn": "Điều 1"
+      }
+    },
+    "content_text": "Hồ sơ minh họa độc lập được nộp trực tuyến."
+  }
+]
+\end{codeblock}
+
+File trên thể hiện đầy đủ năm chunk, không bỏ qua các field quan trọng. A chứa quy định 10 ngày; B thay bằng 7 ngày; C sửa cụm 7 thành 5 trong B và nói rõ áp dụng cho quy định tại A; D chỉ dẫn chiếu A; E độc lập. Chunk của E có \code{has_relationship=false} ở document tương ứng.
+
+\subsection{Qdrant: schema và cấu hình}
+\referenceimpl\ Collection \code{document_chunks} có một dense vector/point: 1024 chiều, lưu Float16, cosine, on-disk. Importer tham khảo cấu hình HNSW \code{m=16}, \code{ef_construct=64}, on-disk và keyword payload index trên \code{doc_id}. Đây là cấu hình tham khảo, chưa chứng minh tối ưu cho corpus hiện tại.
+
+\begin{longtable}{p{.27\linewidth}p{.19\linewidth}p{.46\linewidth}}
+\toprule Field & Kiểu & Vai trò \\\midrule\endhead
+\code{id} & UUID string & Bằng PostgreSQL qdrant\_id; không phải bigint id.\\
+\code{vector} & float[1024] & Embedding truy vấn cosine; không phải nguồn trích dẫn.\\
+\code{payload.chunk_id} & string & Tra chunk chính thức và bảo toàn rank.\\
+\code{payload.doc_id} & keyword string & Lọc phạm vi đã biết văn bản.\\
+\bottomrule\end{longtable}
+
+Ví dụ point là \code{id=qdrant_id} và payload bằng hai ID của chunk A ở trên. Vector minh họa là $[1,0,\ldots,0]$ đủ 1024 phần tử, \textbf{không phải embedding thực}. File \code{qdrant_points.json} chứa đầy đủ mảng số để kiểm tra kích thước; không dùng file này đánh giá search.
+Qdrant point tương ứng chunk A (chỉ vector được viết rút gọn):
+\begin{codeblock}
+{
+  "id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+  "vector": [1.0, 0.0, ..., 0.0],
+  "payload": {
+    "chunk_id": "A_000000_1c4303ed1f46",
+    "doc_id": "A"
+  }
+}
+\end{codeblock}
+Mảng vector đầy đủ 1024 chiều nằm trong \code{qdrant_points.json}; dấu ba chấm trên chỉ là ký hiệu trình bày.
+
+
+Kết quả search thêm \code{rank}, \code{score}; chúng là field của \code{SemanticCandidate}, không phải payload lưu. Không cần lưu \code{content_text} trong Qdrant. Khi ID không hydrate được, ghi missing pointer; không dùng LLM bịa nguồn tương ứng.
+
+\current\ CPU pipeline dùng \code{Xenova/bge-m3} và các artifact ONNX. V1 embed nội dung chunk. V2 thêm nhãn và tiêu đề phân cấp. Thí nghiệm phân cấp so sánh ba công thức đầu vào: nội dung, nhãn kèm nội dung, và nhãn cùng tiêu đề kèm nội dung. Báo cáo ghi rõ công thức đầu vào.
+
+Query encoder và document encoder phải cùng model/revision/dimension và phép chuẩn hóa. Các vector cùng chiều nhưng khác encoder không bảo đảm tương thích. Không trộn CPU INT8/GPU FP32 hoặc prefix variant trong một lần so sánh mà không ghi và kiểm soát biến.
+
+\subsection{Neo4j: node và cạnh}
+\referenceimpl\ Node có label \code{Document}, \code{id} unique. Importer gán các metadata có trong JSON đầu vào và bỏ property null; vì vậy property vắng trong Neo4j khác với text ``null''. Ngày là chuỗi theo file export, không phải mặc định Neo4j Date. Ngoài ID, property schema không được cưỡng chế bởi constraint.
+
+Field node gồm \code{id}, \code{title}, \code{so_ky_hieu}, \code{ngay_ban_hanh}, \code{loai_van_ban}, \code{ngay_co_hieu_luc}, \code{ngay_het_hieu_luc}, \code{nganh}, \code{linh_vuc}, \code{co_quan_ban_hanh}, \code{chuc_danh}, \code{nguoi_ky}, \code{pham_vi}, \code{tinh_trang_hieu_luc}; \code{has_relationship} chỉ có nếu file export cung cấp, importer không tự tính. \code{ngay_dang_cong_bao} cũng chỉ được copy nếu có trong export; contract metadata quan hệ hiện không expose nó.
+
+\begin{codeblock}
+(:Document {id:"B"})-[:SUA_DOI_BO_SUNG {
+  name:"Sửa đổi, bổ sung", category:"LEGAL_EFFECT",
+  changes_document:true
+}]->(:Document {id:"A"})
+(:Document {id:"C"})-[:SUA_DOI_BO_SUNG {
+  name:"Sửa đổi, bổ sung", category:"LEGAL_EFFECT",
+  changes_document:true
+}]->(:Document {id:"B"})
+(:Document {id:"D"})-[:DAN_CHIEU {
+  name:"Dẫn chiếu", category:"INFORMATIONAL",
+  changes_document:false
+}]->(:Document {id:"A"})
+\end{codeblock}
+
+Cạnh lưu theo source ảnh hưởng $\to$ target bị ảnh hưởng. Ký hiệu $A\leftarrow B\leftarrow C$ có nghĩa đó. Khi lấy incoming tại A, output tree root=A, child=B, grandchild=C; tree này đảo hướng trình bày so với arrow lưu nhưng không đảo ý nghĩa cạnh.
+
+Một node B đầy đủ các property không null theo importer; những field null trong PostgreSQL không xuất hiện trong property map Neo4j:
+\begin{codeblock}
+{
+  "labels": [
+    "Document"
+  ],
+  "properties": {
+    "id": "B",
+    "title": "Văn bản giả lập B",
+    "so_ky_hieu": "DEMO-B",
+    "ngay_ban_hanh": "2025-01-01",
+    "loai_van_ban": "Văn bản giả lập",
+    "ngay_co_hieu_luc": "2025-01-01",
+    "nganh": "Minh họa",
+    "linh_vuc": "Hồ sơ giả lập",
+    "co_quan_ban_hanh": "Cơ quan giả lập",
+    "pham_vi": "Giả lập",
+    "tinh_trang_hieu_luc": "Chưa xác minh",
+    "has_relationship": true
+  }
+}
+\end{codeblock}
+
+\code{name} là tên gốc; \code{category} và \code{changes_document} là phân loại của cạnh, không phải trạng thái hiệu lực node. Importer có thể MERGE node chỉ với ID cho endpoint thiếu metadata; node tồn tại không chứng minh có nguồn đầy đủ. Schema graph mẫu đầy đủ lưu ở \code{neo4j_graph.json}.
+
+\subsection{Truy vấn nối và kiểm tra tính nhất quán}
+\begin{codeblock}
+-- Hydrate theo thứ tự semantic, không ORDER BY id.
+SELECT chunk_id, qdrant_id, doc_id, hierarchy_path, content_text
+FROM document_chunks
+WHERE chunk_id = ANY($1::text[])
+ORDER BY array_position($1::text[], chunk_id);
+
+-- Tìm chunk mất document trong cùng PostgreSQL.
+SELECT c.chunk_id, c.doc_id FROM document_chunks c
+LEFT JOIN documents d ON d.id = c.doc_id WHERE d.id IS NULL;
+
+// Neo4j: incoming một bước; type được chọn từ allow-list.
+MATCH (source:Document)-[r]->(target:Document)
+WHERE target.id IN $root_ids AND type(r) IN $allowed_types
+RETURN source, r, target;
+\end{codeblock}
+
+Giá trị query luôn bind parameter. Không cho model xuất SQL/Cypher tùy ý. Đối chiếu Qdrant--PostgreSQL bằng ID/payload, kiểm tra UUIDv5, doc\_id và checksum content snapshot; đối chiếu Neo4j endpoint với documents. Không dùng tổng số bản ghi bằng nhau như bằng chứng mọi ID khớp.
+
+\design\ Ingest theo snapshot: chuẩn hóa Parquet, chunk, encode, staging ba kho, chạy consistency check rồi chuyển active snapshot. Khi chưa có alias/snapshot support, dừng phục vụ trong lần cập nhật để không trộn version. Upsert chunk mới phải đi cùng xóa điểm/chunk cũ không còn trong snapshot; ID ổn định theo chunk không tự xử lý stale record. Lưu manifest encoder/hash/snapshot ở sidecar hoặc catalog; đây chưa phải field runtime đã có.
+
+\section{Ma trận 15 quan hệ và chính sách tác động}
+\subsection{Phân loại}
+\begin{longtable}{p{.05\linewidth}p{.27\linewidth}p{.34\linewidth}p{.25\linewidth}}
+\toprule Mã & Tên crawler & Enum / type & Xử lý \\\midrule\endhead
+1 & Bãi bỏ & \code{BAI_BO} & Legal effect; hủy toàn bộ hoặc scope chỉ định.\\
+2 & Bản dịch & \code{BAN_DICH} & Informational; không tự đổi text/hiệu lực.\\
+3 & Căn cứ & \code{CAN_CU} & Informational; quan hệ nền tảng.\\
+4 & Dẫn chiếu & \code{DAN_CHIEU} & Informational; giữ link nguồn.\\
+5 & Đình chỉ thi hành & \code{DINH_CHI_THI_HANH} & Legal effect; không đồng nhất với sửa text.\\
+6 & Đính chính & \code{DINH_CHINH} & Legal effect; cần nội dung đính chính cụ thể.\\
+7 & Hợp nhất & \code{HOP_NHAT} & Informational; bản hợp nhất không tự tạo sự kiện sửa đổi mới.\\
+8 & Hướng dẫn áp dụng & \code{HUONG_DAN_AP_DUNG} & Informational trong chính sách hiện tại.\\
+9 & Quy định chi tiết, hướng dẫn thi hành & \code{QUY_DINH_CHI_TIET_HUONG_DAN_THI_HANH} & Informational; không mặc định sửa văn bản được hướng dẫn.\\
+10 & Sửa đổi, bổ sung & \code{SUA_DOI_BO_SUNG} & Legal effect; scope và old/new text.\\
+11 & Tạm ngưng hiệu lực & \code{TAM_NGUNG_HIEU_LUC} & Legal effect; trạng thái/interval.\\
+12 & Thay thế & \code{THAY_THE} & Legal effect; cần xác định toàn bộ hay một phần.\\
+13 & Bổ sung & \code{BO_SUNG} & Legal effect; có thể không có old text.\\
+14 & Giải thích & \code{GIAI_THICH} & Informational trong chính sách hiện tại.\\
+15 & Công bố & \code{CONG_BO} & Informational; không tự sửa nội dung đích.\\
+\bottomrule\end{longtable}
+
+Đây là phân loại xử lý của hệ thống tham khảo, không phải tuyên bố tám loại informational không bao giờ có ý nghĩa pháp lý. Không suy hiệu lực của mọi nội dung chỉ từ loại cạnh. Nếu văn bản hướng dẫn có mệnh lệnh bãi bỏ rõ, cần xác minh/cập nhật annotation quan hệ, không lén tạo action khác type trong extraction.
+
+\subsection{Ba mức kết luận khác nhau}
+Có cạnh legal-effect nghĩa là phải tìm nguồn kiểm tra. Trích xuất được event nghĩa là có action, target scope và nguồn phù hợp. Áp dụng được event tại ngày hỏi còn cần ngày, thứ tự và giải quyết conflict. Không thay ba bước bằng một boolean.
+
+Với informational node, bắt buộc \code{changes=[]}, nhưng vẫn giữ metadata và cây con; không bỏ mọi descendant chỉ vì node trung gian là informational. Tuy nhiên mức mở rộng informational cần giới hạn theo loại câu hỏi để không duyệt mọi văn bản ``Căn cứ'' trong corpus.
+
+\section{Orchestration và trạng thái dùng chung}
+\subsection{Luồng và state đề xuất}
+\begin{codeblock}
+WorkflowState {
+  query: string; as_of_date: date; corpus_snapshot: string;
+  plan: RetrievalPlan | null;
+  document_outputs: list[DocumentEvidence];
+  semantic_outputs: list[SemanticCandidates];
+  relationship_outputs: list[LegalRelationships];
+  processed_doc_ids: set[string]; processed_edges: set[(src,type,dst)];
+  pending_hydration: queue[string]; diagnostics: list[Diagnostic];
+  retrieval_context: RetrievalContext | null;
+  changes: DocumentChangeResult | null;
+  validity: ValidityDecision | null; answer: GroundedLegalAnswer | null;
+}
+Diagnostic {code: string; stage: string; source_ids: list[string];
+            detail: string; blocking: boolean}
+\end{codeblock}
+State này là \design; \referenceimpl\ state hiện chỉ có query, as-of date và retrieval outputs dạng dict. Không đưa set/queue trực tiếp vào API JSON; serialize thành list khi lưu trace. Diagnostic thuộc envelope orchestration, không tự thêm field vào Pydantic output có \code{extra=forbid}.
+
+\begin{codeblock}
+freeze(query, as_of_date, snapshot)
+plan = planner(query)
+if plan.entry == SEMANTIC:
+    candidates = semantic(query); hydrate(candidates.chunk_ids)
+else:
+    evidence = document(query)
+    if provision_missing and document_ids_known:
+        candidates = semantic(query, doc_ids=document_ids); hydrate(ids)
+for each unresolved root with relationships or unknown graph status:
+    forest = relationships(root, selected_types, max_depth)
+    for each unprocessed (source,type,target) edge:
+        fetch source metadata and affecting provisions for target
+    stop when no new work or retrieval budget reached
+context = fusion(all recorded evidence)
+changes = extraction(context)
+validity = temporal(as_of_date, context, changes)
+answer = answering(query, context, changes, validity)
+\end{codeblock}
+
+\design\ Khởi đầu: graph depth tối đa 5, tối đa 50 văn bản duy nhất, tổng 100 tool call cho retrieval, 4 tool call mỗi lượt Document Agent theo mặc định tham khảo. Giới hạn context khởi đầu 12.000 token theo tokenizer model được chọn, dành budget câu trả lời riêng. Các giới hạn phải ghi vào manifest thí nghiệm. Không cắt ngầm phần hành động hoặc nguồn hiệu lực: đánh dấu truncation và unknown cho phạm vi bị ảnh hưởng.
+
+\subsection{Điều kiện và lỗi}
+\code{has_relationship=true} có thể chỉ do outgoing edge nên graph trả incoming rỗng là bình thường. False chỉ đủ bỏ qua khi biết snapshot quan hệ đầy đủ và đồng bộ. Nếu ingestion không biết độ đầy đủ, ghi diagnostic unknown và thử graph theo root. Không đổi schema bool hiện có thành tri-state mà không version contract.
+
+Phân biệt kết quả rỗng hợp lệ, tham số model sai và outage hạ tầng. Sai filter có thể trả tool error để sửa trong budget; timeout database không được biến thành ``không có quy định''. Lỗi schema sau một lượt retry có giới hạn phải được ghi nhận là lỗi format; không regex sửa nội dung để tính thành công.
+
+\section{Query Planning Agent}
+\subsection{Hợp đồng và công cụ}
+Input \code{QueryPlanningRequest}: \code{query:string} bắt buộc. Output \code{RetrievalPlan}: query gốc và \code{selected_agent} thuộc hai giá trị \code{LEGAL_DOCUMENT_RETRIEVAL}, \code{SEMANTIC_RETRIEVAL}. Không trả danh sách agent. Ngày nằm ở state, contract planner tham khảo chưa có field ngày riêng.
+
+Không có database/retrieval tool; structured output là cách trả schema, không phải quyền tìm dữ liệu. Nếu cần nhận diện ngày trong query, orchestration chuẩn hóa trước và vẫn giữ nguyên query gốc.
+
+\subsection{Rule và prompt dự kiến}
+Chọn Document khi có số hiệu/tên văn bản hoặc tiêu chí metadata cụ thể. Chọn Semantic khi chỉ có hành vi/chủ đề/tình huống. ``Trong Luật X, điều nào...'' chọn Document để xác định doc trước; ngày xảy ra sự kiện không tự thành ngày ban hành. Không coi mọi từ như ``y tế'' là ngành metadata.
+
+\begin{codeblock}
+Z0 (zero-shot): Chọn đúng một entry retrieval cho query. Metadata
+nhận diện văn bản -> LEGAL_DOCUMENT_RETRIEVAL; tình huống/chủ đề
+không định danh -> SEMANTIC_RETRIEVAL. Chỉ trả RetrievalPlan.
+F2 (few-shot): Z0 + hai ví dụ mỗi nhãn lấy từ train;
+không dùng ID, câu hỏi hoặc ví dụ của test.
+R (rule-guided): Z0 + phân biệt tên luật/chủ đề và ngày văn bản/ngày sự kiện.
+C (CoT-style): Kiểm tra các dấu hiệu định danh và mục tiêu câu hỏi
+trước khi chọn; đầu ra cuối chỉ có RetrievalPlan, không có reasoning field.
+\end{codeblock}
+Chỉ đánh giá quyết định/output; không yêu cầu lưu chuỗi suy luận nội bộ. Không gọi hệ thống reasoning trace là gold. Công thức schema đầy đủ ở Phụ lục~\ref{app:schemas}; cặp JSON ở Phụ lục~\ref{ex:planning}.
+
+\subsection{Kiểm thử}
+Dùng view question/expected-route của dataset chung. Nhóm câu phải gồm số ký hiệu, tiêu đề, metadata, câu nội dung trong văn bản đã biết, tình huống và ngày gây nhầm. Gold label dựa trên rule routing, không chứng minh văn bản nguồn chứa đủ đáp án. Đo accuracy, macro-F1, confusion matrix, schema validity, tỷ lệ giữ nguyên query và latency/token. Baseline regex/rule chạy không LLM; so sánh trên cùng split.
+
+\section{Legal Document Retrieval Agent}
+\subsection{Input/output và nguyên tắc nguồn}
+Input \code{DocumentRetrievalRequest} gồm action; document IDs; số hiệu/title; metadata filter; chunk IDs; hierarchy; affected document ID và keyword. Output \code{DocumentEvidence} gồm documents và document chunks đầy đủ. Mặc định list rỗng khác null. Keyword action bắt buộc có danh sách văn bản tác động, ID văn bản bị tác động và keyword.
+
+\referenceimpl\ Agent dùng EvidenceCollector: tool giữ row gốc, LLM chỉ chọn ID; service dựng output bằng row đã thấy. Nhờ vậy model không phải chép text dài. Không chấp nhận ID hoặc nội dung do model tự sinh ngoài tool result.
+
+\subsection{Tool allow-list dự kiến}
+\begin{longtable}{p{.33\linewidth}p{.34\linewidth}p{.25\linewidth}}
+\toprule Tool & Input chính & Output / rule \\\midrule\endhead
+\code{find_documents} & so\_ky\_hieu?, title?, metadata\_filters, limit & Metadata matches; không chọn tùy tiện một văn bản trùng số.\\
+\code{get_documents_by_ids} & document\_ids:string[] & Metadata theo ID; báo missing IDs.\\
+\code{get_chunks_by_document} & document\_ids; hierarchy selector?; limit; offset & Chunks đúng scope, có phân trang.\\
+\code{get_chunks_by_ids} & chunk\_ids:string[] & Chunks theo thứ tự input semantic.\\
+\code{search_chunks_by_document_keyword} & affecting document\_ids; affected\_document\_id; keyword; limit & Chỉ tìm trong nguồn tác động, giữ cả đoạn chứa hành động.\\
+\bottomrule\end{longtable}
+Các tool trả tập con của \code{DocumentEvidence} và summary ID cho model; diagnostics ở collector/envelope. Tham số hierarchy phẳng \code{chuong,muc,tieu_muc,dieu,khoan,diem} được biên dịch về hierarchy canonical. Không cho client/model tùy ý viết jsonpath. Limit/offset là tham số tool; contract cấp agent hiện chưa có chúng nên adapter phải áp default rõ ràng.
+
+\design\ Chữ ký tool chuẩn hóa để triển khai dưới đây là đặc tả đề xuất, không tuyên bố trùng từng tham số với factory hiện tại. Mọi field không có dấu hỏi là bắt buộc; \code{?} nghĩa nullable/default null, list mặc định rỗng chỉ khi ghi rõ. Output chunk/metadata dùng nested schema trong phụ lục, không phải chuỗi text tự do.
+\begin{codeblock}
+HierarchySelector {chuong?:string, muc?:string, tieu_muc?:string,
+                   dieu?:string, khoan?:string, diem?:string}
+find_documents(so_ky_hieu?:string, title?:string,
+  metadata_filters:dict[string,string]={}, limit:int=20)
+  -> DocumentEvidence
+get_documents_by_ids(document_ids:list[string]) -> DocumentEvidence
+get_chunks_by_document(document_ids:list[string],
+  hierarchy?:HierarchySelector, limit:int=50, offset:int=0)
+  -> DocumentEvidence
+get_chunks_by_ids(chunk_ids:list[string]) -> DocumentEvidence
+search_chunks_by_document_keyword(document_ids:list[string],
+  affected_document_id:string, keyword:string, limit:int=20)
+  -> DocumentEvidence
+\end{codeblock}
+Limit từ 1 đến 200, offset không âm, ID list không rỗng cho tool lấy theo ID. Trả metadata-only thì document\_chunks=[]; chunk tool hydrate metadata của document chứa nguồn. Field filter không thuộc allow-list trả lỗi tham số, không bỏ qua ngầm. Tool error envelope đề xuất \code{error:{code,message,retryable}} chỉ thuộc wrapper; output thành công vẫn theo \code{DocumentEvidence}.
+
+\subsection{Thuật toán và rule}
+Tra số hiệu chuẩn hóa khoảng trắng và dấu nháy đơn đầu chuỗi do export; không sửa số hiệu hiển thị gốc. Với title, thử exact/normalized/folded theo ladder có giới hạn; không cho fuzzy result tự trở thành match chắc chắn. Equality filter chỉ thuộc allow-list đã mô tả; trường ngày cần range API riêng đề xuất, chưa có trong SQL equality hiện tại.
+
+Hierarchy so theo ancestor prefix, không chỉ leaf ``Khoản 1'' vì nhãn đó lặp nhiều điều. Với nguồn sửa đổi B, lấy điều nhắc A cùng mệnh lệnh và ngày áp dụng; semantic top-k của A không bảo đảm chứa nguồn này. Không dùng cắt cửa sổ keyword làm mất nguồn chính thức: lưu chunk đầy đủ và chỉ window cho model nếu có mapping span.
+
+\subsection{Kiểm thử}
+Dùng view gold-document/gold-chunk và query/request của dataset chung. Ca bắt buộc: số hiệu trùng, title không khớp hoàn toàn, null metadata, root hierarchy là điều/chương, ID thiếu, keyword cùng tên nhưng sai doc, chunk dài và budget hết. Chấp nhận nhiều tool sequence hợp lệ; test constraint và nguồn cuối, không buộc trace giống một kịch bản.
+
+So sánh prompt tool tối giản, docstring có rule, few-shot. Đo action/argument accuracy, recall document/chunk, scope correctness, text integrity, số tool call và lỗi. Adapter test SQL riêng để không quy mọi lỗi cho prompt. Cặp input/output đầy đủ ở Phụ lục~\ref{ex:document}.
+
+\section{Hybrid Retrieval}
+\subsection{Schema và tool}
+Input \code{SemanticRetrievalRequest}: query, \code{doc_ids:null|string[]}, top-k mặc định 20, min-score nullable. \code{doc_ids=null} là không filter; \code{[]} nghĩa không văn bản nào khớp, trả rỗng không search toàn corpus. Output \code{SemanticCandidates.matches} có rank, Qdrant ID, chunk ID, document ID, score; không chứa content.
+
+Tool \code{semantic_search(query,doc_ids,top_k,min_score)} gọi embedder rồi store, trả \code{SemanticCandidates}. Code kiểm tra dimension, clamp tham số, lọc scope và đánh lại rank. LLM có thể diễn đạt lại query hoặc thu hẹp phạm vi; không được mở rộng ngoài scope caller hay sửa score. Nếu agent không gọi tool, fallback deterministic query gốc là hành vi tham khảo cần ghi vào trace, không âm thầm tính như lượt model thành công.
+
+\subsection{Thuật toán chính và phương án mở rộng}
+Nhánh dense encode query $q$ và tìm ứng viên bằng HNSW cosine. Đo ANN recall so với exact search trên tập con để phân biệt lỗi index với lỗi embedding. Query rewriting giữ chủ thể, điều kiện và mốc thời gian.
+
+\design\ Hybrid Retrieval trong sơ đồ kết hợp ứng viên dense từ Qdrant và ứng viên từ BM25. Thiết kế đề xuất hợp nhất bằng weighted RRF, sau đó dùng cross-encoder rerank để lấy top-k chunk ID:
+\[
+\mathrm{RRF}(d)=\sum_j\frac{w_j}{k_0+\operatorname{rank}_j(d)}.
+\]
+Không cộng trực tiếp cosine với BM25. Không áp min cosine vào điểm RRF. Candidate depth ban đầu thử 50/100/200, final top-k thử 5/10/20. Rerank cần text hydrate tạm để chấm, nhưng evidence cuối vẫn phải đến qua Document Retrieval; không coi candidate store thành nguồn chính thức. Legal Document Retrieval nhận các chunk ID theo thứ hạng để lấy nội dung và metadata.
+
+\subsection{Dataset và thí nghiệm}
+Dùng question--gold provision view chung, bổ sung hai strata: chunk phụ thuộc tiêu đề cha và chunk tự đủ nghĩa. Gold phải kiểm tra answerability; đoạn chỉ là tiêu đề không đủ đáp án không được gán positive chỉ vì đúng chủ đề. Lấy hard negatives cùng chủ đề/số ngày nhưng khác điều kiện hoặc địa bàn. Negative pool không được tự động coi mọi chunk chưa gán nhãn là không liên quan.
+
+\subsubsection{So sánh embedding chunk V1 và V2}
+So sánh cặp hai bản embedding BGE-M3 trên cùng tập chunk~\cite{embedding-comparison}. V1 encode trực tiếp \code{content_text}. V2 thêm tiền tố nhãn và tiêu đề phân cấp pháp lý có sẵn trước cùng nội dung. Với chunk có hierarchy rỗng, hai bản nhận cùng đầu vào encoder.
+
+Trước khi chấm, đối chiếu snapshot, tập chunk ID, nội dung nguồn, phiên bản encoder, tokenizer, backend và giới hạn token của hai export. Dùng cùng câu hỏi gốc, gold, bộ lọc và top-k. Encode mỗi câu hỏi một lần, dùng lại vector để xếp hạng cosine trên hai kho vector riêng. Phép so sánh chính dùng dense retrieval cục bộ và không gọi LLM. Nếu dùng HNSW, giữ cùng cấu hình index/search và đối chiếu ANN recall với cosine chính xác trên tập con. Hai export thuộc snapshot khác nhau phải được tạo lại trên cùng một snapshot trước khi so sánh V1/V2.
+
+Báo kết quả V1, V2 và chênh lệch theo cặp trên cùng câu hỏi. Tách nhóm cần tiêu đề cha, nhóm chunk tự đủ nghĩa và nhóm câu hỏi có số hiệu hoặc trích dẫn điều/khoản. Nhóm đo lợi ích của tiêu đề cha dùng câu hỏi không nêu sẵn nhãn điều/khoản. Chọn bản embedding trên dev rồi đóng băng cấu hình trước khi chạy test.
+
+Sau phép so sánh V1/V2, dùng bản đã chọn cho các thí nghiệm query gốc so với query viết lại, dense so với BM25 và hybrid, rồi rerank và candidate depth/top-k. Giữ nguyên corpus và gold trong mỗi phép so sánh cặp.
+
+Đo Recall@k, MRR, nDCG theo relevance grade, latency encode/search/rerank, và required-evidence-group coverage. Với đáp án cần A và B, tìm một trong hai chưa đủ. Nhãn nhiều đáp án đúng dùng acceptable set; mọi negative mới bị top-k đưa lên cần quy trình review trước khi chấm precision. Cặp JSON ở Phụ lục~\ref{ex:semantic}.
+
+\section{Legal Relationship Retrieval Agent}
+\subsection{Schema và công cụ}
+Input \code{RelationshipRetrievalRequest}: document IDs không rỗng, relationship types mặc định đủ 15, max depth mặc định 5 và ít nhất 1. Output \code{LegalRelationships.documents} là forest; root có document ID, metadata nullable, affected-by; child thêm relationship/name/category/changes-document và affected-by đệ quy.
+
+Tool \code{get_incoming_legal_relationships(document_ids,relationship_types,max_depth)} gọi relationship store và trả forest. Types từ enum, không nhận Cypher tự do. Metadata lấy từ graph là gợi ý phục vụ traversal; hydrate lại PostgreSQL để có evidence chính thức. Duyệt default đủ 15 theo contract nhưng executor có thể truyền legal-effect subset cho câu hỏi hiệu lực; danh sách đã chọn phải có trong trace.
+
+\subsection{Duyệt graph và bảo toàn nhánh}
+\referenceimpl\ Store dùng frontier theo depth và visited theo từng path. \design\ Cache adjacency theo document ID để giảm I/O, nhưng không dùng một global visited set để cắt mọi lần xuất hiện của cùng node: shared branch có thể cần xuất hiện ở hai nhánh output. Phân biệt dedup fetch với dedup cấu trúc. Cạnh song song phân biệt bằng $(source,type,target)$; không gộp mọi cạnh cùng cặp ID.
+
+\begin{codeblock}
+frontier = [(root, path={root.id}) for root in roots]
+for depth in range(max_depth):
+    incoming = batch_fetch(unique(target IDs in frontier), allowed_types)
+    next_frontier = []
+    for occurrence, path in frontier:
+        for edge in incoming[occurrence.id]:
+            append child retaining edge type/properties
+            if edge.source_id not in path and depth+1 < max_depth:
+                next_frontier.append((child, path | {edge.source_id}))
+    frontier = next_frontier
+    enforce document/call budget; record truncation if incomplete
+\end{codeblock}
+Độ sâu đo theo số cạnh kể từ root; max-depth=1 chỉ lấy incoming trực tiếp. Cạnh tạo cycle có thể được ghi nhận nhưng không mở rộng lặp. Forest có thể lớn hơn số node duy nhất vì path occurrence; time/memory phụ thuộc số occurrence, không chỉ $V+E$ của graph gốc.
+
+\subsection{Kiểm thử}
+View graph dùng cùng source pool. Fixture riêng cho cycle và parallel edge không cần tạo câu hỏi tự nhiên mới. Test exact edge/property và normalized tree, không buộc thứ tự nếu contract không cam kết thứ tự. Nếu cần deterministic order, sort $(target,source,type)$ tại adapter và ghi thành rule. Ca không edge phải trả root với children rỗng, không coi là lỗi DB. So sánh prompt chỉ ở lựa chọn root/type/depth; traversal deterministic test riêng. JSON ở Phụ lục~\ref{ex:relationship}.
+
+\section{Legal Evidence Analysis}
+\subsection{Fusion/dedup deterministic}
+Input \code{EvidenceFusionRequest}: list DocumentEvidence, list SemanticCandidates, list LegalRelationships; output \code{RetrievalContext}: documents, scored chunks và relationship trees. Hash map theo document ID/chunk ID; giữ score candidate đã ghi nhận và provenance. Score không chuyển thành bằng chứng hiệu lực.
+
+\referenceimpl\ Fusion raise khi cùng ID có content/metadata khác, không chọn bản ``mới nhất'' bằng suy đoán. Merge tree theo document ID và relationship; cần giữ property xung đột thành lỗi. \design\ Không flatten trees thành một list rồi mất cạnh cha-con. Dedup fetch và chunk độc lập với việc giữ nhiều path của tree.
+
+Tool đề xuất \code{merge_and_deduplicate_evidence(request:EvidenceFusionRequest)->RetrievalContext}; không cần LLM để thực hiện phép merge. So sánh fusion bằng unit fixture: idempotence, không đổi input, input đảo thứ tự có cùng nội dung chuẩn hóa, duplicate identical, duplicate conflict, parallel edge và shared branch. Không gọi benchmark prompt cho phép toán này. JSON ở Phụ lục~\ref{ex:fusion}.
+
+\subsection{Change extraction}
+Input \code{LegalEvidenceRequest.retrieval_context}. Output \code{DocumentChangeResult.document_change_trees}: mỗi root có document ID; node giữ relationship/name/category/changes-document, list changes và affected-by. Mỗi Change có action, target hierarchy nullable, old-text nullable, new-text nullable, source-chunk IDs. Null scope chỉ dùng khi văn bản nói rõ toàn văn; không dùng null để che việc chưa tìm được scope.
+
+Tool đề xuất \code{inspect_change_source_evidence(source_doc_id,target_doc_id,chunk_ids)} trả evidence đã có trong context, không mở một retrieval không kiểm soát. LLM gọi structured generation; validator kiểm tra tree, enum, ID, loại quan hệ và scope. Prompt yêu cầu: chỉ đọc evidence cấp; không tạo event cho informational; không bỏ node chỉ vì không có change; text phải bám nguồn, không tự hoàn thiện nội dung thiếu.
+
+Old text có thể từ A, new text từ B. Bổ sung có thể không có old text, bãi bỏ không có new text. Nếu không có bằng chứng hành động, \code{changes=[]}; điều này không chứng minh văn bản không tác động. Orchestration phải ghi diagnostic nếu có legal-effect edge mà nguồn chưa hydrate đủ.
+
+\referenceimpl\ Validator hiện giữ tree và kiểm tra source reference; không chứng minh toàn bộ trích xuất đúng ngữ nghĩa. Hàm khôi phục JSON escaping chỉ chấp nhận khi đoạn đã decode khớp nguồn; không biến thành phép ``sửa câu'' tùy ý. Mệnh lệnh thay cụm từ có thể cần kết hợp old/new span, không luôn có nguyên khoản mới viết sẵn.
+
+\subsection{Test và prompt}
+Dùng context chuẩn và gold change tree, không lấy output retrieval lỗi làm input cho test isolated. Phân tầng theo bảy action có khả năng thay đổi, tám loại thông tin, scope toàn văn/điều/khoản/điểm, thiếu nguồn, nhiều changes/cạnh, nested và shared branch. Không tuyên bố đủ 15 positive action vì chỉ bảy action được phép.
+
+So sánh zero-shot, rule-guided và few-shot lấy từ train. Đo action/scope/source set F1; old/new text exact match sau chuẩn hóa được định nghĩa trước; tree preservation; schema validity và hallucinated-event rate. Report exact match toàn case cùng field-level score để tránh một dấu câu che mọi khả năng khác. JSON ở Phụ lục~\ref{ex:extraction}.
+
+\section{Temporal Validity Engine Agent và rule engine}
+\subsection{Schema và tool}
+Input \code{TemporalValidityRequest}: as-of date bắt buộc, retrieval context, document changes. Output \code{ValidityDecision}: ngày đánh giá; document results; hierarchy results; conflicts; missing effective dates. Hierarchy result có status, effective text, valid-from/to và applied-source chunk IDs. Status thuộc sáu giá trị ở Phụ lục~\ref{app:schemas}.
+
+Tool \code{run_temporal_rule_engine(request)->ValidityDecision} chạy deterministic. Wrapper LLM, nếu giữ theo hình, chỉ chuẩn bị/call tool; không được sửa status để câu trả lời trôi chảy hơn. Tách ngày của văn bản nguồn với ngày riêng của điều khoản sửa đổi. \referenceimpl\ Change contract hiện chưa có effective-from/to riêng, nên engine suy từ metadata source; không hỗ trợ đúng mọi điều khoản có ngày áp dụng khác. \design\ Cần TemporalEvent nội bộ có date evidence, scope và uncertainty; chỉ áp dụng ngày đặc thù khi đã trích xuất/validate được nguồn, version contract nếu expose ra API.
+
+\subsection{Rule đề xuất và giới hạn hiện có}
+\begin{longtable}{p{.10\linewidth}p{.33\linewidth}p{.49\linewidth}}
+\toprule Rule & Điều kiện & Kết quả / giới hạn \\\midrule\endhead
+T01 & Có ngày start; ngày hỏi trước start & Chưa có hiệu lực. Ngày ban hành không thay thế start.\\
+T02 & Khoảng hiệu lực được xác nhận & Đề xuất chuẩn hóa $[start,end)$: hiệu lực từ start, không hiệu lực từ ngày hết hiệu lực được hiểu là cessation. Adapter phải xác minh semantics nguồn; nếu nguồn dùng ngày cuối còn hiệu lực, chuẩn hóa sang ngày kế tiếp.\\
+T03 & End null & Chưa biết ngày kết thúc; không tự coi vô hạn nếu graph/source thiếu. Baseline còn hiệu lực chỉ trong snapshot được xác nhận đủ cho scope.\\
+T04 & Sửa đổi cụ thể & Áp dụng theo time rồi scope; text mới thay đúng vị trí. Không thay toàn văn khi scope là khoản.\\
+T05 & Bổ sung & Thêm đơn vị/cụm từ đúng vị trí; kiểm tra target và tránh ghi đè phần không liên quan.\\
+T06 & Bãi bỏ/thay thế & Phân biệt toàn bộ/từng phần; bãi bỏ văn bản sửa đổi không tự phục hồi quy định cũ.\\
+T07 & Đình chỉ/tạm ngưng & Theo scope và interval có nguồn; không coi text bị xóa. Không suy tự phục hồi khi thiếu điều kiện kết thúc.\\
+T08 & Đính chính & Áp dụng span correction theo nguồn; ngày áp dụng riêng nếu có phải được ghi nhận.\\
+T09 & Ngày/action/scope chưa được hỗ trợ & Unknown/conflict và nguồn liên quan; không chọn hành vi gần giống.\\
+T10 & Hai event chồng scope cùng ngày & Nếu không có precedence rõ, trả conflict; không lấy thứ tự JSON làm thứ tự pháp lý.\\
+T11 & Informational & Không phát sinh text/validity change; vẫn đánh giá metadata của node nếu cần.\\
+T12 & Event tương lai & Giữ trong trace, không áp trước ngày hiệu lực.\\
+\bottomrule\end{longtable}
+
+Các rule trên là chính sách kỹ thuật đề xuất, cần đối chiếu loại nguồn khi triển khai; không phải trích luật về hiệu lực. \referenceimpl\ Engine đang dùng nhiều so sánh strict ở boundary và có nhánh unknown khi start=end ngày hỏi hoặc thiếu end, chỉ hỗ trợ một số scope/action. Bản fixture expected mô tả thiết kế đích; contract validation không chứng minh engine hiện trả đúng expected.
+
+\subsection{Xử lý chuỗi A--B--C}
+Không áp phép bắc cầu đơn thuần: C sửa B không đủ chứng minh C sửa cùng quy định của A. Trước hết xác định C tác động scope nào của B; nếu là phần B tạo amendment vào A và C có bằng chứng nối tác động đó, tạo effective version của phần B, rồi suy ra event áp dụng cho A với lineage A/B/C. Nếu C chỉ sửa phần báo cáo của B, A giữ phiên bản đã nhận từ B. Nếu C bãi bỏ phần B đã sửa A mà không nói hậu quả cho A, trả unknown cho việc phục hồi; không quay lại text A ban đầu.
+
+\design\ Dùng timeline sự kiện và dependency giữa amendment source và target scope. Sắp theo date; topological xử lý dependency trong tập không cycle; cycle hoặc thứ tự không xác lập dẫn conflict. Group theo target document + canonical hierarchy path; giữ event ảnh hưởng ancestor để kiểm tra overlap descendant. Complexity phần sort $O(n\log n)$, cộng chi phí scope matching và dựng effective text. Không tuyên bố toàn bộ $O(n\log n)$ nếu phải so mọi cặp scope.
+
+\subsection{Kiểm thử}
+View temporal cấp context/change chuẩn và expected decision; test isolated không phụ thuộc LLM extraction. Có trước/đúng/sau start/end, null start/end, partial/full action, hai event cùng ngày, ancestor/descendant scope, chuỗi C sửa đúng/sai phần B, source hết hiệu lực và missing evidence. Các test rule deterministic phải cùng input ra cùng output. Không so sánh prompt để thay rule. Wrapper chỉ test input binding/tool call. JSON mẫu ở Phụ lục~\ref{ex:temporal}.
+
+\section{Grounded Answer Agent}
+\subsection{Hợp đồng và hành vi dự kiến}
+Input \code{GroundedAnswerRequest}: query, as-of date, context, changes, validity decision. Output \code{GroundedLegalAnswer}: answer nullable, as-of date nullable, supported claims, citations, rejected claims. Nested field đều định nghĩa trong Phụ lục schema; ví dụ ở Phụ lục~\ref{ex:answer}.
+
+Tool đề xuất \code{inspect_answer_evidence(doc_ids,chunk_ids)} chỉ đọc nguồn đã có, trả chunk/document cùng scope và temporal result. Không cho agent cuối tự truy vấn database hoặc dùng kiến thức ngoài context để bổ sung một căn cứ chưa lấy. Prompt sinh answer theo nguồn, tôn trọng unknown, ghi ngày và citation. Đây là mục tiêu hành vi, tách khỏi phạm vi kiểm thử agent.
+
+\design\ Hai inspect tool của extraction/answer nhận \code{doc_ids:list[string]} và \code{chunk_ids:list[string]}, chỉ cho phép ID trong context. Kết quả có schema \code{EvidenceSlice\{documents:list[DocumentMetadata],document_chunks:list[ScoredDocumentChunk]\}}; answer inspect thêm \code{validity_decision:ValidityDecision}. Với extraction có thể truyền cặp \code{source_doc_id,target_doc_id} để giới hạn scope. Đây là read-only tool trên state, không phải tool search mới.
+
+\referenceimpl\ Có validator nguồn/quote/cặp doc-chunk; các kiểm tra này không chứng minh semantic entailment. Không mô tả chúng là chứng nhận đáp án pháp lý chính xác. Nếu hệ thống giữ validator này, trace phải phân biệt schema failure, reference failure và runtime failure.
+
+\subsection{Phạm vi test riêng: chỉ format/schema}
+Theo phạm vi đã chốt, không chấm correctness, nội dung citation hoặc chất lượng văn phong trong test isolated của agent này. Chỉ đo JSON parse và validate contract: key bắt buộc, type, enum nếu có, nullable, nested array/object, không thêm field ngoài schema.
+
+Dùng cùng input cố định từ dataset chung; có success và schema-negative fixture như thiếu answer, citations sai type, ngày sai định dạng, claim thiếu source list, field lạ và JSON không hoàn chỉnh. Chạy prompt tối giản/rule/few-shot nếu cần, chọn tỷ lệ format hợp lệ; không sử dụng nội dung groundtruth để xếp hạng prompt này. Pydantic coercion phải được ghi rõ: báo strict-wire format check trước khi validation nếu muốn không chấp nhận ép kiểu. Nội dung đáp án chỉ được chấm trong benchmark end-to-end ở Mục~\ref{sec:e2e}.
+
+\section{Dataset dùng chung và view kiểm thử}
+\subsection{Tổ chức vật lý và ý nghĩa}
+\design\ Một dataset gốc, nhiều view; không bắt mọi agent có dataset độc lập. Dataset benchmark dự kiến có source pool và annotation, còn các file \code{architecture_examples} chỉ là fixture tài liệu, không có giá trị thống kê để công bố điểm benchmark.
+\begin{codeblock}
+dataset/
+  manifest.json
+  documents.jsonl       # metadata, source provenance
+  chunks.jsonl          # chunk_id, doc_id, hierarchy, text
+  relationships.jsonl  # source, type, target, edge properties
+  samples.jsonl         # one file: e2e questions + component-level cases (record_type)
+  splits.json          # sample/group membership, freeze hashes
+  build/               # drafts/ and annotations/ (reviewer decisions) used to rebuild samples.jsonl
+\end{codeblock}
+Source pool giữ nguyên metadata và chunk source; không lẫn annotation benchmark vào runtime database. Mỗi sample tham chiếu ID; exporter hydrate thành đúng agent contract. Output kỳ vọng không được đưa vào prompt input.
+
+\subsection{Schema sample và annotation}
+\begin{longtable}{p{.30\linewidth}p{.18\linewidth}p{.44\linewidth}}
+\toprule Field & Kiểu & Ý nghĩa / bắt buộc \\\midrule\endhead
+\code{sample_id} & string & Unique, luôn có.\\
+\code{question} & string & Câu hỏi nguyên bản; luôn có cho natural-question sample.\\
+\code{as_of_date} & ISO date & Cố định để tái lập; không tính theo ngày chạy benchmark.\\
+\code{source_group_id} & string & Nhóm nguồn dùng chia split, không dùng như feature model.\\
+\code{source_kind} & enum & real/synthetic; giả lập không coi luật thực.\\
+\code{category} & string & Nhóm câu hỏi/chức năng theo annotation guide.\\
+\code{split} & enum & train/dev/test.\\
+\code{applicable_agents} & string[] & Agent có annotation để chấm; không bắt đủ mọi agent.\\
+\code{expected_route} & enum? & Nhãn planner khi applicable.\\
+\code{document_retrieval_labels} & object? & required document/chunk IDs; acceptable actions; hierarchy scope; nhóm nguồn bắt buộc.\\
+\code{semantic_labels} & object? & relevance grade, acceptable positives và required-evidence groups.\\
+\code{relationship_labels} & object? & roots, allowed types/depth, expected node/edge/tree hoặc ref fixture.\\
+\code{fusion_labels} & object? & input bundle và expected context hoặc ref; duplicate/conflict case.\\
+\code{change_labels} & object? & Input context chuẩn và gold change tree hoặc ref fixture.\\
+\code{temporal_labels} & object? & Input context/changes/date chuẩn; expected validity, text, lineage, unknown/conflict.\\
+\code{answer_format_case} & object? & Fixed request ref, schema name, expected parse success; không có semantic answer score.\\
+\code{reference_context_ids} & string[] & Nguồn cần cho đáp án end-to-end, theo thứ tự canonical.\\
+\code{context} & string[] & Materialized text đúng thứ tự IDs, phục vụ baseline có nguồn chuẩn.\\
+\code{groundtruth} & string & Câu trả lời tham chiếu cho end-to-end; bắt buộc khi sample có nhiệm vụ đó.\\
+\code{annotation_metadata} & object & Phương pháp gán nhãn, reviewer status, snapshot, rationale và provenance.\\
+\bottomrule\end{longtable}
+
+Nested annotation quy định: relevance grade 0=không liên quan đã rà soát, 1=hỗ trợ, 2=trực tiếp cần thiết. Không có nhãn nghĩa unjudged, không tự gán 0. \code{required_evidence_groups} là list của list chunk IDs: mỗi group là các lựa chọn thay thế, cần ít nhất một chunk/group; nếu A và B đều bắt buộc thì là hai group. \code{expected_output_ref} là đường dẫn tương đối trong dataset, phải resolve được và validate theo schema agent. Không dùng đường dẫn ngoài dataset hoặc wildcard.
+
+\subsection{Một sample hoàn chỉnh dùng nhiều agent}
+\begin{codeblock}
+{
+  "sample_id": "demo-chain-ab-2025",
+  "question": "Ngày 01/06/2025, hồ sơ giả lập phải được xử lý trong bao nhiêu ngày làm việc?",
+  "as_of_date": "2025-06-01",
+  "source_group_id": "demo-ABCDE",
+  "category": "amendment",
+  "split": "dev",
+  "applicable_agents": [
+    "planning",
+    "document",
+    "semantic",
+    "relationship",
+    "fusion",
+    "extraction",
+    "temporal",
+    "answer"
+  ],
+  "source_kind": "synthetic",
+  "expected_route": "HYBRID_RETRIEVAL",
+  "document_retrieval_labels": {
+    "required_document_ids": [
+      "A",
+      "B"
+    ],
+    "required_chunk_ids": [
+      "A_000000_1c4303ed1f46",
+      "B_000000_b212bc00d46a"
+    ],
+    "acceptable_actions": [
+      "GET_CHUNKS_BY_IDS",
+      "GET_CHUNKS_BY_DOCUMENT"
+    ],
+    "hierarchy_path": {
+      "điều": {
+        "nhãn": "Điều 5",
+        "tiêu_đề": "Thời hạn xử lý hồ sơ",
+        "khoản": {
+          "nhãn": "Khoản 1"
+        }
+      }
+    }
+  },
+  "semantic_labels": {
+    "relevance": [
+      {
+        "chunk_id": "A_000000_1c4303ed1f46",
+        "grade": 2
+      },
+      {
+        "chunk_id": "B_000000_b212bc00d46a",
+        "grade": 2
+      }
+    ],
+    "required_evidence_groups": [
+      [
+        "A_000000_1c4303ed1f46"
+      ],
+      [
+        "B_000000_b212bc00d46a"
+      ]
+    ]
+  },
+  "relationship_labels": {
+    "root_document_ids": [
+      "A"
+    ],
+    "relationship_types": [
+      "SUA_DOI_BO_SUNG"
+    ],
+    "max_depth": 5,
+    "expected_output_ref": "relationship_output.json"
+  },
+  "fusion_labels": {
+    "input_ref": "fusion_input.json",
+    "expected_output_ref": "fusion_output.json"
+  },
+  "change_labels": {
+    "input_ref": "extraction_input.json",
+    "expected_output_ref": "extraction_output.json"
+  },
+  "temporal_labels": {
+    "input_ref": "temporal_input.json",
+    "expected_output_ref": "temporal_output.json"
+  },
+  "answer_format_case": {
+    "input_ref": "answer_input.json",
+    "output_schema": "GroundedLegalAnswer",
+    "expected_parse_success": true
+  },
+  "reference_context_ids": [
+    "A_000000_1c4303ed1f46",
+    "B_000000_b212bc00d46a"
+  ],
+  "context": [
+    "Thời hạn xử lý hồ sơ là 10 ngày làm việc.",
+    "Thay khoản 1 Điều 5 của A bằng: Thời hạn xử lý hồ sơ là 7 ngày làm việc."
+  ],
+  "groundtruth": "Ngày 01/06/2025, thời hạn là 7 ngày làm việc theo sửa đổi của B đối với khoản 1 Điều 5 của A.",
+  "annotation_metadata": {
+    "method": "manual synthetic fixture",
+    "reviewer_status": "illustrative_not_benchmark_gold",
+    "corpus_snapshot": "docs-example-v1",
+    "rationale": "B thay toàn bộ khoản 1 Điều 5; tại ngày hỏi C chưa có hiệu lực."
+  }
+}
+\end{codeblock}
+Các ref trong sample resolve tới file JSON ở cùng thư mục. Sample này dùng ngày giữa năm 2025 nên nguồn A/B là đủ; C có trong source pool nhưng chưa có hiệu lực, D chỉ dẫn chiếu. Input graph view chủ động chỉ chọn type sửa đổi, còn ví dụ chính năm 2026 ở Mục~\ref{sec:trace} dùng tree có D và C. Hai view khác nhau phải ghi rõ tham số để không so nhầm gold.
+
+\subsection{View và cách cô lập lỗi}
+\begin{longtable}{p{.20\linewidth}p{.35\linewidth}p{.37\linewidth}}
+\toprule View & Input model được thấy & Expected / cách chấm \\\midrule\endhead
+Planning & query & expected route; không cấp source metadata.\\
+Document & query/request; tool store của snapshot & Required IDs/scope; không buộc tool sequence duy nhất.\\
+Semantic & query, doc filter, retrieval config & Relevance và evidence groups.\\
+Relationship & root IDs/type/depth; graph snapshot & Tree/edge/property; không cấp expected tree.\\
+Fusion & Evidence chuẩn có duplicate/conflict của case & Context chuẩn hoặc expected error.\\
+Extraction & Context chuẩn hydrate từ source pool & Gold change tree.\\
+Temporal & Context + change tree chuẩn + date & Gold validity result.\\
+Answer format & GroundedAnswerRequest cố định & Schema; không đọc groundtruth khi chấm agent.\\
+End-to-end & Question + as-of date; corpus qua tools & Groundtruth và reference context ở evaluator riêng.\\
+\bottomrule\end{longtable}
+Một sample dùng chung nguồn nhưng không bắt mọi view dùng output thực của agent trước. Isolated tests dùng gold input để quy lỗi đúng agent. End-to-end dùng output thực; report stage failure cùng final score. Negative fixture thuần component có thể không có câu hỏi tự nhiên: lưu component case ID và parent sample refs, không tạo câu hỏi vô nghĩa chỉ để đủ field.
+
+\subsection{Tạo dữ liệu và kiểm soát rò rỉ}
+Chọn nhóm văn bản đa dạng lĩnh vực, độ dài, metadata và dạng quan hệ từ corpus; trích nguồn nguyên ID. Soạn câu hỏi tự nhiên từ nội dung có khả năng trả lời; không chỉ template thay tên/số. Soạn nhãn source/action/scope/date và groundtruth trước khi xem output model ứng viên. Dùng LLM hỗ trợ draft phải ghi lại, không coi draft là gold đã duyệt.
+
+Người duyệt kiểm tra text nguồn, phạm vi, ngày và các câu trả lời thay thế. Lưu trạng thái draft/reviewed/disputed; test chính chỉ dùng reviewed, disputed báo riêng. Với ca pháp lý chưa xác định, expected uncertainty phải được duyệt thay vì cố viết một đáp án dứt khoát.
+
+\design\ Dùng một bộ 240 câu chung cho test từng agent và end-to-end, không chia dev/test: mọi cấu hình của mỗi agent chạy trên cả bộ và kết quả là bảng so sánh các cấu hình, không có bước chọn rồi báo điểm riêng. Vòng này chưa có nhu cầu tạo tập train. Các tài liệu cùng chuỗi sửa đổi hoặc dùng chung bằng chứng chấm điểm vẫn được gom thành một nhóm nguồn để giới hạn số câu mỗi nhóm. Nhóm theo tác động pháp lý và bằng chứng dùng chung. Cạnh ``Căn cứ'' chỉ dùng để gom nhóm khi thực sự là bằng chứng dùng chung. Ghi số mẫu bị chuyển hoặc loại do trùng nhóm.
+
+\subsection{Quy mô và độ đa dạng của tập test}
+Phân bổ 240 câu trên sáu lĩnh vực, mỗi lĩnh vực 39 hoặc 41 câu. Ưu tiên lao động, thuế, đất đai, doanh nghiệp, môi trường và xử phạt hành chính nếu snapshot có đủ nguồn đã duyệt. Độ khó: 82 dễ, 73 trung bình, 85 khó (cột \code{split} còn trong dữ liệu nhưng không dùng để chọn hay báo cáo). Chọn ít nhất hai nhóm nguồn độc lập và hai văn bản gốc khác nhau trong mỗi lĩnh vực, với tối đa ba câu cho mỗi nhóm nguồn. Tính văn bản và lĩnh vực theo ID và nhãn chính đã duyệt.
+
+\begin{itemize}
+\item \textbf{Dễ (82 câu).} Tìm đúng văn bản qua số hiệu hoặc tiêu đề, hoặc trả lời từ một điều khoản có hiệu lực tại ngày hỏi.
+\item \textbf{Trung bình (73 câu).} Phân biệt văn bản gần giống, ghép hai đoạn bằng chứng hoặc áp dụng một thay đổi theo ngày hiệu lực.
+\item \textbf{Khó (85 câu).} Ít nhất một nửa số câu khó bắt đầu từ một văn bản có quan hệ với ít nhất ba văn bản khác trong snapshot. Gold của mỗi câu này cần bằng chứng từ ít nhất hai văn bản. Bao phủ cả chuỗi sửa đổi nhiều bước, nhánh dẫn chiếu nhiễu và ngày sát mốc hiệu lực. Bộ có ít nhất mười ca từ chối kết luận vì thiếu nguồn và ít nhất sáu ca cần làm rõ (\code{needs_clarification}).
+\end{itemize}
+Lưu lĩnh vực chính và mức độ trong \code{annotation_metadata}. Manifest ghi số câu theo lĩnh vực, độ khó, số văn bản gốc khác nhau, số nhóm nguồn và loại quan hệ. Nếu một lĩnh vực thiếu ca đã duyệt, thay bằng lĩnh vực đủ nguồn trước khi freeze và ghi lý do. Các ca biên bổ sung dùng fixture cục bộ. Chỉ mở rộng số câu gọi LLM khi có khoảng trống coverage cụ thể.
+
+Hash manifest gồm corpus snapshot, encoder, file sources, annotation và splits. Không cho tài liệu test xuất hiện làm few-shot hoặc được dùng sửa rule. Biến thể cùng sample không phải quan sát độc lập; bootstrap và thống kê theo source group.
+
+\subsection{Coverage và protocol chọn prompt}
+Trước thu thập, lập ma trận agent $\times$ loại case; sau gán nhãn mới báo số thực. Mỗi nhánh cần ít nhất một fixture dương và fixture lỗi/biên phù hợp; mỗi action có khả năng thay đổi cần positive/negative nếu corpus có. Loại không có positive thật phải ghi thiếu coverage và dùng synthetic bổ sung, không giấu bằng tổng số mẫu lớn.
+
+Chạy smoke cục bộ trên fixture, rồi so sánh các cấu hình của từng agent (ví dụ prompt zero-shot với few-shot, embedding V1 với V2) trên cùng bộ 240 câu, mỗi ca một lượt. Giữ cố định model, tool description, context limit và generation config trong phép so sánh. Báo toàn bộ bảng cấu hình kèm token và độ trễ; khi kết quả tương đương thì ưu tiên cấu hình ít token hoặc độ trễ thấp hơn. Vì so sánh và kết luận dùng cùng một bộ, kết luận ``cấu hình X tốt hơn'' được nêu cùng giới hạn này. Mọi lần chạy sau khi sửa prompt được ghi là vòng benchmark mới.
+
+Với nhiều prompt, hạn chế số ứng viên, báo paired comparison và bootstrap group; không cherry-pick một seed. Lưu error schema/API riêng, attempt count và output thô được phép công bố. Không lưu API key. Token usage không có ở provider phải ghi null, không tự coi 0.
+
+\section{Metric theo agent và cấu trúc dữ liệu}\label{sec:agent-metrics}
+
+\subsection{Metric theo từng bước}
+Đánh giá từng agent bằng đầu vào chuẩn từ dataset để cô lập lỗi. Các phép chấm cục bộ chạy trên mọi ca có nhãn phù hợp. Các phép thử agent cần gọi LLM dùng các ca phù hợp với nhánh của agent. Tái sử dụng output của các bước trong lượt end-to-end khi có nhãn đối chiếu, ghi rõ đây là kết quả với đầu vào thực của pipeline. Báo cáo số mẫu, lỗi runtime và độ trễ p50/p95 theo từng bước. Tách kết quả theo lĩnh vực, độ khó và loại câu hỏi như có số hiệu, cần nhiều nguồn hoặc cần xác định hiệu lực theo ngày.
+
+\begin{longtable}{p{.24\linewidth}p{.68\linewidth}}
+\toprule Thành phần & Metric và đơn vị đánh giá \\\midrule\endhead
+Query Planning Agent & Entry accuracy theo câu hỏi và macro-F1 theo nhánh. Tool-call exact match khi tên tool và toàn bộ tham số chuẩn hóa khớp một phương án gold hợp lệ. \\
+Legal Document Retrieval & Document Recall theo tập ID văn bản, Chunk Recall theo tập ID chunk, hierarchy exact match theo đường dẫn điều/khoản/điểm. Báo cáo tỷ lệ chunk được lấy đúng nội dung và thứ tự hydrate khi đầu vào mang rank. \\
+Hybrid Retrieval & R@5, R@10, R@20 theo chunk ID, MRR@10 theo hạng chunk liên quan đầu tiên, nDCG@10 theo mức liên quan. Đo riêng ANN Recall@k so với tìm dense chính xác. So sánh dense, BM25, hybrid và rerank trên cùng tập câu hỏi. \\
+Legal Relationship Retrieval & Micro P/R/F1 trên cạnh có hướng $(source,type,target)$ và exact match của cây sau chuẩn hóa. Đo thêm tỷ lệ truy xuất đủ văn bản tác động ở mỗi giới hạn độ sâu. \\
+Legal Evidence Analysis & Fusion: exact match của tập evidence và cạnh sau chuẩn hóa, tỷ lệ giữ đủ provenance. Extraction: micro P/R/F1 trên event theo action, scope và nguồn; exact match cho old/new span theo quy tắc chuẩn hóa. Ghép event dự đoán với gold một-một trước khi tính điểm. \\
+Temporal Validity Engine & Macro-F1 theo status ở cấp điều khoản, exact match của khoảng ngày hiệu lực và Recall của nguồn đã áp dụng. Báo cáo riêng ca ngày biên, thiếu ngày và tác động nhiều bước. \\
+Grounded Answer Agent & Tỷ lệ hợp lệ schema và tỷ lệ cặp doc/chunk trỏ đúng nguồn. Khi đánh giá nội dung, đo tỷ lệ claim có bằng chứng và tỷ lệ claim bắt buộc được trả lời có bằng chứng; chấm thêm precision/recall cho quyết định không kết luận trên tập gồm cả ca đủ và thiếu nguồn. \\
+\bottomrule
+\end{longtable}
+
+Với truy xuất semantic, gọi $G_q$ là tập chunk ID liên quan đã gán nhãn của câu hỏi $q$, và $L_q^{(k)}$ là tập ID trong $k$ hạng đầu sau dedup. Với $|G_q|>0$,
+\[
+\mathrm{R@}k(q)=\frac{|L_q^{(k)}\cap G_q|}{|G_q|}.
+\]
+Ví dụ, lấy được 2 trong 3 chunk gold ở top 5 thì R@5 bằng $2/3$. Lấy trung bình theo câu hỏi có gold; báo cáo riêng ca không có nguồn phù hợp. MRR@10 lấy trung bình nghịch đảo hạng của kết quả đúng đầu tiên trong top 10, bằng 0 nếu không tìm thấy. nDCG@10 chiết khấu theo hạng và chuẩn hóa theo thứ tự gold lý tưởng. Với câu hỏi cần nhiều nhóm bằng chứng, đo thêm tỷ lệ câu mà top-$k$ có ít nhất một chunk thuộc mỗi nhóm bắt buộc.
+
+\subsection{Thuật toán và cấu trúc dữ liệu}
+\begin{description}
+\item[Hybrid Retrieval.] HNSW dùng đồ thị nhiều tầng để tìm lân cận gần đúng trong Qdrant. BM25 lấy ứng viên qua inverted index ánh xạ term tới posting list gồm document/chunk ID và tần suất term. Sau khi dedup mỗi danh sách, tích lũy điểm RRF theo chunk ID bằng hash map. Với tổng cộng $n$ ứng viên đầu vào và $u$ ID duy nhất, bước tích lũy tốn $O(n)$ kỳ vọng; dùng min-heap kích thước $m$ để chọn $m$ ứng viên rerank trong $O(u\log(m+1))$ nếu $m$ nhỏ. Dùng chunk ID làm khóa phụ khi điểm hòa để kết quả lặp lại được.
+\item[Document Retrieval.] Lấy chunk theo lô ID, lập hash map từ chunk ID tới bản ghi, rồi duyệt danh sách ID đầu vào theo rank để dựng kết quả. Với $n$ ID và $r$ bản ghi trả về, bước sắp theo rank tốn $O(n+r)$ kỳ vọng, chưa tính truy vấn SQL. Với điều khoản có cấu trúc lồng nhau, dùng đường dẫn tổ tiên để so khớp scope.
+\item[Relationship Retrieval.] Dùng BFS giới hạn độ sâu với hàng đợi chứa trạng thái theo đường đi. Cache danh sách cạnh kề theo document ID để dùng lại khi các đường đi chung node, và dùng tập node trên từng đường đi để phát hiện chu trình. Chi phí phụ thuộc số lần mở rộng đường đi và số cạnh được xét tại mỗi lần; cùng một node có thể xuất hiện ở nhiều nhánh. Áp giới hạn số lần mở rộng khi đồ thị phân nhánh rộng.
+\item[Evidence Fusion.] Dùng hash map theo chunk ID và tập cạnh theo bộ $(source,type,target)$ để nhận diện bản sao. Với $n$ chunk và $e$ cạnh đầu vào, bước lập chỉ mục tốn $O(n+e)$ kỳ vọng, chưa tính so nội dung trùng ID và dựng cây. Giữ provenance và ghi nhận xung đột khi hai bản ghi cùng ID có nội dung khác nhau.
+\item[Temporal Validity Engine.] Nhóm event theo khóa văn bản và đường dẫn điều khoản. Với $a$ event có nguồn và ngày xác định tại một scope, sắp theo ngày và quét theo thứ tự để dựng các khoảng hiệu lực, tốn $O(a\log(a+1))$ cho việc sắp xếp. Nhóm các event cùng ngày để áp quy tắc xung đột, giữ riêng ca thiếu ngày. Khi một scope có $t$ khoảng đã chuẩn hóa, không chồng lấn, có thể dùng tìm kiếm nhị phân $O(\log(t+1))$ để tra ngày hỏi. Chi phí này áp dụng sau khi đã giải quyết quan hệ phạm vi và chuỗi sửa đổi.
+\end{description}
+
+\section{Đánh giá end-to-end}\label{sec:e2e}
+\subsection{Câu hỏi nghiên cứu và cấu hình}
+Đánh giá chất lượng câu trả lời, độ đầy đủ của nguồn và chi phí latency/token trên cùng bộ câu hỏi. Base LLM của VNLegalAgent là \textbf{NVIDIA Nemotron 3.5 Lightning 30B A3B} qua API tương thích OpenAI, model ID \code{nvidia/nemotron-3.5-lightning-30b-a3b}. Chấm chính bằng kiểm tra cục bộ theo gold. Answer correctness do người chấm tay nên không cần model evaluator.
+
+\begin{longtable}{p{.25\linewidth}p{.40\linewidth}p{.27\linewidth}}
+\toprule Cấu hình & Input / quyền truy cập & Ý nghĩa \\\midrule\endhead
+VNLegalAgent & Question + date; tự truy xuất/xử lý corpus bằng pipeline. & Chất lượng và chi phí end-to-end.\\
+\bottomrule\end{longtable}
+Không có cấu hình baseline LLM. Mỗi sample chạy trong hội thoại mới. Reference context không được cấp cho VNLegalAgent ngoài corpus, không nhét expected route hoặc gold source IDs vào request.
+
+Bảng kết quả phải có model/version của cấu hình được đo.
+
+\subsection{Định dạng kết quả và mapping chấm điểm}
+\begin{codeblock}
+RunResult {
+ sample_id, config_id, model_id, model_revision, prompt_hash,
+ corpus_snapshot, as_of_date, response, retrieved_contexts,
+ retrieved_context_ids, status, error, latency_ms,
+ input_tokens, output_tokens, total_tool_calls, evaluator_version
+}
+Bản ghi chấm điểm (cấu trúc như SingleTurnSample của Ragas, chấm tay):
+ user_input = question + explicit as_of_date
+ response = final answer text (not the whole JSON wrapper)
+ reference = groundtruth
+ retrieved_contexts = actual source texts supplied to answering
+\end{codeblock}
+
+VNLegalAgent log context đúng sau bước packing/filter temporal, trước answering, giữ thứ tự. Không log toàn bộ candidate pool rồi gọi đó là nguồn answer nhận. Nếu effective text tổng hợp cũng được cấp, giữ separate provenance và đánh giá thêm source-evidence context; không trộn text LLM sinh vào nguồn gốc để inflate context score.
+
+Nếu response JSON hợp lệ nhưng answer=null, map response thành chuỗi rỗng và ghi abstention; không đưa cả JSON vào bước chấm. Nếu không chấm được ca đó thì ghi lỗi chấm và báo completion/abstention riêng, không impute score có lợi. Pipeline failure được report tỷ lệ, không loại mẫu khỏi denominator để đẹp điểm. Câu thất bại tính 0 ở mọi metric chấm điểm (riêng thời gian giữ số đo thật).
+
+\subsection{Metric, định nghĩa và giới hạn}
+\design\ Bộ metric chốt gồm sáu chỉ số, chấm trên cả 240 câu và mọi câu nằm trong mẫu số. Answer correctness chấm tay tuần tự theo công thức của Ragas (0,75 điểm factual F1 + 0,25 cosine bge-m3 chạy local); citation accuracy, validity accuracy, Hit@k, context recall và thời gian xử lý tính cục bộ theo quy tắc từ ID, nhóm bằng chứng, nhãn hiệu lực và nhật ký chạy, không gọi LLM. Câu thất bại (\code{failed}, \code{error}) tính 0 ở mọi metric chấm điểm; riêng thời gian giữ số đo thật. Không dùng BLEU/ROUGE và không dùng thư viện Ragas (công thức theo Ragas 0.4.4).
+
+\begin{longtable}{p{.23\linewidth}p{.34\linewidth}p{.35\linewidth}}
+\toprule Metric & Input / cấu hình & Đọc kết quả \\\midrule\endhead
+Answer correctness & \code{AnswerCorrectness}; user\_input, response, reference; weights [0.75,0.25], beta=1; evaluator LLM + embedding cố định. & Proxy có thành phần factual và semantic, không chứng nhận pháp lý. Câu thất bại tính 0.\\
+Citation accuracy & Chunk ID được trích so với chunk chuẩn; quy tắc, không gọi LLM. & Câu đúng khi mọi đoạn được trích đều là đoạn chuẩn; phân loại 5 mức exact/partial/same\_doc/wrong/none; trích thừa, sai hoặc không trích thì không đúng.\\
+Validity accuracy & Trạng thái hiệu lực hệ thống nêu cho văn bản gốc so với nhãn \code{expected\_validity} trong tệp dataset. & Báo riêng nhóm có thay đổi nguồn; tỷ lệ nền luôn trả còn hiệu lực là 204/240. Nhãn suy luận từ dữ liệu gốc, một người gán.\\
+Hit@k (k = 1, 5, 20) & Danh sách đoạn truy xuất có thứ hạng và chunk chuẩn. & Có ít nhất một đoạn chuẩn trong k đoạn đầu; hệ thống đa agent dùng thứ hạng bước Hybrid Retrieval; Agentic RAG không có bảng xếp hạng duy nhất nên chỉ gần đúng.\\
+Context recall & Gold evidence groups và actual chunk IDs; quy tắc. & Tỷ lệ nhóm bằng chứng có ít nhất một đoạn được truy xuất, báo kèm số đoạn trung bình mỗi câu; không dùng \code{LLMContextRecall} của Ragas.\\
+Thời gian xử lý & \code{duration\_ms} của từng câu. & Trung bình, trung vị, p95, nhỏ nhất, lớn nhất; là thời gian thực khi chạy song song nên chỉ so tương đối.\\
+\bottomrule\end{longtable}
+
+Baseline RAG (BM25, Naive, Hybrid) lấy top-20 đoạn đưa vào prompt; prompt của chúng có thêm thông tin văn bản (doc\_id, ngày ban hành, ngày có hiệu lực, ngày hết hiệu lực, tình trạng hiện tại) và trường \code{document\_validity} như Agentic RAG để so Validity accuracy công bằng. Context precision của Ragas và MRR không dùng: top-20 đoạn phần lớn không liên quan nên context precision ít phân biệt, còn Agentic RAG không có một bảng xếp hạng duy nhất nên MRR không so công bằng.
+
+Chấm tay phụ thuộc người chấm nên áp cùng một quy ước cho mọi hệ thống (nhận định thừa so với đáp án là FP; trả lời không tìm thấy hoặc sai văn bản tính 1 FP cùng FN các nhận định của đáp án) và cùng embedding bge-m3; không đổi giữa các cấu hình. Không coi semantic similarity cao là đúng thời điểm khi chỉ đổi 7 thành 5 ngày.
+
+\subsection{Protocol chạy và báo cáo}
+\begin{enumerate}
+\item Kiểm tra dataset ID/ref/hash và duyệt gold; freeze split. Chuẩn hóa reference context bằng source text, không thêm groundtruth vào context.
+\item Ghi model ID, revision nếu provider cung cấp, ngày chạy và cấu hình. Dùng cùng trần token câu trả lời cuối và ghi context budget từng cấu hình.
+\item Pilot trên một nhóm nhỏ câu để kiểm tra ngày, parser, tiếng Việt, ngân sách và latency.
+\item Chạy VNLegalAgent trên cùng 240 câu theo thứ tự xáo trộn cố định, một lượt/câu. Cache và tiếp tục theo hash của request thực tế, cấu hình, prompt, model và snapshot. Bootstrap dùng kết quả đã lưu.
+\item Answer correctness chấm tay tuần tự theo công thức Ragas, các metric còn lại tính theo quy tắc. Ghi số ca không chấm được.
+\item Báo điểm theo case/category/source group; paired delta và bootstrap 1.000 lần theo group, seed cố định. Với ít group, chỉ báo mô tả và giới hạn độ tin cậy.
+\end{enumerate}
+
+Timeout/retry policy cố định, tối đa một retry cho transport error; schema failure không âm thầm gọi lại không giới hạn. Lưu số attempts và token tất cả attempts. Judge failure báo coverage, raw metric trên mẫu chấm được và failure-aware summary riêng; không biến thành 0 hoặc 1 mà không công bố.
+
+\subsection{Ngân sách gọi NVIDIA API}
+Hạn mức cấu hình qua biến \code{NVIDIA\_REQUESTS\_PER\_MINUTE} (mặc định 36 RPM). Đối chiếu quota thực của khóa API trước khi chạy. Chạy tuần tự với bộ giới hạn chung theo cửa sổ trượt, tối đa 200 request cho mỗi đợt test chuẩn kể cả retry. Nếu quota thực thấp hơn, giảm giới hạn tương ứng. Khi gặp 429, chờ theo chỉ dẫn của API hoặc backoff. Dừng và lưu tiến độ khi hết quota hoặc ngân sách lượt chạy.
+
+Giới hạn VNLegalAgent ở mười request LLM mỗi câu, với 240 câu tức tối đa 2.400 request LLM. Khi chạm trần của câu hoặc của lượt chạy, ghi trạng thái hết ngân sách và giữ mẫu trong báo cáo coverage. Smoke, retrieval, graph, fusion, temporal, schema và kiểm tra ID chạy cục bộ khi xác định được bằng rule hoặc fixture. Tách usage dev khỏi ngân sách test chuẩn.
+
+Khởi đầu với tối đa 2.000 token đầu vào mỗi request và 512 token đầu ra cho câu trả lời cuối. Cho phép profile ca dài tối đa 4.000 token đầu vào nếu cần giữ đủ bằng chứng, dùng cùng một policy cho mọi câu và đo token thực tế. Loại đoạn trùng, chỉ truyền đoạn cần thiết kèm ID, phạm vi và ngày. Ghi trường hợp context vượt trần để phân biệt thiếu nguồn với giới hạn packing. Dùng \code{thinking_level=minimal} mặc định. Đếm hoặc ước lượng bảo thủ toàn bộ đầu vào, kể cả prompt, schema, định nghĩa tool và lịch sử nếu có. Log input/output/thinking token khi provider trả số liệu và tính cả request retry khi lập ngân sách.
+
+\begin{longtable}{p{.19\linewidth}p{.085\linewidth}p{.085\linewidth}p{.085\linewidth}p{.085\linewidth}p{.085\linewidth}p{.085\linewidth}}
+\toprule Cấu hình & Corr. & Cite & Valid. & Hit@5 & Recall & Time \\\midrule\endhead
+BM25 + LLM & – & – & – & – & – & –\\
+Naive RAG & – & – & – & – & – & –\\
+Hybrid RAG & – & – & – & – & – & –\\
+Agentic RAG (không đồ thị) & – & – & – & – & – & –\\
+Agentic RAG + đồ thị & – & – & – & – & – & –\\
+VNLegalAgent & – & – & – & – & – & –\\
+\bottomrule\end{longtable}
+Corr. = answer correctness; Cite = citation accuracy; Valid. = validity accuracy; Recall = context recall; Time = thời gian xử lý trung bình mỗi câu. Dấu – là chưa đo.
+Không có con số benchmark thực trong tài liệu này. Bộ fixture nhỏ đi kèm chỉ kiểm tra tính nhất quán schema/example, không đủ để điền bảng kết quả.
+
+\section{Ví dụ xuyên suốt và bao phủ nhánh}\label{sec:trace}
+\subsection{Bộ nguồn giả lập}
+Nguồn A quy định 10 ngày từ 01/01/2024. B sửa khoản 1 Điều 5 của A thành 7 ngày từ 01/01/2025. C từ 01/01/2026 thay cụm 7 ngày trong phần sửa A của B bằng 5 ngày, nói rõ áp dụng cho quy định tại A. D chỉ dẫn chiếu A; E độc lập. Cạnh $A\leftarrow B\leftarrow C$ và $A\leftarrow D$ đã mô tả. Toàn bộ là giả lập có chủ đích để kiểm soát expected.
+
+\textbf{Câu hỏi chính:} ``Ngày 01/06/2026, hồ sơ giả lập phải được xử lý trong bao nhiêu ngày làm việc?'' Không nêu số hiệu nên entry là Semantic. Bản input/output A/B đầy đủ trong phụ lục dùng ngày 01/06/2025 để minh họa contract đã có; trace dưới đây mở rộng C và D để mô tả thiết kế đích.
+
+\subsection{Trace qua mọi agent}
+\begin{longtable}{p{.06\linewidth}p{.25\linewidth}p{.61\linewidth}}
+\toprule Bước & Thành phần & Input / output và state quan trọng \\\midrule\endhead
+1 & Orchestration & Query gốc, as-of=2026-06-01; freeze snapshot; empty processed sets.\\
+2 & Planning & Output query giữ nguyên, selected=SEMANTIC\_RETRIEVAL. Không truyền gold document IDs.\\
+3 & Semantic & Query tình huống, doc\_ids=null. Fixture candidate A rank=1, score=0.88; score giả lập, không phải đo thực.\\
+4 & Document & GET\_CHUNKS\_BY\_IDS của A và hydrate documents A. Evidence 10 ngày; has\_relationship=true nên chưa kết luận.\\
+5 & Relationship & Root A, all types, depth=5; trả B dưới A, C dưới B, D dưới A. D informational.\\
+6 & Document & Lấy metadata/chunk B,C,D theo IDs; tìm điều khoản B nhắc A, C nhắc B và phần sửa A. Cache doc fetch, giữ tree paths.\\
+7 & Fusion & Gộp source pool A/B/C/D, bỏ duplicate A; D vẫn trong tree; score chỉ A. Không sửa content gốc thành 5 ngày.\\
+8 & Extraction & A--B: action sửa đổi, scope A Điều 5 Khoản 1, 10→7, nguồn A/B. B--C: scope B Điều 1 Khoản 1, cụm 7→5, nguồn B/C. D: changes=[].\\
+9 & Temporal & Tạo version của điều B bị C sửa; chứng minh nối tới A theo text C, sinh effective text A=5 ngày tại 2026-06-01, lineage A/B/C. Nếu chưa hỗ trợ composition, trả unknown thay vì giả vờ đã chạy được.\\
+10 & Answer & Nhận effective text và source lineage; sinh answer 5 ngày, ngày áp dụng và citations tới B/C, dẫn A làm scope gốc khi cần. Test unit chỉ kiểm format; end-to-end mới chấm correctness.\\
+\bottomrule\end{longtable}
+
+\subsection{Timeline và nhánh thay đổi dữ kiện}
+\begin{longtable}{p{.27\linewidth}p{.28\linewidth}p{.37\linewidth}}
+\toprule Biến thể & Kết quả kỳ vọng thiết kế & Lý do \\\midrule\endhead
+2023-12-31 & Chưa có hiệu lực & Trước A start.\\
+2024-06-01 & 10 ngày & B/C chưa áp dụng.\\
+2025-06-01 & 7 ngày & B đã sửa; C chưa hiệu lực.\\
+2026-01-01 & 5 ngày nếu date semantics được xác nhận & Ngày start inclusive theo policy đề xuất; code hiện có boundary gap.\\
+2026-06-01 & 5 ngày & C sửa đúng phần amendment và nói rõ tác động A.\\
+C chỉ sửa phần báo cáo của B & A vẫn 7 ngày & Không có target-scope dependency tới amendment A.\\
+C bãi bỏ B, không nói phục hồi A & Unknown về phục hồi & Không tự quay lại 10 ngày.\\
+C thiếu ngày áp dụng & Unknown cho scope bị ảnh hưởng & Event không thể sắp chắc chắn.\\
+C2 cùng ngày cùng scope nhưng 6 ngày & Conflict & Không chọn theo thứ tự input.\\
+\bottomrule\end{longtable}
+
+\subsection{Ma trận phủ nhánh}
+Một execution không thể chọn đồng thời hai entry hoặc Yes/No của cùng điều kiện. Các case dẫn xuất chia sẻ nguồn, không coi là mẫu độc lập.
+\begin{longtable}{p{.17\linewidth}p{.42\linewidth}p{.33\linewidth}}
+\toprule Case ID & Thay đổi input/fixture & Nhánh / expected \\\midrule\endhead
+BR-01 & Câu hỏi chính & Semantic → Document → graph → analysis → temporal → answer.\\
+BR-02 & ``Theo DEMO-A, khoản 1 Điều 5...'' & Document entry, không cần semantic nếu đã đúng scope.\\
+BR-03 & ``Trong DEMO-A, điều nào nói thời hạn?'' & Document xác định doc → semantic scoped → hydrate.\\
+BR-04 & Hỏi nội dung E & has\_relationship=false, graph skip khi snapshot đủ.\\
+BR-05 & Root chỉ có outgoing, incoming rỗng & has\_relationship=true nhưng kết thúc graph hợp lệ.\\
+BR-06 & A có D dẫn chiếu & Informational giữ node, changes=[].\\
+BR-07 & A có B/C & Legal-effect, tiếp tục fetch nguồn.\\
+BR-08 & A có hai nguồn sửa hai scope & Độc lập hai nhánh; không ghi đè lẫn nhau.\\
+BR-09 & Hai path chung C; thêm cycle & Dedup fetch, giữ path, không lặp vô hạn.\\
+BR-10 & Hai loại edge B→A & Giữ parallel edge type; không gộp thành một.\\
+BR-11 & max-depth=1 hoặc doc budget=1 & Truncation diagnostic, không gọi là closure.\\
+BR-12 & Semantic không có match / orphan point & Evidence rỗng/missing pointer được phân biệt.\\
+BR-13 & Thiếu B chunk hoặc graph outage & Không kết luận 10 ngày chỉ vì chỉ còn A.\\
+BR-14 & Scope/date chưa hỗ trợ & Unknown/conflict, không tạo rule ngầm.\\
+\bottomrule\end{longtable}
+
+\subsection{Đối chiếu một chuỗi thật trong corpus}
+\referenceimpl\ Fixture \code{real_abc_full_evidence} và relationship pairs ghi nhận A=Thông tư 38/2025/TT-BCT, ID \code{178549}; B=15/2026/TT-BCT, ID \code{187566}; C=26/2026/TT-BCT, ID \code{c38d4c80-5819-11f1-8cfa-090ca3b5a55f}. Cạnh B→A là sửa đổi/bổ sung; C→B là bãi bỏ theo fixture. Không thay nhãn bãi bỏ thành sửa đổi để giống ví dụ giả lập.
+
+Đoạn B có hierarchy Điều 3, tiêu đề ``Sửa đổi, bổ sung Điều 8 Thông tư số 38/2025/TT-BCT'', chunk ID \code{187566_000011_f443b962c2fe}. File \code{real_corpus_excerpt.json} giữ metadata, hai cặp quan hệ và nguyên đoạn. Đây là nguồn để xây case graph/extraction, không đủ để suy C bãi bỏ toàn bộ B hoặc A tự phục hồi. Cần đọc phạm vi điều khoản C và điều khoản hiệu lực trước khi tạo temporal gold.
+\paragraph{Nguồn A: \code{178549_000048_205371f4be4d}}
+\begin{quote}Cục Hóa chất có trách nhiệm tiếp nhận hồ sơ, thẩm định, cấp, cấp lại, thu hồi giấy phép\end{quote}
+\paragraph{Nguồn B: \code{187566_000012_3a3a9b6f92d3}}
+\begin{quote}Cục Hóa chất có trách nhiệm tiếp nhận hồ sơ, thẩm định, cấp, cấp điều chỉnh, cấp lại, thu hồi giấy phép\end{quote}
+Đây là hai span trích từ chunk, không phải toàn bộ điều khoản. B có thêm cụm ``cấp điều chỉnh'' trong đoạn này. Muốn gán nhãn thay đổi toàn Điều 8 phải đọc đủ các chunk còn lại và mệnh lệnh sửa đổi; muốn đánh giá C bãi bỏ phần nào của B phải lấy nguồn C riêng. Không dùng chênh lệch chuỗi ký tự đơn thuần làm temporal gold.
+
+Fixture ghi nhận lần trích dữ liệu ngày 26/09/2026. Trước khi dùng fixture để đánh giá, đối chiếu ID, nội dung và hash với snapshot corpus của lượt kiểm thử.
+
+\section{Triển khai tài liệu, kiểm tra và bàn giao}
+\subsection{Contract snapshot và ví dụ có thể kiểm tra}
+\code{architecture_examples/contracts.schema.json} lưu JSON Schema đầy đủ, có nested definitions, required/default/constraint theo Pydantic. Bảng Phụ lục~\ref{app:schemas} là bản đọc nhanh; ví dụ Phụ lục~\ref{app:io} giữ JSON literal đầy đủ. Các nested object lặp lại có chủ đích để người triển khai có thể copy input/output riêng mà không đoán ref runtime.
+
+\code{build_architecture_assets.py} tạo ví dụ tài liệu và kiểm tra tám cặp đầu vào và đầu ra. Manifest ghi hash của các contract và quy tắc dùng để tạo tài sản. Kiểm tra gồm cấu trúc dữ liệu, ID và ánh xạ UUID.
+
+\subsection{Tiêu chí nghiệm thu và việc chưa làm}
+\begin{enumerate}
+\item Bảng field khớp SQL/importer/crawler; khác biệt được chỉ rõ; UUID cùng namespace và chunk ID trong mọi ví dụ.
+\item Mọi agent có input/output schema, tool, rule, JSON cụ thể và chiến lược test; nested type không bỏ qua.
+\item Dataset có source pool, sample, annotation, view, split/provenance và cách tránh leakage.
+\item Có đủ 15 quan hệ, chuỗi A/B/C, nhánh Yes/No, hai entry và ma trận coverage; fixture synthetic được nhận diện.
+\item Có cấu hình hệ thống đúng phạm vi và metric chấm điểm.
+\item PDF biên dịch, tham chiếu resolve, JSON parse được, không có bảng/code bị cắt hoặc Unicode mất ký tự.
+\end{enumerate}
+Đã chốt base LLM và quy mô benchmark ban đầu. Tạo bộ gold từ snapshot, so sánh các cấu hình prompt trên bộ chung, triển khai orchestration/temporal và đo benchmark là các bước triển khai tiếp theo.
+
+\begin{thebibliography}{9}
+\bibitem{data-pipeline} Pipeline dữ liệu: \code{crawler/schema.py}, \code{processing/chunk_documents.py}, \code{processing/embedding_common.py}, \code{docs/embedding-comparison.md}.
+\bibitem{storage-design} Thiết kế lưu trữ: schema PostgreSQL, cấu hình chỉ mục Qdrant và cấu trúc đồ thị Neo4j.
+\bibitem{data-contracts} Hợp đồng dữ liệu: \code{architecture_examples/contracts.schema.json} và bảng schema ở Phụ lục~\ref{app:schemas}.
+\bibitem{evaluation-design} Quy trình đánh giá embedding phân cấp, lập kế hoạch truy xuất, trích xuất thay đổi và trả lời có trích dẫn trong tài liệu này.
+\bibitem{embedding-comparison} Đặc tả export và đối chiếu embedding V1/V2 trong \code{docs/embedding-comparison.md}.
+\end{thebibliography}
+
+\clearpage\appendix
+\section{Schema đầy đủ và nested types}\label{app:schemas}
+Bảng được sinh từ Pydantic JSON Schema đi kèm tài liệu. ``Có'' là required; required nullable nghĩa key phải có nhưng giá trị được null. ``Không'' nghĩa có default/default factory; bỏ key có thể được model tự điền. Mọi ContractModel đều \code{extra=forbid}. Các kiểm tra liên-field ở service phải đọc cùng phần agent; JSON Schema không biểu diễn hết invariant nghiệp vụ.
+\subsection{\code{QueryPlanningRequest}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{query} & string & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{RetrievalPlan}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{query} & string & Có \\
+\code{selected_agent} & enum(LEGAL\_DOCUMENT\_RETRIEVAL, SEMANTIC\_RETRIEVAL) & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{DocumentRetrievalAction}}
+enum(FIND\_DOCUMENTS, GET\_DOCUMENTS\_BY\_IDS, GET\_CHUNKS\_BY\_DOCUMENT, GET\_CHUNKS\_BY\_IDS, SEARCH\_CHUNKS\_BY\_DOCUMENT\_KEYWORD).
+\subsection{\code{DocumentRetrievalRequest}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{action} & DocumentRetrievalAction & Có \\
+\code{document_ids} & list[string] & Không \\
+\code{so_ky_hieu} & string | null; default=null & Không \\
+\code{title} & string | null; default=null & Không \\
+\code{metadata_filters} & object & Không \\
+\code{chunk_ids} & list[string] & Không \\
+\code{hierarchy_path} & object | null; default=null & Không \\
+\code{affected_document_id} & string | null; default=null & Không \\
+\code{keyword} & string | null; default=null & Không \\
+\bottomrule\end{longtable}
+\subsection{\code{DocumentChunk}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{id} & integer & Có \\
+\code{qdrant_id} & string & Có \\
+\code{chunk_id} & string & Có \\
+\code{doc_id} & string & Có \\
+\code{chunk_type} & string | null & Có \\
+\code{hierarchy_path} & object & Có \\
+\code{content_text} & string & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{DocumentMetadata}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{id} & string & Có \\
+\code{title} & string | null & Có \\
+\code{so_ky_hieu} & string | null & Có \\
+\code{ngay_ban_hanh} & string(date) | null & Có \\
+\code{loai_van_ban} & string | null & Có \\
+\code{ngay_co_hieu_luc} & string(date) | null & Có \\
+\code{ngay_het_hieu_luc} & string(date) | null & Có \\
+\code{nganh} & string | null & Có \\
+\code{linh_vuc} & string | null & Có \\
+\code{co_quan_ban_hanh} & string | null & Có \\
+\code{chuc_danh} & string | null & Có \\
+\code{nguoi_ky} & string | null & Có \\
+\code{pham_vi} & string | null & Có \\
+\code{tinh_trang_hieu_luc} & string | null & Có \\
+\code{has_relationship} & boolean & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{DocumentEvidence}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{documents} & list[DocumentMetadata] & Có \\
+\code{document_chunks} & list[DocumentChunk] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{SemanticRetrievalRequest}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{query} & string & Có \\
+\code{doc_ids} & list[string] | null; default=null & Không \\
+\code{top_k} & integer; minimum=1, default=20 & Không \\
+\code{min_score} & number | null; default=null & Không \\
+\bottomrule\end{longtable}
+\subsection{\code{SemanticCandidate}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{rank} & integer; minimum=1 & Có \\
+\code{qdrant_id} & string & Có \\
+\code{chunk_id} & string & Có \\
+\code{doc_id} & string & Có \\
+\code{score} & number & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{SemanticCandidates}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{matches} & list[SemanticCandidate] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{RelationshipType}}
+enum(BAI\_BO, BAN\_DICH, CAN\_CU, DAN\_CHIEU, DINH\_CHI\_THI\_HANH, DINH\_CHINH, HOP\_NHAT, HUONG\_DAN\_AP\_DUNG, QUY\_DINH\_CHI\_TIET\_HUONG\_DAN\_THI\_HANH, SUA\_DOI\_BO\_SUNG, TAM\_NGUNG\_HIEU\_LUC, THAY\_THE, BO\_SUNG, GIAI\_THICH, CONG\_BO).
+\subsection{\code{RelationshipRetrievalRequest}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{document_ids} & list[string]; minItems=1 & Có \\
+\code{relationship_types} & list[RelationshipType] & Không \\
+\code{max_depth} & integer; minimum=1, default=5 & Không \\
+\bottomrule\end{longtable}
+\subsection{\code{RelationshipCategory}}
+enum(LEGAL\_EFFECT, INFORMATIONAL).
+\subsection{\code{RelationshipDocumentMetadata}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{title} & string | null; default=null & Không \\
+\code{so_ky_hieu} & string | null; default=null & Không \\
+\code{ngay_ban_hanh} & string | null; default=null & Không \\
+\code{loai_van_ban} & string | null; default=null & Không \\
+\code{ngay_co_hieu_luc} & string | null; default=null & Không \\
+\code{ngay_het_hieu_luc} & string | null; default=null & Không \\
+\code{nganh} & string | null; default=null & Không \\
+\code{linh_vuc} & string | null; default=null & Không \\
+\code{co_quan_ban_hanh} & string | null; default=null & Không \\
+\code{chuc_danh} & string | null; default=null & Không \\
+\code{nguoi_ky} & string | null; default=null & Không \\
+\code{pham_vi} & string | null; default=null & Không \\
+\code{tinh_trang_hieu_luc} & string | null; default=null & Không \\
+\code{has_relationship} & boolean | null; default=null & Không \\
+\bottomrule\end{longtable}
+\subsection{\code{RelationshipNode}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{document_id} & string & Có \\
+\code{metadata} & RelationshipDocumentMetadata | null; default=null & Không \\
+\code{relationship} & RelationshipType & Có \\
+\code{name} & string & Có \\
+\code{category} & RelationshipCategory & Có \\
+\code{changes_document} & boolean & Có \\
+\code{affected_by} & list[RelationshipNode] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{RelationshipTree}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{document_id} & string & Có \\
+\code{metadata} & RelationshipDocumentMetadata | null; default=null & Không \\
+\code{affected_by} & list[RelationshipNode] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{LegalRelationships}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{documents} & list[RelationshipTree] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{EvidenceFusionRequest}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{document_evidence} & list[DocumentEvidence] & Không \\
+\code{semantic_candidates} & list[SemanticCandidates] & Không \\
+\code{legal_relationships} & list[LegalRelationships] & Không \\
+\bottomrule\end{longtable}
+\subsection{\code{ScoredDocumentChunk}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{id} & integer & Có \\
+\code{qdrant_id} & string & Có \\
+\code{chunk_id} & string & Có \\
+\code{doc_id} & string & Có \\
+\code{chunk_type} & string | null & Có \\
+\code{hierarchy_path} & object & Có \\
+\code{content_text} & string & Có \\
+\code{semantic_score} & number | null & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{RetrievalContext}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{documents} & list[DocumentMetadata] & Có \\
+\code{document_chunks} & list[ScoredDocumentChunk] & Có \\
+\code{relationship_trees} & list[RelationshipTree] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{LegalEvidenceRequest}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{retrieval_context} & RetrievalContext & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{Change}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{action} & ChangeAction & Có \\
+\code{target_hierarchy_path} & object | null & Có \\
+\code{old_text} & string | null & Có \\
+\code{new_text} & string | null & Có \\
+\code{source_chunk_ids} & list[string] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{ChangeAction}}
+enum(BAI\_BO, DINH\_CHI\_THI\_HANH, DINH\_CHINH, SUA\_DOI\_BO\_SUNG, TAM\_NGUNG\_HIEU\_LUC, THAY\_THE, BO\_SUNG).
+\subsection{\code{ChangeNode}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{document_id} & string & Có \\
+\code{relationship} & RelationshipType & Có \\
+\code{name} & string & Có \\
+\code{category} & RelationshipCategory & Có \\
+\code{changes_document} & boolean & Có \\
+\code{changes} & list[Change] & Có \\
+\code{affected_by} & list[ChangeNode] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{DocumentChangeTree}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{document_id} & string & Có \\
+\code{affected_by} & list[ChangeNode] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{DocumentChangeResult}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{document_change_trees} & list[DocumentChangeTree] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{TemporalValidityRequest}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{as_of_date} & string(date); format=date & Có \\
+\code{retrieval_context} & RetrievalContext & Có \\
+\code{document_changes} & DocumentChangeResult & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{DocumentValidityResult}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{doc_id} & string & Có \\
+\code{status} & ValidityStatus & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{HierarchyValidityResult}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{doc_id} & string & Có \\
+\code{hierarchy_path} & object & Có \\
+\code{status} & ValidityStatus & Có \\
+\code{effective_text} & string | null & Có \\
+\code{valid_from} & string(date) | null & Có \\
+\code{valid_to} & string(date) | null & Có \\
+\code{applied_source_chunk_ids} & list[string] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{MissingEffectiveDate}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{doc_id} & string & Có \\
+\code{source_chunk_ids} & list[string] & Có \\
+\code{missing_fields} & list[string] & Có \\
+\code{reason} & string & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{ValidityConflict}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{doc_id} & string & Có \\
+\code{hierarchy_path} & object | null & Có \\
+\code{source_chunk_ids} & list[string] & Có \\
+\code{reason} & string & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{ValidityStatus}}
+enum(CHUA\_CO\_HIEU\_LUC, CON\_HIEU\_LUC, HET\_HIEU\_LUC\_MOT\_PHAN, HET\_HIEU\_LUC\_TOAN\_BO, TAM\_NGUNG\_HIEU\_LUC, KHONG\_XAC\_DINH).
+\subsection{\code{ValidityDecision}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{as_of_date} & string(date); format=date & Có \\
+\code{document_results} & list[DocumentValidityResult] & Có \\
+\code{hierarchy_results} & list[HierarchyValidityResult] & Có \\
+\code{conflicts} & list[ValidityConflict] & Có \\
+\code{missing_effective_dates} & list[MissingEffectiveDate] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{GroundedAnswerRequest}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{query} & string & Có \\
+\code{as_of_date} & string(date) | null & Có \\
+\code{retrieval_context} & RetrievalContext & Có \\
+\code{document_changes} & DocumentChangeResult & Có \\
+\code{validity_decision} & ValidityDecision & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{Citation}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{citation_id} & string & Có \\
+\code{doc_id} & string & Có \\
+\code{chunk_id} & string & Có \\
+\code{quote} & string & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{RejectedClaim}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{claim_id} & string & Có \\
+\code{claim} & string & Có \\
+\code{reason} & string & Có \\
+\code{doc_ids} & list[string] & Có \\
+\code{source_chunk_ids} & list[string] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{SupportedClaim}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{claim_id} & string & Có \\
+\code{claim} & string & Có \\
+\code{doc_ids} & list[string] & Có \\
+\code{source_chunk_ids} & list[string] & Có \\
+\bottomrule\end{longtable}
+\subsection{\code{GroundedLegalAnswer}}
+\begin{longtable}{p{.30\linewidth}p{.43\linewidth}p{.18\linewidth}}
+\toprule Field & Kiểu / constraint & Bắt buộc \\\midrule\endhead
+\code{answer} & string | null & Có \\
+\code{as_of_date} & string(date) | null & Có \\
+\code{supported_claims} & list[SupportedClaim] & Có \\
+\code{citations} & list[Citation] & Có \\
+\code{rejected_claims} & list[RejectedClaim] & Có \\
+\bottomrule\end{longtable}
+
+\clearpage
+\section{Cặp JSON input/output đầy đủ từng agent}\label{app:io}
+Tám cặp JSON dùng cùng fixture A/B tại ngày 01/06/2025 và được trình bày theo thứ tự workflow xử lý câu hỏi. Các object trong request được ghi đầy đủ theo contract.
+\begin{quote}
+Query Planning $\rightarrow$ Hybrid Retrieval $\rightarrow$ Legal Document Retrieval (A)
+$\rightarrow$ Legal Relationship Retrieval (tìm B) $\rightarrow$ Legal Document Retrieval (lấy nguồn B)
+$\rightarrow$ Legal Evidence Analysis (hợp nhất rồi trích xuất)
+$\rightarrow$ Temporal Validity Engine $\rightarrow$ Grounded Answer.
+\end{quote}
+Nếu câu hỏi có định danh văn bản rõ ràng, Query Planning có thể chuyển thẳng tới Legal Document Retrieval. Ví dụ dưới đây đi theo nhánh Hybrid vì câu hỏi chưa nêu định danh văn bản.
+\subsection{1. Query Planning Agent}
+\label{ex:planning}
+Câu hỏi không chỉ định văn bản nên kế hoạch chọn \code{SEMANTIC_RETRIEVAL}, tức nhánh Hybrid Retrieval trong sơ đồ.
+\paragraph{Input \code{QueryPlanningRequest}}\begin{codeblock}
+{
+  "query": "Ngày 01/06/2025, hồ sơ giả lập phải được xử lý trong bao nhiêu ngày làm việc?"
+}
+\end{codeblock}
+\paragraph{Output \code{RetrievalPlan}}\begin{codeblock}
+{
+  "query": "Ngày 01/06/2025, hồ sơ giả lập phải được xử lý trong bao nhiêu ngày làm việc?",
+  "selected_agent": "HYBRID_RETRIEVAL"
+}
+\end{codeblock}
+\subsection{2. Hybrid Retrieval}
+\label{ex:semantic}
+Nhận câu hỏi từ kế hoạch và trả bốn ứng viên theo hạng. A chứa điều khoản cần tra; C có nội dung cùng chủ đề nhưng chỉ áp dụng từ 01/01/2026; D chỉ dẫn chiếu A; E nói về cách nộp hồ sơ và không liên quan tới thời hạn. Điểm dùng để minh họa. Với gold gồm A và B tại ngày hỏi, R@5 bằng $1/2$: semantic tìm được A, còn graph bổ sung B.
+\paragraph{Input \code{SemanticRetrievalRequest}}\begin{codeblock}
+{
+  "query": "Ngày 01/06/2025, hồ sơ giả lập phải được xử lý trong bao nhiêu ngày làm việc?",
+  "doc_ids": null,
+  "top_k": 20,
+  "min_score": null
+}
+\end{codeblock}
+\paragraph{Output \code{SemanticCandidates}}\begin{codeblock}
+{
+  "matches": [
+    {
+      "rank": 1,
+      "qdrant_id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+      "chunk_id": "A_000000_1c4303ed1f46",
+      "doc_id": "A",
+      "score": 0.88
+    },
+    {
+      "rank": 2,
+      "qdrant_id": "ad879031-3de2-545c-93a7-f027de723660",
+      "chunk_id": "C_000000_d97ea54ef14d",
+      "doc_id": "C",
+      "score": 0.86
+    },
+    {
+      "rank": 3,
+      "qdrant_id": "a3d3c7aa-59c9-5863-bb9f-61cd85a9459a",
+      "chunk_id": "D_000000_816838d2914a",
+      "doc_id": "D",
+      "score": 0.83
+    },
+    {
+      "rank": 4,
+      "qdrant_id": "6898cd6e-ed7f-56ef-8b7b-2d5724d14521",
+      "chunk_id": "E_000000_3d3ea2e579b3",
+      "doc_id": "E",
+      "score": 0.65
+    }
+  ]
+}
+\end{codeblock}
+\subsection{3. Legal Document Retrieval}
+\label{ex:document}
+Lượt đầu hydrate ứng viên để kiểm tra nội dung và metadata. Ví dụ giữ A làm nguồn gốc; C, D và E không vào bộ bằng chứng của câu hỏi ngày 01/06/2025. Khi bước 4 phát hiện B sửa đổi A, workflow gọi lại bước này để lấy điều khoản tác động trong B. Cặp JSON dưới đây minh họa kết quả hydrate gộp A và B, trong đó cả hai ID đã được xác định.
+\paragraph{Input \code{DocumentRetrievalRequest}}\begin{codeblock}
+{
+  "action": "GET_CHUNKS_BY_IDS",
+  "document_ids": [],
+  "so_ky_hieu": null,
+  "title": null,
+  "metadata_filters": {},
+  "chunk_ids": [
+    "A_000000_1c4303ed1f46",
+    "B_000000_b212bc00d46a"
+  ],
+  "hierarchy_path": null,
+  "affected_document_id": null,
+  "keyword": null
+}
+\end{codeblock}
+\paragraph{Output \code{DocumentEvidence}}\begin{codeblock}
+{
+  "documents": [
+    {
+      "id": "A",
+      "title": "Văn bản giả lập A",
+      "so_ky_hieu": "DEMO-A",
+      "ngay_ban_hanh": "2024-01-01",
+      "loai_van_ban": "Văn bản giả lập",
+      "ngay_co_hieu_luc": "2024-01-01",
+      "ngay_het_hieu_luc": null,
+      "nganh": "Minh họa",
+      "linh_vuc": "Hồ sơ giả lập",
+      "co_quan_ban_hanh": "Cơ quan giả lập",
+      "chuc_danh": null,
+      "nguoi_ky": null,
+      "pham_vi": "Giả lập",
+      "tinh_trang_hieu_luc": "Chưa xác minh",
+      "has_relationship": true
+    },
+    {
+      "id": "B",
+      "title": "Văn bản giả lập B",
+      "so_ky_hieu": "DEMO-B",
+      "ngay_ban_hanh": "2025-01-01",
+      "loai_van_ban": "Văn bản giả lập",
+      "ngay_co_hieu_luc": "2025-01-01",
+      "ngay_het_hieu_luc": null,
+      "nganh": "Minh họa",
+      "linh_vuc": "Hồ sơ giả lập",
+      "co_quan_ban_hanh": "Cơ quan giả lập",
+      "chuc_danh": null,
+      "nguoi_ky": null,
+      "pham_vi": "Giả lập",
+      "tinh_trang_hieu_luc": "Chưa xác minh",
+      "has_relationship": true
+    }
+  ],
+  "document_chunks": [
+    {
+      "id": 1,
+      "qdrant_id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+      "chunk_id": "A_000000_1c4303ed1f46",
+      "doc_id": "A",
+      "chunk_type": "khoản",
+      "hierarchy_path": {
+        "điều": {
+          "nhãn": "Điều 5",
+          "tiêu_đề": "Thời hạn xử lý hồ sơ",
+          "khoản": {
+            "nhãn": "Khoản 1"
+          }
+        }
+      },
+      "content_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc."
+    },
+    {
+      "id": 2,
+      "qdrant_id": "b99a7f39-35ad-55e5-b4de-55ef9d6fcfc9",
+      "chunk_id": "B_000000_b212bc00d46a",
+      "doc_id": "B",
+      "chunk_type": "khoản",
+      "hierarchy_path": {
+        "điều": {
+          "nhãn": "Điều 1",
+          "tiêu_đề": "Sửa đổi A",
+          "khoản": {
+            "nhãn": "Khoản 1"
+          }
+        }
+      },
+      "content_text": "Thay khoản 1 Điều 5 của A bằng: Thời hạn xử lý hồ sơ là 7 ngày làm việc."
+    }
+  ]
+}
+\end{codeblock}
+\subsection{4. Legal Relationship Retrieval}
+\label{ex:relationship}
+Nhận document ID A từ lượt lấy nguồn đầu tiên. Kết quả có cạnh B sửa đổi A, đưa workflow quay lại bước 3 để lấy nguồn B trước khi hợp nhất. Bộ lọc chỉ lấy cạnh sửa đổi; cạnh dẫn chiếu của D nằm ngoài phạm vi truy vấn này.
+\paragraph{Input \code{RelationshipRetrievalRequest}}\begin{codeblock}
+{
+  "document_ids": [
+    "A"
+  ],
+  "relationship_types": [
+    "SUA_DOI_BO_SUNG"
+  ],
+  "max_depth": 5
+}
+\end{codeblock}
+\paragraph{Output \code{LegalRelationships}}\begin{codeblock}
+{
+  "documents": [
+    {
+      "document_id": "A",
+      "metadata": {
+        "title": "Văn bản giả lập A",
+        "so_ky_hieu": "DEMO-A",
+        "ngay_ban_hanh": "2024-01-01",
+        "loai_van_ban": "Văn bản giả lập",
+        "ngay_co_hieu_luc": "2024-01-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Minh họa",
+        "linh_vuc": "Hồ sơ giả lập",
+        "co_quan_ban_hanh": "Cơ quan giả lập",
+        "chuc_danh": null,
+        "nguoi_ky": null,
+        "pham_vi": "Giả lập",
+        "tinh_trang_hieu_luc": "Chưa xác minh",
+        "has_relationship": true
+      },
+      "affected_by": [
+        {
+          "document_id": "B",
+          "metadata": {
+            "title": "Văn bản giả lập B",
+            "so_ky_hieu": "DEMO-B",
+            "ngay_ban_hanh": "2025-01-01",
+            "loai_van_ban": "Văn bản giả lập",
+            "ngay_co_hieu_luc": "2025-01-01",
+            "ngay_het_hieu_luc": null,
+            "nganh": "Minh họa",
+            "linh_vuc": "Hồ sơ giả lập",
+            "co_quan_ban_hanh": "Cơ quan giả lập",
+            "chuc_danh": null,
+            "nguoi_ky": null,
+            "pham_vi": "Giả lập",
+            "tinh_trang_hieu_luc": "Chưa xác minh",
+            "has_relationship": true
+          },
+          "relationship": "SUA_DOI_BO_SUNG",
+          "name": "Sửa đổi, bổ sung",
+          "category": "LEGAL_EFFECT",
+          "changes_document": true,
+          "affected_by": []
+        }
+      ]
+    }
+  ]
+}
+\end{codeblock}
+\subsection{5. Legal Evidence Analysis: hợp nhất}
+\label{ex:fusion}
+Nhận nguồn A và B từ Document Retrieval, hạng của A sau bước chọn nguồn và cây quan hệ từ bước 4. Trả context đã hợp nhất để trích xuất thay đổi.
+\paragraph{Input \code{EvidenceFusionRequest}}\begin{codeblock}
+{
+  "document_evidence": [
+    {
+      "documents": [
+        {
+          "id": "A",
+          "title": "Văn bản giả lập A",
+          "so_ky_hieu": "DEMO-A",
+          "ngay_ban_hanh": "2024-01-01",
+          "loai_van_ban": "Văn bản giả lập",
+          "ngay_co_hieu_luc": "2024-01-01",
+          "ngay_het_hieu_luc": null,
+          "nganh": "Minh họa",
+          "linh_vuc": "Hồ sơ giả lập",
+          "co_quan_ban_hanh": "Cơ quan giả lập",
+          "chuc_danh": null,
+          "nguoi_ky": null,
+          "pham_vi": "Giả lập",
+          "tinh_trang_hieu_luc": "Chưa xác minh",
+          "has_relationship": true
+        },
+        {
+          "id": "B",
+          "title": "Văn bản giả lập B",
+          "so_ky_hieu": "DEMO-B",
+          "ngay_ban_hanh": "2025-01-01",
+          "loai_van_ban": "Văn bản giả lập",
+          "ngay_co_hieu_luc": "2025-01-01",
+          "ngay_het_hieu_luc": null,
+          "nganh": "Minh họa",
+          "linh_vuc": "Hồ sơ giả lập",
+          "co_quan_ban_hanh": "Cơ quan giả lập",
+          "chuc_danh": null,
+          "nguoi_ky": null,
+          "pham_vi": "Giả lập",
+          "tinh_trang_hieu_luc": "Chưa xác minh",
+          "has_relationship": true
+        }
+      ],
+      "document_chunks": [
+        {
+          "id": 1,
+          "qdrant_id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+          "chunk_id": "A_000000_1c4303ed1f46",
+          "doc_id": "A",
+          "chunk_type": "khoản",
+          "hierarchy_path": {
+            "điều": {
+              "nhãn": "Điều 5",
+              "tiêu_đề": "Thời hạn xử lý hồ sơ",
+              "khoản": {
+                "nhãn": "Khoản 1"
+              }
+            }
+          },
+          "content_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc."
+        },
+        {
+          "id": 2,
+          "qdrant_id": "b99a7f39-35ad-55e5-b4de-55ef9d6fcfc9",
+          "chunk_id": "B_000000_b212bc00d46a",
+          "doc_id": "B",
+          "chunk_type": "khoản",
+          "hierarchy_path": {
+            "điều": {
+              "nhãn": "Điều 1",
+              "tiêu_đề": "Sửa đổi A",
+              "khoản": {
+                "nhãn": "Khoản 1"
+              }
+            }
+          },
+          "content_text": "Thay khoản 1 Điều 5 của A bằng: Thời hạn xử lý hồ sơ là 7 ngày làm việc."
+        }
+      ]
+    }
+  ],
+  "semantic_candidates": [
+    {
+      "matches": [
+        {
+          "rank": 1,
+          "qdrant_id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+          "chunk_id": "A_000000_1c4303ed1f46",
+          "doc_id": "A",
+          "score": 0.88
+        }
+      ]
+    }
+  ],
+  "legal_relationships": [
+    {
+      "documents": [
+        {
+          "document_id": "A",
+          "metadata": {
+            "title": "Văn bản giả lập A",
+            "so_ky_hieu": "DEMO-A",
+            "ngay_ban_hanh": "2024-01-01",
+            "loai_van_ban": "Văn bản giả lập",
+            "ngay_co_hieu_luc": "2024-01-01",
+            "ngay_het_hieu_luc": null,
+            "nganh": "Minh họa",
+            "linh_vuc": "Hồ sơ giả lập",
+            "co_quan_ban_hanh": "Cơ quan giả lập",
+            "chuc_danh": null,
+            "nguoi_ky": null,
+            "pham_vi": "Giả lập",
+            "tinh_trang_hieu_luc": "Chưa xác minh",
+            "has_relationship": true
+          },
+          "affected_by": [
+            {
+              "document_id": "B",
+              "metadata": {
+                "title": "Văn bản giả lập B",
+                "so_ky_hieu": "DEMO-B",
+                "ngay_ban_hanh": "2025-01-01",
+                "loai_van_ban": "Văn bản giả lập",
+                "ngay_co_hieu_luc": "2025-01-01",
+                "ngay_het_hieu_luc": null,
+                "nganh": "Minh họa",
+                "linh_vuc": "Hồ sơ giả lập",
+                "co_quan_ban_hanh": "Cơ quan giả lập",
+                "chuc_danh": null,
+                "nguoi_ky": null,
+                "pham_vi": "Giả lập",
+                "tinh_trang_hieu_luc": "Chưa xác minh",
+                "has_relationship": true
+              },
+              "relationship": "SUA_DOI_BO_SUNG",
+              "name": "Sửa đổi, bổ sung",
+              "category": "LEGAL_EFFECT",
+              "changes_document": true,
+              "affected_by": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+\end{codeblock}
+\paragraph{Output \code{RetrievalContext}}\begin{codeblock}
+{
+  "documents": [
+    {
+      "id": "A",
+      "title": "Văn bản giả lập A",
+      "so_ky_hieu": "DEMO-A",
+      "ngay_ban_hanh": "2024-01-01",
+      "loai_van_ban": "Văn bản giả lập",
+      "ngay_co_hieu_luc": "2024-01-01",
+      "ngay_het_hieu_luc": null,
+      "nganh": "Minh họa",
+      "linh_vuc": "Hồ sơ giả lập",
+      "co_quan_ban_hanh": "Cơ quan giả lập",
+      "chuc_danh": null,
+      "nguoi_ky": null,
+      "pham_vi": "Giả lập",
+      "tinh_trang_hieu_luc": "Chưa xác minh",
+      "has_relationship": true
+    },
+    {
+      "id": "B",
+      "title": "Văn bản giả lập B",
+      "so_ky_hieu": "DEMO-B",
+      "ngay_ban_hanh": "2025-01-01",
+      "loai_van_ban": "Văn bản giả lập",
+      "ngay_co_hieu_luc": "2025-01-01",
+      "ngay_het_hieu_luc": null,
+      "nganh": "Minh họa",
+      "linh_vuc": "Hồ sơ giả lập",
+      "co_quan_ban_hanh": "Cơ quan giả lập",
+      "chuc_danh": null,
+      "nguoi_ky": null,
+      "pham_vi": "Giả lập",
+      "tinh_trang_hieu_luc": "Chưa xác minh",
+      "has_relationship": true
+    }
+  ],
+  "document_chunks": [
+    {
+      "id": 1,
+      "qdrant_id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+      "chunk_id": "A_000000_1c4303ed1f46",
+      "doc_id": "A",
+      "chunk_type": "khoản",
+      "hierarchy_path": {
+        "điều": {
+          "nhãn": "Điều 5",
+          "tiêu_đề": "Thời hạn xử lý hồ sơ",
+          "khoản": {
+            "nhãn": "Khoản 1"
+          }
+        }
+      },
+      "content_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc.",
+      "semantic_score": 0.88
+    },
+    {
+      "id": 2,
+      "qdrant_id": "b99a7f39-35ad-55e5-b4de-55ef9d6fcfc9",
+      "chunk_id": "B_000000_b212bc00d46a",
+      "doc_id": "B",
+      "chunk_type": "khoản",
+      "hierarchy_path": {
+        "điều": {
+          "nhãn": "Điều 1",
+          "tiêu_đề": "Sửa đổi A",
+          "khoản": {
+            "nhãn": "Khoản 1"
+          }
+        }
+      },
+      "content_text": "Thay khoản 1 Điều 5 của A bằng: Thời hạn xử lý hồ sơ là 7 ngày làm việc.",
+      "semantic_score": null
+    }
+  ],
+  "relationship_trees": [
+    {
+      "document_id": "A",
+      "metadata": {
+        "title": "Văn bản giả lập A",
+        "so_ky_hieu": "DEMO-A",
+        "ngay_ban_hanh": "2024-01-01",
+        "loai_van_ban": "Văn bản giả lập",
+        "ngay_co_hieu_luc": "2024-01-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Minh họa",
+        "linh_vuc": "Hồ sơ giả lập",
+        "co_quan_ban_hanh": "Cơ quan giả lập",
+        "chuc_danh": null,
+        "nguoi_ky": null,
+        "pham_vi": "Giả lập",
+        "tinh_trang_hieu_luc": "Chưa xác minh",
+        "has_relationship": true
+      },
+      "affected_by": [
+        {
+          "document_id": "B",
+          "metadata": {
+            "title": "Văn bản giả lập B",
+            "so_ky_hieu": "DEMO-B",
+            "ngay_ban_hanh": "2025-01-01",
+            "loai_van_ban": "Văn bản giả lập",
+            "ngay_co_hieu_luc": "2025-01-01",
+            "ngay_het_hieu_luc": null,
+            "nganh": "Minh họa",
+            "linh_vuc": "Hồ sơ giả lập",
+            "co_quan_ban_hanh": "Cơ quan giả lập",
+            "chuc_danh": null,
+            "nguoi_ky": null,
+            "pham_vi": "Giả lập",
+            "tinh_trang_hieu_luc": "Chưa xác minh",
+            "has_relationship": true
+          },
+          "relationship": "SUA_DOI_BO_SUNG",
+          "name": "Sửa đổi, bổ sung",
+          "category": "LEGAL_EFFECT",
+          "changes_document": true,
+          "affected_by": []
+        }
+      ]
+    }
+  ]
+}
+\end{codeblock}
+\subsection{6. Legal Evidence Analysis: trích xuất thay đổi}
+\label{ex:extraction}
+Nhận context ở bước 5 và trích xuất thay đổi B áp dụng cho A, kèm chunk nguồn.
+\paragraph{Input \code{LegalEvidenceRequest}}\begin{codeblock}
+{
+  "retrieval_context": {
+    "documents": [
+      {
+        "id": "A",
+        "title": "Văn bản giả lập A",
+        "so_ky_hieu": "DEMO-A",
+        "ngay_ban_hanh": "2024-01-01",
+        "loai_van_ban": "Văn bản giả lập",
+        "ngay_co_hieu_luc": "2024-01-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Minh họa",
+        "linh_vuc": "Hồ sơ giả lập",
+        "co_quan_ban_hanh": "Cơ quan giả lập",
+        "chuc_danh": null,
+        "nguoi_ky": null,
+        "pham_vi": "Giả lập",
+        "tinh_trang_hieu_luc": "Chưa xác minh",
+        "has_relationship": true
+      },
+      {
+        "id": "B",
+        "title": "Văn bản giả lập B",
+        "so_ky_hieu": "DEMO-B",
+        "ngay_ban_hanh": "2025-01-01",
+        "loai_van_ban": "Văn bản giả lập",
+        "ngay_co_hieu_luc": "2025-01-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Minh họa",
+        "linh_vuc": "Hồ sơ giả lập",
+        "co_quan_ban_hanh": "Cơ quan giả lập",
+        "chuc_danh": null,
+        "nguoi_ky": null,
+        "pham_vi": "Giả lập",
+        "tinh_trang_hieu_luc": "Chưa xác minh",
+        "has_relationship": true
+      }
+    ],
+    "document_chunks": [
+      {
+        "id": 1,
+        "qdrant_id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+        "chunk_id": "A_000000_1c4303ed1f46",
+        "doc_id": "A",
+        "chunk_type": "khoản",
+        "hierarchy_path": {
+          "điều": {
+            "nhãn": "Điều 5",
+            "tiêu_đề": "Thời hạn xử lý hồ sơ",
+            "khoản": {
+              "nhãn": "Khoản 1"
+            }
+          }
+        },
+        "content_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc.",
+        "semantic_score": 0.88
+      },
+      {
+        "id": 2,
+        "qdrant_id": "b99a7f39-35ad-55e5-b4de-55ef9d6fcfc9",
+        "chunk_id": "B_000000_b212bc00d46a",
+        "doc_id": "B",
+        "chunk_type": "khoản",
+        "hierarchy_path": {
+          "điều": {
+            "nhãn": "Điều 1",
+            "tiêu_đề": "Sửa đổi A",
+            "khoản": {
+              "nhãn": "Khoản 1"
+            }
+          }
+        },
+        "content_text": "Thay khoản 1 Điều 5 của A bằng: Thời hạn xử lý hồ sơ là 7 ngày làm việc.",
+        "semantic_score": null
+      }
+    ],
+    "relationship_trees": [
+      {
+        "document_id": "A",
+        "metadata": {
+          "title": "Văn bản giả lập A",
+          "so_ky_hieu": "DEMO-A",
+          "ngay_ban_hanh": "2024-01-01",
+          "loai_van_ban": "Văn bản giả lập",
+          "ngay_co_hieu_luc": "2024-01-01",
+          "ngay_het_hieu_luc": null,
+          "nganh": "Minh họa",
+          "linh_vuc": "Hồ sơ giả lập",
+          "co_quan_ban_hanh": "Cơ quan giả lập",
+          "chuc_danh": null,
+          "nguoi_ky": null,
+          "pham_vi": "Giả lập",
+          "tinh_trang_hieu_luc": "Chưa xác minh",
+          "has_relationship": true
+        },
+        "affected_by": [
+          {
+            "document_id": "B",
+            "metadata": {
+              "title": "Văn bản giả lập B",
+              "so_ky_hieu": "DEMO-B",
+              "ngay_ban_hanh": "2025-01-01",
+              "loai_van_ban": "Văn bản giả lập",
+              "ngay_co_hieu_luc": "2025-01-01",
+              "ngay_het_hieu_luc": null,
+              "nganh": "Minh họa",
+              "linh_vuc": "Hồ sơ giả lập",
+              "co_quan_ban_hanh": "Cơ quan giả lập",
+              "chuc_danh": null,
+              "nguoi_ky": null,
+              "pham_vi": "Giả lập",
+              "tinh_trang_hieu_luc": "Chưa xác minh",
+              "has_relationship": true
+            },
+            "relationship": "SUA_DOI_BO_SUNG",
+            "name": "Sửa đổi, bổ sung",
+            "category": "LEGAL_EFFECT",
+            "changes_document": true,
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  }
+}
+\end{codeblock}
+\paragraph{Output \code{DocumentChangeResult}}\begin{codeblock}
+{
+  "document_change_trees": [
+    {
+      "document_id": "A",
+      "affected_by": [
+        {
+          "document_id": "B",
+          "relationship": "SUA_DOI_BO_SUNG",
+          "name": "Sửa đổi, bổ sung",
+          "category": "LEGAL_EFFECT",
+          "changes_document": true,
+          "affected_by": [],
+          "changes": [
+            {
+              "action": "SUA_DOI_BO_SUNG",
+              "target_hierarchy_path": {
+                "điều": {
+                  "nhãn": "Điều 5",
+                  "tiêu_đề": "Thời hạn xử lý hồ sơ",
+                  "khoản": {
+                    "nhãn": "Khoản 1"
+                  }
+                }
+              },
+              "old_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc.",
+              "new_text": "Thời hạn xử lý hồ sơ là 7 ngày làm việc.",
+              "source_chunk_ids": [
+                "A_000000_1c4303ed1f46",
+                "B_000000_b212bc00d46a"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+\end{codeblock}
+\subsection{7. Temporal Validity Engine}
+\label{ex:temporal}
+Nhận ngày hỏi, context ở bước 5 và thay đổi ở bước 6. Trả quyết định hiệu lực ở cấp văn bản và điều khoản. Tại ngày hỏi, 7 ngày từ B thay mốc 10 ngày gốc của A; mốc 5 ngày của C chỉ áp dụng từ 01/01/2026.
+\paragraph{Input \code{TemporalValidityRequest}}\begin{codeblock}
+{
+  "as_of_date": "2025-06-01",
+  "retrieval_context": {
+    "documents": [
+      {
+        "id": "A",
+        "title": "Văn bản giả lập A",
+        "so_ky_hieu": "DEMO-A",
+        "ngay_ban_hanh": "2024-01-01",
+        "loai_van_ban": "Văn bản giả lập",
+        "ngay_co_hieu_luc": "2024-01-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Minh họa",
+        "linh_vuc": "Hồ sơ giả lập",
+        "co_quan_ban_hanh": "Cơ quan giả lập",
+        "chuc_danh": null,
+        "nguoi_ky": null,
+        "pham_vi": "Giả lập",
+        "tinh_trang_hieu_luc": "Chưa xác minh",
+        "has_relationship": true
+      },
+      {
+        "id": "B",
+        "title": "Văn bản giả lập B",
+        "so_ky_hieu": "DEMO-B",
+        "ngay_ban_hanh": "2025-01-01",
+        "loai_van_ban": "Văn bản giả lập",
+        "ngay_co_hieu_luc": "2025-01-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Minh họa",
+        "linh_vuc": "Hồ sơ giả lập",
+        "co_quan_ban_hanh": "Cơ quan giả lập",
+        "chuc_danh": null,
+        "nguoi_ky": null,
+        "pham_vi": "Giả lập",
+        "tinh_trang_hieu_luc": "Chưa xác minh",
+        "has_relationship": true
+      }
+    ],
+    "document_chunks": [
+      {
+        "id": 1,
+        "qdrant_id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+        "chunk_id": "A_000000_1c4303ed1f46",
+        "doc_id": "A",
+        "chunk_type": "khoản",
+        "hierarchy_path": {
+          "điều": {
+            "nhãn": "Điều 5",
+            "tiêu_đề": "Thời hạn xử lý hồ sơ",
+            "khoản": {
+              "nhãn": "Khoản 1"
+            }
+          }
+        },
+        "content_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc.",
+        "semantic_score": 0.88
+      },
+      {
+        "id": 2,
+        "qdrant_id": "b99a7f39-35ad-55e5-b4de-55ef9d6fcfc9",
+        "chunk_id": "B_000000_b212bc00d46a",
+        "doc_id": "B",
+        "chunk_type": "khoản",
+        "hierarchy_path": {
+          "điều": {
+            "nhãn": "Điều 1",
+            "tiêu_đề": "Sửa đổi A",
+            "khoản": {
+              "nhãn": "Khoản 1"
+            }
+          }
+        },
+        "content_text": "Thay khoản 1 Điều 5 của A bằng: Thời hạn xử lý hồ sơ là 7 ngày làm việc.",
+        "semantic_score": null
+      }
+    ],
+    "relationship_trees": [
+      {
+        "document_id": "A",
+        "metadata": {
+          "title": "Văn bản giả lập A",
+          "so_ky_hieu": "DEMO-A",
+          "ngay_ban_hanh": "2024-01-01",
+          "loai_van_ban": "Văn bản giả lập",
+          "ngay_co_hieu_luc": "2024-01-01",
+          "ngay_het_hieu_luc": null,
+          "nganh": "Minh họa",
+          "linh_vuc": "Hồ sơ giả lập",
+          "co_quan_ban_hanh": "Cơ quan giả lập",
+          "chuc_danh": null,
+          "nguoi_ky": null,
+          "pham_vi": "Giả lập",
+          "tinh_trang_hieu_luc": "Chưa xác minh",
+          "has_relationship": true
+        },
+        "affected_by": [
+          {
+            "document_id": "B",
+            "metadata": {
+              "title": "Văn bản giả lập B",
+              "so_ky_hieu": "DEMO-B",
+              "ngay_ban_hanh": "2025-01-01",
+              "loai_van_ban": "Văn bản giả lập",
+              "ngay_co_hieu_luc": "2025-01-01",
+              "ngay_het_hieu_luc": null,
+              "nganh": "Minh họa",
+              "linh_vuc": "Hồ sơ giả lập",
+              "co_quan_ban_hanh": "Cơ quan giả lập",
+              "chuc_danh": null,
+              "nguoi_ky": null,
+              "pham_vi": "Giả lập",
+              "tinh_trang_hieu_luc": "Chưa xác minh",
+              "has_relationship": true
+            },
+            "relationship": "SUA_DOI_BO_SUNG",
+            "name": "Sửa đổi, bổ sung",
+            "category": "LEGAL_EFFECT",
+            "changes_document": true,
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  "document_changes": {
+    "document_change_trees": [
+      {
+        "document_id": "A",
+        "affected_by": [
+          {
+            "document_id": "B",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "name": "Sửa đổi, bổ sung",
+            "category": "LEGAL_EFFECT",
+            "changes_document": true,
+            "affected_by": [],
+            "changes": [
+              {
+                "action": "SUA_DOI_BO_SUNG",
+                "target_hierarchy_path": {
+                  "điều": {
+                    "nhãn": "Điều 5",
+                    "tiêu_đề": "Thời hạn xử lý hồ sơ",
+                    "khoản": {
+                      "nhãn": "Khoản 1"
+                    }
+                  }
+                },
+                "old_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc.",
+                "new_text": "Thời hạn xử lý hồ sơ là 7 ngày làm việc.",
+                "source_chunk_ids": [
+                  "A_000000_1c4303ed1f46",
+                  "B_000000_b212bc00d46a"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+\end{codeblock}
+\paragraph{Output \code{ValidityDecision}}\begin{codeblock}
+{
+  "as_of_date": "2025-06-01",
+  "document_results": [
+    {
+      "doc_id": "A",
+      "status": "HET_HIEU_LUC_MOT_PHAN"
+    },
+    {
+      "doc_id": "B",
+      "status": "CON_HIEU_LUC"
+    }
+  ],
+  "hierarchy_results": [
+    {
+      "doc_id": "A",
+      "hierarchy_path": {
+        "điều": {
+          "nhãn": "Điều 5",
+          "tiêu_đề": "Thời hạn xử lý hồ sơ",
+          "khoản": {
+            "nhãn": "Khoản 1"
+          }
+        }
+      },
+      "status": "CON_HIEU_LUC",
+      "effective_text": "Thời hạn xử lý hồ sơ là 7 ngày làm việc.",
+      "valid_from": "2025-01-01",
+      "valid_to": null,
+      "applied_source_chunk_ids": [
+        "A_000000_1c4303ed1f46",
+        "B_000000_b212bc00d46a"
+      ]
+    }
+  ],
+  "conflicts": [],
+  "missing_effective_dates": []
+}
+\end{codeblock}
+\subsection{8. Grounded Answer Agent}
+\label{ex:answer}
+Nhận câu hỏi, ngày hỏi, context, thay đổi và quyết định hiệu lực. Trả câu trả lời kèm trích dẫn đoạn của B cho người dùng. D chỉ dẫn chiếu nên không được dùng để chứng minh con số 7 ngày.
+\paragraph{Input \code{GroundedAnswerRequest}}\begin{codeblock}
+{
+  "query": "Ngày 01/06/2025, hồ sơ giả lập phải được xử lý trong bao nhiêu ngày làm việc?",
+  "as_of_date": "2025-06-01",
+  "retrieval_context": {
+    "documents": [
+      {
+        "id": "A",
+        "title": "Văn bản giả lập A",
+        "so_ky_hieu": "DEMO-A",
+        "ngay_ban_hanh": "2024-01-01",
+        "loai_van_ban": "Văn bản giả lập",
+        "ngay_co_hieu_luc": "2024-01-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Minh họa",
+        "linh_vuc": "Hồ sơ giả lập",
+        "co_quan_ban_hanh": "Cơ quan giả lập",
+        "chuc_danh": null,
+        "nguoi_ky": null,
+        "pham_vi": "Giả lập",
+        "tinh_trang_hieu_luc": "Chưa xác minh",
+        "has_relationship": true
+      },
+      {
+        "id": "B",
+        "title": "Văn bản giả lập B",
+        "so_ky_hieu": "DEMO-B",
+        "ngay_ban_hanh": "2025-01-01",
+        "loai_van_ban": "Văn bản giả lập",
+        "ngay_co_hieu_luc": "2025-01-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Minh họa",
+        "linh_vuc": "Hồ sơ giả lập",
+        "co_quan_ban_hanh": "Cơ quan giả lập",
+        "chuc_danh": null,
+        "nguoi_ky": null,
+        "pham_vi": "Giả lập",
+        "tinh_trang_hieu_luc": "Chưa xác minh",
+        "has_relationship": true
+      }
+    ],
+    "document_chunks": [
+      {
+        "id": 1,
+        "qdrant_id": "25bd8d2e-ff6c-51da-8799-0fabdef07595",
+        "chunk_id": "A_000000_1c4303ed1f46",
+        "doc_id": "A",
+        "chunk_type": "khoản",
+        "hierarchy_path": {
+          "điều": {
+            "nhãn": "Điều 5",
+            "tiêu_đề": "Thời hạn xử lý hồ sơ",
+            "khoản": {
+              "nhãn": "Khoản 1"
+            }
+          }
+        },
+        "content_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc.",
+        "semantic_score": 0.88
+      },
+      {
+        "id": 2,
+        "qdrant_id": "b99a7f39-35ad-55e5-b4de-55ef9d6fcfc9",
+        "chunk_id": "B_000000_b212bc00d46a",
+        "doc_id": "B",
+        "chunk_type": "khoản",
+        "hierarchy_path": {
+          "điều": {
+            "nhãn": "Điều 1",
+            "tiêu_đề": "Sửa đổi A",
+            "khoản": {
+              "nhãn": "Khoản 1"
+            }
+          }
+        },
+        "content_text": "Thay khoản 1 Điều 5 của A bằng: Thời hạn xử lý hồ sơ là 7 ngày làm việc.",
+        "semantic_score": null
+      }
+    ],
+    "relationship_trees": [
+      {
+        "document_id": "A",
+        "metadata": {
+          "title": "Văn bản giả lập A",
+          "so_ky_hieu": "DEMO-A",
+          "ngay_ban_hanh": "2024-01-01",
+          "loai_van_ban": "Văn bản giả lập",
+          "ngay_co_hieu_luc": "2024-01-01",
+          "ngay_het_hieu_luc": null,
+          "nganh": "Minh họa",
+          "linh_vuc": "Hồ sơ giả lập",
+          "co_quan_ban_hanh": "Cơ quan giả lập",
+          "chuc_danh": null,
+          "nguoi_ky": null,
+          "pham_vi": "Giả lập",
+          "tinh_trang_hieu_luc": "Chưa xác minh",
+          "has_relationship": true
+        },
+        "affected_by": [
+          {
+            "document_id": "B",
+            "metadata": {
+              "title": "Văn bản giả lập B",
+              "so_ky_hieu": "DEMO-B",
+              "ngay_ban_hanh": "2025-01-01",
+              "loai_van_ban": "Văn bản giả lập",
+              "ngay_co_hieu_luc": "2025-01-01",
+              "ngay_het_hieu_luc": null,
+              "nganh": "Minh họa",
+              "linh_vuc": "Hồ sơ giả lập",
+              "co_quan_ban_hanh": "Cơ quan giả lập",
+              "chuc_danh": null,
+              "nguoi_ky": null,
+              "pham_vi": "Giả lập",
+              "tinh_trang_hieu_luc": "Chưa xác minh",
+              "has_relationship": true
+            },
+            "relationship": "SUA_DOI_BO_SUNG",
+            "name": "Sửa đổi, bổ sung",
+            "category": "LEGAL_EFFECT",
+            "changes_document": true,
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  "document_changes": {
+    "document_change_trees": [
+      {
+        "document_id": "A",
+        "affected_by": [
+          {
+            "document_id": "B",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "name": "Sửa đổi, bổ sung",
+            "category": "LEGAL_EFFECT",
+            "changes_document": true,
+            "affected_by": [],
+            "changes": [
+              {
+                "action": "SUA_DOI_BO_SUNG",
+                "target_hierarchy_path": {
+                  "điều": {
+                    "nhãn": "Điều 5",
+                    "tiêu_đề": "Thời hạn xử lý hồ sơ",
+                    "khoản": {
+                      "nhãn": "Khoản 1"
+                    }
+                  }
+                },
+                "old_text": "Thời hạn xử lý hồ sơ là 10 ngày làm việc.",
+                "new_text": "Thời hạn xử lý hồ sơ là 7 ngày làm việc.",
+                "source_chunk_ids": [
+                  "A_000000_1c4303ed1f46",
+                  "B_000000_b212bc00d46a"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "validity_decision": {
+    "as_of_date": "2025-06-01",
+    "document_results": [
+      {
+        "doc_id": "A",
+        "status": "HET_HIEU_LUC_MOT_PHAN"
+      },
+      {
+        "doc_id": "B",
+        "status": "CON_HIEU_LUC"
+      }
+    ],
+    "hierarchy_results": [
+      {
+        "doc_id": "A",
+        "hierarchy_path": {
+          "điều": {
+            "nhãn": "Điều 5",
+            "tiêu_đề": "Thời hạn xử lý hồ sơ",
+            "khoản": {
+              "nhãn": "Khoản 1"
+            }
+          }
+        },
+        "status": "CON_HIEU_LUC",
+        "effective_text": "Thời hạn xử lý hồ sơ là 7 ngày làm việc.",
+        "valid_from": "2025-01-01",
+        "valid_to": null,
+        "applied_source_chunk_ids": [
+          "A_000000_1c4303ed1f46",
+          "B_000000_b212bc00d46a"
+        ]
+      }
+    ],
+    "conflicts": [],
+    "missing_effective_dates": []
+  }
+}
+\end{codeblock}
+\paragraph{Output \code{GroundedLegalAnswer}}\begin{codeblock}
+{
+  "answer": "Ngày 01/06/2025, thời hạn xử lý hồ sơ giả lập là 7 ngày làm việc.",
+  "as_of_date": "2025-06-01",
+  "supported_claims": [
+    {
+      "claim_id": "claim-1",
+      "claim": "Thời hạn là 7 ngày làm việc.",
+      "doc_ids": [
+        "B"
+      ],
+      "source_chunk_ids": [
+        "B_000000_b212bc00d46a"
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "citation_id": "cite-1",
+      "doc_id": "B",
+      "chunk_id": "B_000000_b212bc00d46a",
+      "quote": "Thời hạn xử lý hồ sơ là 7 ngày làm việc."
+    }
+  ],
+  "rejected_claims": []
+}
+\end{codeblock}
+\end{document}

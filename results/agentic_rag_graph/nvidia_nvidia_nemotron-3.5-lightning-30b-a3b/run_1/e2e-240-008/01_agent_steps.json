@@ -1,0 +1,323 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về thời hạn chiết khấu công cụ chuyển nhượng và giá chuyển nhượng trong cơ sở dữ liệu Postgres.",
+    "llm_ms": 1493,
+    "tool_ms": 25,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%chiết khấu%' AND (title ILIKE '%công cụ%' OR title ILIKE '%chuyển nhượng%' OR so_ky_hieu ILIKE '%chiết khấu%' OR so_ky_hieu ILIKE '%công cụ%') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-03-02.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Thời hạn chiết khấu công cụ chuyển nhượng, giấy tờ có giá do tổ chức tín dụng và khách hàng thỏa thuận có bị giới hạn không?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 601,
+    "tool_ms": 273,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn chiết khấu công cụ chuyển nhượng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6929,
+        "chunk_id": "185789_000077_afc6da853149",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Thủ tục chiết khấu công cụ chuyển nhượng, giấy tờ có giá khác\"}}",
+        "text": "Trường hợp chiết khấu theo phương thức mua có kỳ hạn, khi khách hàng hoàn thành nghĩa vụ cam kết mua lại công cụ chuyển nhượng, giấy tờ có giá khác, tổ chức tín dụng chuyển giao ngay và thực hiện các thủ tục về chuyển nhượng công cụ chuyển nhượng, chuyển quyền sở hữu giấy tờ có giá khác cho khách hàng theo quy định của pháp luật."
+      },
+      {
+        "rank": 2,
+        "score": 0.6907,
+        "chunk_id": "185789_000014_7b8f008e6388",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}}",
+        "text": "Thời hạn chiết khấu là khoảng thời gian tính từ ngày tiếp theo của ngày tổ chức tín dụng nhận chiết khấu công cụ chuyển nhượng, giấy tờ có giá khác đến ngày khách hàng phải thực hiện nghĩa vụ cam kết mua lại hoặc đến ngày đến hạn thanh toán toàn bộ số tiền ghi trên công cụ chuyển nhượng, giấy tờ có giá khác đó."
+      },
+      {
+        "rank": 3,
+        "score": 0.6866,
+        "chunk_id": "185789_000013_aed0b058626d",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}}",
+        "text": "Thời hạn còn lại của công cụ chuyển nhượng, giấy tờ có giá khác là khoảng thời gian kể từ ngày công cụ chuyển nhượng, giấy tờ có giá khác được tổ chức tín dụng nhận chiết khấu đến ngày đến hạn thanh toán toàn bộ số tiền ghi trên công cụ chuyển nhượng, giấy tờ có giá khác đó."
+      },
+      {
+        "rank": 4,
+        "score": 0.6853,
+        "chunk_id": "185789_000056_54a8c3f554da",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phương thức chiết khấu\"}}",
+        "text": "Mua có kỳ hạn công cụ chuyển nhượng, giấy tờ có giá khác là việc tổ chức tín dụng mua và nhận chuyển nhượng quyền sở hữu công cụ chuyển nhượng, giấy tờ có giá khác chưa đến hạn thanh toán toàn bộ số tiền ghi trên công cụ chuyển nhượng, giấy tờ có giá khác từ khách hàng, đồng thời khách hàng cam kết sẽ mua lại công cụ chuyển nhượng, giấy tờ có giá khác đó sau một khoảng thời gian được xác định tại hợp đồng chiết khấu."
+      },
+      {
+        "rank": 5,
+        "score": 0.6852,
+        "chunk_id": "185789_000059_314509bb2b1e",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Giá, thời hạn, lãi suất chiết khấu và các loại phí liên quan\"}}",
+        "text": "Thời hạn chiết khấu do tổ chức tín dụng và khách hàng thỏa thuận trong hợp đồng chiết khấu nhưng không vượt quá thời hạn thanh toán còn lại của công cụ chuyển nhượng, giấy tờ có giá khác; đối với giấy tờ có giá khác do tổ chức tín dụng khác phát hành, thời hạn chiết khấu tối đa là dưới 01 năm."
+      },
+      {
+        "rank": 6,
+        "score": 0.6535,
+        "chunk_id": "185789_000041_7043baa1efdd",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Điều kiện công cụ chuyển nhượng, giấy tờ có giá khác được tổ chức tín dụng nhận chiết khấu\"}}",
+        "text": "Chưa đến hạn thanh toán toàn bộ số tiền ghi trên công cụ chuyển nhượng;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6387,
+        "chunk_id": "185789_000037_d5928bfd099b",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Điều kiện công cụ chuyển nhượng, giấy tờ có giá khác được tổ chức tín dụng nhận chiết khấu\"}}",
+        "text": "Công cụ chuyển nhượng được tổ chức tín dụng nhận chiết khấu khi có đủ các điều kiện sau:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6338,
+        "chunk_id": "185789_000076_37760af45a3b",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thủ tục chiết khấu công cụ chuyển nhượng, giấy tờ có giá khác\"}}",
+        "text": "Khi tổ chức tín dụng chấp thuận chiết khấu cho khách hàng, khách hàng chuyển giao ngay và thực hiện các thủ tục về chuyển nhượng công cụ chuyển nhượng, chuyển quyền sở hữu giấy tờ có giá khác cho tổ chức tín dụng theo quy định của pháp luật."
+      },
+      {
+        "rank": 9,
+        "score": 0.6296,
+        "chunk_id": "185789_000024_d91dc16c1fb4",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nguyên tắc chiết khấu\"}}",
+        "text": "Khi thực hiện hoạt động chiết khấu công cụ chuyển nhượng có yếu tố nước ngoài, các bên tham gia hoạt động chiết khấu công cụ chuyển nhượng được thỏa thuận áp dụng tập quán thương mại theo quy định của Luật số 32/2024/QH15, Luật số 49/2005/QH11 và pháp luật có liên quan."
+      },
+      {
+        "rank": 10,
+        "score": 0.6287,
+        "chunk_id": "185789_000082_eddc140288f4",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Thủ tục chiết khấu công cụ chuyển nhượng, giấy tờ có giá khác\"}}",
+        "text": "Trình tự, thủ tục chiết khấu công cụ chuyển nhượng, giấy tờ có giá khác được quy định cụ thể trong quy định nội bộ về hoạt động chiết khấu của tổ chức tín dụng."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản Thông tư 81/2025/TT-NHNN liên quan đến chiết khấu công cụ chuyển nhượng. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-03-02 không.",
+    "llm_ms": 989,
+    "tool_ms": 46,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185789"
+      ],
+      "doc_ids_used": [
+        "185789"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm hiểu thêm về giới hạn thời hạn chiết khấu theo quy định",
+    "llm_ms": 1746,
+    "tool_ms": 166,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn chiết khấu tối đa",
+      "doc_ids": [
+        "185789"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6654,
+        "chunk_id": "185789_000059_314509bb2b1e",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Giá, thời hạn, lãi suất chiết khấu và các loại phí liên quan\"}}",
+        "text": "Thời hạn chiết khấu do tổ chức tín dụng và khách hàng thỏa thuận trong hợp đồng chiết khấu nhưng không vượt quá thời hạn thanh toán còn lại của công cụ chuyển nhượng, giấy tờ có giá khác; đối với giấy tờ có giá khác do tổ chức tín dụng khác phát hành, thời hạn chiết khấu tối đa là dưới 01 năm."
+      },
+      {
+        "rank": 2,
+        "score": 0.6296,
+        "chunk_id": "185789_000014_7b8f008e6388",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}}",
+        "text": "Thời hạn chiết khấu là khoảng thời gian tính từ ngày tiếp theo của ngày tổ chức tín dụng nhận chiết khấu công cụ chuyển nhượng, giấy tờ có giá khác đến ngày khách hàng phải thực hiện nghĩa vụ cam kết mua lại hoặc đến ngày đến hạn thanh toán toàn bộ số tiền ghi trên công cụ chuyển nhượng, giấy tờ có giá khác đó."
+      },
+      {
+        "rank": 3,
+        "score": 0.5865,
+        "chunk_id": "185789_000062_508ff142d865",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Giá, thời hạn, lãi suất chiết khấu và các loại phí liên quan\"}}",
+        "text": "Lãi suất áp dụng đối với số tiền chiết khấu quá hạn do tổ chức tín dụng và khách hàng thỏa thuận trong hợp đồng chiết khấu nhưng không vượt quá 150% lãi suất chiết khấu đã áp dụng trong thời hạn chiết khấu;"
+      },
+      {
+        "rank": 4,
+        "score": 0.5852,
+        "chunk_id": "185789_000079_2a167633e0b1",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thủ tục chiết khấu công cụ chuyển nhượng, giấy tờ có giá khác\"}}",
+        "text": "Tại thời điểm đề nghị chiết khấu tại ngân hàng thương mại, ngân hàng hợp tác xã, chi nhánh ngân hàng nước ngoài, khách hàng có tổng mức dư nợ cấp tín dụng (bao gồm cả số tiền đang đề nghị chiết khấu) lớn hơn hoặc bằng 0,1% vốn tự có của ngân hàng thương mại, ngân hàng hợp tác xã, chi nhánh ngân hàng nước ngoài đó tại cuối ngày làm việc gần nhất;"
+      },
+      {
+        "rank": 5,
+        "score": 0.5683,
+        "chunk_id": "185789_000080_d610139223ac",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thủ tục chiết khấu công cụ chuyển nhượng, giấy tờ có giá khác\"}}",
+        "text": "Tại thời điểm đề nghị chiết khấu tại công ty tài chính tổng hợp, công ty tài chính chuyên ngành, khách hàng có tổng mức dư nợ cấp tín dụng (bao gồm cả số tiền đang đề nghị chiết khấu) lớn hơn hoặc bằng 0,5% vốn tự có của công ty tài chính tổng hợp, công ty tài chính chuyên ngành đó tại cuối ngày làm việc gần nhất;"
+      },
+      {
+        "rank": 6,
+        "score": 0.5589,
+        "chunk_id": "185789_000058_278585c95dd3",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giá, thời hạn, lãi suất chiết khấu và các loại phí liên quan\"}}",
+        "text": "Giá chiết khấu do tổ chức tín dụng và khách hàng thỏa thuận trong hợp đồng chiết khấu trên cơ sở giá trị thanh toán khi đến hạn thanh toán, mức độ rủi ro của công cụ chuyển nhượng, giá trị giấy tờ có giá khác, lãi suất chiết khấu, thời hạn còn lại của công cụ chuyển nhượng, giấy tờ có giá khác và các yếu tố khác."
+      },
+      {
+        "rank": 7,
+        "score": 0.5579,
+        "chunk_id": "185789_000070_436c4855f29a",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Hợp đồng chiết khấu\"}}",
+        "text": "Giá chiết khấu, mục đích sử dụng số tiền chiết khấu, đồng tiền chiết khấu, đồng tiền mua lại, thời hạn chiết khấu, lãi suất chiết khấu, các loại phí liên quan, quyền và nghĩa vụ của các bên, các trường hợp chấm dứt hợp đồng chiết khấu trước thời hạn, xử lý vi phạm hợp đồng."
+      },
+      {
+        "rank": 8,
+        "score": 0.5455,
+        "chunk_id": "185789_000019_f8bab7b93c18",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nguyên tắc chiết khấu\"}}",
+        "text": "Khách hàng phải sử dụng số tiền chiết khấu đúng mục đích hợp pháp đã cam kết, đảm bảo khả năng tài chính để mua lại công cụ chuyển nhượng, giấy tờ có giá khác khi thực hiện chiết khấu theo phương thức mua có kỳ hạn hoặc thanh toán đầy đủ số tiền chiết khấu, lãi chiết khấu, các loại phí liên quan đến hoạt động chiết khấu khi thực hiện chiết khấu theo phương thức mua có bảo lưu quyền truy đòi theo thỏa thuận trong hợp đồng chiết khấu, phù hợp với quy định của pháp luật."
+      },
+      {
+        "rank": 9,
+        "score": 0.5422,
+        "chunk_id": "185789_000063_1c86d215a23a",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Giá, thời hạn, lãi suất chiết khấu và các loại phí liên quan\"}}",
+        "text": "Lãi suất áp dụng đối với số tiền lãi chậm trả do tổ chức tín dụng và khách hàng thỏa thuận trong hợp đồng chiết khấu nhưng không vượt quá 10%/năm tính trên số dư lãi chậm trả tương ứng với thời gian chậm trả;"
+      },
+      {
+        "rank": 10,
+        "score": 0.5411,
+        "chunk_id": "185789_000041_7043baa1efdd",
+        "doc_id": "185789",
+        "so_ky_hieu": "81 /2025/TT- NHNN",
+        "title": "Thông tư số 81 /2025/TT- NHNN Quy định về hoạt động chiết khấu của tổ chức tín dụng, chi nhánh \nngân hàng nước ngoài đối với khách hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Điều kiện công cụ chuyển nhượng, giấy tờ có giá khác được tổ chức tín dụng nhận chiết khấu\"}}",
+        "text": "Chưa đến hạn thanh toán toàn bộ số tiền ghi trên công cụ chuyển nhượng;"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2996,
+    "reasoning": "Đã tìm thấy nội dung rõ ràng trong Thông tư 81/2025/TT-NHNN: Thời hạn chiết khấu do tổ chức tín dụng và khách hàng thỏa thuận nhưng không vượt quá thời hạn thanh toán còn lại của công cụ; đối với công cụ do ngân hàng khác phát hành, hạn tối đa dưới 1 năm. Văn bản còn hiệu lực tại ngày 2026-03-02."
+  }
+]

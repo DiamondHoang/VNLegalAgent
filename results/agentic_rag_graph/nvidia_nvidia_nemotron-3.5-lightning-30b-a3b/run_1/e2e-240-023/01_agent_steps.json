@@ -1,0 +1,637 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về việc xét xếp lại ngạch cho thanh tra viên bị miễn nhiệm theo số hiệu hoặc từ khóa",
+    "llm_ms": 1590,
+    "tool_ms": 22,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%thanh tra%' AND (content_text ILIKE '%miễn nhiệm%' OR content_text ILIKE '%xếp lại%' OR content_text ILIKE '%ngạch%') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-08-05.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Thanh tra viên bị miễn nhiệm mà vẫn tiếp tục công tác thì sau bao lâu mới được xét xếp lại vào ngạch thanh tra viên?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Bước 1 thất bại vì bảng documents không có cột content_text. Cần sửa câu truy vấn để JOIN với bảng document_chunks để tìm nội dung về 'thanh tra viên bị miễn nhiệm' và 'xếp lại ngạch'.",
+    "llm_ms": 1323,
+    "tool_ms": 203,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.so_ky_hieu ILIKE '%thanh tra%' AND c.content_text ILIKE '%miễn nhiệm%' OR c.content_text ILIKE '%xếp lại%' OR c.content_text ILIKE '%ngạch%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "6a55adf0-867d-11f1-b30e-ab09edcee484",
+        "title": "Nghị định số 292/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý ngoại thương",
+        "so_ky_hieu": "292/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-09-05",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e5eeab0-8a34-11f1-8671-17abf59e4729",
+        "title": "Nghị định số 298/2026/NĐ-CP Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Văn hóa, Thể thao và Du lịch",
+        "so_ky_hieu": "298/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-07-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "95aa2d70-8bb7-11f1-9c95-1991e2bf533a",
+        "title": "Nghị định số 299/2026/NĐ-CP Quy định tổ chức đơn vị sự nghiệp công lập",
+        "so_ky_hieu": "299/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-07-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "04105210-9083-11f1-9bf5-878f1f38071a",
+        "title": "Nghị định số 300/2026/NĐ-CP Sửa đổi, bổ sung một số điều của nghị định số 170/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức",
+        "so_ky_hieu": "300/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản liên quan đến 'thanh tra viên bị miễn nhiệm' và 'xếp lại ngạch' trong nội dung chunks để xác định điều khoản cụ thể",
+    "llm_ms": 1420,
+    "tool_ms": 246,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thanh tra viên bị miễn nhiệm xếp lại ngạch",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6985,
+        "chunk_id": "182762_000072_83b11920a286",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Người bị miễn nhiệm thanh tra viên trong trường hợp quy định tại điểm c, d, đ, e khoản 1 Điều này nếu được tiếp tục công tác thì chuyển sang ngạch chuyên viên tương đương; được xét để xếp hoặc bổ nhiệm vào ngạch thanh tra viên tương đương sau 02 năm kể từ ngày bị miễn nhiệm."
+      },
+      {
+        "rank": 2,
+        "score": 0.6766,
+        "chunk_id": "182762_000048_17f0ce07905e",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền xếp hoặc bổ nhiệm các ngạch thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Việc xếp hoặc bổ nhiệm các ngạch thanh tra viên được thực hiện theo quy định của Nghị định này và quy định của pháp luật có liên quan."
+      },
+      {
+        "rank": 3,
+        "score": 0.6657,
+        "chunk_id": "182762_000067_e3eeb58d666c",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Người xếp hoặc bổ nhiệm vào ngạch thanh tra viên quy định tại Điều 9 của Nghị định này có thẩm quyền miễn nhiệm thanh tra viên."
+      },
+      {
+        "rank": 4,
+        "score": 0.6478,
+        "chunk_id": "183136_000022_e0e058208863",
+        "doc_id": "183136",
+        "so_ky_hieu": "'14/2025/QĐ-CTUBND",
+        "title": "Quyết định số '14/2025/QĐ-CTUBND Quy định phân cấp tuyển dụng, quản lý, sử dụng công chức,  hợp đồng thực hiện nhiệm vụ công chức thuộc tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân cấp cho Sở Nội vụ\"}}",
+        "text": "Quyết định xếp hoặc bổ nhiệm, miễn nhiệm ngạch thanh tra viên, ngạch thanh tra viên chính."
+      },
+      {
+        "rank": 5,
+        "score": 0.646,
+        "chunk_id": "182762_000065_771d22b0900a",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Người được xếp hoặc bổ nhiệm vào ngạch có hành vi cố ý kê khai hồ sơ không trung thực;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6405,
+        "chunk_id": "186854_000053_3805aa4a0dfa",
+        "doc_id": "186854",
+        "so_ky_hieu": "273/2025/NĐ-CP",
+        "title": "Nghị định số Số: 273/2025/NĐ-CP Quy định về tổ chức và hoạt động thanh tra Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN CÔNG AN NHÂN DÂN\"}}",
+        "text": "Việc đương nhiên miễn nhiệm các ngạch thanh tra viên được tính từ thời điểm các quyết định, bản án có hiệu lực thi hành;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6399,
+        "chunk_id": "182762_000055_d453f4588596",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Tiêu chuẩn ngạch thanh tra viên chính\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Được xếp, bổ nhiệm vào ngạch thanh tra viên chính theo quy định của pháp luật về cán bộ, công chức."
+      },
+      {
+        "rank": 8,
+        "score": 0.6333,
+        "chunk_id": "182762_000070_9cb121f01c06",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Người có thẩm quyền miễn nhiệm thanh tra viên giao cơ quan, đơn vị, người được giao phụ trách công tác tổ chức cán bộ tham mưu việc miễn nhiệm;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6318,
+        "chunk_id": "009afef0-43b7-11f1-a0d1-edaadb700c48_000088_3f36d203857e",
+        "doc_id": "009afef0-43b7-11f1-a0d1-edaadb700c48",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "title": "Quyết định số 22/2026/QĐ-UBND Ban hành Quy định về quản lý tổ chức bộ máy, biên chế; cán bộ, công chức, viên chức, người lao động thuộc thẩm quyền quản lý của Ủy ban nhân dân tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Quản lý cán bộ, công chức, viên chức, người quản lý doanh nghiệp\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN CỦA CHỦ TỊCH ỦY BAN NHÂN DÂN TỈNH\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Quyết định xếp ngạch, miễn nhiệm thanh tra viên cao cấp, thanh tra viên chính, thanh tra viên."
+      },
+      {
+        "rank": 10,
+        "score": 0.6313,
+        "chunk_id": "182762_000047_1e60aea42a02",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền xếp hoặc bổ nhiệm các ngạch thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Bộ trưởng, Thủ trưởng cơ quan ngang bộ, Chủ tịch Ủy ban nhân dân tỉnh, thành phố (sau đây gọi là Ủy ban nhân dân cấp tỉnh) xếp hoặc bổ nhiệm ngạch thanh tra viên, ngạch thanh tra viên chính, ngạch thanh tra viên cao cấp."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản gốc là Nghị định 216/2025/NĐ-CP (chunk_id 182762_000072_83b11920a286) chứa nội dung về việc chuyển sang ngạch chuyên viên và xét xếp ngạch thanh tra viên sau 02 năm. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2025-08-05 hay không.",
+    "llm_ms": 1153,
+    "tool_ms": 50,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "182762"
+      ],
+      "doc_ids_used": [
+        "182762"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản sửa đổi, bãi bỏ hoặc thay thế cho Nghị định 216/2025/NĐ-CP (doc_id 182762) để kiểm tra xem điều khoản về miễn nhiệm và xếp lại ngạch có thay đổi trước ngày 2025-08-05 không.",
+    "llm_ms": 987,
+    "tool_ms": 197,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "sửa đổi bãi bỏ thay thế nghị định 216/2025/NĐ-CP",
+      "doc_ids": [
+        "182762"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.4852,
+        "chunk_id": "182762_000122_1259a0526ee9",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thay đổi thành viên Đoàn thanh tra, Phó Trưởng đoàn thanh tra, Trưởng đoàn thanh tra\"}, \"tiêu_đề\": \"ĐOÀN THANH TRA\"}}",
+        "text": "Thuộc một trong các trường hợp quy định tại khoản 2 Điều 23 của Nghị định này; các điểm a, d và đ của khoản 1 Điều này;"
+      },
+      {
+        "rank": 2,
+        "score": 0.4795,
+        "chunk_id": "182762_000385_5978bb365418",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XII\", \"điều\": {\"nhãn\": \"Điều 79\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Nghị định số 43/2023/NĐ-CP ngày 30 tháng 6 năm 2023 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Thanh tra; Nghị định số 03/2024/NĐ-CP ngày 11 tháng 01 năm 2024 của Chính phủ quy định về cơ quan thực hiện chức năng thanh tra chuyên ngành và hoạt động của cơ quan được giao thực hiện chức năng thanh tra chuyên ngành hết hiệu lực kể từ ngày Nghị định này có hiệu lực thi hành."
+      },
+      {
+        "rank": 3,
+        "score": 0.4763,
+        "chunk_id": "182762_000124_dffbdbf72b2c",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự, thủ tục thay đổi, bổ sung thành viên Đoàn thanh tra, Phó Trưởng đoàn thanh tra, Trưởng đoàn thanh tra\"}, \"tiêu_đề\": \"ĐOÀN THANH TRA\"}}",
+        "text": "Thay đổi thành viên Đoàn thanh tra\nKhi có một trong các căn cứ quy định tại khoản 1 Điều 24 của Nghị định này, Trưởng đoàn thanh tra có văn bản đề nghị người ra quyết định thanh tra thay đổi thành viên Đoàn thanh tra.\nCăn cứ vào văn bản đề nghị của Trưởng đoàn thanh tra và các thông tin có liên quan, người ra quyết định thanh tra xem xét, quyết định thay đổi thành viên Đoàn thanh tra. Trong trường hợp không thay đổi thành viên Đoàn thanh tra thì người ra quyết định thanh tra thông báo cho Trưởng đoàn thanh tra."
+      },
+      {
+        "rank": 4,
+        "score": 0.4701,
+        "chunk_id": "182762_000000_07c214f87a2d",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức Chính phủ số 63/2025/QH15 ;\nCăn cứ Luật Thanh tra số 84/2025/QH15 ;\nTheo đề nghị của Tổng Thanh tra Chính phủ;\nChính phủ ban hành Nghị định quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra."
+      },
+      {
+        "rank": 5,
+        "score": 0.4662,
+        "chunk_id": "182762_000204_67ad80c8b996",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Tổ chức việc giám sát\"}, \"tiêu_đề\": \"GIÁM SÁT HOẠT ĐỘNG CỦA ĐOÀN THANH TRA, THẨM ĐỊNH DỰ THẢO KẾT LUẬN THANH TRA\"}}",
+        "text": "Người ra quyết định thanh tra đình chỉ, thay đổi người giám sát hoạt động của Đoàn thanh tra khi người đó thuộc một trong các trường hợp được quy định tại khoản 1 Điều này hoặc có hành vi vi phạm pháp luật khi thực hiện nhiệm vụ giám sát, không đáp ứng được yêu cầu nhiệm vụ giám sát hoặc vì lý do khách quan khác mà không thể hoàn thành nhiệm vụ giám sát."
+      },
+      {
+        "rank": 6,
+        "score": 0.4653,
+        "chunk_id": "182762_000005_8d06ceed04c2",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Điều 25 về thanh tra lại;"
+      },
+      {
+        "rank": 7,
+        "score": 0.4616,
+        "chunk_id": "182762_000125_3d09be6d7292",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự, thủ tục thay đổi, bổ sung thành viên Đoàn thanh tra, Phó Trưởng đoàn thanh tra, Trưởng đoàn thanh tra\"}, \"tiêu_đề\": \"ĐOÀN THANH TRA\"}}",
+        "text": "Thay đổi Phó Trưởng đoàn thanh tra, Trưởng đoàn thanh tra\nKhi có một trong các căn cứ quy định tại khoản 1, khoản 2 Điều 24 của Nghị định này hoặc trường hợp Phó Trưởng đoàn thanh tra, Trưởng đoàn thanh tra nghỉ hưu, thôi việc, chuyển công tác sang cơ quan khác, Thủ trưởng đơn vị chủ trì cuộc thanh tra phối hợp với các đơn vị có liên quan có văn bản đề nghị người ra quyết định thanh tra thay đổi Phó Trưởng đoàn thanh tra, Trưởng đoàn thanh tra.\nCăn cứ vào văn bản đề nghị của Thủ trưởng đơn vị chủ trì cuộc thanh tra và các thông tin khác có liên quan, người ra quyết định thanh tra xem xét, quyết định thay đổi Phó Trưởng đoàn thanh tra, Trưởng đoàn thanh tra."
+      },
+      {
+        "rank": 8,
+        "score": 0.4567,
+        "chunk_id": "182762_000118_4abf00b858f7",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Thay đổi thành viên Đoàn thanh tra, Phó Trưởng đoàn thanh tra, Trưởng đoàn thanh tra\"}, \"tiêu_đề\": \"ĐOÀN THANH TRA\"}}",
+        "text": "Không chấp hành chế độ thông tin báo cáo, chỉ đạo, điều hành của Trưởng đoàn thanh tra, người ra quyết định thanh tra;"
+      },
+      {
+        "rank": 9,
+        "score": 0.4535,
+        "chunk_id": "182762_000223_46b4db963297",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 46\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm định dự thảo kết luận thanh tra\"}, \"tiêu_đề\": \"GIÁM SÁT HOẠT ĐỘNG CỦA ĐOÀN THANH TRA, THẨM ĐỊNH DỰ THẢO KẾT LUẬN THANH TRA\"}}",
+        "text": "Người thẩm định phải có chuyên môn, năng lực thẩm định nội dung dự thảo kết luận thanh tra và không thuộc một trong các trường hợp quy định tại khoản 1 Điều 41 của Nghị định này.\nNgười ra quyết định thanh tra có thể đình chỉ, thay đổi người thẩm định khi không đáp ứng được yêu cầu nhiệm vụ, có hành vi vi phạm pháp luật, xung đột lợi ích hoặc vì lý do khách quan khác mà không thể hoàn thành nhiệm vụ thẩm định."
+      },
+      {
+        "rank": 10,
+        "score": 0.4533,
+        "chunk_id": "182762_000117_1d44210e85e1",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thay đổi thành viên Đoàn thanh tra, Phó Trưởng đoàn thanh tra, Trưởng đoàn thanh tra\"}, \"tiêu_đề\": \"ĐOÀN THANH TRA\"}}",
+        "text": "Thuộc một trong các trường hợp quy định tại khoản 1 Điều 23 của Nghị định này được phát hiện trong quá trình thanh tra;"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung cụ thể về điều khoản miễn nhiệm thanh tra viên và thời gian chuyển sang ngạch chuyên viên hoặc xếp lại ngạch thanh tra viên tương đương theo Nghị định 216/2025/NĐ-CP",
+    "llm_ms": 2006,
+    "tool_ms": 213,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thanh tra viên bị miễn nhiệm chuyển sang ngạch chuyên viên hoặc xếp lại ngạch thanh tra viên tương đương thời gian",
+      "doc_ids": [
+        "182762"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.8096,
+        "chunk_id": "182762_000072_83b11920a286",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Người bị miễn nhiệm thanh tra viên trong trường hợp quy định tại điểm c, d, đ, e khoản 1 Điều này nếu được tiếp tục công tác thì chuyển sang ngạch chuyên viên tương đương; được xét để xếp hoặc bổ nhiệm vào ngạch thanh tra viên tương đương sau 02 năm kể từ ngày bị miễn nhiệm."
+      },
+      {
+        "rank": 2,
+        "score": 0.7336,
+        "chunk_id": "182762_000067_e3eeb58d666c",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Người xếp hoặc bổ nhiệm vào ngạch thanh tra viên quy định tại Điều 9 của Nghị định này có thẩm quyền miễn nhiệm thanh tra viên."
+      },
+      {
+        "rank": 3,
+        "score": 0.7176,
+        "chunk_id": "182762_000048_17f0ce07905e",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền xếp hoặc bổ nhiệm các ngạch thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Việc xếp hoặc bổ nhiệm các ngạch thanh tra viên được thực hiện theo quy định của Nghị định này và quy định của pháp luật có liên quan."
+      },
+      {
+        "rank": 4,
+        "score": 0.6858,
+        "chunk_id": "182762_000065_771d22b0900a",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Người được xếp hoặc bổ nhiệm vào ngạch có hành vi cố ý kê khai hồ sơ không trung thực;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6818,
+        "chunk_id": "182762_000070_9cb121f01c06",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Người có thẩm quyền miễn nhiệm thanh tra viên giao cơ quan, đơn vị, người được giao phụ trách công tác tổ chức cán bộ tham mưu việc miễn nhiệm;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6765,
+        "chunk_id": "182762_000061_46ed866dab7c",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Thôi việc, chuyển ngành;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6746,
+        "chunk_id": "182762_000060_f2c7cbda9b54",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Việc miễn nhiệm thanh tra viên được thực hiện trong trường hợp sau đây:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6733,
+        "chunk_id": "182762_000068_f5ae47dcaf22",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Trình tự, thủ tục miễn nhiệm thanh tra viên:"
+      },
+      {
+        "rank": 9,
+        "score": 0.6686,
+        "chunk_id": "182762_000069_3231679d693b",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Miễn nhiệm thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Thủ trưởng cơ quan, đơn vị trực tiếp quản lý thanh tra viên đề nghị bằng văn bản việc miễn nhiệm thanh tra viên, kèm theo hồ sơ, tài liệu có liên quan;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6545,
+        "chunk_id": "182762_000047_1e60aea42a02",
+        "doc_id": "182762",
+        "so_ky_hieu": "216/2025/NĐ-CP",
+        "title": "Nghị định số 216/2025/NĐ-CP Quy định chi tiết một số điều và hướng dẫn thi hành Luật Thanh tra",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền xếp hoặc bổ nhiệm các ngạch thanh tra viên\"}, \"tiêu_đề\": \"THANH TRA VIÊN\"}}",
+        "text": "Bộ trưởng, Thủ trưởng cơ quan ngang bộ, Chủ tịch Ủy ban nhân dân tỉnh, thành phố (sau đây gọi là Ủy ban nhân dân cấp tỉnh) xếp hoặc bổ nhiệm ngạch thanh tra viên, ngạch thanh tra viên chính, ngạch thanh tra viên cao cấp."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2217,
+    "reasoning": "Tìm thấy câu trả lời tại chunk_id 182762_000072: Người bị miễn nhiệm thanh tra viên nếu được tiếp tục công tác chuyển sang ngạch chuyên viên tương đương; được xét để xếp hoặc bổ nhiệm vào ngạch thanh tra viên tương đương sau 02 năm kể từ ngày bị miễn nhiệm."
+  }
+]

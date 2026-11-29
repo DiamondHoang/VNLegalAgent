@@ -1,0 +1,160 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về thuế thu nhập cá nhân liên quan đến chứng chỉ quỹ mở và miễn thuế, lọc theo ngày có hiệu lực đến 2026-07-01.",
+    "llm_ms": 1456,
+    "tool_ms": 17,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%chứng chỉ quỹ mở%' OR title ILIKE '%miễn thuế%' OR so_ky_hieu ILIKE '%chứng chỉ quỹ mở%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'HET_HIEU_LUC_TOAN_BO', 'HET_HIEU_LUC_MOT_PHAN') AND (ngay_co_hieu_luc <= '2026-07-01' AND (ngay_het_hieu_luc IS NULL OR ngay_het_hieu_luc >= '2026-07-01')) LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Tôi mua chứng chỉ quỹ mở trước ngày 01/7/2026 và chuyển nhượng sau ngày này thì có được miễn thuế thu nhập cá nhân không?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 876,
+    "tool_ms": 337,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "chứng chỉ quỹ mở miễn thuế thu nhập cá nhân",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6926,
+        "chunk_id": "56844f80-7e93-11f1-92c2-fd52353fce98_000214_a5cdff240886",
+        "doc_id": "56844f80-7e93-11f1-92c2-fd52353fce98",
+        "so_ky_hieu": "253/2026/NĐ-CP",
+        "title": "Nghị định số 253/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập cá nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 43\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Miễn thuế đối với chuyển nhượng chứng chỉ quỹ mở\"}, \"tiêu_đề\": \"CÁC TRƯỜNG HỢP MIỄN THUẾ, GIẢM THUẾ KHÁC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ, GIẢM THUẾ\"}}",
+        "text": "Miễn thuế thu nhập cá nhân đối với thu nhập từ chuyển nhượng chứng chỉ quỹ mở thành lập theo pháp luật chứng khoán và tại thời điểm bán chứng chỉ quỹ đó phải đảm bảo thời gian nắm giữ từ đủ 02 năm trở lên kể từ ngày mua."
+      },
+      {
+        "rank": 2,
+        "score": 0.6913,
+        "chunk_id": "56844f80-7e93-11f1-92c2-fd52353fce98_000215_73e8a5a9f7fa",
+        "doc_id": "56844f80-7e93-11f1-92c2-fd52353fce98",
+        "so_ky_hieu": "253/2026/NĐ-CP",
+        "title": "Nghị định số 253/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập cá nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 43\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Miễn thuế đối với chuyển nhượng chứng chỉ quỹ mở\"}, \"tiêu_đề\": \"CÁC TRƯỜNG HỢP MIỄN THUẾ, GIẢM THUẾ KHÁC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ, GIẢM THUẾ\"}}",
+        "text": "Trường hợp cá nhân có chứng chỉ quỹ mở mua trước ngày 01 tháng 7 năm 2026 và thực hiện chuyển nhượng kể từ ngày 01 tháng 7 năm 2026 thì được miễn thuế thu nhập cá nhân khi cá nhân chuyển nhượng chứng chỉ quỹ đó nếu đã có thời gian nắm giữ chứng chỉ quỹ đó từ đủ 02 năm trở lên kể từ ngày mua."
+      },
+      {
+        "rank": 3,
+        "score": 0.6714,
+        "chunk_id": "187045_000078_3ba4fe8984bd",
+        "doc_id": "187045",
+        "so_ky_hieu": "109/2025/QH15",
+        "title": "Luật Thuế thu nhập cá nhân số 109/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Các trường hợp miễn thuế, giảm thuế khác\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Miễn thuế thu nhập cá nhân đối với chuyển nhượng chứng chỉ quỹ mở thành lập theo quy định của pháp luật về chứng khoán được nắm giữ từ 02 năm trở lên kể từ ngày mua."
+      },
+      {
+        "rank": 4,
+        "score": 0.6297,
+        "chunk_id": "56844f80-7e93-11f1-92c2-fd52353fce98_000216_d8d12a47cd24",
+        "doc_id": "56844f80-7e93-11f1-92c2-fd52353fce98",
+        "so_ky_hieu": "253/2026/NĐ-CP",
+        "title": "Nghị định số 253/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập cá nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 43\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Miễn thuế đối với chuyển nhượng chứng chỉ quỹ mở\"}, \"tiêu_đề\": \"CÁC TRƯỜNG HỢP MIỄN THUẾ, GIẢM THUẾ KHÁC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ, GIẢM THUẾ\"}}",
+        "text": "Trường hợp cá nhân chuyển nhượng chứng chỉ quỹ được mua tại các thời điểm khác nhau thì thời gian nắm giữ 2 năm quy định tại khoản 1 và khoản 2 Điều này của chứng chỉ quỹ đó được xác định theo nguyên tắc chứng chỉ quỹ nào mua trước thì được tính là bán trước."
+      },
+      {
+        "rank": 5,
+        "score": 0.5822,
+        "chunk_id": "56844f80-7e93-11f1-92c2-fd52353fce98_000154_a4ff7ab827cd",
+        "doc_id": "56844f80-7e93-11f1-92c2-fd52353fce98",
+        "so_ky_hieu": "253/2026/NĐ-CP",
+        "title": "Nghị định số 253/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập cá nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thu nhập nhận được từ các tổ chức và quỹ từ thiện\"}, \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ, GIẢM THUẾ\"}}",
+        "text": "Miễn thuế thu nhập cá nhân đối với thu nhập nhận được từ các tổ chức, quỹ từ thiện được cơ quan nhà nước có thẩm quyền cho phép thành lập hoặc công nhận, hoạt động vì mục đích từ thiện, nhân đạo, khuyến học không vì mục tiêu lợi nhuận."
+      },
+      {
+        "rank": 6,
+        "score": 0.5764,
+        "chunk_id": "56844f80-7e93-11f1-92c2-fd52353fce98_000170_32a593436897",
+        "doc_id": "56844f80-7e93-11f1-92c2-fd52353fce98",
+        "so_ky_hieu": "253/2026/NĐ-CP",
+        "title": "Nghị định số 253/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập cá nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 37\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thu nhập của nhà đầu tư cá nhân, chuyên gia từ dự án khởi nghiệp sáng tạo, sáng lập viên cho doanh nghiệp khởi nghiệp sáng tạo, nhà đầu tư cá nhân góp vốn vào quỹ đầu tư mạo hiểm\"}, \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ, GIẢM THUẾ\"}}",
+        "text": "Miễn thuế thu nhập cá nhân đối với thu nhập từ đầu tư vốn của nhà đầu tư cá nhân nhận được từ dự án khởi nghiệp sáng tạo, sáng lập viên doanh nghiệp khởi nghiệp sáng tạo, nhà đầu tư cá nhân góp vốn vào quỹ đầu tư mạo hiểm."
+      },
+      {
+        "rank": 7,
+        "score": 0.575,
+        "chunk_id": "56844f80-7e93-11f1-92c2-fd52353fce98_000161_e87d550a9662",
+        "doc_id": "56844f80-7e93-11f1-92c2-fd52353fce98",
+        "so_ky_hieu": "253/2026/NĐ-CP",
+        "title": "Nghị định số 253/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập cá nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 34\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thu nhập từ chuyển nhượng chứng chỉ giảm phát thải, chuyển nhượng tín chỉ các bon; thu nhập từ tiền lãi trái phiếu xanh, chuyển nhượng trái phiếu xanh\"}, \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ, GIẢM THUẾ\"}}",
+        "text": "Miễn thuế thu nhập cá nhân đối với thu nhập từ chuyển nhượng lần đầu kết quả giảm phát thải khí nhà kính, tín chỉ các bon của cá nhân được cấp, công nhận kết quả giảm phát thải khí nhà kính, tín chỉ các bon đó."
+      },
+      {
+        "rank": 8,
+        "score": 0.5682,
+        "chunk_id": "56844f80-7e93-11f1-92c2-fd52353fce98_000162_38238c650dd6",
+        "doc_id": "56844f80-7e93-11f1-92c2-fd52353fce98",
+        "so_ky_hieu": "253/2026/NĐ-CP",
+        "title": "Nghị định số 253/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập cá nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 34\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thu nhập từ chuyển nhượng chứng chỉ giảm phát thải, chuyển nhượng tín chỉ các bon; thu nhập từ tiền lãi trái phiếu xanh, chuyển nhượng trái phiếu xanh\"}, \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THU NHẬP ĐƯỢC MIỄN THUẾ, GIẢM THUẾ\"}}",
+        "text": "Miễn thuế thu nhập cá nhân đối với thu nhập từ tiền lãi trái phiếu xanh."
+      },
+      {
+        "rank": 9,
+        "score": 0.5672,
+        "chunk_id": "186493_000076_682af2a226ec",
+        "doc_id": "186493",
+        "so_ky_hieu": "320/2025/NĐ-CP",
+        "title": "Nghị định số 320/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Thu nhập được miễn thuế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thu nhập từ chuyển nhượng chứng chỉ giảm phát thải, chuyển nhượng tín chỉ các-bon lần đầu của doanh nghiệp được cấp chứng chỉ giảm phát thải, tín chỉ các-bon; thu nhập từ tiền lãi trái phiếu xanh; thu nhập từ chuyển nhượng trái phiếu xanh lần đầu sau khi phát hành, trong đó:"
+      },
+      {
+        "rank": 10,
+        "score": 0.5672,
+        "chunk_id": "985c4b70-6b05-11f1-88b8-3501394313fe_000072_23b07bc563bd",
+        "doc_id": "985c4b70-6b05-11f1-88b8-3501394313fe",
+        "so_ky_hieu": "373/2025/NĐ-CP",
+        "title": "Nghị định số 373/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 126/2020/NĐ-CP ngày 19 tháng 10 năm 2020 của Chính phủ quy định chi tiết một số điều của Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">04/TKQT-TNCN</td><td data-col=\"1\">Tờ khai thuế thu nhập cá nhân (áp dụng đối với cá nhân nhận thừa kế, quà tặng không phải là bất động sản)</td><td data-col=\"2\"></td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">Bản sao giấy tờ pháp lý chứng minh quyền nhận thừa kế, quà tặng và cá nhân ký cam kết chịu trách nhiệm vào bản sao đó</td><td data-col=\"2\"></td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">Hồ sơ xác định đối tượng được miễn thuế thu nhập cá nhân, không phải nộp thuế thu nhập cá nhân, tạm thời chưa phải nộp thuế thu nhập cá nhân theo quy định</td><td data-col=\"2\"></td></tr><tr><td colspan=\"2\" data-col=\"0\">9.9. Hồ sơ khai thuế của tổ chức, cá nhân trả thu nhập khấu trừ thuế đối với tiền lương, tiền công</td><td data-col=\"1\"></td></tr><tr><td colspan=\"2\" data-col=\"0\">a) Hồ sơ khai thuế tháng, quý</td><td data-col=\"1\">Điểm a khoản 1, điểm c khoản 2 Điều 8</td></tr><tr><td data-col=\"0\">05/KK-TNCN</td><td data-col=\"1\">Tờ khai thuế thu nhập cá nhân (áp dụng đối với tổ chức, cá nhân trả các khoản thu nhập từ tiền lương, tiền công)</td><td data-col=\"2\"></td></tr><tr><td data-col=\"0\">05-1/PBT-KK-TNCN</td><td data-col=\"1\">Phụ lục bảng xác định số thuế thu nhập cá nhân phải nộp cho các địa phương được hưởng nguồn thu</td><td data-col=\"2\"></td></tr><tr><td colspan=\"2\" data-col=\"0\">b) Hồ sơ khai quyết toán</td><td data-col=\"1\">Điểm d khoản 6 Điều 8</td></tr><tr><td data-col=\"0\">05/QTT-TNCN</td><td data-col=\"1\">Tờ khai thuyết toán thuế thu nhập cá nh…"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2951,
+    "reasoning": "Tìm thấy 3 văn bản liên quan: Luật 109/2025/QH15 (hết hiệu lực một phần), Nghị định 253/2026/NĐ-CP (còn hiệu lực) và Nghị định 320/2025/NĐ-CP (hết hiệu lực một phần). Theo Nghị định 253/2026/NĐ-CP, người mua chứng chỉ quỹ mở trước ngày 01/07/2026 và chuyển nhượng sau ngày này được miễn thuế nếu nắm giữ đủ 02 năm. Cần kiểm tra tình trạng hiệu lực tại ngày 2026-07-01 và cung cấp citations chính xác."
+  }
+]

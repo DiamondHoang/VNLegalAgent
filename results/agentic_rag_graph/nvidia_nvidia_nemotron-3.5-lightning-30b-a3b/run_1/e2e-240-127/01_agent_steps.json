@@ -1,0 +1,343 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản gốc theo số hiệu và điều khoản được hỏi",
+    "llm_ms": 1327,
+    "tool_ms": 17,
+    "error": null,
+    "args": {
+      "sql": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%99/2025/TT-BQP%' AND title ILIKE '%Quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế%' AND loai_van_ban = 'Thông tư' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "182363",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "ngay_ban_hanh": "2025-09-03",
+        "loai_van_ban": "Thông tư",
+        "ngay_co_hieu_luc": "2025-09-03",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Quốc phòng",
+        "linh_vuc": "Chưa phân loại",
+        "co_quan_ban_hanh": "Bộ Quốc phòng",
+        "chuc_danh": "Thứ trưởng",
+        "nguoi_ky": "Thượng tướng Vũ Hải Sản",
+        "pham_vi": "Trung ương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      }
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-09-03.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế, Khoản 1, Điều 5 quy định cụ thể nội dung gì về “Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm”?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem Thông tư 99/2025/TT-BQP có bị sửa đổi, thay thế hay bãi bỏ trước ngày 2025-09-03 không trước khi đọc nội dung điều khoản.",
+    "llm_ms": 900,
+    "tool_ms": 32,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "182363"
+      ],
+      "doc_ids_used": [
+        "182363"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung cụ thể của Khoản 1 Điều 5 trong văn bản đã tìm được",
+    "llm_ms": 1140,
+    "tool_ms": 216,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Khoản 1 Điều 5 Thông tư 99/2025/TT-BQP nộp tiền sử dụng đất hằng năm",
+      "doc_ids": [
+        "182363"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7257,
+        "chunk_id": "182363_000016_430ae6f37b08",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế theo phương án xử lý, phương án sắp xếp lại, xử lý nhà đất đã được cấp có thẩm quyền phê duyệt theo quy định tại khoản 1 Điều 25 Thông tư này;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7206,
+        "chunk_id": "182363_000017_d9186e61b981",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế theo phương án xử lý, phương án sắp xếp lại, xử lý nhà đất đang trình cấp có thẩm quyền phê duyệt theo quy định tại khoản 2, khoản 3 Điều 25 Thông tư này."
+      },
+      {
+        "rank": 3,
+        "score": 0.711,
+        "chunk_id": "182363_000019_c1dc58eb2498",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Công ty cổ phần do Nhà nước nắm giữ trên 50% vốn điều lệ đang sử dụng đất quốc phòng theo hợp đồng thuê đất, hợp đồng sử dụng đất đã ký với Bộ Quốc phòng quy định tại điểm b khoản 3 Điều 79 Nghị định số 102/2024/NĐ-CP;"
+      },
+      {
+        "rank": 4,
+        "score": 0.7014,
+        "chunk_id": "182363_000018_2c87ef2b3e7f",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Công ty cổ phần do Bộ Quốc phòng được giao quản lý khi sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế thì phải nộp tiền sử dụng đất hằng năm, gồm:"
+      },
+      {
+        "rank": 5,
+        "score": 0.7,
+        "chunk_id": "182363_000021_2cdbb3d0740f",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đơn vị quân đội, đơn vị sự nghiệp công lập thuộc Quân đội nhân dân khi sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế đã được Bộ Quốc phòng phê duyệt theo quy định tại khoản 1 Điều 25 Thông tư này."
+      },
+      {
+        "rank": 6,
+        "score": 0.6995,
+        "chunk_id": "182363_000023_86f2d28e3391",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đơn vị, doanh nghiệp quy định tại khoản 1, 2 và 3 điều này, khi sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế thực hiện quyền, nghĩa vụ của đơn vị, doanh nghiệp theo quy định tại Điều 84 Nghị định số 102/2024/NĐ-CP."
+      },
+      {
+        "rank": 7,
+        "score": 0.6987,
+        "chunk_id": "182363_000015_918f6115e842",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế theo phương án sử dụng đất được Bộ trưởng Bộ Quốc phòng phê duyệt;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6945,
+        "chunk_id": "182363_000022_35c717bc899e",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đơn vị quân đội, đơn vị sự nghiệp công lập thuộc Quân đội nhân dân khi sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế đang trình Bộ Quốc phòng phê duyệt phương án xử lý dự án, hợp đồng liên doanh, liên kết quy định tại khoản 2, khoản 3 Điều 25 Thông tư này."
+      },
+      {
+        "rank": 9,
+        "score": 0.6889,
+        "chunk_id": "182363_000014_9206cd2b2488",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Doanh nghiệp nhà nước do Bộ Quốc phòng được giao quản lý, đơn vị sự nghiệp công lập thuộc Quân đội nhân dân tự đảm bảo chi thường xuyên và chi đầu tư khi sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm, gồm:"
+      },
+      {
+        "rank": 10,
+        "score": 0.6839,
+        "chunk_id": "182363_000020_a9939688fe2f",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Các trường hợp sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế phải nộp tiền sử dụng đất hằng năm\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Công ty cổ phần do Nhà nước nắm giữ dưới 50% vốn điều lệ tiếp tục sử dụng đất quốc phòng theo phương án sắp xếp lại, xử lý tài sản công được cấp có thẩm quyền phê duyệt theo quy định tại điểm b khoản 3 Điều 79 Nghị định số 102/2024/NĐ-CP."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "keyword_search",
+    "reasoning": "Tìm các đoạn văn bản (khoản/điểm) chứa nội dung cụ thể về khoản 1 Điều 5 và nghĩa vụ nộp tiền sử dụng đất hằng năm để xác định nội dung chính.",
+    "llm_ms": 1049,
+    "tool_ms": 55,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Khoản 1 Điều 5 Thông tư 99/2025/TT-BQP nộp tiền sử dụng đất hằng năm",
+      "doc_ids": [
+        "182363"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 33.6264,
+        "chunk_id": "182363_000093_365900cd5a26",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Nộp tiền sử dụng đất hằng năm đối với dự án, hợp đồng liên doanh, liên kết đã thực hiện\"}, \"tiêu_đề\": \"QUẢN LÝ TÀI CHÍNH TỪ ĐẤT QUỐC PHÒNG KẾT HỢP VỚI HOẠT ĐỘNG LAO ĐỘNG SẢN XUẤT, XÂY DỰNG KINH TẾ\"}}",
+        "text": "Hết thời hạn nộp tiền sử dụng đất, trường hợp đơn vị, doanh nghiệp không nộp hoặc nộp không đầy đủ tiền sử dụng đất, thì xử lý theo quy định tại khoản 4, khoản 5 Điều 13 Thông tư này."
+      },
+      {
+        "rank": 2,
+        "score": 33.4185,
+        "chunk_id": "182363_000086_77bc90bca3eb",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nộp tiền sử dụng đất hằng năm đối với phương án sử dụng đất đã được phê duyệt\"}, \"tiêu_đề\": \"QUẢN LÝ TÀI CHÍNH TỪ ĐẤT QUỐC PHÒNG KẾT HỢP VỚI HOẠT ĐỘNG LAO ĐỘNG SẢN XUẤT, XÂY DỰNG KINH TẾ\"}}",
+        "text": "Trước ngày 30 tháng 11 hằng năm, đơn vị, doanh nghiệp nộp đủ số tiền sử dụng đất còn lại theo dự toán thu ngân sách đã được Bộ Quốc phòng giao về tài khoản tạm giữ. Trước ngày 31 tháng 12 hằng năm, Cục Tài chính/Bộ Quốc phòng nộp toàn bộ số tiền sử dụng đất còn lại thu được vào ngân sách nhà nước. Quá thời hạn nêu trên, đơn vị, doanh nghiệp chưa nộp tiền sử dụng đất thì được xác định là chậm nộp và phải nộp tiền chậm nộp theo quy định tại khoản 5 Điều này;"
+      },
+      {
+        "rank": 3,
+        "score": 32.92,
+        "chunk_id": "182363_000083_774397a32666",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nộp tiền sử dụng đất hằng năm đối với phương án sử dụng đất đã được phê duyệt\"}, \"tiêu_đề\": \"QUẢN LÝ TÀI CHÍNH TỪ ĐẤT QUỐC PHÒNG KẾT HỢP VỚI HOẠT ĐỘNG LAO ĐỘNG SẢN XUẤT, XÂY DỰNG KINH TẾ\"}}",
+        "text": "Trường hợp số tiền sử dụng đất hằng năm phải nộp nhỏ hơn số tiền sử dụng đất hằng năm đã nộp, đơn vị, doanh nghiệp được trừ số tiền nộp thừa vào số tiền phải nộp năm sau."
+      },
+      {
+        "rank": 4,
+        "score": 32.7764,
+        "chunk_id": "182363_000142_4dc7dbe9ed22",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Quy định chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Đối với các phương án sử dụng đất không phải nộp tiền sử dụng đất hằng năm do các đơn vị đã lập theo trình tự, thủ tục quy định tại Nghị định số 26/2021/NĐ-CP và Thông tư số 58/2021/TT-BQP nhưng đến ngày Thông tư này có hiệu lực thi hành mà chưa được cấp có thẩm quyền phê duyệt, đơn vị có trách nhiệm hoàn thiện hồ sơ, trình cấp có thẩm quyền phê duyệt theo trình tự, thủ tục quy định tại Thông tư này."
+      },
+      {
+        "rank": 5,
+        "score": 31.3107,
+        "chunk_id": "182363_000098_4fc2ee422ea6",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Xác định và nộp tiền sử dụng đất hằng năm tại doanh nghiệp cổ phần hóa đã ký hợp đồng thuê đất với Bộ Quốc phòng hoặc phương án đã được Bộ trưởng Bộ Quốc phòng phê duyệt\"}, \"tiêu_đề\": \"QUẢN LÝ TÀI CHÍNH TỪ ĐẤT QUỐC PHÒNG KẾT HỢP VỚI HOẠT ĐỘNG LAO ĐỘNG SẢN XUẤT, XÂY DỰNG KINH TẾ\"}}",
+        "text": "Hết thời hạn nộp tiền sử dụng đất, trường hợp doanh nghiệp không nộp hoặc nộp không đầy đủ thì xử lý theo quy định tại khoản 4, khoản 5 Điều 13 Thông tư này."
+      },
+      {
+        "rank": 6,
+        "score": 30.9028,
+        "chunk_id": "182363_000082_c4b65e9081c2",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nộp tiền sử dụng đất hằng năm đối với phương án sử dụng đất đã được phê duyệt\"}, \"tiêu_đề\": \"QUẢN LÝ TÀI CHÍNH TỪ ĐẤT QUỐC PHÒNG KẾT HỢP VỚI HOẠT ĐỘNG LAO ĐỘNG SẢN XUẤT, XÂY DỰNG KINH TẾ\"}}",
+        "text": "Trường hợp số tiền sử dụng đất hằng năm phải nộp lớn hơn số tiền sử dụng đất tạm tính đã nộp, trong thời hạn 30 ngày, kể từ ngày có thông báo xét duyệt quyết toán ngân sách năm, đơn vị, doanh nghiệp nộp bổ sung số tiền nộp thiếu;"
+      },
+      {
+        "rank": 7,
+        "score": 30.0157,
+        "chunk_id": "182363_000088_c1540f0bd7ae",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nộp tiền sử dụng đất hằng năm đối với phương án sử dụng đất đã được phê duyệt\"}, \"tiêu_đề\": \"QUẢN LÝ TÀI CHÍNH TỪ ĐẤT QUỐC PHÒNG KẾT HỢP VỚI HOẠT ĐỘNG LAO ĐỘNG SẢN XUẤT, XÂY DỰNG KINH TẾ\"}}",
+        "text": "Hết thời hạn thông báo nộp tiền quy định tại khoản 2, khoản 3 Điều này, đơn vị, doanh nghiệp không nộp hoặc nộp không đầy đủ tiền sử dụng đất hằng năm, Cục Tài chính/Bộ Quốc phòng xác định, thông báo và thu số tiền chậm nộp đối với số tiền chưa nộp hoặc báo cáo Bộ trưởng Bộ Quốc phòng xử lý theo quy định của pháp luật về quản lý thuế."
+      },
+      {
+        "rank": 8,
+        "score": 29.9669,
+        "chunk_id": "182363_000085_60967dc6b75f",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nộp tiền sử dụng đất hằng năm đối với phương án sử dụng đất đã được phê duyệt\"}, \"tiêu_đề\": \"QUẢN LÝ TÀI CHÍNH TỪ ĐẤT QUỐC PHÒNG KẾT HỢP VỚI HOẠT ĐỘNG LAO ĐỘNG SẢN XUẤT, XÂY DỰNG KINH TẾ\"}}",
+        "text": "Trước ngày 31 tháng 5 hằng năm, đơn vị, doanh nghiệp nộp 50% số tiền sử dụng đất theo dự toán thu ngân sách đã được Bộ Quốc phòng giao về tài khoản tạm giữ. Trước ngày 30 tháng 6 hằng năm, Cục Tài chính/Bộ Quốc phòng nộp toàn bộ số tiền thu được vào ngân sách nhà nước;"
+      },
+      {
+        "rank": 9,
+        "score": 29.9423,
+        "chunk_id": "182363_000090_ae1b7c8aa583",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Nộp tiền sử dụng đất hằng năm đối với phương án sử dụng đất đã được phê duyệt\"}, \"tiêu_đề\": \"QUẢN LÝ TÀI CHÍNH TỪ ĐẤT QUỐC PHÒNG KẾT HỢP VỚI HOẠT ĐỘNG LAO ĐỘNG SẢN XUẤT, XÂY DỰNG KINH TẾ\"}}",
+        "text": "Trường hợp có sự điều chỉnh về thời hạn sử dụng đất theo phương án, hợp đồng đã ký hoặc có sự thay đổi diện tích sử dụng đất, thay đổi giá đất, tỷ lệ % đơn giá, trong thời hạn 30 ngày, kể từ ngày có quyết định của Bộ Quốc phòng hoặc ủy ban nhân dân cấp tỉnh nơi có đất, đơn vị, doanh nghiệp phải thông báo để Cục Tài chính/Bộ Quốc phòng điều chỉnh tiền sử dụng đất phải nộp, báo cáo Bộ Quốc phòng phê duyệt.\nSau khi được Bộ Quốc phòng phê duyệt, Cục Tài chính/Bộ Quốc phòng thông báo việc điều chỉnh tiền sử dụng đất cho đơn vị, doanh nghiệp. Việc xử lý số tiền sử dụng đất hằng năm phải nộp lớn hơn hoặc nhỏ hơn số tiền sử dụng đã nộp thực hiện theo quy định tại khoản 3 Điều này. Trường hợp số tiền sử dụng đất trong năm phải nộp nhỏ hơn số tiền sử dụng đất đã nộp nhưng hết thời hạn sử dụng đất theo phương án, hợp đồng đã ký, Cục Tài chính/Bộ Quốc phòng hoàn trả số tiền nộp thừa từ tài khoản tạm giữ (nếu có)."
+      },
+      {
+        "rank": 10,
+        "score": 28.9134,
+        "chunk_id": "182363_000024_6e128222e8d6",
+        "doc_id": "182363",
+        "so_ky_hieu": "99/2025/TT-BQP",
+        "title": "Thông tư số 99/2025/TT-BQP Quy định về quản lý, sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền phê duyệt, điều chỉnh hoặc chấm dứt phương án sử dụng đất quốc phòng kết hợp với hoạt động lao động sản xuất, xây dựng kinh tế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thủ trưởng đơn vị đầu mối trực thuộc Bộ Quốc phòng quyết định phê duyệt, điều chỉnh hoặc chấm dứt phương án không phải nộp tiền sử dụng đất hằng năm theo trình tự, thủ tục quy định tại Điều 7 Thông tư này."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3676,
+    "reasoning": "Đã tìm thấy nội dung Khoản 1 Điều 5 Thông tư 99/2025/TT-BQP về nộp tiền sử dụng đất hằng năm. Cần tổng hợp các điểm chính từ các chunk kết quả semantic_search/keyword_search."
+  }
+]

@@ -1,0 +1,482 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản về xử phạt vi phạm hành chính trong hoạt động đường bộ theo từ khóa 'xử phạt vi phạm hành chính đường bộ' trong bảng documents.",
+    "llm_ms": 1404,
+    "tool_ms": 53,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%xử phạt%' AND title ILIKE '%duong bo%' OR so_ky_hieu ILIKE '%xử phạt%' AND so_ky_hieu ILIKE '%duong bo%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-03-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Những cá nhân, tổ chức nào bị xử phạt vi phạm hành chính trong hoạt động đường bộ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 580,
+    "tool_ms": 249,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "vi phạm hành chính đường bộ xử phạt",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7296,
+        "chunk_id": "185666_000193_a6da3b02be83",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 2.000.000 đồng đến 3.000.000 đồng đối với cá nhân, từ 4.000.000 đồng đến 6.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 2,
+        "score": 0.7281,
+        "chunk_id": "185666_000200_142405b1283b",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 3.000.000 đồng đến 5.000.000 đồng đối với cá nhân, từ 6.000.000 đồng đến 10.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 3,
+        "score": 0.7255,
+        "chunk_id": "185666_000212_fc0845225533",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 5.000.000 đồng đến 10.000.000 đồng đối với cá nhân, từ 10.000.000 đồng đến 20.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 4,
+        "score": 0.7255,
+        "chunk_id": "185666_000226_7c98b74cc1ec",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 12.000.000 đồng đến 16.000.000 đồng đối với cá nhân, từ 24.000.000 đồng đến 32.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 5,
+        "score": 0.7233,
+        "chunk_id": "185666_000122_af0cb76af96b",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về quản lý, khai thác, bảo trì, bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ ĐÀO TẠO THẨM TRA, ĐIỀU KIỆN KINH DOANH DỊCH VỤ THẨM TRA AN TOÀN GIAO THÔNG ĐƯỜNG BỘ; QUẢN LÝ, VẬN HÀNH, KHAI THÁC, BẢO TRÌ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Cảnh cáo hoặc phạt tiền từ 100.000 đồng đến 200.000 đồng đối với cá nhân thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 6,
+        "score": 0.7221,
+        "chunk_id": "185666_000223_a47567f87e8d",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 10.000.000 đồng đến 15.000.000 đồng đối với cá nhân, từ 20.000.000 đồng đến 30.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 7,
+        "score": 0.7217,
+        "chunk_id": "185666_000192_d50aa70f6662",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 500.000 đồng đến 1.000.000 đồng đối với cá nhân, từ 1.000.000 đồng đến 2.000.000 đồng đối với tổ chức thực hiện hành vi vi phạm không niêm yết nội quy, giá dịch vụ, tên và số điện thoại cơ quan quản lý nhà nước có thẩm quyền tại bãi đỗ xe theo quy định."
+      },
+      {
+        "rank": 8,
+        "score": 0.718,
+        "chunk_id": "185666_000125_dd6f3f1add92",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về quản lý, khai thác, bảo trì, bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ ĐÀO TẠO THẨM TRA, ĐIỀU KIỆN KINH DOANH DỊCH VỤ THẨM TRA AN TOÀN GIAO THÔNG ĐƯỜNG BỘ; QUẢN LÝ, VẬN HÀNH, KHAI THÁC, BẢO TRÌ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 300.000 đồng đến 400.000 đồng đối với cá nhân, từ 600.000 đồng đến 800.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 9,
+        "score": 0.7172,
+        "chunk_id": "185666_000186_19ca275660bb",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử phạt người điều khiển xe ô tô, xe chở người bốn bánh có gắn động cơ kinh doanh vận tải vi phạm quy định về vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 1.000.000 đồng đến 2.000.000 đồng đối với việc thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 10,
+        "score": 0.7133,
+        "chunk_id": "185666_000137_acc02862e95f",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về quản lý, khai thác, bảo trì, bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ ĐÀO TẠO THẨM TRA, ĐIỀU KIỆN KINH DOANH DỊCH VỤ THẨM TRA AN TOÀN GIAO THÔNG ĐƯỜNG BỘ; QUẢN LÝ, VẬN HÀNH, KHAI THÁC, BẢO TRÌ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 5.000.000 đồng đến 7.000.000 đồng đối với cá nhân, từ 10.000.000 đồng đến 14.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản gốc là Nghị định 336/2025/NĐ-CP. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-03-01 hay không.",
+    "llm_ms": 966,
+    "tool_ms": 26,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185666"
+      ],
+      "doc_ids_used": [
+        "185666"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các hành vi vi phạm cụ thể được liệt kê trong Nghị định 336/2025/NĐ-CP để trả lời câu hỏi về cá nhân/đối tượng bị xử phạt.",
+    "llm_ms": 1128,
+    "tool_ms": 192,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hành vi vi phạm đường bộ xử phạt Nghị định 336",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6611,
+        "chunk_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9_000025_6d0882f6e2db",
+        "doc_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9",
+        "so_ky_hieu": "39/2026/QĐ-UBND",
+        "title": "Quyết định 39/2026/QĐ-UBND Ban hành Quy chế phối hợp trong công tác quản lý, bảo vệ kết cấu hạ tầng đường bộ trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phối hợp thực hiện công tác tuyên truyền, vận động tổ chức, cá nhân chấp hành nghiêm quy định về quản lý, bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Các mức xử phạt đối với hành vi vi phạm quy định về xử phạt vi phạm hành chính trong lĩnh vực giao thông đường bộ quy định tại các Điều 5, Điều 6, Điều 8, Điều 9 Nghị định số 336/2025/NĐ-CP ."
+      },
+      {
+        "rank": 2,
+        "score": 0.6505,
+        "chunk_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9_000024_58c05741b513",
+        "doc_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9",
+        "so_ky_hieu": "39/2026/QĐ-UBND",
+        "title": "Quyết định 39/2026/QĐ-UBND Ban hành Quy chế phối hợp trong công tác quản lý, bảo vệ kết cấu hạ tầng đường bộ trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phối hợp thực hiện công tác tuyên truyền, vận động tổ chức, cá nhân chấp hành nghiêm quy định về quản lý, bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Các hành vi vi phạm hành chính đã kết thúc, hành vi vi phạm hành chính đang thực hiện theo quy định tại Điều 4 Nghị định số 336/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực đường bộ; các hình thức xử phạt vi phạm hành chính, biện pháp khắc phục hậu quả và nguyên tắc áp dụng quy định tại Điều 3 Nghị định số 336/2025/NĐ-CP ;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6253,
+        "chunk_id": "185666_000200_142405b1283b",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 3.000.000 đồng đến 5.000.000 đồng đối với cá nhân, từ 6.000.000 đồng đến 10.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6187,
+        "chunk_id": "185666_000193_a6da3b02be83",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 2.000.000 đồng đến 3.000.000 đồng đối với cá nhân, từ 4.000.000 đồng đến 6.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 5,
+        "score": 0.6167,
+        "chunk_id": "185666_000226_7c98b74cc1ec",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 12.000.000 đồng đến 16.000.000 đồng đối với cá nhân, từ 24.000.000 đồng đến 32.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6123,
+        "chunk_id": "185666_000223_a47567f87e8d",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 10.000.000 đồng đến 15.000.000 đồng đối với cá nhân, từ 20.000.000 đồng đến 30.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6112,
+        "chunk_id": "185666_000192_d50aa70f6662",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 500.000 đồng đến 1.000.000 đồng đối với cá nhân, từ 1.000.000 đồng đến 2.000.000 đồng đối với tổ chức thực hiện hành vi vi phạm không niêm yết nội quy, giá dịch vụ, tên và số điện thoại cơ quan quản lý nhà nước có thẩm quyền tại bãi đỗ xe theo quy định."
+      },
+      {
+        "rank": 8,
+        "score": 0.611,
+        "chunk_id": "f4b0c320-79e6-11f1-8c8a-3587e086d762_000052_23e36123be3e",
+        "doc_id": "f4b0c320-79e6-11f1-8c8a-3587e086d762",
+        "so_ky_hieu": "238/2026/NĐ-CP",
+        "title": "Nghị định số 238/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ quy định xử phạt vi phạm hành chính về trật tự, an toàn giao thông trong lĩnh vực giao thông đường bộ; trừ điểm, phục hồi điểm giấy phép lái xe",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 42\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 168/2024/NĐ-CP NGÀY 26 THÁNG 12 NĂM 2024 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH VỀ TRẬT TỰ, AN TOÀN GIAO THÔNG TRONG LĨNH VỰC GIAO THÔNG ĐƯỜNG BỘ; TRỪ ĐIỂM, PHỤC HỒI ĐIỂM GIẤY PHÉP LÁI XE\"}}",
+        "text": "Phạt tiền đến 37.500.000 đồng;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6094,
+        "chunk_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9_000035_35e23fcebe7a",
+        "doc_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9",
+        "so_ky_hieu": "39/2026/QĐ-UBND",
+        "title": "Quyết định 39/2026/QĐ-UBND Ban hành Quy chế phối hợp trong công tác quản lý, bảo vệ kết cấu hạ tầng đường bộ trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phối hợp trong công tác xử lý vi phạm hành chính đối với tổ chức, cá nhân có hành vi vi phạm các quy định về quản lý, bảo vệ kết cấu hạ tầng đường bộ; các hành vi lấn chiếm phần đất để bảo vệ, bảo trì đường bộ đã được bồi thường, thu hồi trong phạm vi đất hành lang an toàn đường bộ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Thẩm quyền và thủ tục xử phạt hành chính vi phạm về kết cấu hạ tầng đường bộ\nThực hiện theo quy định tại Chương III Nghị định số 336/2025/NĐ-CP ."
+      },
+      {
+        "rank": 10,
+        "score": 0.6076,
+        "chunk_id": "185666_000238_39cc9696d602",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 30.000.000 đồng đến 50.000.000 đồng đối với đơn vị cung cấp phần mềm ứng dụng hỗ trợ kết nối vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Kiểm tra xem văn bản 336/2025/NĐ-CP có bị sửa đổi/bãi bỏ trước ngày 2026-03-01 hay không",
+    "llm_ms": 856,
+    "tool_ms": 23,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185666"
+      ],
+      "doc_ids_used": [
+        "185666"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm các hành vi vi phạm cụ thể được liệt kê trong Nghị định 336/2025/NĐ-CP để trả lời câu hỏi về cá nhân/đối tượng bị xử phạt",
+    "llm_ms": 1001,
+    "tool_ms": 170,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hành vi vi phạm đường bộ xử phạt Nghị định 336",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6611,
+        "chunk_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9_000025_6d0882f6e2db",
+        "doc_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9",
+        "so_ky_hieu": "39/2026/QĐ-UBND",
+        "title": "Quyết định 39/2026/QĐ-UBND Ban hành Quy chế phối hợp trong công tác quản lý, bảo vệ kết cấu hạ tầng đường bộ trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phối hợp thực hiện công tác tuyên truyền, vận động tổ chức, cá nhân chấp hành nghiêm quy định về quản lý, bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Các mức xử phạt đối với hành vi vi phạm quy định về xử phạt vi phạm hành chính trong lĩnh vực giao thông đường bộ quy định tại các Điều 5, Điều 6, Điều 8, Điều 9 Nghị định số 336/2025/NĐ-CP ."
+      },
+      {
+        "rank": 2,
+        "score": 0.6505,
+        "chunk_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9_000024_58c05741b513",
+        "doc_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9",
+        "so_ky_hieu": "39/2026/QĐ-UBND",
+        "title": "Quyết định 39/2026/QĐ-UBND Ban hành Quy chế phối hợp trong công tác quản lý, bảo vệ kết cấu hạ tầng đường bộ trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phối hợp thực hiện công tác tuyên truyền, vận động tổ chức, cá nhân chấp hành nghiêm quy định về quản lý, bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Các hành vi vi phạm hành chính đã kết thúc, hành vi vi phạm hành chính đang thực hiện theo quy định tại Điều 4 Nghị định số 336/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực đường bộ; các hình thức xử phạt vi phạm hành chính, biện pháp khắc phục hậu quả và nguyên tắc áp dụng quy định tại Điều 3 Nghị định số 336/2025/NĐ-CP ;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6253,
+        "chunk_id": "185666_000200_142405b1283b",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 3.000.000 đồng đến 5.000.000 đồng đối với cá nhân, từ 6.000.000 đồng đến 10.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6187,
+        "chunk_id": "185666_000193_a6da3b02be83",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 2.000.000 đồng đến 3.000.000 đồng đối với cá nhân, từ 4.000.000 đồng đến 6.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 5,
+        "score": 0.6167,
+        "chunk_id": "185666_000226_7c98b74cc1ec",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 12.000.000 đồng đến 16.000.000 đồng đối với cá nhân, từ 24.000.000 đồng đến 32.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6123,
+        "chunk_id": "185666_000223_a47567f87e8d",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 10.000.000 đồng đến 15.000.000 đồng đối với cá nhân, từ 20.000.000 đồng đến 30.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6112,
+        "chunk_id": "185666_000192_d50aa70f6662",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 500.000 đồng đến 1.000.000 đồng đối với cá nhân, từ 1.000.000 đồng đến 2.000.000 đồng đối với tổ chức thực hiện hành vi vi phạm không niêm yết nội quy, giá dịch vụ, tên và số điện thoại cơ quan quản lý nhà nước có thẩm quyền tại bãi đỗ xe theo quy định."
+      },
+      {
+        "rank": 8,
+        "score": 0.611,
+        "chunk_id": "f4b0c320-79e6-11f1-8c8a-3587e086d762_000052_23e36123be3e",
+        "doc_id": "f4b0c320-79e6-11f1-8c8a-3587e086d762",
+        "so_ky_hieu": "238/2026/NĐ-CP",
+        "title": "Nghị định số 238/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ quy định xử phạt vi phạm hành chính về trật tự, an toàn giao thông trong lĩnh vực giao thông đường bộ; trừ điểm, phục hồi điểm giấy phép lái xe",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 42\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 168/2024/NĐ-CP NGÀY 26 THÁNG 12 NĂM 2024 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH VỀ TRẬT TỰ, AN TOÀN GIAO THÔNG TRONG LĨNH VỰC GIAO THÔNG ĐƯỜNG BỘ; TRỪ ĐIỂM, PHỤC HỒI ĐIỂM GIẤY PHÉP LÁI XE\"}}",
+        "text": "Phạt tiền đến 37.500.000 đồng;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6094,
+        "chunk_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9_000035_35e23fcebe7a",
+        "doc_id": "896e3f00-5977-11f1-a8bf-293ec7fc6ec9",
+        "so_ky_hieu": "39/2026/QĐ-UBND",
+        "title": "Quyết định 39/2026/QĐ-UBND Ban hành Quy chế phối hợp trong công tác quản lý, bảo vệ kết cấu hạ tầng đường bộ trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phối hợp trong công tác xử lý vi phạm hành chính đối với tổ chức, cá nhân có hành vi vi phạm các quy định về quản lý, bảo vệ kết cấu hạ tầng đường bộ; các hành vi lấn chiếm phần đất để bảo vệ, bảo trì đường bộ đã được bồi thường, thu hồi trong phạm vi đất hành lang an toàn đường bộ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Thẩm quyền và thủ tục xử phạt hành chính vi phạm về kết cấu hạ tầng đường bộ\nThực hiện theo quy định tại Chương III Nghị định số 336/2025/NĐ-CP ."
+      },
+      {
+        "rank": 10,
+        "score": 0.6076,
+        "chunk_id": "185666_000238_39cc9696d602",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 30.000.000 đồng đến 50.000.000 đồng đối với đơn vị cung cấp phần mềm ứng dụng hỗ trợ kết nối vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 6690,
+    "reasoning": "Đã tìm thấy đầy đủ thông tin về các cá nhân và tổ chức bị xử phạt trong Nghị định 336/2025/NĐ-CP tại ngày 2026-03-01. Cần tổng hợp kết quả trả lời."
+  }
+]

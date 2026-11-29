@@ -1,0 +1,367 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm theo số hiệu hoặc từ khóa trong bảng documents.",
+    "llm_ms": 1650,
+    "tool_ms": 18,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%giấy chứng nhận%' AND (title ILIKE '%an toàn thực phẩm%' OR title ILIKE '%cơ sở%' OR so_ky_hieu ILIKE '%an toàn thực phẩm%') ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Hồ sơ xin cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản gồm những giấy tờ gì?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 2039,
+    "tool_ms": 225,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm nông lâm thủy sản",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7561,
+        "chunk_id": "178667_000012_422924a01dad",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Tổ chức, cá nhân nộp 01 (một) bộ hồ sơ xin cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đến cơ quan chuyên môn được Chủ tịch Ủy ban nhân dân cấp tỉnh giao tiếp nhận hồ sơ (sau đây gọi là cơ quan tiếp nhận hồ sơ) bằng hình thức trực tiếp hoặc môi trường mạng hoặc qua dịch vụ bưu chính;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7553,
+        "chunk_id": "178667_000006_7a3a2b7a7962",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Đơn đề nghị cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm theo mẫu tại Phụ lục I ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 3,
+        "score": 0.7543,
+        "chunk_id": "178667_000005_3d463de51b29",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Hồ sơ xin cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản được quy định tại khoản 1 Điều 36 Luật An toàn thực phẩm, cụ thể như sau:"
+      },
+      {
+        "rank": 4,
+        "score": 0.7457,
+        "chunk_id": "178667_000007_b6dc86d5e0b1",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Bản sao Giấy chứng nhận đăng ký kinh doanh;"
+      },
+      {
+        "rank": 5,
+        "score": 0.7453,
+        "chunk_id": "178667_000008_6a6373711af6",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Bản thuyết minh về cơ sở vật chất, trang thiết bị, dụng cụ bảo đảm điều kiện vệ sinh an toàn thực phẩm theo mẫu tại Phụ lục II ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.7423,
+        "chunk_id": "178667_000011_e82965e1d73a",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Trình tự, thủ tục:"
+      },
+      {
+        "rank": 7,
+        "score": 0.7392,
+        "chunk_id": "178667_000010_57d287906cbb",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Giấy xác nhận đã được tập huấn kiến thức về an toàn vệ sinh thực phẩm của chủ cơ sở và của người trực tiếp sản xuất, kinh doanh thực phẩm theo quy định."
+      },
+      {
+        "rank": 8,
+        "score": 0.7363,
+        "chunk_id": "178667_000009_333628e80c11",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Giấy xác nhận đủ sức khỏe của chủ cơ sở và người trực tiếp sản xuất, kinh doanh thực phẩm do cơ sở khám bệnh, chữa bệnh đủ điều kiện cấp;"
+      },
+      {
+        "rank": 9,
+        "score": 0.7272,
+        "chunk_id": "178667_000013_9860dd0af13e",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Cơ quan tiếp nhận hồ sơ trả lời ngay tính đầy đủ của hồ sơ đối với trường hợp nộp trực tiếp; trả lời tính đầy đủ của hồ sơ trong 01 (một) ngày làm việc đối với trường hợp nộp hồ sơ qua môi trường mạng hoặc qua dịch vụ bưu chính bằng văn bản;"
+      },
+      {
+        "rank": 10,
+        "score": 0.7101,
+        "chunk_id": "ec1fc0e0-6ddd-11f1-9c1b-63cb287bd5a2_000123_24914e82a700",
+        "doc_id": "ec1fc0e0-6ddd-11f1-9c1b-63cb287bd5a2",
+        "so_ky_hieu": "46/2026/NĐ-CP",
+        "title": "Nghị định số 46/2026/NĐ-CP Quy định chi tiết thi hành một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật An toàn thực phẩm",
+        "tinh_trang_hieu_luc": "Ngưng hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm\"}, \"tiêu_đề\": \"GIẤY CHỨNG NHẬN CƠ SỞ ĐỦ ĐIỀU KIỆN\"}}",
+        "text": "Bộ trưởng Bộ Nông nghiệp và Môi trường, Bộ Công Thương hướng dẫn biểu mẫu hồ sơ đề nghị cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm thuộc phạm vi quản lý."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản Thông tư 17/2025/TT-BNNMT chứa nội dung về giấy chứng nhận. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2025-07-01 hay không.",
+    "llm_ms": 961,
+    "tool_ms": 64,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "178667"
+      ],
+      "doc_ids_used": [
+        "178667"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "affected_by": [
+          {
+            "document_id": "186338",
+            "so_ky_hieu": "80/2025/TT-BNNMT",
+            "relationship": "THAY_THE",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-02-02",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung chi tiết về hồ sơ hồ sơ cần nộp (Phụ lục I, II) và các giấy tờ khác theo quy định của Thông tư 17/2025/TT-BNNMT",
+    "llm_ms": 1027,
+    "tool_ms": 251,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hồ sơ xin cấp giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm nông lâm thủy sản mẫu phụ lục",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7436,
+        "chunk_id": "178667_000006_7a3a2b7a7962",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Đơn đề nghị cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm theo mẫu tại Phụ lục I ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7357,
+        "chunk_id": "178667_000005_3d463de51b29",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Hồ sơ xin cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản được quy định tại khoản 1 Điều 36 Luật An toàn thực phẩm, cụ thể như sau:"
+      },
+      {
+        "rank": 3,
+        "score": 0.7345,
+        "chunk_id": "178667_000012_422924a01dad",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Tổ chức, cá nhân nộp 01 (một) bộ hồ sơ xin cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đến cơ quan chuyên môn được Chủ tịch Ủy ban nhân dân cấp tỉnh giao tiếp nhận hồ sơ (sau đây gọi là cơ quan tiếp nhận hồ sơ) bằng hình thức trực tiếp hoặc môi trường mạng hoặc qua dịch vụ bưu chính;"
+      },
+      {
+        "rank": 4,
+        "score": 0.7249,
+        "chunk_id": "178667_000011_e82965e1d73a",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Trình tự, thủ tục:"
+      },
+      {
+        "rank": 5,
+        "score": 0.721,
+        "chunk_id": "178667_000008_6a6373711af6",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Bản thuyết minh về cơ sở vật chất, trang thiết bị, dụng cụ bảo đảm điều kiện vệ sinh an toàn thực phẩm theo mẫu tại Phụ lục II ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.7171,
+        "chunk_id": "ec1fc0e0-6ddd-11f1-9c1b-63cb287bd5a2_000123_24914e82a700",
+        "doc_id": "ec1fc0e0-6ddd-11f1-9c1b-63cb287bd5a2",
+        "so_ky_hieu": "46/2026/NĐ-CP",
+        "title": "Nghị định số 46/2026/NĐ-CP Quy định chi tiết thi hành một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật An toàn thực phẩm",
+        "tinh_trang_hieu_luc": "Ngưng hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm\"}, \"tiêu_đề\": \"GIẤY CHỨNG NHẬN CƠ SỞ ĐỦ ĐIỀU KIỆN\"}}",
+        "text": "Bộ trưởng Bộ Nông nghiệp và Môi trường, Bộ Công Thương hướng dẫn biểu mẫu hồ sơ đề nghị cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm thuộc phạm vi quản lý."
+      },
+      {
+        "rank": 7,
+        "score": 0.7147,
+        "chunk_id": "178667_000007_b6dc86d5e0b1",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Bản sao Giấy chứng nhận đăng ký kinh doanh;"
+      },
+      {
+        "rank": 8,
+        "score": 0.701,
+        "chunk_id": "178667_000013_9860dd0af13e",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Cơ quan tiếp nhận hồ sơ trả lời ngay tính đầy đủ của hồ sơ đối với trường hợp nộp trực tiếp; trả lời tính đầy đủ của hồ sơ trong 01 (một) ngày làm việc đối với trường hợp nộp hồ sơ qua môi trường mạng hoặc qua dịch vụ bưu chính bằng văn bản;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6965,
+        "chunk_id": "178667_000009_333628e80c11",
+        "doc_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "title": "Thông tư số 17/2025/TT-BNNMT Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm đối với cơ sở sản xuất, kinh doanh thực phẩm nông, lâm, thủy sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT ĐIỀU 29 NGHỊ ĐỊNH SỐ 136/2025/NĐ-CP NGÀY 12 THÁNG 06 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Giấy xác nhận đủ sức khỏe của chủ cơ sở và người trực tiếp sản xuất, kinh doanh thực phẩm do cơ sở khám bệnh, chữa bệnh đủ điều kiện cấp;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6874,
+        "chunk_id": "ec1fc0e0-6ddd-11f1-9c1b-63cb287bd5a2_000117_a4704c7228a5",
+        "doc_id": "ec1fc0e0-6ddd-11f1-9c1b-63cb287bd5a2",
+        "so_ky_hieu": "46/2026/NĐ-CP",
+        "title": "Nghị định số 46/2026/NĐ-CP Quy định chi tiết thi hành một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật An toàn thực phẩm",
+        "tinh_trang_hieu_luc": "Ngưng hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm\"}, \"tiêu_đề\": \"GIẤY CHỨNG NHẬN CƠ SỞ ĐỦ ĐIỀU KIỆN\"}}",
+        "text": "Thủ tục cấp Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm thuộc lĩnh vực Nông nghiệp và Môi trường, Công Thương thực hiện như sau:"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Văn bản gốc (17/2025/TT-BNNMT) đã bị Thông tư 80/2025/TT-BNNMT thay thế từ 2026-02-02, cần kiểm tra xem có văn bản nào khác thay thế hoặc bổ sung trước ngày 2025-07-01 không",
+    "llm_ms": 1134,
+    "tool_ms": 46,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "178667"
+      ],
+      "doc_ids_used": [
+        "178667"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "178667",
+        "so_ky_hieu": "17/2025/TT-BNNMT",
+        "affected_by": [
+          {
+            "document_id": "186338",
+            "so_ky_hieu": "80/2025/TT-BNNMT",
+            "relationship": "THAY_THE",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-02-02",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 12524,
+    "reasoning": "Đã tìm thấy văn bản gốc (Thông tư 17/2025/TT-BNNMT) và kiểm tra quan hệ: văn bản này bị THAY_THẾ bởi Thông tư 80/2025/TT-BNNMT có ngày có hiệu lực 2026-02-02, tức là tại ngày 2025-07-01 văn bản 17/2025/TT-BNNMT vẫn còn hiệu lực. Cần trả lời câu hỏi dựa trên nội dung đã đọc từ các chunk của văn bản 17/2025/TT-BNNMT."
+  }
+]

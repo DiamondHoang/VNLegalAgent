@@ -1,0 +1,488 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến 'đình chỉ lưu hành', 'chấm dứt đình chỉ lưu hành', 'thu hồi thiết bị y tế' trong bảng documents bằng từ khóa so_ky_hieu, title hoặc nội dung khác.",
+    "llm_ms": 1496,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE loai_van_ban LIKE '%thiết bị y tế%' AND (tên LIKE '%đình chỉ%' OR nội dung LIKE '%thu hồi%' OR so_ky_hieu LIKE '%đình chỉ%') LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Khi lô thiết bị y tế bị đình chỉ lưu hành, chấm dứt đình chỉ lưu hành hoặc bị thu hồi thì việc này được thực hiện theo quy định tại điều nào của nghị định nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 598,
+    "tool_ms": 343,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thiết bị y tế đình chỉ lưu hành chấm dứt thu hồi",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6807,
+        "chunk_id": "184031_000006_79efd34645af",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Đình chỉ lưu hành đối với lô thiết bị y tế, chấm dứt đình chỉ lưu hành lô thiết bị y tế theo quy định tại Khoản 3 Điều 34 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 2,
+        "score": 0.6449,
+        "chunk_id": "184031_000009_88a316b7870b",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Thu hồi số lưu hành thiết bị y tế theo quy định tại Điều 39 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 3,
+        "score": 0.6189,
+        "chunk_id": "184031_000007_b7fc58e7deca",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Thu hồi lô thiết bị y tế theo quy định tại Khoản 4 Điều 34 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 4,
+        "score": 0.5972,
+        "chunk_id": "184031_000175_21686289486c",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Kính gửi: ..............................................\nCăn cứ Nghị định số 98/2021/NĐ-CP ngày 08 tháng 11 năm 2021 của Chính phủ về quản lý thiết bị y tế;\nCăn cứ Nghị định số 07/2023/NĐ-CP ngày 03 tháng 3 năm 2023 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 98/2021/NĐ-CP ngày 08 tháng 11 năm 2021 của Chính phủ về quản lý thiết bị y tế;\nCăn cứ Thông tư số /2025/TT-BYT ngày tháng năm 2025 của Bộ trưởng Bộ Y tế quy định việc phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế.\nXét nội dung đề nghị tại công văn số ........ ngày ....... của ................ về việc đề nghị tiếp tục lưu hành thiết bị y tế và cam kết chịu trách nhiệm bảo hành, bảo dưỡng, cung cấp vật tư phục vụ cho việc sử dụng thiết bị y tế, Cục Hạ tầng và Thiết bị y tế - Bộ Y tế nhất trí với đề nghị của Tổ chức, cá nhân về việc lưu hành thiết bị y tế, cụ thể:\nTên thiết bị y tế: ………………………………………………………..\nSố lưu hành: ……………………. Ngày cấp: …………………………….\nSản phẩm được lưu hành đến hết ngày: ............................................................\nCông ty .... có trách nhiệm:\n- Đảm bảo về chất lượng, chủng loại, số lượng thiết bị y tế được cấp số lưu hành.\n- Bảo hành, bảo trì, bảo dưỡng thiết bị y tế.\n- Cung cấp vật tư, phụ kiện thay thế trong quá trình sử dụng trong thời gian 8 năm.\n- Đáp ứng đủ yêu cầu, điều kiện về đội ngũ cán bộ chịu trách nhiệm kỹ thuậ…"
+      },
+      {
+        "rank": 5,
+        "score": 0.5869,
+        "chunk_id": "179740_000127_33b0eb4e121b",
+        "doc_id": "179740",
+        "so_ky_hieu": "28/2025/TT-BYT",
+        "title": "Thông tư số 28/2025/TT-BYT quy định về Thực hành tốt sản xuất thuốc, nguyên liệu làm thuốc do Bộ trưởng Bộ Y tế ban hành",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Xử lý kết quả đánh giá định kỳ việc duy trì đáp ứng Thực hành tốt sản xuất\"}, \"tiêu_đề\": \"ĐÁNH GIÁ VIỆC DUY TRÌ ĐÁP ỨNG THỰC HÀNH TỐT SẢN XUẤT THUỐC, NGUYÊN LIỆU LÀM THUỐC\"}}",
+        "text": "Trình Bộ trưởng Bộ Y tế ra quyết định thu hồi Giấy chứng nhận đủ điều kiện kinh doanh dược đã cấp theo quy định tại khoản 2 Điều 40 của Luật dược trong trường hợp hết thời hạn bị đình chỉ hoạt động mà cơ sở chưa thực hiện khắc phục, sửa chữa tồn tại;"
+      },
+      {
+        "rank": 6,
+        "score": 0.5788,
+        "chunk_id": "184031_000011_4f517f674736",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Cấp mới, cấp lại và thu hồi giấy chứng nhận lưu hành tự do thiết bị y tế theo quy định tại Điều 50 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 7,
+        "score": 0.5781,
+        "chunk_id": "ba855b00-736c-11f1-bc4a-9ba8ddfed273_000041_288d60bf9f60",
+        "doc_id": "ba855b00-736c-11f1-bc4a-9ba8ddfed273",
+        "so_ky_hieu": "20/2026/QĐ-UBND",
+        "title": "Quyết định số 20/2026/QĐ-UBND Ban hành quy định quản lý, sử dụng phương tiện nghe nhìn trang bị cho người có uy tín trong đồng bào dân tộc thiểu số và miền núi trên địa bàn tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Người có uy tín\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Bên có tài sản bị thu hồi (Bên B)\nÔng/Bà: ......................................................................... Sinh ngày: ..................................................................... Số CCCD số:.......................... cấp ngày ................. tại ..................... Địa chỉ thường trú: .......................................................................................\nII. CĂN CỨ THU HỒI\nCăn cứ Quyết định số: /QĐ-UBND ngày / / của Uỷ ban nhân dân xã về việc phê duyệt danh sách người có uy tín năm …...\nCăn cứ Quyết định số: /2026/QĐ-UBND ngày / /2026 của Uỷ ban nhân dân tỉnh ban hành quy định quản lý, sử dụng phương tiện nghe nhìn trang bị cho người có uy tín trong đồng bào dân tộc thiểu số và miền núi trên địa bàn tỉnh Lạng Sơn.\nIII. LÝ DO THU HỒI\nCăn cứ Quyết định số: /QĐ-UBND ngày / / của Uỷ ban nhân dân xã về việc phê duyệt danh sách người có uy tín năm …...Ông/Bà ………… không phải người có uy tín, không còn đủ điều kiện sử dụng theo quy định ( nêu rõ lý do: chuyển khỏi địa bàn, không còn thuộc đối tượng thụ hưởng, sử dụng sai mục đích, hư hỏng không bảo quản, …)……………………………………….\n…………………………………………………………………………………….\nIV. NỘI DUNG THU HỒI\nHai bên tiến hành bàn giao và thu hồi thiết bị với các thông số chi tiết sau:"
+      },
+      {
+        "rank": 8,
+        "score": 0.5763,
+        "chunk_id": "ba855b00-736c-11f1-bc4a-9ba8ddfed273_000028_28b15ff1bce8",
+        "doc_id": "ba855b00-736c-11f1-bc4a-9ba8ddfed273",
+        "so_ky_hieu": "20/2026/QĐ-UBND",
+        "title": "Quyết định số 20/2026/QĐ-UBND Ban hành quy định quản lý, sử dụng phương tiện nghe nhìn trang bị cho người có uy tín trong đồng bào dân tộc thiểu số và miền núi trên địa bàn tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử lý sau thu hồi\"}, \"tiêu_đề\": \"QUẢN LÝ VÀ SỬ DỤNG PHƯƠNG TIỆN NGHE NHÌN\"}}",
+        "text": "Phương tiện nghe nhìn hư hỏng, không còn giá trị sử dụng được xử lý theo quy định của pháp luật."
+      },
+      {
+        "rank": 9,
+        "score": 0.5748,
+        "chunk_id": "184031_000013_63f94d87aa5a",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Quyết định việc xử lý thiết bị y tế không đạt yêu cầu kiểm định theo quy định tại Điều 58 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 10,
+        "score": 0.5745,
+        "chunk_id": "185615_000003_95b1d7c83bff",
+        "doc_id": "185615",
+        "so_ky_hieu": "59/2025/TT-BYT",
+        "title": "Thông tư số 59/2025/TT-BYT sửa đổi Thông tư 05/2022/TT-BYT hướng dẫn Nghị định 98/2021/NĐ-CP về quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 05/2022/TT-BYT ngày 01 tháng 08 năm 2022 của Bộ trưởng Bộ Y tế quy định chi tiết thi hành một số điều của Nghị định số 98/2021/NĐ-CP ngày 08 tháng 11 năm 2021 của Chính phủ về quản lý thiết bị y tế.\"}}",
+        "text": "Thực hiện mua sắm trước ngày 01 tháng 7 năm 2026 được tiếp tục sử dụng và phải hoàn thành việc kiểm định an toàn và tính năng kỹ thuật của thiết bị y tế trước ngày 31 tháng 12 năm 2026 theo đúng quy trình kiểm định do Bộ trưởng Bộ Y tế ban hành. Cơ sở y tế chịu trách nhiệm toàn diện trước pháp luật về bảo đảm an toàn đối với người bệnh khi sử dụng các thiết bị y tế này trong thời gian chưa thực hiện kiểm định.”."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy các văn bản liên quan đến đình chỉ, chấm dứt đình chỉ và thu hồi thiết bị y tế trong Thông tư 44/2025/TT-BYT. Cần kiểm tra xem các văn bản này có bị sửa đổi, bãi bỏ hoặc thay thế trước ngày 2026-01-01 không.",
+    "llm_ms": 1066,
+    "tool_ms": 30,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "184031"
+      ],
+      "doc_ids_used": [
+        "184031"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản sửa đổi/bổ sung/Nghị định liên quan đến Điều 34 Khoản 3 về đình chỉ lưu hành thiết bị y tế để xác định nội dung thay đổi hiện hành.",
+    "llm_ms": 1057,
+    "tool_ms": 233,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định sửa đổi bổ sung Điều 34 Khoản 3 thiết bị y tế đình chỉ lưu hành 2023 2025",
+      "doc_ids": [
+        "184031"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7573,
+        "chunk_id": "184031_000006_79efd34645af",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Đình chỉ lưu hành đối với lô thiết bị y tế, chấm dứt đình chỉ lưu hành lô thiết bị y tế theo quy định tại Khoản 3 Điều 34 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 2,
+        "score": 0.6724,
+        "chunk_id": "184031_000175_21686289486c",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Kính gửi: ..............................................\nCăn cứ Nghị định số 98/2021/NĐ-CP ngày 08 tháng 11 năm 2021 của Chính phủ về quản lý thiết bị y tế;\nCăn cứ Nghị định số 07/2023/NĐ-CP ngày 03 tháng 3 năm 2023 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 98/2021/NĐ-CP ngày 08 tháng 11 năm 2021 của Chính phủ về quản lý thiết bị y tế;\nCăn cứ Thông tư số /2025/TT-BYT ngày tháng năm 2025 của Bộ trưởng Bộ Y tế quy định việc phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế.\nXét nội dung đề nghị tại công văn số ........ ngày ....... của ................ về việc đề nghị tiếp tục lưu hành thiết bị y tế và cam kết chịu trách nhiệm bảo hành, bảo dưỡng, cung cấp vật tư phục vụ cho việc sử dụng thiết bị y tế, Cục Hạ tầng và Thiết bị y tế - Bộ Y tế nhất trí với đề nghị của Tổ chức, cá nhân về việc lưu hành thiết bị y tế, cụ thể:\nTên thiết bị y tế: ………………………………………………………..\nSố lưu hành: ……………………. Ngày cấp: …………………………….\nSản phẩm được lưu hành đến hết ngày: ............................................................\nCông ty .... có trách nhiệm:\n- Đảm bảo về chất lượng, chủng loại, số lượng thiết bị y tế được cấp số lưu hành.\n- Bảo hành, bảo trì, bảo dưỡng thiết bị y tế.\n- Cung cấp vật tư, phụ kiện thay thế trong quá trình sử dụng trong thời gian 8 năm.\n- Đáp ứng đủ yêu cầu, điều kiện về đội ngũ cán bộ chịu trách nhiệm kỹ thuậ…"
+      },
+      {
+        "rank": 3,
+        "score": 0.6666,
+        "chunk_id": "184031_000015_782b820d2c51",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế\"}}",
+        "text": "Ban hành kèm theo Thông tư này mẫu văn bản, báo cáo phục vụ hoạt động quản lý thiết bị y tế theo quy định tại Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6493,
+        "chunk_id": "184031_000009_88a316b7870b",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Thu hồi số lưu hành thiết bị y tế theo quy định tại Điều 39 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 5,
+        "score": 0.6469,
+        "chunk_id": "184031_000003_b540d6d7e654",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế theo quy định tại khoản 12 Điều 70 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 6,
+        "score": 0.6427,
+        "chunk_id": "184031_000008_cb6ac26d171a",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Ban hành văn bản về việc cho phép hay không cho phép tiếp tục lưu hành thiết bị y tế theo quy định tại Điều 37 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 7,
+        "score": 0.6424,
+        "chunk_id": "184031_000154_764e252f1cab",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Kính gửi: ...................................................\nCăn cứ Nghị định số 98/2021/NĐ-CP ngày 08 tháng 11 năm 2021 của Chính phủ về quản lý thiết bị y tế;\nCăn cứ Nghị định số 07/2023/NĐ-CP ngày 03 tháng 3 năm 2023 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 98/2021/NĐ-CP ngày 08 tháng 11 năm 2021 của Chính phủ về quản lý thiết bị y tế;\nCăn cứ Nghị định số 96/2023/NĐ-CP ngày 30 tháng 12 năm 2023 của Chính phủ quy định chi tiết một số điều của Luật Khám bệnh, chữa bệnh;\nCăn cứ Thông tư số /2025/TT-BYT ngày tháng năm 2025 của Bộ trưởng Bộ Y tế quy định việc phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế.\nXét nội dung đề nghị tại công văn số ..... ngày ....... của ................ về việc .......... Cục Hạ tầng và Thiết bị y tế - Bộ Y tế nhất trí với đề nghị của Tổ chức, cá nhân về việc nhập khẩu lô hàng thiết bị y tế, hàng mới 100%, cụ thể:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6405,
+        "chunk_id": "184031_000007_b7fc58e7deca",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Thu hồi lô thiết bị y tế theo quy định tại Khoản 4 Điều 34 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 9,
+        "score": 0.6379,
+        "chunk_id": "184031_000004_ef08a75a1303",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Cấp mới số lưu hành thiết bị y tế thuộc loại C, D theo quy định tại Điều 32, Điều 32a Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 10,
+        "score": 0.6283,
+        "chunk_id": "184031_000183_fb33e660c4bd",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "MẪU TÀI LIỆU KỸ THUẬT THIẾT BỊ Y TẾ (Kèm theo Thông tư số 44/2025/TT-BYT ngày 22 tháng 11 năm 2025 của Bộ trưởng Bộ Y tế)"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem Nghị định 98/2021 đã được sửa đổi/bãi bỏ trước ngày 2026-01-01 chưa thông qua các văn bản liên quan (07/2023, 96/2023, 04/2025)",
+    "llm_ms": 1038,
+    "tool_ms": 39,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "184031"
+      ],
+      "doc_ids_used": [
+        "184031"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm các Nghị định sửa đổi, bổ sung Điều 34 Khoản 3 (đình chỉ lưu hành) và Điều 39 (thu hồi) cùng các Nghị định 04/2025/NĐ-CP mới nhất tại ngày 2026-01-01",
+    "llm_ms": 1103,
+    "tool_ms": 196,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định số 04/2025/NĐ-CP sửa đổi Điều 34 Khoản 3 thiết bị y tế đình chỉ lưu hành",
+      "doc_ids": [
+        "184031"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7459,
+        "chunk_id": "184031_000006_79efd34645af",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Đình chỉ lưu hành đối với lô thiết bị y tế, chấm dứt đình chỉ lưu hành lô thiết bị y tế theo quy định tại Khoản 3 Điều 34 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 2,
+        "score": 0.6868,
+        "chunk_id": "184031_000007_b7fc58e7deca",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Thu hồi lô thiết bị y tế theo quy định tại Khoản 4 Điều 34 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 3,
+        "score": 0.6693,
+        "chunk_id": "184031_000003_b540d6d7e654",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế theo quy định tại khoản 12 Điều 70 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 4,
+        "score": 0.6657,
+        "chunk_id": "184031_000008_cb6ac26d171a",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Ban hành văn bản về việc cho phép hay không cho phép tiếp tục lưu hành thiết bị y tế theo quy định tại Điều 37 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 5,
+        "score": 0.6503,
+        "chunk_id": "184031_000009_88a316b7870b",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Thu hồi số lưu hành thiết bị y tế theo quy định tại Điều 39 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 6,
+        "score": 0.6482,
+        "chunk_id": "184031_000015_782b820d2c51",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế\"}}",
+        "text": "Ban hành kèm theo Thông tư này mẫu văn bản, báo cáo phục vụ hoạt động quản lý thiết bị y tế theo quy định tại Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6459,
+        "chunk_id": "184031_000013_63f94d87aa5a",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Quyết định việc xử lý thiết bị y tế không đạt yêu cầu kiểm định theo quy định tại Điều 58 Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 8,
+        "score": 0.6428,
+        "chunk_id": "184031_000004_ef08a75a1303",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế cho Cục Hạ tầng và Thiết bị y tế\"}}",
+        "text": "Cấp mới số lưu hành thiết bị y tế thuộc loại C, D theo quy định tại Điều 32, Điều 32a Nghị định số 98/2021/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP."
+      },
+      {
+        "rank": 9,
+        "score": 0.6378,
+        "chunk_id": "184031_000175_21686289486c",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Kính gửi: ..............................................\nCăn cứ Nghị định số 98/2021/NĐ-CP ngày 08 tháng 11 năm 2021 của Chính phủ về quản lý thiết bị y tế;\nCăn cứ Nghị định số 07/2023/NĐ-CP ngày 03 tháng 3 năm 2023 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 98/2021/NĐ-CP ngày 08 tháng 11 năm 2021 của Chính phủ về quản lý thiết bị y tế;\nCăn cứ Thông tư số /2025/TT-BYT ngày tháng năm 2025 của Bộ trưởng Bộ Y tế quy định việc phân cấp thực hiện một số nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế.\nXét nội dung đề nghị tại công văn số ........ ngày ....... của ................ về việc đề nghị tiếp tục lưu hành thiết bị y tế và cam kết chịu trách nhiệm bảo hành, bảo dưỡng, cung cấp vật tư phục vụ cho việc sử dụng thiết bị y tế, Cục Hạ tầng và Thiết bị y tế - Bộ Y tế nhất trí với đề nghị của Tổ chức, cá nhân về việc lưu hành thiết bị y tế, cụ thể:\nTên thiết bị y tế: ………………………………………………………..\nSố lưu hành: ……………………. Ngày cấp: …………………………….\nSản phẩm được lưu hành đến hết ngày: ............................................................\nCông ty .... có trách nhiệm:\n- Đảm bảo về chất lượng, chủng loại, số lượng thiết bị y tế được cấp số lưu hành.\n- Bảo hành, bảo trì, bảo dưỡng thiết bị y tế.\n- Cung cấp vật tư, phụ kiện thay thế trong quá trình sử dụng trong thời gian 8 năm.\n- Đáp ứng đủ yêu cầu, điều kiện về đội ngũ cán bộ chịu trách nhiệm kỹ thuậ…"
+      },
+      {
+        "rank": 10,
+        "score": 0.6369,
+        "chunk_id": "184031_000019_7da32ea6ed8b",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế\"}}",
+        "text": "Phụ lục IV: Mẫu văn bản cam kết và đề nghị tiếp tục lưu hành thiết bị y tế."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3317,
+    "reasoning": "Đã tìm thấy các quy định liên quan đến việc đình chỉ lưu hành, chấm dứt đình chỉ lưu hành và thu hồi thiết bị y tế tại Khoản 3 Điều 34 và Khoản 4 Điều 34 Nghị định số 98/2021/NĐ-CP, được sửa đổi, bổ sung bởi Nghị định số 07/2023/NĐ-CP, Nghị định số 96/2023/NĐ-CP và Nghị định số 04/2025/NĐ-CP. Cần xác định điều khoản cụ thể cho từng hành động (đình chỉ, chấm dứt, thu hồi) và ngày có hiệu lực tại 2026-01-01."
+  }
+]

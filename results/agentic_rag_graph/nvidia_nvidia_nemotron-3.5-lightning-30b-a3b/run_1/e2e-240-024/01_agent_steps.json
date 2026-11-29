@@ -1,0 +1,323 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến giải tỏa trắng nhà ở tại Tây Ninh và hỗ trợ đất",
+    "llm_ms": 1808,
+    "tool_ms": 24,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%giải tỏa%' OR d.title ILIKE '%trắng nhà%' OR d.title ILIKE '%hỗ trợ đất%') AND (d.title ILIKE '%Tây Ninh%' OR d.title ILIKE '%Tây%') AND d.tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-08-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Tây Ninh, hộ nghèo bị giải tỏa trắng nhà ở nhưng không bị thu hồi toàn bộ đất được hỗ trợ bao nhiêu và trong bao lâu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 751,
+    "tool_ms": 222,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "giải tỏa trắng nhà hỗ trợ đất Tây Ninh",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.5996,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000027_b3b52790ffbf",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 10\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với hộ gia đình chính sách (người có công với cách mạng hoặc thân nhân người có công theo pháp luật về ưu đãi người có công (còn sống); các đối tượng chính sách khác (còn sống) hiện do ngành Nội vụ quản lý và thực hiện chế độ bảo hiểm y tế, mai táng phí theo quy định ).\n- Nếu bị giải tỏa trắng nhà ở nhưng không bị thu hồi toàn bộ đất hỗ trợ không quá 15.000.000 đồng/hộ.\n- Nếu bị giải tỏa trắng nhà ở và bị thu hồi toàn bộ đất hỗ trợ không quá 20.000.000 đồng/hộ."
+      },
+      {
+        "rank": 2,
+        "score": 0.5863,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000028_4142eec3c35c",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 10\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với hộ gia đình thuộc diện hộ nghèo\n- Nếu bị giải tỏa trắng nhà ở nhưng không bị thu hồi toàn bộ đất được hỗ trợ một lần tương đương 30 kg gạo/tháng/hộ (hoặc quy ra giá trị bằng tiền), thời gian hỗ trợ 3 năm.\n- Nếu bị giải tỏa trắng nhà ở và bị thu hồi toàn bộ đất được hỗ trợ một lần tương đương 30 kg gạo/tháng/hộ (hoặc quy ra giá trị bằng tiền), thời gian hỗ trợ 6 năm.\nTrường hợp người bị thu hồi đất đáp ứng cả 02 mức hỗ trợ nêu trên thì chỉ được hưởng 01 mức cao nhất."
+      },
+      {
+        "rank": 3,
+        "score": 0.5738,
+        "chunk_id": "24766380-8bc6-11f1-9ca4-4b77eaadf02f_000014_afcbebda0303",
+        "doc_id": "24766380-8bc6-11f1-9ca4-4b77eaadf02f",
+        "so_ky_hieu": "120/2026/QĐ-UBND",
+        "title": "Quyết định số 120/2026/QĐ-UBND quy định một số cơ chế, chính sách hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hỗ trợ khác đối với người có đất thu hồi, chủ sở hữu tài sản khi Nhà nước thu hồi đất theo quy định tại khoản 2 Điều 108 của Luật số 31/2024/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT CƠ CHẾ, CHÍNH SÁCH HỖ TRỢ, TÁI ĐỊNH CƯ KHI NHÀ NƯỚC THU HỒI ĐẤT\"}}",
+        "text": "Trường hợp giải tỏa trắng nhà ở phải di chuyển đến nơi tái định cư hoặc tái định cư lùi phía sau thửa đất bị thu hồi thì được hỗ trợ 06 tháng."
+      },
+      {
+        "rank": 4,
+        "score": 0.5729,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000015_ef73a1fe341f",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với trường hợp xây dựng nhà ở trên đất của người khác được hỗ trợ:\n- Ổn định đời sống cho hộ gia đình, cá nhân đang sinh sống tại nơi thu hồi đất (có xác nhận của công an hoặc Ủy ban nhân dân cấp xã) mức hỗ trợ không quá 25.000.000 đồng/hộ đối với trường hợp giải tỏa trắng nhà ở mà phải di chuyển chỗ ở do cất nhà ở trên đất của người khác.\n- Bàn giao mặt bằng trước thời hạn không quá 30 ngày tính từ thời điểm tổ chức công bố trao Quyết định thu hồi đất mức hỗ trợ không quá 10.000.000 đồng/trường hợp.\n- Chi phí thuê nhà không quá 06 tháng để tìm chỗ ở mới tính từ khi bàn giao mặt bằng đúng tiến độ.\n- Hỗ trợ để hộ gia đình, cá nhân tự lo chỗ ở đối với trường hợp hộ gia đình, cá nhân có nhà ở duy nhất, phải di chuyển chỗ ở mà không còn chỗ ở nào khác trên địa bàn cấp xã (nơi có đất bị thu hồi) thì được hỗ trợ không quá 80% giá trị suất tái định cư tối thiểu bằng tiền do Ủy ban nhân dân tỉnh quy định.\n- Hỗ trợ tài sản (nhà ở, công trình phục vụ đời sống) với mức hỗ trợ không vượt quá mức 95% giá trị tài sản theo quyết định của Ủy ban nhân dân tỉnh quy định đơn giá bồi thường thiệt hại nhà, nhà ở, công trình xây dựng gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh."
+      },
+      {
+        "rank": 5,
+        "score": 0.5686,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000014_fbc5802681b4",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với trường hợp xây dựng nhà ở trên đất nông nghiệp của chính mình được hỗ trợ:\n- Ổn định đời sống cho hộ gia đình, cá nhân đang sinh sống tại nơi có thu hồi đất (có xác nhận của công an hoặc Ủy ban nhân dân cấp xã) mức hỗ trợ không quá 25.000.000 đồng/hộ đối với trường hợp giải tỏa trắng nhà ở cất trên đất nông nghiệp.\n- Bàn giao mặt bằng trước thời hạn không quá 30 ngày tính từ thời điểm tổ chức công bố trao Quyết định thu hồi đất mức hỗ trợ không quá 10.000.000 đồng/trường hợp.\n- Chi phí thuê nhà không quá 06 tháng để tìm chỗ ở mới tính từ khi bàn giao mặt bằng đúng tiến độ.\n- Hỗ trợ để hộ gia đình, cá nhân tự lo chỗ ở đối với trường hợp hộ gia đình, cá nhân có nhà ở duy nhất, phải di chuyển chỗ ở mà không còn chỗ ở nào khác trên địa bàn cấp xã (nơi có đất bị thu hồi) thì được hỗ trợ không quá 90% giá trị suất tái định cư tối thiểu bằng tiền do Ủy ban nhân dân tỉnh quy định.\n- Hỗ trợ tài sản (nhà ở, công trình phục vụ đời sống) với mức hỗ trợ không vượt quá mức 95% giá trị tài sản theo quyết định của Ủy ban nhân dân tỉnh quy định đơn giá bồi thường thiệt hại nhà, nhà ở, công trình xây dựng gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh.\n- Hỗ trợ chi phí san nền đối với các trường hợp thực hiện san nền trước thời điểm Luật Đất đai 2024 có hiệu lực thi hành (ngày 01/8/2024), mức hỗ trợ do Ủy ban nhân dân cấp xã quyết định ."
+      },
+      {
+        "rank": 6,
+        "score": 0.5532,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000016_d6091ed97a9d",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với trường hợp Chủ sở hữu nhà ở và đất ở bị thu hồi đất đủ điều kiện bồi thường, hỗ trợ theo quy định được hỗ trợ ổn định đời sống không quá 25.000.000 đồng/hộ gia đình, cá nhân thuộc các trường giải tỏa trắng nhà ở và đất ở hoặc giải tỏa trắng nhà ở và một phần đất ở."
+      },
+      {
+        "rank": 7,
+        "score": 0.5401,
+        "chunk_id": "c03d4f30-8992-11f1-a5f9-d1a6a234556c_000003_098269c80b2c",
+        "doc_id": "c03d4f30-8992-11f1-a5f9-d1a6a234556c",
+        "so_ky_hieu": "109/2026/QĐ-UBND",
+        "title": "Quyết định số 109/2026/QĐ-UBND Về việc ban hành Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Quyết định này thay thế Quyết định số 31/2024/QĐ-UBND ngày 27/9/2024 của UBND tỉnh Tây Ninh Ban hành Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất áp dụng trên địa bàn tỉnh Tây Ninh; Quyết định số 48/2024/QĐ-UBND ngày 25/10/2024 của UBND tỉnh Long An về việc ban hành Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Long An và Quyết định số 62/2024/QĐ-UBND ngày 12/11/2024 về việc sửa đổi, bổ sung Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất áp dụng trên địa bàn tỉnh Tây Ninh ban hành kèm theo Quyết định số 31/2024/QĐ-UBND ngày 27/9/2024 của Ủy ban nhân dân tỉnh Tây Ninh."
+      },
+      {
+        "rank": 8,
+        "score": 0.528,
+        "chunk_id": "187206_000002_9ecb3dfd7908",
+        "doc_id": "187206",
+        "so_ky_hieu": "15/2026/QĐ-UBND",
+        "title": "Quyết định số 15/2026/QĐ-UBND Triển khai thực hiện Nghị quyết số 29/2025/NQ-HĐND của HĐND tỉnh quy định chính sách hỗ trợ giá nước sạch sinh hoạt khu vực nông thôn trên địa bàn tỉnh Tây Ninh giai đoạn 2026-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Triển khai thực hiện Nghị quyết số 29/2025/NQ-HĐND ngày 10/12/2025 của Hội đồng nhân dân tỉnh quy định chính sách hỗ trợ giá nước sạch sinh hoạt khu vực nông thôn trên địa bàn tỉnh Tây Ninh giai đoạn 2026-2030 (sau đây gọi tắt là Nghị quyết số 29/2025/NQ-HĐND), cụ thể như sau:\"}}",
+        "text": "Đối tượng hỗ trợ: Thực hiện theo Điều 2 Nghị quyết số 29/2025/NQ-HĐND."
+      },
+      {
+        "rank": 9,
+        "score": 0.5266,
+        "chunk_id": "9cb657e0-9082-11f1-9a60-bb13d3cd3ffa_000095_f42b8be13ceb",
+        "doc_id": "9cb657e0-9082-11f1-9a60-bb13d3cd3ffa",
+        "so_ky_hieu": "85/2026/QĐ-UBND",
+        "title": "Quyết định số 85/2026/QĐ-UBND ban hành Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Biện pháp, mức hỗ trợ khác để bảo đảm có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất theo khoản 12 Điều 3 Nghị quyết số 254/2025/QH15\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT VỀ BỒI THƯỜNG, HỖ TRỢ, TÁI ĐỊNH CƯ\"}}",
+        "text": "Hỗ trợ chi phí tôn tạo nền nhà:\nTrường hợp thửa đất có nhà ở bị thu hồi một phần đất ở, phải di chuyển nhà ở trong phạm vi thửa đất do bị giải tỏa trắng nhà ở (không đủ điều kiện tái định cư); hộ gia đình, cá nhân bị thu hồi một phần đất nông nghiệp, phải di chuyển nhà ở trong phạm vi thửa đất (cất nhà trên đất nông nghiệp, giải tỏa trắng nhà ở) phù hợp với quy hoạch khu dân cư hoặc quy hoạch khác có liên quan theo quy định thì được hỗ trợ chi phí tôn tạo nền nhà. Mức hỗ trợ bằng tiền bằng 60.000.000 đồng/hộ."
+      },
+      {
+        "rank": 10,
+        "score": 0.5252,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000001_55e90b9195eb",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "nghiệp và Môi trường;\nỦy ban nhân dân ban hành Quyết định quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản 110/2026/QĐ-UBND (Tây Ninh) liên quan đến giải tỏa trắng nhà và hỗ trợ đất. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-08-01 hay không.",
+    "llm_ms": 1013,
+    "tool_ms": 33,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "e6346520-8992-11f1-ac15-5b6e1cfc5273"
+      ],
+      "doc_ids_used": [
+        "e6346520-8992-11f1-ac15-5b6e1cfc5273"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm nội dung cụ thể về điều khoản hỗ trợ cho hộ nghèo bị giải tỏa trắng nhà ở nhưng không thu hồi toàn bộ đất, dựa trên kết quả bước 2 đã thấy khái quát mức hỗ trợ 30kg gạo/tháng hoặc 30.000.000 đồng.",
+    "llm_ms": 1995,
+    "tool_ms": 232,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hộ nghèo giải tỏa trắng nhà ở hỗ trợ đất chưa thu hồi toàn bộ",
+      "doc_ids": [
+        "e6346520-8992-11f1-ac15-5b6e1cfc5273"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6612,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000028_4142eec3c35c",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 10\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với hộ gia đình thuộc diện hộ nghèo\n- Nếu bị giải tỏa trắng nhà ở nhưng không bị thu hồi toàn bộ đất được hỗ trợ một lần tương đương 30 kg gạo/tháng/hộ (hoặc quy ra giá trị bằng tiền), thời gian hỗ trợ 3 năm.\n- Nếu bị giải tỏa trắng nhà ở và bị thu hồi toàn bộ đất được hỗ trợ một lần tương đương 30 kg gạo/tháng/hộ (hoặc quy ra giá trị bằng tiền), thời gian hỗ trợ 6 năm.\nTrường hợp người bị thu hồi đất đáp ứng cả 02 mức hỗ trợ nêu trên thì chỉ được hưởng 01 mức cao nhất."
+      },
+      {
+        "rank": 2,
+        "score": 0.6334,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000027_b3b52790ffbf",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 10\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với hộ gia đình chính sách (người có công với cách mạng hoặc thân nhân người có công theo pháp luật về ưu đãi người có công (còn sống); các đối tượng chính sách khác (còn sống) hiện do ngành Nội vụ quản lý và thực hiện chế độ bảo hiểm y tế, mai táng phí theo quy định ).\n- Nếu bị giải tỏa trắng nhà ở nhưng không bị thu hồi toàn bộ đất hỗ trợ không quá 15.000.000 đồng/hộ.\n- Nếu bị giải tỏa trắng nhà ở và bị thu hồi toàn bộ đất hỗ trợ không quá 20.000.000 đồng/hộ."
+      },
+      {
+        "rank": 3,
+        "score": 0.5965,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000014_fbc5802681b4",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với trường hợp xây dựng nhà ở trên đất nông nghiệp của chính mình được hỗ trợ:\n- Ổn định đời sống cho hộ gia đình, cá nhân đang sinh sống tại nơi có thu hồi đất (có xác nhận của công an hoặc Ủy ban nhân dân cấp xã) mức hỗ trợ không quá 25.000.000 đồng/hộ đối với trường hợp giải tỏa trắng nhà ở cất trên đất nông nghiệp.\n- Bàn giao mặt bằng trước thời hạn không quá 30 ngày tính từ thời điểm tổ chức công bố trao Quyết định thu hồi đất mức hỗ trợ không quá 10.000.000 đồng/trường hợp.\n- Chi phí thuê nhà không quá 06 tháng để tìm chỗ ở mới tính từ khi bàn giao mặt bằng đúng tiến độ.\n- Hỗ trợ để hộ gia đình, cá nhân tự lo chỗ ở đối với trường hợp hộ gia đình, cá nhân có nhà ở duy nhất, phải di chuyển chỗ ở mà không còn chỗ ở nào khác trên địa bàn cấp xã (nơi có đất bị thu hồi) thì được hỗ trợ không quá 90% giá trị suất tái định cư tối thiểu bằng tiền do Ủy ban nhân dân tỉnh quy định.\n- Hỗ trợ tài sản (nhà ở, công trình phục vụ đời sống) với mức hỗ trợ không vượt quá mức 95% giá trị tài sản theo quyết định của Ủy ban nhân dân tỉnh quy định đơn giá bồi thường thiệt hại nhà, nhà ở, công trình xây dựng gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh.\n- Hỗ trợ chi phí san nền đối với các trường hợp thực hiện san nền trước thời điểm Luật Đất đai 2024 có hiệu lực thi hành (ngày 01/8/2024), mức hỗ trợ do Ủy ban nhân dân cấp xã quyết định ."
+      },
+      {
+        "rank": 4,
+        "score": 0.5954,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000016_d6091ed97a9d",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với trường hợp Chủ sở hữu nhà ở và đất ở bị thu hồi đất đủ điều kiện bồi thường, hỗ trợ theo quy định được hỗ trợ ổn định đời sống không quá 25.000.000 đồng/hộ gia đình, cá nhân thuộc các trường giải tỏa trắng nhà ở và đất ở hoặc giải tỏa trắng nhà ở và một phần đất ở."
+      },
+      {
+        "rank": 5,
+        "score": 0.5917,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000015_ef73a1fe341f",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Đối với trường hợp xây dựng nhà ở trên đất của người khác được hỗ trợ:\n- Ổn định đời sống cho hộ gia đình, cá nhân đang sinh sống tại nơi thu hồi đất (có xác nhận của công an hoặc Ủy ban nhân dân cấp xã) mức hỗ trợ không quá 25.000.000 đồng/hộ đối với trường hợp giải tỏa trắng nhà ở mà phải di chuyển chỗ ở do cất nhà ở trên đất của người khác.\n- Bàn giao mặt bằng trước thời hạn không quá 30 ngày tính từ thời điểm tổ chức công bố trao Quyết định thu hồi đất mức hỗ trợ không quá 10.000.000 đồng/trường hợp.\n- Chi phí thuê nhà không quá 06 tháng để tìm chỗ ở mới tính từ khi bàn giao mặt bằng đúng tiến độ.\n- Hỗ trợ để hộ gia đình, cá nhân tự lo chỗ ở đối với trường hợp hộ gia đình, cá nhân có nhà ở duy nhất, phải di chuyển chỗ ở mà không còn chỗ ở nào khác trên địa bàn cấp xã (nơi có đất bị thu hồi) thì được hỗ trợ không quá 80% giá trị suất tái định cư tối thiểu bằng tiền do Ủy ban nhân dân tỉnh quy định.\n- Hỗ trợ tài sản (nhà ở, công trình phục vụ đời sống) với mức hỗ trợ không vượt quá mức 95% giá trị tài sản theo quyết định của Ủy ban nhân dân tỉnh quy định đơn giá bồi thường thiệt hại nhà, nhà ở, công trình xây dựng gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh."
+      },
+      {
+        "rank": 6,
+        "score": 0.5324,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000019_637878a10f85",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Hộ gia đình, cá nhân đang thuê nhà ở chỉ được xét hỗ trợ theo quy định tại điểm a khoản này khi hợp đồng thuê nhà ở được ký trước thời điểm thông báo thu hồi đất và tại thời điểm thu hồi đất còn thời hạn thuê nhà đồng thời người thuê nhà ở thực hiện đăng ký tạm trú trước thời điểm thông báo thu hồi đất theo quy định của pháp luật."
+      },
+      {
+        "rank": 7,
+        "score": 0.5234,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000022_deb53157880b",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Hỗ trợ thu nhập giảm sút đối với hộ gia đình, cá nhân có thu nhập trực tiếp từ việc sử dụng đất bị thu hồi đất với mức hỗ trợ không quá 20.000.000 đồng/trường hợp. Việc xác định giảm sút thu nhập do Ủy ban nhân dân cấp xã nơi có đất bị thu hồi xác nhận."
+      },
+      {
+        "rank": 8,
+        "score": 0.5184,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000026_67063739de00",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Ngoài việc hỗ trợ theo quy định, đối với hộ gia đình chính sách (có giấy chứng nhận của cơ quan nhà nước có thẩm quyền) và hộ gia đình thuộc diện hộ nghèo (có giấy chứng nhận của cơ quan nhà nước có thẩm quyền còn trong thời gian có hiệu lực) được hỗ trợ như sau:"
+      },
+      {
+        "rank": 9,
+        "score": 0.5182,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000024_b8736ac324b4",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Hỗ trợ tiền nhận chuyển nhượng quyền sử dụng đất mà tiền nhận chuyển nhượng không có nguồn gốc từ ngân sách Nhà nước nhưng khi thu hồi đất người nhận chuyển nhượng quyền sử dụng đất không đủ điều kiện bồi thường về quyền sử dụng đất. Mức hỗ trợ không vượt quá mức bồi thường về giá trị quyền sử dụng đất do đơn vị, tổ chức thực hiện nhiệm vụ bồi thường, hỗ trợ, tái định cư đề xuất Ủy ban nhân dân cấp xã xác định."
+      },
+      {
+        "rank": 10,
+        "score": 0.5176,
+        "chunk_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273_000023_9c4321dd11c7",
+        "doc_id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
+        "so_ky_hieu": "110/2026/QĐ-UBND",
+        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Mức hỗ trợ khác\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ BIỆN PHÁP, MỨC HỖ TRỢ KHÁC KHI NHÀ NƯỚC THU HỒI ĐẤT TRÊN ĐỊA BÀN TỈNH TÂY NINH\"}}",
+        "text": "Hỗ trợ cho người dân bị thu hồi đất trong vùng lúa chất lượng cao, vùng chăn nuôi, vùng nông nghiệp ứng dụng công nghệ cao, vùng sản xuất nông nghiệp tập trung, làng nghề truyền thống với mức hỗ trợ không quá 20.000.000 đồng/trường hợp."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4721,
+    "reasoning": "Đã tìm thấy văn bản Quyết định 110/2026/QĐ-UBND (tinh_trang_hieu_luc: CON_HIEU_LUC) chứa các điều khoản cụ thể về hỗ trợ cho hộ nghèo bị giải tỏa trắng nhà ở. Cần tổng hợp mức hỗ trợ và thời gian hỗ trợ theo điều khoản cho hộ nghèo."
+  }
+]

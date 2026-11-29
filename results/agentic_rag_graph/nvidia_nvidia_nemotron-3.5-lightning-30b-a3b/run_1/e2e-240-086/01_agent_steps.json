@@ -1,0 +1,232 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về nhà ở xã hội, thu hồi đất cho cải tạo đô thị và quyền bốc thăm tại Hà Nội",
+    "llm_ms": 1386,
+    "tool_ms": 636,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%%Nghị định%%' AND (title ILIKE '%%nho%xa%hoi%%' OR title ILIKE '%%thu%hồi%đất%%' OR title ILIKE '%%cải%tạo%đô%thị%%' OR title ILIKE '%%bốc%thăm%%') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-12-15.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Hà Nội, chủ sở hữu nhà, người sử dụng đất bị thu hồi để cải tạo, chỉnh trang đô thị mà không mua nhà tái định cư thì được mua, thuê mua nhà ở xã hội như thế nào và có phải bốc thăm không?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa để phát hiện các văn bản pháp lý liên quan đến đất nhà ở xã hội tại Hà Nội dù kết quả sql_query rỗng.",
+    "llm_ms": 772,
+    "tool_ms": 247,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định xã hội nhà ở thu hồi đất cải tạo chỉnh trang đô thị Hà Nội bốc thăm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6745,
+        "chunk_id": "185071_000003_2696a7361207",
+        "doc_id": "185071",
+        "so_ky_hieu": "89/2025/NQ-HĐND",
+        "title": "Nghị quyết số 89/2025/NQ-HĐND Về việc sửa đổi, bổ sung một số nội dung tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số nội dung quy định tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội (thực hiện khoản 6 và điểm c khoản 9 Điều 20; khoản 3 Điều 29 Luật Thủ đô số 39/2024/QH15):\"}}",
+        "text": "Bổ sung khoản 4 Điều 6 như sau:\n“4. Chủ sở hữu nhà, người sử dụng đất bị thu hồi để thực hiện các dự án cải tạo, chỉnh trang đô thị mà không đủ điều kiện được bố trí tái định cư, có khó khăn về nhà ở, thì được lựa chọn mua, thuê, thuê mua nhà ở xã hội tại các dự án xây dựng nhà ở xã hội trên địa bàn Thành phố, không phải bốc thăm và không phải đáp ứng các điều kiện về nhà ở, điều kiện về đối tượng, điều kiện về thu nhập theo quy định của pháp luật hiện hành.\nỦy ban nhân dân Thành phố quy định chi tiết các tiêu chí để các chủ sở hữu nhà, người sử dụng đất được mua, thuê, thuê mua theo từng trường hợp cụ thể.”."
+      },
+      {
+        "rank": 2,
+        "score": 0.6665,
+        "chunk_id": "185071_000002_75f61028f762",
+        "doc_id": "185071",
+        "so_ky_hieu": "89/2025/NQ-HĐND",
+        "title": "Nghị quyết số 89/2025/NQ-HĐND Về việc sửa đổi, bổ sung một số nội dung tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số nội dung quy định tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội (thực hiện khoản 6 và điểm c khoản 9 Điều 20; khoản 3 Điều 29 Luật Thủ đô số 39/2024/QH15):\"}}",
+        "text": "Sửa đổi khoản 3 Điều 6 như sau:\n“3. Chủ sở hữu nhà, người sử dụng đất bị thu hồi để thực hiện các dự án cải tạo, chỉnh trang đô thị đủ điều kiện được bố trí tái định cư phục vụ giải phóng mặt bằng mà không có nhu cầu mua nhà tái định cư thì được lựa chọn mua, thuê mua nhà ở xã hội tại các dự án xây dựng nhà ở xã hội trên địa bàn Thành phố, không phải bốc thăm và không phải đáp ứng các điều kiện về nhà ở, điều kiện về đối tượng, điều kiện về thu nhập theo quy định của pháp luật hiện hành.\nỦy ban nhân dân Thành phố quy định chi tiết các tiêu chí để các chủ sở hữu, người sử dụng đất được mua, thuê, thuê mua theo từng trường hợp cụ thể.”."
+      },
+      {
+        "rank": 3,
+        "score": 0.6451,
+        "chunk_id": "184171_000027_ac9eeb99e1d0",
+        "doc_id": "184171",
+        "so_ky_hieu": "69/2025/NQ-HĐND",
+        "title": "Nghị quyết số 69/2025/NQ-HĐND Quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội\n(Thực hiện khoản 6 và điểm c khoản 9 Điều 20; khoản 3 Điều 29 Luật Thủ đô số 39/2024/QH15)",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hỗ trợ tái định cư\"}, \"tiêu_đề\": \"MỘT SỐ CƠ CHẾ HỖ TRỢ DI DỜI, BỒI THƯỜNG, TÁI ĐỊNH CƯ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT\"}}",
+        "text": "Chủ sở hữu nhà, người sử dụng đất bị thu hồi để thực hiện các dự án cải tạo, chỉnh trang đô thị, kể cả các dự án xây dựng hạ tầng tại thành phố Hà Nội mà không mua nhà tái định cư thì được ưu tiên lựa chọn mua, thuê mua nhà ở xã hội tại các dự án xây dựng nhà ở xã hội trên địa bàn Thành phố, không phải bốc thăm và không phải đáp ứng các điều kiện về nhà ở, điều kiện về đối tượng, điều kiện về thu nhập theo quy định của pháp luật hiện hành."
+      },
+      {
+        "rank": 4,
+        "score": 0.6264,
+        "chunk_id": "179324_000012_c5ed96bd3284",
+        "doc_id": "179324",
+        "so_ky_hieu": "38/2025/QĐ-UBND",
+        "title": "Quyết định số 38/2025/QĐ-UBND Về việc sửa đổi, bổ sung một số điều của quy định ban hành kèm theo quyết định số 56/2024/qđ-ubnd ngày 06/9/2024 của ubnd thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi nhà nước thu hồi đất trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi một số điều của Quy định ban hành kèm theo Quyết định số 56/2024/QĐ-UBND ngày 06/9/2024 của UBND Thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi Nhà nước thu hồi đất trên địa bàn thành phố Hà Nội:\"}}",
+        "text": "Kiểm tra, hướng dẫn Ủy ban nhân dân cấp xã và đơn vị làm nhiệm vụ bồi thường, hỗ trợ, tái định cư thực hiện đúng trình tự, thủ tục bồi thường hỗ trợ và tái định cư và thực hiện đúng kế hoạch thu hồi đất, điều tra, khảo sát, đo đạc, kiểm đếm đã được phê duyệt."
+      },
+      {
+        "rank": 5,
+        "score": 0.6161,
+        "chunk_id": "183161_000002_ded6815a243b",
+        "doc_id": "183161",
+        "so_ky_hieu": "22/2025/NQ-HĐND",
+        "title": "Nghị quyết số 22/2025/NQ-HĐND Quy định tiêu chí cụ thể để xác định thửa đất nhỏ hẹp do tổ chức, hộ gia đình, cá nhân đang quản lý, sử dụng, nằm xen kẹt trong khu dân cư Nhà nước được phép thu hồi nhằm tạo quỹ đất đấu giá quyền sử dụng vào mục đích phát triển đô thị, thương mại- dịch vụ theo quy định về thu hồi đất để phát triển kinh tế- xã hội vì lợi ích quốc gia, công cộng trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Hội đồng nhân dân thành phố Hải Phòng ban hành Nghị quyết quy định tiêu chí cụ thể để xác định thửa đất nhỏ hẹp do tổ chức, hộ gia đình, cá nhân đang quản lý, sử dụng, nằm xen kẹt trong khu dân cư Nhà nước được phép thu hồi nhằm tạo quỹ đất đấu giá quyền sử dụng vào mục đích phát triển đô thị, thương mại- dịch vụ theo quy định về thu hồi đất để phát triển kinh tế- xã hội vì lợi ích quốc gia, công cộng trên địa bàn thành phố Hải Phòng."
+      },
+      {
+        "rank": 6,
+        "score": 0.6135,
+        "chunk_id": "185071_000001_0efb29ce38dd",
+        "doc_id": "185071",
+        "so_ky_hieu": "89/2025/NQ-HĐND",
+        "title": "Nghị quyết số 89/2025/NQ-HĐND Về việc sửa đổi, bổ sung một số nội dung tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Hội đồng nhân dân ban hành Nghị quyết về việc sửa đổi, bổ sung một số nội dung tại Nghị quyết số 69/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân Thành phố quy định một số chính sách về bồi thường, hỗ trợ, tái định cư khi thực hiện các dự án cải tạo, chỉnh trang đô thị; cải tạo, xây dựng lại nhà chung cư trên địa bàn thành phố Hà Nội (thực hiện khoản 6 và điểm c khoản 9 Điều 20; khoản 3 Điều 29 Luật Thủ đô số 39/2024/QH15)."
+      },
+      {
+        "rank": 7,
+        "score": 0.6125,
+        "chunk_id": "179324_000021_4806a5053a5d",
+        "doc_id": "179324",
+        "so_ky_hieu": "38/2025/QĐ-UBND",
+        "title": "Quyết định số 38/2025/QĐ-UBND Về việc sửa đổi, bổ sung một số điều của quy định ban hành kèm theo quyết định số 56/2024/qđ-ubnd ngày 06/9/2024 của ubnd thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi nhà nước thu hồi đất trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi một số điều của Quy định ban hành kèm theo Quyết định số 56/2024/QĐ-UBND ngày 06/9/2024 của UBND Thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi Nhà nước thu hồi đất trên địa bàn thành phố Hà Nội:\"}}",
+        "text": "Rà soát nhu cầu và quỹ nhà tái định cư, trình Ủy ban nhân dân Thành phố bố trí quỹ nhà tái định cư phục vụ nhu cầu tái định cư của các dự án."
+      },
+      {
+        "rank": 8,
+        "score": 0.6124,
+        "chunk_id": "179324_000023_e8d9867c9275",
+        "doc_id": "179324",
+        "so_ky_hieu": "38/2025/QĐ-UBND",
+        "title": "Quyết định số 38/2025/QĐ-UBND Về việc sửa đổi, bổ sung một số điều của quy định ban hành kèm theo quyết định số 56/2024/qđ-ubnd ngày 06/9/2024 của ubnd thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi nhà nước thu hồi đất trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi một số điều của Quy định ban hành kèm theo Quyết định số 56/2024/QĐ-UBND ngày 06/9/2024 của UBND Thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi Nhà nước thu hồi đất trên địa bàn thành phố Hà Nội:\"}}",
+        "text": "Tham mưu cho Ủy ban nhân dân Thành phố giải quyết khó khăn về nhà ở cho người bị thu hồi đất."
+      },
+      {
+        "rank": 9,
+        "score": 0.6081,
+        "chunk_id": "179324_000026_e7907ff14d1a",
+        "doc_id": "179324",
+        "so_ky_hieu": "38/2025/QĐ-UBND",
+        "title": "Quyết định số 38/2025/QĐ-UBND Về việc sửa đổi, bổ sung một số điều của quy định ban hành kèm theo quyết định số 56/2024/qđ-ubnd ngày 06/9/2024 của ubnd thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi nhà nước thu hồi đất trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi một số điều của Quy định ban hành kèm theo Quyết định số 56/2024/QĐ-UBND ngày 06/9/2024 của UBND Thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi Nhà nước thu hồi đất trên địa bàn thành phố Hà Nội:\"}}",
+        "text": "Hướng dẫn hoặc chủ trì giải quyết các vướng mắc liên quan đến nghĩa vụ thuế của tổ chức, hộ gia đình, cá nhân trong quá trình thực hiện công tác bồi thường, hỗ trợ, tái định cư."
+      },
+      {
+        "rank": 10,
+        "score": 0.6076,
+        "chunk_id": "179324_000027_444ca7455c29",
+        "doc_id": "179324",
+        "so_ky_hieu": "38/2025/QĐ-UBND",
+        "title": "Quyết định số 38/2025/QĐ-UBND Về việc sửa đổi, bổ sung một số điều của quy định ban hành kèm theo quyết định số 56/2024/qđ-ubnd ngày 06/9/2024 của ubnd thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi nhà nước thu hồi đất trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi một số điều của Quy định ban hành kèm theo Quyết định số 56/2024/QĐ-UBND ngày 06/9/2024 của UBND Thành phố quy định một số nội dung về bồi thường, hỗ trợ và tái định cư khi Nhà nước thu hồi đất trên địa bàn thành phố Hà Nội:\"}}",
+        "text": "Chủ trì phối hợp với Sở Tài chính, Sở Nông nghiệp và Môi trường, các Sở, ngành có liên quan giải quyết những vướng mắc về thực hiện nghĩa vụ tài chính của người bị thu hồi đất với Nhà nước."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy Nghị quyết 89/2025/NQ-HĐND (doc_id 185071) và Nghị quyết 69/2025/NQ-HĐND (doc_id 184171) quy định chính sách về bồi thường, hỗ trợ, tái định cư. Cần kiểm tra xem văn bản 89/2025 có bị sửa đổi/bãi bỏ trước ngày 2025-12-15 hay không thông qua get_relationships.",
+    "llm_ms": 944,
+    "tool_ms": 68,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185071",
+        "184171"
+      ],
+      "doc_ids_used": [
+        "185071",
+        "184171"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185071",
+        "so_ky_hieu": "89/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "5d5c3600-7525-11f1-9778-8b058efc6240",
+            "so_ky_hieu": "66/2026/NQ-HĐND",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "184171",
+        "so_ky_hieu": "69/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "185071",
+            "so_ky_hieu": "89/2025/NQ-HĐND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-26",
+            "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+            "affected_by": [
+              {
+                "document_id": "5d5c3600-7525-11f1-9778-8b058efc6240",
+                "so_ky_hieu": "66/2026/NQ-HĐND",
+                "relationship": "BAI_BO",
+                "direction": "incoming",
+                "ngay_co_hieu_luc": "2026-07-01",
+                "tinh_trang_hieu_luc": "Còn hiệu lực",
+                "affected_by": []
+              }
+            ]
+          },
+          {
+            "document_id": "5d5c3600-7525-11f1-9778-8b058efc6240",
+            "so_ky_hieu": "66/2026/NQ-HĐND",
+            "relationship": "THAY_THE",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3040,
+    "reasoning": "Đã tìm thấy văn bản gốc (69/2025/NQ-HĐND) và văn bản sửa đổi (89/2025/NQ-HĐND). Cần xác định tình trạng hiệu lực tại ngày 2025-12-15. Từ kết quả get_relationships: 69/2025/NQ-HĐND bị 89/2025/NQ-HĐND sửa đổi và hết hiệu lực toàn bộ từ 2025-12-26; 89/2025/NQ-HĐND bị 66/2026/NQ-HĐND bãi bỏ nhưng có hiệu lực từ 2026-07-01. Tại ngày 2025-12-15, 69/2025/NQ-HĐND còn hiệu lực nhưng đã được 89/2025/NQ-HĐND sửa đổi, 89/2025/NQ-HĐND chưa có hiệu lực (chưa đến ngày 2026-07-01). Cần trả lời dựa trên nội dung chunk đã đọc."
+  }
+]

@@ -1,0 +1,203 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về phân loại chất thải rắn sinh hoạt tại Ninh Bình",
+    "llm_ms": 1432,
+    "tool_ms": 16,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%quy định%' AND (title ILIKE '%Phân loại%' OR title ILIKE '%Chất thải%' OR so_ky_hieu ILIKE '%Ninh Bình%') ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-03.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Ninh Bình, ai quyết định lộ trình phân loại chất thải rắn sinh hoạt từ hộ gia đình, cá nhân?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 757,
+    "tool_ms": 298,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "quy định phân loại chất thải rắn sinh hoạt tại Ninh Bình",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7702,
+        "chunk_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d_000001_28588019cd74",
+        "doc_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d",
+        "so_ky_hieu": "78/2026/QĐ-UBND",
+        "title": "Quyết định số 78/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ-UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ- UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình.\"}}",
+        "text": "Bổ sung khoản 4 Điều 3:\n“4. Uỷ ban nhân dân tỉnh quyết định lộ trình phân loại chất thải rắn sinh hoạt từ hộ gia đình, cá nhân phù hợp với điều kiện thực tế của địa phương”"
+      },
+      {
+        "rank": 2,
+        "score": 0.7598,
+        "chunk_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d_000002_ef498923cf49",
+        "doc_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d",
+        "so_ky_hieu": "78/2026/QĐ-UBND",
+        "title": "Quyết định số 78/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ-UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ- UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình.\"}}",
+        "text": "Sửa đổi c khoản 1 Điều 8:\n“c) Uỷ ban nhân dân tỉnh giao Uỷ ban nhân dân cấp xã và Sở Nông nghiệp và Môi trường hoặc đơn vị được giao nhiệm vụ tổ chức lựa chọn cơ sở xử lý chất thải rắn sinh hoạt theo phân vùng lựa chọn đơn vị xử lý tại đề án thu gom, vận chuyển và xử lý chất thải rắn sinh hoạt trên địa bàn tỉnh được Uỷ ban nhân dân tỉnh phê duyệt và theo quy định pháp luật”"
+      },
+      {
+        "rank": 3,
+        "score": 0.7539,
+        "chunk_id": "183949_000008_cfc4e84489e8",
+        "doc_id": "183949",
+        "so_ky_hieu": "155/2025/QĐ-UBND",
+        "title": "Quyết định số 155/2025/QĐ-UBND Ban hành Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Quy định này quy định chi tiết về quản lý chất thải rắn sinh hoạt (sau đây viết tắt là CTRSH) trên địa bàn tỉnh Ninh Bình bao gồm: Phân loại, thu gom, vận chuyển và xử lý chất thải rắn sinh hoạt; tuyến đường vận chuyển và trách nhiệm của các cơ quan, tổ chức, hộ gia đình và cá nhân liên quan trong việc quản lý CTRSH."
+      },
+      {
+        "rank": 4,
+        "score": 0.7499,
+        "chunk_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d_000005_a829eb1ff67b",
+        "doc_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d",
+        "so_ky_hieu": "78/2026/QĐ-UBND",
+        "title": "Quyết định số 78/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ-UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ- UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình.\"}}",
+        "text": "Bổ sung điểm i khoản 1 Điều 14:\n“i) Tổ chức lựa chọn đơn vị cung ứng dịch vụ xử lý chất thải rắn sinh hoạt theo phân vùng lựa chọn đơn vị xử lý nêu tại đề án thu gom, vận chuyển và xử lý chất thải rắn sinh hoạt trên địa bàn tỉnh được Uỷ ban nhân dân tỉnh phê duyệt và theo quy định pháp luật.”"
+      },
+      {
+        "rank": 5,
+        "score": 0.7462,
+        "chunk_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d_000007_bc4a482a83d8",
+        "doc_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d",
+        "so_ky_hieu": "78/2026/QĐ-UBND",
+        "title": "Quyết định số 78/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ-UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ- UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình.\"}}",
+        "text": "Bổ sung khoản 18, 19, 20 Điều 15:\n“18. Định giá cụ thể theo tình hình thực tế tại địa phương đối với cơ quan, tổ chức, cơ sở sản xuất, kinh doanh, dịch vụ, khu sản xuất, kinh doanh, dịch vụ tập trung, cụm công nghiệp, hộ gia đình, cá nhân sử dụng dịch vụ thu gom, vận chuyển và xử lý chất thải rắn sinh hoạt (trong trường hợp được Uỷ ban nhân dân tỉnh phân cấp)."
+      },
+      {
+        "rank": 6,
+        "score": 0.7429,
+        "chunk_id": "185887_000002_abe518a11c85",
+        "doc_id": "185887",
+        "so_ky_hieu": "188/2025/QĐ-UBND",
+        "title": "Quyết định số 188/2025/QĐ-UBND Quy định quy trình kỹ thuật, định mức kinh tế - kỹ thuật thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt, vệ sinh công cộng trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Thông tư số 35/2024/TT-BTNMT ban hành quy trình kỹ thuật thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt;\nCăn cứ Thông tư số 36/2024/TT-BTNMT ban hành định mức kinh tế - kỹ thuật thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt;\nCăn cứ Thông tư số 03/2025/TT-BLĐTBXH quy định tiêu chuẩn phân loại lao động theo điều kiện lao động;\nCăn cứ Thông tư số 07/2025/TT-BNNMT quy định phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực môi trường và biến đổi khí hậu;\nTheo đề nghị của Giám đốc Sở Nông nghiệp và Môi trường;\nỦy ban nhân dân ban hành Quyết định quy định quy trình kỹ thuật, định mức kinh tế - kỹ thuật thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt, vệ sinh công cộng trên địa bàn tỉnh Ninh Bình."
+      },
+      {
+        "rank": 7,
+        "score": 0.7403,
+        "chunk_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d_000006_6b730756af5f",
+        "doc_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d",
+        "so_ky_hieu": "78/2026/QĐ-UBND",
+        "title": "Quyết định số 78/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ-UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ- UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình.\"}}",
+        "text": "Sửa đổi, bổ sung khoản 8 Điều 15:\n“8. Chủ động cân đối, bố trí kinh phí để thực hiện các nhiệm vụ được giao đạt hiệu quả. Tổ chức lựa chọn đơn vị cung ứng dịch vụ thu gom, vận chuyển chất thải rắn sinh hoạt trên địa bàn xử lý theo quy định pháp luật. Tổ chức lựa chọn đơn vị cung ứng dịch vụ xử lý chất thải rắn sinh hoạt theo phân vùng lựa chọn đơn vị xử lý tại đề án thu gom, vận chuyển và xử lý chất thải rắn sinh hoạt trên địa bàn tỉnh được Uỷ ban nhân dân tỉnh phê duyệt và theo quy định pháp luật”;"
+      },
+      {
+        "rank": 8,
+        "score": 0.7362,
+        "chunk_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d_000004_a942e275fa99",
+        "doc_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d",
+        "so_ky_hieu": "78/2026/QĐ-UBND",
+        "title": "Quyết định số 78/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ-UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ- UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình.\"}}",
+        "text": "Sửa đổi, bổ sung điểm e khoản 1 Điều 14:\n“e) Chủ trì, phối hợp với sở, ban, ngành có liên quan và Uỷ ban nhân dân các xã, phường tham mưu cho Uỷ ban nhân dân tỉnh định giá dịch vụ thu gom, vận chuyển và xử lý chất thải rắn sinh hoạt và dịch vụ vệ sinh công cộng trên địa bàn tỉnh theo quy định tại Điều 9 Quy định này (trừ trường hợp Uỷ ban nhân dân tỉnh phân cấp cho Uỷ ban nhân dân cấp xã); tham mưu cho Uỷ ban nhân dân tỉnh quy định cụ thể hình thức và mức kinh phí hộ gia đình, cá nhân phải chi trả cho công tác thu gom, vận chuyển và xử lý chất thải rắn sinh hoạt dựa trên khối lượng hoặc thể tích chất thải đã được phân loại (trong trường hợp được Uỷ ban nhân dân tỉnh giao nhiệm vụ).”"
+      },
+      {
+        "rank": 9,
+        "score": 0.7324,
+        "chunk_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d_000008_01ccf4239e28",
+        "doc_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d",
+        "so_ky_hieu": "78/2026/QĐ-UBND",
+        "title": "Quyết định số 78/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ-UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 19\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình ban hành kèm theo Quyết định số 155/2025/QĐ- UBND ngày 06/11/2025 của Uỷ ban nhân dân tỉnh Ninh Bình.\"}}",
+        "text": "Đầu tư xây dựng và tổ chức vận hành các mô hình thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt và vệ sinh công cộng trên địa bàn."
+      },
+      {
+        "rank": 10,
+        "score": 0.7323,
+        "chunk_id": "183949_000033_610ee679d3fd",
+        "doc_id": "183949",
+        "so_ky_hieu": "155/2025/QĐ-UBND",
+        "title": "Quyết định số 155/2025/QĐ-UBND Ban hành Quy định quản lý chất thải rắn sinh hoạt trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Lưu chứa tạm thời chất thải rắn sinh hoạt sau phân loại\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ THU GOM, VẬN CHUYỂN, XỬ LÝ VÀ QUẢN LÝ CHẤT THẢI RẮN SINH HOẠT\"}}",
+        "text": "Việc áp dụng quy định về sử dụng bao bì chứa, đựng chất thải rắn sinh hoạt được thực hiện sau khi Ủy ban nhân dân tỉnh Ninh Bình quyết định hình thức thu giá dịch vụ thu gom, vận chuyển và xử lý chất thải rắn sinh hoạt trên địa bàn tỉnh. Trong thời gian Ủy ban nhân dân tỉnh chưa quy định bắt buộc sử dụng bao bì chứa, đựng chất thải rắn sinh hoạt; cơ quan, tổ chức, hộ gia đình, cá nhân sử dụng bao bì thông thường hoặc thiết bị (thùng) lưu chứa để chứa, đựng chất thải rắn sinh hoạt đã phân loại như sau:"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản gốc (155/2025/QĐ-UBND) và văn bản sửa đổi (78/2026/QĐ-UBND). Cần kiểm tra xem 78/2026 có thay đổi/bãi bỏ điều khoản về lộ trình phân loại trước ngày 2026-07-03 hay không.",
+    "llm_ms": 1527,
+    "tool_ms": 83,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "183949",
+        "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d"
+      ],
+      "doc_ids_used": [
+        "183949",
+        "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "183949",
+        "so_ky_hieu": "155/2025/QĐ-UBND",
+        "affected_by": [
+          {
+            "document_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d",
+            "so_ky_hieu": "78/2026/QĐ-UBND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-03",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "7a7d2520-873e-11f1-b3fd-4dc7ad837f6d",
+        "so_ky_hieu": "78/2026/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3228,
+    "reasoning": "Tìm thấy văn bản Quyết định 78/2026/QĐ-UBND (còn hiệu lực tại 2026-07-03) bổ sung khoản 4 Điều 3 quy định: 'Uỷ ban nhân dân tỉnh quyết định lộ trình phân loại chất thải rắn sinh hoạt từ hộ gia đình, cá nhân phù hợp với điều kiện thực tế của địa phương'. Đây là căn cứ pháp lý trực tiếp trả lời câu hỏi."
+  }
+]

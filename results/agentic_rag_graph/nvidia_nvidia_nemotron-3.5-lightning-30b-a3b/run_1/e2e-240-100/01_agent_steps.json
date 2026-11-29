@@ -1,0 +1,186 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về mức lương theo tháng, tuần, ngày, giờ cho chuyên gia tư vấn để xác định quy đổi.",
+    "llm_ms": 8958,
+    "tool_ms": 47,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE d.title ILIKE '%lương%' AND d.loai_van_ban IN ('Thông tư', 'Nghị định', 'Quyết định', 'Luật') AND d.tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Mức lương theo tuần, theo ngày và theo giờ của chuyên gia tư vấn được xác định thế nào từ mức lương theo tháng?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến quy định lương cho chuyên gia tư vấn theo các dạng thời gian (tuần, ngày, giờ) dựa trên nội dung từ khóa",
+    "llm_ms": 917,
+    "tool_ms": 183,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "lương chuyên gia tư vấn tuần ngày giờ mức lương tháng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7657,
+        "chunk_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f_000009_e6fd16d60ce8",
+        "doc_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f",
+        "so_ky_hieu": "07/2026/TT-BNV",
+        "title": "Thông tư số 07/2026/TT-BNV Quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức lương của chuyên gia tư vấn\"}}",
+        "text": "Mức lương theo tuần áp dụng đối với chuyên gia tư vấn có thời gian làm việc đủ 6 ngày, được xác định trên cơ sở mức lương theo tháng quy định tại khoản 1 Điều này nhân với 12 tháng, chia cho 52 tuần."
+      },
+      {
+        "rank": 2,
+        "score": 0.7483,
+        "chunk_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f_000003_193c89dfe2ce",
+        "doc_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f",
+        "so_ky_hieu": "07/2026/TT-BNV",
+        "title": "Thông tư số 07/2026/TT-BNV Quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức lương của chuyên gia tư vấn\"}}",
+        "text": "Mức lương theo tháng áp dụng đối với chuyên gia tư vấn có thời gian làm việc đủ 26 ngày được quy định như sau:"
+      },
+      {
+        "rank": 3,
+        "score": 0.7437,
+        "chunk_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f_000010_82648d3dfbb7",
+        "doc_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f",
+        "so_ky_hieu": "07/2026/TT-BNV",
+        "title": "Thông tư số 07/2026/TT-BNV Quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức lương của chuyên gia tư vấn\"}}",
+        "text": "Mức lương theo ngày áp dụng đối với chuyên gia tư vấn có thời gian làm việc đủ 8 giờ, được xác định trên cơ sở mức lương theo tháng quy định tại khoản 1 Điều này chia cho 26 ngày."
+      },
+      {
+        "rank": 4,
+        "score": 0.7434,
+        "chunk_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f_000011_f942d4631d57",
+        "doc_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f",
+        "so_ky_hieu": "07/2026/TT-BNV",
+        "title": "Thông tư số 07/2026/TT-BNV Quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Mức lương của chuyên gia tư vấn\"}}",
+        "text": "Mức lương theo giờ áp dụng đối với chuyên gia tư vấn có thời gian làm việc dưới 8 giờ, được xác định trên cơ sở mức lương theo tháng quy định tại khoản 1 Điều này chia cho 26 ngày và chia cho 8 giờ."
+      },
+      {
+        "rank": 5,
+        "score": 0.7264,
+        "chunk_id": "184133_000020_a6a060990bdb",
+        "doc_id": "184133",
+        "so_ky_hieu": "77/2025/NQ-HĐND",
+        "title": "Nghị quyết số 77/2025/NQ-HĐND Quy định nội dung chi, mức chi khuyến khích tổ chức, cá nhân thực hiện dịch vụ công trực tuyến đối với các thủ tục hành chính thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "a) Chuyên gia tư vấn có bằng đại học và kinh nghiệm có từ 05 năm đến dưới 15 năm trong lĩnh vực Chuyển đổi số, cải cách thủ tục hành chính, tái cấu trúc thủ tục hành chính;\nb) Chuyên gia tư vấn có bằng thạc sĩ trở lên và có từ 03 năm đến dưới 05 năm kinh nghiệm trong chuyên ngành tư vấn.\n4. Mức 4, không quá 15.000.000 đồng/tháng áp dụng đối với chuyên gia tư vấn thuộc một trong các trường hợp sau đây:\na) Chuyên gia tư vấn và có từ 05 năm kinh nghiệm trong lĩnh vực Chuyển đổi số, cải cách thủ tục hành chính, tái cấu trúc thủ tục hành chính;\nb) Chuyên gia tư vấn có bằng thạc sĩ trở lên và có từ 03 năm kinh nghiệm trong lĩnh vực Chuyển đổi số, cải cách thủ tục hành chính, tái cấu trúc thủ tục hành chính.\nTrường hợp cần thiết, đối với nhiệm vụ quy mô lớn, kỹ thuật phức tạp, sử dụng công nghệ hiện đại đòi hỏi chuyên gia tư vấn có trình độ chuyên môn kỹ thuật đặc biệt, khả năng cung ứng của thị trường lao động Giám đốc Trung tâm phục vụ hành chính công báo cáo Chủ tịch Ủy ban nhân dân Thành phố xem xét, quyết định mức chi chuyên gia tư vấn cao hơn nhưng tối đa không quá 1,5 lần so với mức chi quy định tại Điều này.\nII. Mức chi theo tuần, theo ngày và theo giờ của chuyên gia tư vấn\n1. Mức chi theo tuần áp dụng đối với chuyên gia tư vấn làm việc từ 06 ngày trở lên nhưng không đủ một tháng được xác định trên cơ sở mức chi theo tháng quy định tại Mục I Phụ lục này nhân với 12 tháng, chia cho 52 tuần và nhân với hệ số 1,2.\n2. Mức chi theo ngày áp dụng đối với chuyên gia tư vấn làm việc …"
+      },
+      {
+        "rank": 6,
+        "score": 0.7084,
+        "chunk_id": "184133_000018_80d61176c419",
+        "doc_id": "184133",
+        "so_ky_hieu": "77/2025/NQ-HĐND",
+        "title": "Nghị quyết số 77/2025/NQ-HĐND Quy định nội dung chi, mức chi khuyến khích tổ chức, cá nhân thực hiện dịch vụ công trực tuyến đối với các thủ tục hành chính thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC II\nNỘI DUNG CHI, MỨC CHI THUÊ CHUYÊN GIA TƯ VẤN CHUYỂN ĐỔI SỐ, TÁI CẤU TRÚC QUY TRÌNH DỊCH VỤ CÔNG SỐ (Kèm theo Nghị quyết số 77/2025/NQ-HĐND ngày 27 tháng 11 năm 2025 của Hội đồng nhân dân thành phố Hà Nội)\nI. Nội dung chi, mức chi theo tháng của chuyên gia tư vấn\nMức chi theo tháng áp dụng đối với chuyên gia tư vấn trong nước (sau đây gọi là chuyên gia tư vấn) làm việc đủ thời gian theo tháng được quy định như sau:\n1. Mức 1, không quá 40.000.000 đồng/tháng áp dụng đối với chuyên gia tư vấn thuộc một trong các trường hợp sau đây:\na) Chuyên gia tư vấn có bằng Tiến sĩ trở lên đúng chuyên ngành tư vấn hoặc Thạc sĩ đúng chuyên ngành tư vấn có từ 08 năm kinh nghiệm trở lên trong lĩnh vực Chuyển đổi số, cải cách thủ tục hành chính, tái cấu trúc thủ tục hành chính;\nb) Chuyên gia tư vấn có bằng đại học đúng chuyên ngành tư vấn và có từ 15 năm kinh nghiệm trở lên trong lĩnh vực Chuyển đổi số, cải cách thủ tục hành chính, tái cấu trúc thủ tục hành chính;\nc) Chuyên gia tư vấn đảm nhiệm chức danh Trưởng nhóm tư vấn hoặc chủ trì tổ chức, điều hành nhiệm vụ thuộc hạng mục tư vấn lĩnh vực Chuyển đổi số, cải cách thủ tục hành chính, tái cấu trúc thủ tục hành chính.\n2. Mức 2, không quá 30.000.000 đồng/tháng áp dụng đối với chuyên gia tư vấn thuộc một trong các trường hợp sau đây:\na) Chuyên gia tư vấn có bằng đại học và kinh nghiệm từ 10 năm đến dưới 15 năm kinh nghiệm trong lĩnh vực Chuyển đổi số, cải cách thủ tục hành chính, tái cấu trúc thủ tục hành chính;\nb) Chuyên gia tư vấn có b…"
+      },
+      {
+        "rank": 7,
+        "score": 0.7054,
+        "chunk_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f_000004_da54359becc8",
+        "doc_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f",
+        "so_ky_hieu": "07/2026/TT-BNV",
+        "title": "Thông tư số 07/2026/TT-BNV Quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức lương của chuyên gia tư vấn\"}}",
+        "text": "Mức 1, không quá 70.000.000 đồng/tháng đối với một trong các trường hợp sau đây: chuyên gia tư vấn có bằng đại học, có chuyên môn được đào tạo phù hợp với chuyên ngành tư vấn và có từ 15 năm kinh nghiệm trở lên trong chuyên ngành tư vấn; hoặc chuyên gia tư vấn có bằng thạc sĩ trở lên, có chuyên môn được đào tạo phù hợp với chuyên ngành tư vấn và có từ 8 năm kinh nghiệm trở lên trong chuyên ngành tư vấn; hoặc chuyên gia tư vấn đảm nhiệm chức danh Trưởng nhóm tư vấn hoặc chủ trì tổ chức, điều hành gói thầu tư vấn."
+      },
+      {
+        "rank": 8,
+        "score": 0.7049,
+        "chunk_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f_000012_af5521131d1c",
+        "doc_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f",
+        "so_ky_hieu": "07/2026/TT-BNV",
+        "title": "Thông tư số 07/2026/TT-BNV Quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức lương của chuyên gia tư vấn\"}}",
+        "text": "Mức lương đối với chuyên gia tư vấn quy định tại khoản 1, khoản 2, khoản 3 và khoản 4 Điều này là mức tối đa, đã bao gồm tiền lương của những ngày nghỉ lễ, nghỉ tết, ngày nghỉ làm việc hưởng nguyên lương theo quy định của Bộ luật Lao động, chi phí đóng bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp và thuế thu nhập cá nhân thuộc trách nhiệm của người lao động theo quy định của pháp luật hiện hành về bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp và thuế thu nhập cá nhân; chưa bao gồm chi phí đóng bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp thuộc trách nhiệm của người sử dụng lao động theo quy định của pháp luật hiện hành về bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp và chi phí quản lý của đơn vị quản lý, sử dụng chuyên gia (nếu có), chi phí đi lại, khảo sát, thuê văn phòng làm việc, thông tin liên lạc và các chi phí khác để đảm bảo chuyên gia tư vấn thực hiện nhiệm vụ."
+      },
+      {
+        "rank": 9,
+        "score": 0.7036,
+        "chunk_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f_000005_8cc80aeee70c",
+        "doc_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f",
+        "so_ky_hieu": "07/2026/TT-BNV",
+        "title": "Thông tư số 07/2026/TT-BNV Quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức lương của chuyên gia tư vấn\"}}",
+        "text": "Mức 2, không quá 55.000.000 đồng/tháng đối với một trong các trường hợp sau đây: chuyên gia tư vấn có bằng đại học, có chuyên môn được đào tạo phù hợp với chuyên ngành tư vấn và có từ 10 đến dưới 15 năm kinh nghiệm trong chuyên ngành tư vấn; hoặc chuyên gia tư vấn có bằng thạc sĩ trở lên, có chuyên môn được đào tạo phù hợp với chuyên ngành tư vấn và có từ 5 đến dưới 8 năm kinh nghiệm trong chuyên ngành tư vấn; hoặc chuyên gia tư vấn đảm nhiệm chức danh chủ trì triển khai một hoặc một số hạng mục thuộc gói thầu tư vấn."
+      },
+      {
+        "rank": 10,
+        "score": 0.7009,
+        "chunk_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f_000006_2918d099c186",
+        "doc_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f",
+        "so_ky_hieu": "07/2026/TT-BNV",
+        "title": "Thông tư số 07/2026/TT-BNV Quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức lương của chuyên gia tư vấn\"}}",
+        "text": "Mức 3, không quá 40.000.000 đồng/tháng đối với một trong các trường hợp sau đây: chuyên gia tư vấn có bằng đại học, có chuyên môn được đào tạo phù hợp với chuyên ngành tư vấn và có từ 5 đến dưới 10 năm kinh nghiệm trong chuyên ngành tư vấn; hoặc chuyên gia tư vấn có bằng thạc sĩ trở lên, có chuyên môn được đào tạo phù hợp với chuyên ngành tư vấn và có từ 3 đến dưới 5 năm kinh nghiệm trong chuyên ngành tư vấn."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản Thông tư 07/2026/TT-BNV (doc_id: d41c64d0-5037-11f1-98f3-db53da8a4c6f) chứa các quy định cụ thể về mức lương theo tuần/ngày/giờ. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-01 hay không.",
+    "llm_ms": 1568,
+    "tool_ms": 34,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "d41c64d0-5037-11f1-98f3-db53da8a4c6f"
+      ],
+      "doc_ids_used": [
+        "d41c64d0-5037-11f1-98f3-db53da8a4c6f"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "d41c64d0-5037-11f1-98f3-db53da8a4c6f",
+        "so_ky_hieu": "07/2026/TT-BNV",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3665,
+    "reasoning": "Đã tìm thấy đầy đủ thông tin trong Thông tư 07/2026/TT-BNV: Mức lương theo tuần = (mức theo tháng × 12) / 52; Mức lương theo ngày = (mức theo tháng) / 26; Mức lương theo giờ = (mức theo tháng) / 26 / 8."
+  }
+]

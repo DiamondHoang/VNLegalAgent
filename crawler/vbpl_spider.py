@@ -1,4 +1,4 @@
-"""Scrapy spider for the VBPL Next.js catalog and detail gateway."""
+"""Scrapy spider for the Next.js catalog and document details from the VBPL API."""
 
 from __future__ import annotations
 
@@ -65,8 +65,8 @@ class Vbpl2026Spider(scrapy.Spider):
         for item in catalog["items"]:
             doc_id = str(item.get("id") or "")
             issued = date_from_portal(item.get("issueDate"))
-            # An unknown catalog date must be checked through the detail API;
-            # otherwise a portal date-format change silently yields zero docs.
+            # Recheck unrecognized catalog dates through the detail API to avoid
+            # missing documents when the portal changes its date format.
             if doc_id and (issued is None or issued >= self.cutoff):
                 request = self._detail_request(doc_id)
                 if request:

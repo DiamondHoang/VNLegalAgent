@@ -1,4 +1,4 @@
-"""Output schema and normalization helpers for VBPL gateway payloads."""
+"""Output field definitions and normalization of VBPL API responses."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def date_from_portal(value: Any) -> date | None:
             return datetime.strptime(text, fmt).date()
         except ValueError:
             pass
-    # Catalog dates may contain an explicit UTC offset, e.g. ``+07:00``.
+    # Catalog dates may include a timezone offset such as ``+07:00``.
     try:
         return datetime.fromisoformat(text.replace("Z", "+00:00")).date()
     except ValueError:
@@ -61,7 +61,7 @@ def unwrap_catalog(text: str) -> dict[str, Any] | None:
 
 
 def document_item(document: dict[str, Any], fallback_id: str) -> dict[str, Any]:
-    """Convert a detail payload into an intermediate item for Parquet output."""
+    """Convert document details into an intermediate record for Parquet storage."""
     doc_id = str(document.get("id") or fallback_id)
     issues, majors = document.get("documentIssues") or [], document.get("documentMajors") or []
     fields, references = document.get("documentFields") or [], document.get("references") or []

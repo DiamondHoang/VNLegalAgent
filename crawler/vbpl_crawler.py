@@ -1,4 +1,4 @@
-"""Backward-compatible CLI entry point for the VBPL 2026 crawler."""
+"""Command-line entry point for the VBPL 2026 crawler, preserving legacy invocation."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ DEFAULT_OUTPUT = ROOT / "data" / "raw"
 
 
 def main() -> None:
-    # Windows consoles may default to cp1252; all CLI messages are Vietnamese.
+    # Use UTF-8 to display Vietnamese correctly in Windows terminals.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
@@ -42,8 +42,7 @@ def main() -> None:
     existing_ids = [str(row["id"]) for row in read_table(args.output_dir / "metadata.parquet", ["id"])]
     close_reason: dict[str, str] = {}
     process = CrawlerProcess({"LOG_LEVEL": "INFO", "JOBDIR": str(job_dir), "FEEDS": {
-        # Supplying an encoding also makes Scrapy's JSON-lines exporter emit
-        # Unicode characters directly instead of JSON \\uXXXX escapes.
+        # Write Vietnamese characters directly to JSONL instead of \\uXXXX escapes.
         str(checkpoint_file): {
             "format": "jsonlines",
             "encoding": "utf-8",

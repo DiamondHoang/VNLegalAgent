@@ -1,0 +1,321 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về việc đổi giấy phép lái xe nước ngoài sang Việt Nam theo số hiệu hoặc từ khóa.",
+    "llm_ms": 1462,
+    "tool_ms": 48,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%giấy phép lái xe%' OR title ILIKE '%đổi giấy phép lái xe%' OR so_ky_hieu ILIKE '%lái xe%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Người nước ngoài làm việc, học tập tại Việt Nam có giấy phép lái xe nước ngoài còn hạn thì có được đổi sang giấy phép lái xe Việt Nam không và cần giấy tờ gì?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 627,
+    "tool_ms": 319,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "đổi giấy phép lái xe nước ngoài sang giấy phép lái xe Việt Nam",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7563,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000245_01743af3c3a0",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Người Việt Nam (mang quốc tịch Việt Nam) trong thời gian cư trú, học tập, làm việc ở nước ngoài liên tục từ 03 tháng trở lên được cơ quan có thẩm quyền nước ngoài cấp giấy phép lái xe quốc gia, còn thời hạn sử dụng, nếu có nhu cầu lái xe tại Việt Nam được xét đổi sang hạng giấy phép lái xe tương ứng của Việt Nam;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7542,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000248_cc31ae5244f5",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Bản dịch giấy phép lái xe nước ngoài ra tiếng Việt được bảo chứng chất lượng dịch thuật của cơ quan Công chứng tại Việt Nam hoặc bản dịch của cơ quan đại diện Việt Nam ở nước ngoài mà người dịch làm việc, đóng dấu giáp lai với bản sao giấy phép lái xe;"
+      },
+      {
+        "rank": 3,
+        "score": 0.7416,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000244_f1f4e5c5eb6d",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Người nước ngoài cư trú, làm việc, học tập tại Việt Nam có giấy phép lái xe quốc gia còn thời hạn sử dụng và có một trong các giấy tờ sau: giấy chứng minh thư ngoại giao, giấy chứng minh thư công vụ, thị thực hoặc thẻ tạm trú còn thời hạn từ 90 ngày trở lên, thẻ thường trú còn giá trị nếu có nhu cầu lái xe ở Việt Nam được xét đổi sang hạng giấy phép lái xe tương ứng của Việt Nam phù hợp với thời hạn giấy phép lái xe, thị thực, thẻ tạm trú hoặc thẻ thường trú được cấp;"
+      },
+      {
+        "rank": 4,
+        "score": 0.739,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000260_43104400fe92",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Giấy phép lái xe quốc gia cấp cho người đổi được điều khiển nhiều hạng xe khác nhau được đổi sang giấy phép lái xe Việt Nam để điều khiển các hạng xe tương ứng."
+      },
+      {
+        "rank": 5,
+        "score": 0.7303,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000252_f2f5fe233433",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Cá nhân nộp trực tiếp 01 bộ hồ sơ theo quy định tại khoản 2 Điều này đến Phòng Cảnh sát giao thông hoặc Công an cấp xã nơi được bố trí điểm tiếp nhận hồ sơ hoặc trực tuyến tại Cổng Dịch vụ công quốc gia.\nTrường hợp nộp hồ sơ trực tiếp cá nhân chụp ảnh trực tiếp hoặc sử dụng ảnh tại dữ liệu căn cước hoặc gửi ảnh chân dung, nền trắng, kích thước 3 cm x 4 cm tại nơi tiếp nhận hồ sơ và phải xuất trình bản chính các hồ sơ nêu trên (trừ các bản chính đã gửi) để đối chiếu và phải hoàn thành nghĩa vụ nộp lệ phí theo quy định.\nTrường hợp nộp hồ sơ trực tuyến tại Cổng Dịch vụ công quốc gia , sử dụng ảnh tại dữ liệu căn cước hoặc cá nhân tự cập nhật ảnh, cá nhân kê khai theo hướng dẫn, phải chịu trách nhiệm về tính chính xác, tính hợp pháp của nội dung đã kê khai và phải hoàn thành nghĩa vụ nộp lệ phí đổi giấy phép lái xe thông qua chức năng thanh toán của Cổng Dịch vụ công quốc gia theo quy định và nộp phí sử dụng dịch vụ khác theo nhu cầu của cá nhân;"
+      },
+      {
+        "rank": 6,
+        "score": 0.7278,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000253_b404cba15747",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Trường hợp phát hiện có nghi vấn về việc nhập cảnh, cư trú của người nước ngoài tại Việt Nam và việc đào tạo, sát hạch, cấp giấy phép lái xe tại nước ngoài cơ quan đổi giấy phép lái xe có văn bản đề nghị Bộ Ngoại giao, Cục Quản lý xuất nhập cảnh, Phòng Quản lý xuất nhập cảnh thuộc Công an cấp tỉnh xác minh;"
+      },
+      {
+        "rank": 7,
+        "score": 0.7202,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000198_7cea110e7cd1",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Người Việt Nam, người nước ngoài đã có giấy phép lái xe do cơ quan có thẩm quyền của Việt Nam cấp trước khi hết hạn nếu có nhu cầu được đổi giấy phép lái xe;"
+      },
+      {
+        "rank": 8,
+        "score": 0.7198,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000273_f2a23421f2db",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Lưu trữ hồ sơ đổi giấy phép lái xe\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Bản dịch giấy phép lái xe nước ngoài ra tiếng Việt được bảo chứng chất lượng dịch thuật của cơ quan công chứng tại Việt Nam hoặc bản dịch của cơ quan đại diện Việt Nam ở nước ngoài mà người dịch làm việc, đóng dấu giáp lai với bản sao giấy phép lái xe;"
+      },
+      {
+        "rank": 9,
+        "score": 0.7182,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000259_3965db56dc3e",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Thời hạn sử dụng giấy phép lái xe Việt Nam đổi cho người nước ngoài phù hợp với thời hạn ghi tại một trong các giấy tờ quy định tại điểm a khoản 1 Điều này phù hợp với thời hạn sử dụng giấy phép lái xe nước ngoài nhưng không vượt quá thời hạn quy định của giấy phép lái xe Việt Nam;"
+      },
+      {
+        "rank": 10,
+        "score": 0.7136,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000256_609a3ae123ed",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Việc trả giấy phép lái xe được thực hiện tại cơ quan tiếp nhận hồ sơ hoặc thông qua dịch vụ bưu chính theo yêu cầu của cá nhân."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản Thông tư 108/2026/TT-BCA (doc_id: 6423e210...) quy định đổi giấy phép lái xe cho người nước ngoài. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-01 hay không.",
+    "llm_ms": 1284,
+    "tool_ms": 31,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a"
+      ],
+      "doc_ids_used": [
+        "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm nội dung về giấy tờ cần nộp và quy trình đổi để cung cấp câu trả lời đầy đủ",
+    "llm_ms": 1235,
+    "tool_ms": 184,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hồ sơ giấy tờ cần nộp đổi giấy phép lái xe nước ngoài",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7664,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000252_f2f5fe233433",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Cá nhân nộp trực tiếp 01 bộ hồ sơ theo quy định tại khoản 2 Điều này đến Phòng Cảnh sát giao thông hoặc Công an cấp xã nơi được bố trí điểm tiếp nhận hồ sơ hoặc trực tuyến tại Cổng Dịch vụ công quốc gia.\nTrường hợp nộp hồ sơ trực tiếp cá nhân chụp ảnh trực tiếp hoặc sử dụng ảnh tại dữ liệu căn cước hoặc gửi ảnh chân dung, nền trắng, kích thước 3 cm x 4 cm tại nơi tiếp nhận hồ sơ và phải xuất trình bản chính các hồ sơ nêu trên (trừ các bản chính đã gửi) để đối chiếu và phải hoàn thành nghĩa vụ nộp lệ phí theo quy định.\nTrường hợp nộp hồ sơ trực tuyến tại Cổng Dịch vụ công quốc gia , sử dụng ảnh tại dữ liệu căn cước hoặc cá nhân tự cập nhật ảnh, cá nhân kê khai theo hướng dẫn, phải chịu trách nhiệm về tính chính xác, tính hợp pháp của nội dung đã kê khai và phải hoàn thành nghĩa vụ nộp lệ phí đổi giấy phép lái xe thông qua chức năng thanh toán của Cổng Dịch vụ công quốc gia theo quy định và nộp phí sử dụng dịch vụ khác theo nhu cầu của cá nhân;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7649,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000250_f3fa79285e3a",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Bản sao hoặc bản sao điện tử một trong các giấy tờ sau: chứng minh thư ngoại giao, giấy chứng minh thư công vụ, thị thực hoặc thẻ tạm trú còn thời hạn từ 90 ngày trở lên, thẻ thường trú còn giá trị (đối với người nước ngoài). Trường hợp cá nhân thực hiện thủ tục nộp bản sao, bản sao điện tử không có chứng thực thì phải xuất trình bản chính để đối chiếu; trường hợp cá nhân nộp bản sao, bản sao điện tử có giá trị sử dụng thay bản chính theo quy định của pháp luật về chứng thực thì không phải xuất trình bản chính."
+      },
+      {
+        "rank": 3,
+        "score": 0.7575,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000247_4cdcfb8c54fd",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Hồ sơ bao gồm:"
+      },
+      {
+        "rank": 4,
+        "score": 0.7536,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000257_19f972bd6c8b",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Hồ sơ đổi giấy phép lái xe được giao cho người lái xe tự bảo quản là hồ sơ gốc, gồm các tài liệu quy định tại khoản 2 Điều này và giấy phép lái xe nước ngoài, trừ các giấy tờ quy định tại khoản 3 Điều 26 Thông tư này."
+      },
+      {
+        "rank": 5,
+        "score": 0.7399,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000243_9e7cfa332947",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Yêu cầu đối với việc đổi giấy phép lái xe của nước ngoài"
+      },
+      {
+        "rank": 6,
+        "score": 0.7235,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000254_43fab5c2ba8f",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Trường hợp hồ sơ giấy phép lái xe hợp lệ, Phòng Cảnh sát giao thông hoặc Công an cấp xã nơi được bố trí điểm tiếp nhận nhập thông tin điện tử, in phiếu hẹn trả kết quả; trường hợp không đổi giấy phép lái xe thì phải trả lời bằng văn bản và nêu rõ lý do;"
+      },
+      {
+        "rank": 7,
+        "score": 0.7222,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000244_f1f4e5c5eb6d",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Người nước ngoài cư trú, làm việc, học tập tại Việt Nam có giấy phép lái xe quốc gia còn thời hạn sử dụng và có một trong các giấy tờ sau: giấy chứng minh thư ngoại giao, giấy chứng minh thư công vụ, thị thực hoặc thẻ tạm trú còn thời hạn từ 90 ngày trở lên, thẻ thường trú còn giá trị nếu có nhu cầu lái xe ở Việt Nam được xét đổi sang hạng giấy phép lái xe tương ứng của Việt Nam phù hợp với thời hạn giấy phép lái xe, thị thực, thẻ tạm trú hoặc thẻ thường trú được cấp;"
+      },
+      {
+        "rank": 8,
+        "score": 0.7166,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000272_bc70b4a000de",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Lưu trữ hồ sơ đổi giấy phép lái xe\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Hồ sơ đổi giấy phép lái xe của người nước ngoài"
+      },
+      {
+        "rank": 9,
+        "score": 0.7155,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000248_cc31ae5244f5",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Bản dịch giấy phép lái xe nước ngoài ra tiếng Việt được bảo chứng chất lượng dịch thuật của cơ quan Công chứng tại Việt Nam hoặc bản dịch của cơ quan đại diện Việt Nam ở nước ngoài mà người dịch làm việc, đóng dấu giáp lai với bản sao giấy phép lái xe;"
+      },
+      {
+        "rank": 10,
+        "score": 0.7126,
+        "chunk_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a_000251_86b8ed34e8aa",
+        "doc_id": "6423e210-7ffe-11f1-a6e4-33cf5e12fa5a",
+        "so_ky_hieu": "108/2026/TT-BCA",
+        "title": "Thông tư số 108/2026/TT-BCA Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đổi giấy phép lái xe của nước ngoài\"}, \"tiêu_đề\": \"CẤP, ĐỔI, CẤP LẠI, THU HỒI GIẤY PHÉP LÁI XE\"}}",
+        "text": "Trình tự thực hiện"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 5456,
+    "reasoning": "Đã tìm thấy văn bản Thông tư 108/2026/TT-BCA (Còn hiệu lực tại 2026-07-01) quy định người nước ngoài làm việc/ học tập tại Việt Nam có giấy phép lái xe quốc gia còn hạn được đổi sang GPLX Việt Nam. Cần giấy tờ: bản dịch GPLX (công chứng/đại diện Việt Nam), giấy chứng minh thư/giấy chứng minh thư công vụ/ thị thực/ thẻ tạm trú còn hạn từ 90 ngày/ thẻ thường trú. Hồ sơ nộp tại Phòng Cảnh sát giao thông/ Công an cấp xã hoặc trực tuyến Cổng Dịch vụ công quốc gia."
+  }
+]

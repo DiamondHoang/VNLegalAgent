@@ -1,0 +1,498 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về thời hạn kiểm tra đăng ký kinh doanh tại Phú Thọ do Sở Tài chính thực hiện",
+    "llm_ms": 1383,
+    "tool_ms": 10,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%kiểm tra%' AND (title ILIKE '%Phú Thọ%' OR so_ky_hieu ILIKE '%Phú Thọ%') OR content_text ILIKE '%Phú Thọ%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-05.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Phú Thọ, cuộc kiểm tra về đăng ký kinh doanh do Sở Tài chính thực hiện có thời hạn tối đa bao lâu và được gia hạn như thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sai cột content_text trong bảng documents, cần JOIN với document_chunks để tìm nội dung. Sửa câu truy vấn.",
+    "llm_ms": 1414,
+    "tool_ms": 1702,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.loai_van_ban ILIKE '%kiểm tra%' AND (d.title ILIKE '%Phú Thọ%' OR d.so_ky_hieu ILIKE '%Phú Thọ%') OR c.content_text ILIKE '%Phú Thọ%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "4fea1d00-6aaf-11f1-aa3d-23bcd86c9b04",
+        "title": "Thông tư số 78/2026/TT-BCA Quy định chi tiết một số điều của Luật Phòng không nhân dân",
+        "so_ky_hieu": "78/2026/TT-BCA",
+        "ngay_co_hieu_luc": "2026-07-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "185184",
+        "title": "Sửa đổi, bổ sung một số nội dung của Thông tư liên tịch số 11/2005/TTLT-BNV-BLĐTBXH-BTC-UBDT ngày 05 tháng 01 năm 2005 của Bộ trưởng Bộ Nội vụ, Bộ trưởng Bộ Lao động - Thương binh và Xã hội, Bộ trưởng Bộ Tài chính và Bộ trưởng, Chủ nhiệm Ủy ban Dân tộc về hướng dẫn thực hiện chế độ phụ cấp khu vực",
+        "so_ky_hieu": "23/2025/TT-BNV",
+        "ngay_co_hieu_luc": "2026-01-01",
+        "ngay_het_hieu_luc": "2026-07-01",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+      },
+      {
+        "id": "185184",
+        "title": "Sửa đổi, bổ sung một số nội dung của Thông tư liên tịch số 11/2005/TTLT-BNV-BLĐTBXH-BTC-UBDT ngày 05 tháng 01 năm 2005 của Bộ trưởng Bộ Nội vụ, Bộ trưởng Bộ Lao động - Thương binh và Xã hội, Bộ trưởng Bộ Tài chính và Bộ trưởng, Chủ nhiệm Ủy ban Dân tộc về hướng dẫn thực hiện chế độ phụ cấp khu vực",
+        "so_ky_hieu": "23/2025/TT-BNV",
+        "ngay_co_hieu_luc": "2026-01-01",
+        "ngay_het_hieu_luc": "2026-07-01",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+      },
+      {
+        "id": "185184",
+        "title": "Sửa đổi, bổ sung một số nội dung của Thông tư liên tịch số 11/2005/TTLT-BNV-BLĐTBXH-BTC-UBDT ngày 05 tháng 01 năm 2005 của Bộ trưởng Bộ Nội vụ, Bộ trưởng Bộ Lao động - Thương binh và Xã hội, Bộ trưởng Bộ Tài chính và Bộ trưởng, Chủ nhiệm Ủy ban Dân tộc về hướng dẫn thực hiện chế độ phụ cấp khu vực",
+        "so_ky_hieu": "23/2025/TT-BNV",
+        "ngay_co_hieu_luc": "2026-01-01",
+        "ngay_het_hieu_luc": "2026-07-01",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+      },
+      {
+        "id": "5eb17270-8710-11f1-9190-431ce8f80d40",
+        "title": "Quyết định số 42/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động  Quỹ đầu tư phát triển tỉnh Phú Thọ",
+        "so_ky_hieu": "42/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "5eb17270-8710-11f1-9190-431ce8f80d40",
+        "title": "Quyết định số 42/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động  Quỹ đầu tư phát triển tỉnh Phú Thọ",
+        "so_ky_hieu": "42/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "22f8fc60-8712-11f1-a399-1f4249dbf578",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ bảo lãnh tín dụng cho doanh nghiệp nhỏ và vừa tỉnh Phú Thọ",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "aee9c160-8bc1-11f1-a232-057125fe017c",
+        "title": "Nghị định số 241/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 165/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ quy định chi tiết, hướng dẫn thi hành một số điều của Luật Đường bộ và và Điều 77 Luật Trật tự, an toàn giao thông đường bộ",
+        "so_ky_hieu": "241/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "184562",
+        "title": "Nghị quyết số 66/2025/NQ-HĐND Quy định mức hỗ trợ hàng tháng đối với nhân viên y tế  tổ dân phố thuộc các phường trên địa bàn tỉnh Phú Thọ",
+        "so_ky_hieu": "66/2025/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "95daeb70-93fc-11f1-a478-7f7469f5a8d1",
+        "title": "Thông tư số 17/2026/TT-BNV Ban hành đơn giá dịch vụ sự nghiệp công sử dụng Quỹ bảo hiểm thất nghiệp",
+        "so_ky_hieu": "17/2026/TT-BNV",
+        "ngay_co_hieu_luc": "2026-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu nội dung về quy định thời hạn kiểm tra đăng ký kinh doanh tại Phú Thọ cần đọc nội dung đoạn văn bản (content_text) trong document_chunks, cột này không có trong documents nên dùng semantic_search để tìm chunk liên quan đến từ khóa.",
+    "llm_ms": 1362,
+    "tool_ms": 277,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn kiểm tra đăng ký kinh doanh Phú Thọ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7891,
+        "chunk_id": "b18e4750-6edf-11f1-9401-c9bac6169d06_000002_e509de9eaaf4",
+        "doc_id": "b18e4750-6edf-11f1-9401-c9bac6169d06",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND Sửa đổi bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số  112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số 112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ:\"}}",
+        "text": "Sửa đổi, bổ sung điểm a, điểm b khoản 3 Điều 4 như sau:\n“a) Cuộc kiểm tra về đăng ký kinh doanh do Sở Tài chính thực hiện thì thời hạn kiểm tra không quá 10 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày."
+      },
+      {
+        "rank": 2,
+        "score": 0.7747,
+        "chunk_id": "b18e4750-6edf-11f1-9401-c9bac6169d06_000003_84c68052bb9e",
+        "doc_id": "b18e4750-6edf-11f1-9401-c9bac6169d06",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND Sửa đổi bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số  112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số 112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ:\"}}",
+        "text": "Cuộc kiểm tra về đăng ký kinh doanh do Uỷ ban nhân dân cấp xã, phường thực hiện thì thời hạn kiểm tra không quá 07 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 03 ngày.”"
+      },
+      {
+        "rank": 3,
+        "score": 0.6842,
+        "chunk_id": "b18e4750-6edf-11f1-9401-c9bac6169d06_000004_3ecda672036b",
+        "doc_id": "b18e4750-6edf-11f1-9401-c9bac6169d06",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND Sửa đổi bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số  112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số 112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ:\"}}",
+        "text": "Sửa đổi, bổ sung điểm a khoản 2 Điều 6 như sau:\n“a) Kiểm tra khi có dấu hiệu vi phạm hoặc Chủ tịch Ủy ban nhân dân giao và trong trường hợp cần thiết theo yêu cầu quản lý nhà nước thì xây dựng kế hoạch kiểm tra chuyên đề trình Chủ tịch Ủy ban nhân dân cùng cấp phê duyệt; ban hành và tổ chức thực hiện kế hoạch.”"
+      },
+      {
+        "rank": 4,
+        "score": 0.6695,
+        "chunk_id": "b18e4750-6edf-11f1-9401-c9bac6169d06_000005_cd125238eeed",
+        "doc_id": "b18e4750-6edf-11f1-9401-c9bac6169d06",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND Sửa đổi bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số  112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số 112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ:\"}}",
+        "text": "Sửa đổi, bổ sung điểm a khoản 1 Điều 7 như sau:\n“a) Khi phát hiện có dấu hiệu vi phạm pháp luật hoặc sự cố, sự kiện, dấu hiệu bất thường theo quy định của pháp luật chuyên ngành;”"
+      },
+      {
+        "rank": 5,
+        "score": 0.6441,
+        "chunk_id": "01b7a010-9b7b-11f1-8e6f-cf270b40da72_000007_a962f160f030",
+        "doc_id": "01b7a010-9b7b-11f1-8e6f-cf270b40da72",
+        "so_ky_hieu": "59/2026/QĐ-UBND",
+        "title": "Quyết định 59/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 29/2026/QĐ-UBND ngày 13/4/2026 của Ủy ban nhân dân tỉnh Khánh hòa ban hành quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Khánh Hòa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 29/2026/QĐ-UBND ngày 13 tháng 4 năm 2026 của Ủy ban nhân dân tỉnh Khánh Hòa ban hành quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Khánh Hòa\"}}",
+        "text": "Cuộc kiểm tra của Thủ trưởng cơ quan đăng ký kinh doanh cấp tỉnh thực hiện thì thời hạn kiểm tra không quá 10 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày."
+      },
+      {
+        "rank": 6,
+        "score": 0.6432,
+        "chunk_id": "184026_000000_58ffe162ab98",
+        "doc_id": "184026",
+        "so_ky_hieu": "112/2025/QĐ-UBND",
+        "title": "Quyết định số 112/2025/QĐ-UBND Ban hành Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương ngày 16/6/2025;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15; được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Doanh nghiệp số 59/2020/QH14; được sửa đổi, bổ sung bởi Luật số 76/2025/QH15;\nCăn cứ Luật Thanh tra số 84/2025/QH15;\nCăn cứ Luật Xử lý vi phạm hành chính số 15/2012/QH13; được sửa đổi, bổ sung bởi Luật số 88/2025/QH15;\nCăn cứ Nghị định số 122/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ quy định về xử phạt vi phạm hành chính trong lĩnh vực kế hoạch và đầu tư;\nCăn cứ Nghị định số 168/2025/NĐ-CP ngày 30 tháng 06 năm 2025 của Chính phủ về đăng ký doanh nghiệp;\nCăn cứ Nghị định số 47/2021/NĐ-CP ngày 01 tháng 4 năm 2021 của Chính phủ quy định chi tiết một số điều của Luật Doanh nghiệp;\nCăn cứ Nghị định số 216/2025/NĐ-CP ngày 05 tháng 8 năm 2025 của Chính phủ quy định một số điều và biện pháp thi hành Luật Thanh tra;\nCăn cứ Nghị định 217/2025/NĐ-CP ngày 05 tháng 8 năm 2025 của Chính phủ về hoạt động kiểm tra chuyên ngành;\nTheo đề nghị của Giám đốc Sở Tài chính tại Tờ trình số 394/TTr-STC ngày 20 tháng 11 năm 2025;\nUỷ ban nhân dân ban hành Quyết định ban hành quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ."
+      },
+      {
+        "rank": 7,
+        "score": 0.635,
+        "chunk_id": "187431_000029_f9f97340e723",
+        "doc_id": "187431",
+        "so_ky_hieu": "20/2026/QĐ-UBND",
+        "title": "Quyết định số 20/2026/QĐ-UBND Ban hành Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Địa điểm và thời hạn kiểm tra\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Cuộc kiểm tra nội dung về đăng ký kinh doanh do Sở Tài chính thực hiện thì thời hạn kiểm tra không quá 10 ngày làm việc, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày làm việc;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6347,
+        "chunk_id": "01b7a010-9b7b-11f1-8e6f-cf270b40da72_000008_5793ca9a3e65",
+        "doc_id": "01b7a010-9b7b-11f1-8e6f-cf270b40da72",
+        "so_ky_hieu": "59/2026/QĐ-UBND",
+        "title": "Quyết định 59/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 29/2026/QĐ-UBND ngày 13/4/2026 của Ủy ban nhân dân tỉnh Khánh hòa ban hành quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Khánh Hòa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 29/2026/QĐ-UBND ngày 13 tháng 4 năm 2026 của Ủy ban nhân dân tỉnh Khánh Hòa ban hành quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Khánh Hòa\"}}",
+        "text": "Cuộc kiểm tra của Chủ tịch Ủy ban nhân dân cấp xã, Thủ trưởng cơ quan đăng ký kinh doanh cấp xã thực hiện thì thời hạn kiểm tra không quá 07 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 03 ngày."
+      },
+      {
+        "rank": 9,
+        "score": 0.6344,
+        "chunk_id": "184026_000016_6230f376accf",
+        "doc_id": "184026",
+        "so_ky_hieu": "112/2025/QĐ-UBND",
+        "title": "Quyết định số 112/2025/QĐ-UBND Ban hành Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hình thức, địa điểm và thời hạn kiểm tra, tần xuất kiểm tra\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Cuộc kiểm tra về đăng ký kinh doanh đối với doanh nghiệp của Sở Tài chính thực hiện thì thời hạn kiểm tra không quá 10 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày."
+      },
+      {
+        "rank": 10,
+        "score": 0.6299,
+        "chunk_id": "186887_000113_22bd8b80fdf8",
+        "doc_id": "186887",
+        "so_ky_hieu": "11/2026/QĐ-UBND",
+        "title": "Quyết định số 11/2026/QĐ-UBND Ban hành Quy chế phối hợp giữa các cơ quan quản lý nhà nước đối với doanh nghiệp, hộ kinh doanh và quy định quy trình kiểm tra nội dung đăng ký kinh doanh trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục I\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hình thức, địa điểm và thời hạn kiểm tra, tần xuất kiểm tra\"}, \"tiêu_đề\": \"THẨM QUYỀN, NHIỆM VỤ, QUYỀN HẠN TRONG HOẠT ĐỘNG KIỂM TRA VỀ ĐĂNG KÝ KINH DOANH\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"QUY TRÌNH KIỂM TRA NỘI DUNG ĐĂNG KÝ KINH DOANH\"}}",
+        "text": "Cuộc kiểm tra về đăng ký kinh doanh đối với doanh nghiệp của Cơ quan đăng ký kinh doanh thuộc Sở Tài chính thực hiện thì thời hạn kiểm tra không quá 10 ngày làm việc, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày làm việc."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản Quyết định số 27/2026/QĐ-UBND (doc_id: b18e4750-6edf-11f1-9401-c9bac6169d06) chứa nội dung cụ thể về thời hạn kiểm tra đăng ký kinh doanh tại Phú Thọ. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-05 hay không.",
+    "llm_ms": 1558,
+    "tool_ms": 76,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "b18e4750-6edf-11f1-9401-c9bac6169d06"
+      ],
+      "doc_ids_used": [
+        "b18e4750-6edf-11f1-9401-c9bac6169d06"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "b18e4750-6edf-11f1-9401-c9bac6169d06",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung chi tiết khác về thời hạn kiểm tra tại Phú Thọ để so sánh và xác nhận chính xác nhất cho câu hỏi về Sở Tài chính.",
+    "llm_ms": 2582,
+    "tool_ms": 236,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn kiểm tra đăng ký kinh doanh Sở Tài chính Phú Thọ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7971,
+        "chunk_id": "b18e4750-6edf-11f1-9401-c9bac6169d06_000002_e509de9eaaf4",
+        "doc_id": "b18e4750-6edf-11f1-9401-c9bac6169d06",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND Sửa đổi bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số  112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số 112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ:\"}}",
+        "text": "Sửa đổi, bổ sung điểm a, điểm b khoản 3 Điều 4 như sau:\n“a) Cuộc kiểm tra về đăng ký kinh doanh do Sở Tài chính thực hiện thì thời hạn kiểm tra không quá 10 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày."
+      },
+      {
+        "rank": 2,
+        "score": 0.7661,
+        "chunk_id": "b18e4750-6edf-11f1-9401-c9bac6169d06_000003_84c68052bb9e",
+        "doc_id": "b18e4750-6edf-11f1-9401-c9bac6169d06",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND Sửa đổi bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số  112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số 112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ:\"}}",
+        "text": "Cuộc kiểm tra về đăng ký kinh doanh do Uỷ ban nhân dân cấp xã, phường thực hiện thì thời hạn kiểm tra không quá 07 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 03 ngày.”"
+      },
+      {
+        "rank": 3,
+        "score": 0.6792,
+        "chunk_id": "187431_000029_f9f97340e723",
+        "doc_id": "187431",
+        "so_ky_hieu": "20/2026/QĐ-UBND",
+        "title": "Quyết định số 20/2026/QĐ-UBND Ban hành Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Địa điểm và thời hạn kiểm tra\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Cuộc kiểm tra nội dung về đăng ký kinh doanh do Sở Tài chính thực hiện thì thời hạn kiểm tra không quá 10 ngày làm việc, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày làm việc;"
+      },
+      {
+        "rank": 4,
+        "score": 0.678,
+        "chunk_id": "b18e4750-6edf-11f1-9401-c9bac6169d06_000004_3ecda672036b",
+        "doc_id": "b18e4750-6edf-11f1-9401-c9bac6169d06",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND Sửa đổi bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số  112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số 112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ:\"}}",
+        "text": "Sửa đổi, bổ sung điểm a khoản 2 Điều 6 như sau:\n“a) Kiểm tra khi có dấu hiệu vi phạm hoặc Chủ tịch Ủy ban nhân dân giao và trong trường hợp cần thiết theo yêu cầu quản lý nhà nước thì xây dựng kế hoạch kiểm tra chuyên đề trình Chủ tịch Ủy ban nhân dân cùng cấp phê duyệt; ban hành và tổ chức thực hiện kế hoạch.”"
+      },
+      {
+        "rank": 5,
+        "score": 0.6758,
+        "chunk_id": "184026_000016_6230f376accf",
+        "doc_id": "184026",
+        "so_ky_hieu": "112/2025/QĐ-UBND",
+        "title": "Quyết định số 112/2025/QĐ-UBND Ban hành Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hình thức, địa điểm và thời hạn kiểm tra, tần xuất kiểm tra\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Cuộc kiểm tra về đăng ký kinh doanh đối với doanh nghiệp của Sở Tài chính thực hiện thì thời hạn kiểm tra không quá 10 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày."
+      },
+      {
+        "rank": 6,
+        "score": 0.6648,
+        "chunk_id": "b18e4750-6edf-11f1-9401-c9bac6169d06_000005_cd125238eeed",
+        "doc_id": "b18e4750-6edf-11f1-9401-c9bac6169d06",
+        "so_ky_hieu": "27/2026/QĐ-UBND",
+        "title": "Quyết định số 27/2026/QĐ-UBND Sửa đổi bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số  112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Phú Thọ ban hành kèm theo Quyết định số 112/2025/QĐ-UBND ngày 28/11/2025 của UBND tỉnh Phú Thọ:\"}}",
+        "text": "Sửa đổi, bổ sung điểm a khoản 1 Điều 7 như sau:\n“a) Khi phát hiện có dấu hiệu vi phạm pháp luật hoặc sự cố, sự kiện, dấu hiệu bất thường theo quy định của pháp luật chuyên ngành;”"
+      },
+      {
+        "rank": 7,
+        "score": 0.6631,
+        "chunk_id": "186887_000113_22bd8b80fdf8",
+        "doc_id": "186887",
+        "so_ky_hieu": "11/2026/QĐ-UBND",
+        "title": "Quyết định số 11/2026/QĐ-UBND Ban hành Quy chế phối hợp giữa các cơ quan quản lý nhà nước đối với doanh nghiệp, hộ kinh doanh và quy định quy trình kiểm tra nội dung đăng ký kinh doanh trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục I\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hình thức, địa điểm và thời hạn kiểm tra, tần xuất kiểm tra\"}, \"tiêu_đề\": \"THẨM QUYỀN, NHIỆM VỤ, QUYỀN HẠN TRONG HOẠT ĐỘNG KIỂM TRA VỀ ĐĂNG KÝ KINH DOANH\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"QUY TRÌNH KIỂM TRA NỘI DUNG ĐĂNG KÝ KINH DOANH\"}}",
+        "text": "Cuộc kiểm tra về đăng ký kinh doanh đối với doanh nghiệp của Cơ quan đăng ký kinh doanh thuộc Sở Tài chính thực hiện thì thời hạn kiểm tra không quá 10 ngày làm việc, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày làm việc."
+      },
+      {
+        "rank": 8,
+        "score": 0.6532,
+        "chunk_id": "01b7a010-9b7b-11f1-8e6f-cf270b40da72_000007_a962f160f030",
+        "doc_id": "01b7a010-9b7b-11f1-8e6f-cf270b40da72",
+        "so_ky_hieu": "59/2026/QĐ-UBND",
+        "title": "Quyết định 59/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 29/2026/QĐ-UBND ngày 13/4/2026 của Ủy ban nhân dân tỉnh Khánh hòa ban hành quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Khánh Hòa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 29/2026/QĐ-UBND ngày 13 tháng 4 năm 2026 của Ủy ban nhân dân tỉnh Khánh Hòa ban hành quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Khánh Hòa\"}}",
+        "text": "Cuộc kiểm tra của Thủ trưởng cơ quan đăng ký kinh doanh cấp tỉnh thực hiện thì thời hạn kiểm tra không quá 10 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày."
+      },
+      {
+        "rank": 9,
+        "score": 0.6523,
+        "chunk_id": "01b7a010-9b7b-11f1-8e6f-cf270b40da72_000006_bf0e046f1b4b",
+        "doc_id": "01b7a010-9b7b-11f1-8e6f-cf270b40da72",
+        "so_ky_hieu": "59/2026/QĐ-UBND",
+        "title": "Quyết định 59/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 29/2026/QĐ-UBND ngày 13/4/2026 của Ủy ban nhân dân tỉnh Khánh hòa ban hành quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Khánh Hòa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 29/2026/QĐ-UBND ngày 13 tháng 4 năm 2026 của Ủy ban nhân dân tỉnh Khánh Hòa ban hành quy trình kiểm tra nội dung về đăng ký kinh doanh trên địa bàn tỉnh Khánh Hòa\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau:\n“1. Cuộc kiểm tra của Chủ tịch Ủy ban nhân dân tỉnh, Giám đốc Sở Tài chính thực hiện thì thời hạn kiểm tra không quá 10 ngày, trường hợp phức tạp hoặc địa bàn đi lại khó khăn thì được gia hạn một lần không quá 05 ngày."
+      },
+      {
+        "rank": 10,
+        "score": 0.6432,
+        "chunk_id": "187287_000024_8bd4c54166ca",
+        "doc_id": "187287",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "title": "Quyết định số 08/2026/QĐ-UBND Ban hành Quy trình kiểm tra nội dung \nvề đăng ký kinh doanh trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thời hạn và tần suất\"}, \"tiêu_đề\": \"THẨM QUYỀN, HÌNH THỨC, THỜI GIAN VÀ TẦN SUẤT KIỂM TRA\"}}",
+        "text": "Thời hạn kiểm tra\nThời gian làm việc giữa Cơ quan đăng ký kinh doanh và đối tượng được kiểm tra: Tối đa 03 ngày làm việc đối với hộ kinh doanh, 05 ngày đối với doanh nghiệp."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2911,
+    "reasoning": "Đã tìm thấy văn bản quy định cụ thể tại tỉnh Phú Thọ (Quyết định 27/2026/QĐ-UBND). Thông tư 78/2026/TT-BCA ngày 20-7-2026 (vượt quá ngày 5-7-2026 xét) không liên quan đến nội dung này. Kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ. Cần cung cấp câu trả lời chính xác từ nội dung chunk đã đọc."
+  }
+]

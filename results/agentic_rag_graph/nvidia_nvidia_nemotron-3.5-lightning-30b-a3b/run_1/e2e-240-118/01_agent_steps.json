@@ -1,0 +1,321 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về trợ cấp cho người tham gia công tác bảo đảm an nịn, trật tự ở cơ sở tại tỉnh Hưng Yên, tập trung vào điều khoản về thời gian công tác (15 năm, 5-15 năm, 1-5 năm).",
+    "llm_ms": 1558,
+    "tool_ms": 27,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%trợ cấp%' AND (title ILIKE '%Hưng Yên%' OR title ILIKE '%Bảo đảm%' OR so_ky_hieu ILIKE '%Hưng Yên%') AND tinh_trang_hieu_luc != 'DA_BI_BAI_BO' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Hưng Yên, người tham gia công tác bảo đảm an ninh, trật tự ở cơ sở khi thôi tham gia được trợ cấp thế nào nếu có thời gian công tác từ đủ 15 năm, từ 05 đến dưới 15 năm và từ 01 đến dưới 05 năm?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 615,
+    "tool_ms": 218,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trợ cấp an ninh trật tự cơ sở công tác bảo đảm Hưng Yên",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6791,
+        "chunk_id": "185152_000001_d1ad4bcf0d67",
+        "doc_id": "185152",
+        "so_ky_hieu": "803/2025/NQ-HĐND",
+        "title": "Nghị quyết số 803/2025/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Hưng Yên; Báo cáo thẩm tra số 428/BC-BPC ngày 07 tháng 12 năm 2025 của Ban Pháp chế Hội đồng nhân dân tỉnh; ý kiến thảo luận và kết quả biểu quyết của các vị đại biểu Hội đồng nhân dân tỉnh tại kỳ họp."
+      },
+      {
+        "rank": 2,
+        "score": 0.678,
+        "chunk_id": "185152_000002_4051c1c21153",
+        "doc_id": "185152",
+        "so_ky_hieu": "803/2025/NQ-HĐND",
+        "title": "Nghị quyết số 803/2025/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Hội đồng nhân dân tỉnh ban hành Nghị quyết quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên."
+      },
+      {
+        "rank": 3,
+        "score": 0.6513,
+        "chunk_id": "185152_000003_f84bebb78ec4",
+        "doc_id": "185152",
+        "so_ky_hieu": "803/2025/NQ-HĐND",
+        "title": "Nghị quyết số 803/2025/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}}",
+        "text": "Phạm vi điều chỉnh\nNghị quyết này quy định tiêu chí thành lập, tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên."
+      },
+      {
+        "rank": 4,
+        "score": 0.6486,
+        "chunk_id": "181726_000001_9a3e6860c3f9",
+        "doc_id": "181726",
+        "so_ky_hieu": "52/2025/QĐ-UBND",
+        "title": "Quyết định số 52/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Trung tâm Bảo trợ xã hội tổng hợp Hưng Yên thuộc Sở Y tế tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Vị trí và chức năng\"}}",
+        "text": "Trung tâm Bảo trợ xã hội tổng hợp Hưng Yên (sau đây gọi tắt là Trung tâm) là đơn vị sự nghiệp công lập thuộc Sở Y tế, có chức năng tiếp nhận, quản lý, chăm sóc, nuôi dưỡng các đối tượng bảo trợ xã hội hoặc đối tượng cần trợ giúp xã hội và thực hiện việc tư vấn, chăm sóc khẩn cấp hoặc hỗ trợ những điều kiện cần thiết khác cho đối tượng cần trợ giúp xã hội theo quy định của pháp luật."
+      },
+      {
+        "rank": 5,
+        "score": 0.6357,
+        "chunk_id": "185152_000007_6eb179aba5eb",
+        "doc_id": "185152",
+        "so_ky_hieu": "803/2025/NQ-HĐND",
+        "title": "Nghị quyết số 803/2025/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Quy định tiêu chí thành lập, tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên\"}}",
+        "text": "Thực hiện theo Điều 2 Nghị quyết số 07/2024/NQ-HĐND của Hội đồng nhân dân tỉnh Thái Bình (cũ) quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự và chế độ chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Thái Bình và Điều 2 Nghị quyết số 456/2024/NQ-HĐND của Hội đồng nhân dân tỉnh Hưng Yên (cũ) quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Hưng Yên."
+      },
+      {
+        "rank": 6,
+        "score": 0.629,
+        "chunk_id": "185152_000000_ee7c1fac2a94",
+        "doc_id": "185152",
+        "so_ky_hieu": "803/2025/NQ-HĐND",
+        "title": "Nghị quyết số 803/2025/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Bảo hiểm xã hội số 41/2024/QH15;\nCăn cứ Luật Bảo hiểm y tế số 25/2008/QH12;\nCăn cứ Luật sửa đổi, bổ sung một số điều của Luật Bảo hiểm y tế số 51/2024/QH15;\nCăn cứ Luật Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở số 30/2023/QH15;\nCăn cứ Nghị định số 33/2023/NĐ-CP của Chính phủ quy định về cán bộ, công chức cấp xã và người hoạt động không chuyên trách ở cấp xã, ở thôn, tổ dân phố;\nCăn cứ Nghị định số 40/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở;\nCăn cứ Nghị định số 159/2025/NĐ-CP của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm xã hội về bảo hiểm xã hội tự nguyện;\nCăn cứ Nghị định số 188/2025/NĐ-CP của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm y tế;\nCăn cứ Thông tư số 14/2024/TT-BCA của Bộ trưởng Bộ Công an quy định chi tiết thi hành một số điều của Luật Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở;\nThực hiện Thông báo số 150-TB/TU ngày 06 tháng 12 năm 2025 ý kiến của Ban Thường vụ Tỉnh ủy về việc quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Hưng Yên;\nXét Tờ trình số 115/TTr-UBND ngày 07 tháng 12 năm 2025 của Ủy ban nhân dân tỉnh về việc đề…"
+      },
+      {
+        "rank": 7,
+        "score": 0.6198,
+        "chunk_id": "182537_000001_6f274fe6187a",
+        "doc_id": "182537",
+        "so_ky_hieu": "61/2025/QĐ-UBND",
+        "title": "Quyết định số 61/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Trung tâm Phục vụ hành chính công tỉnh Hưng Yên thuộc Văn phòng Ủy ban nhân dân tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Vị trí, chức năng\"}}",
+        "text": "Trung tâm Phục vụ hành chính công tỉnh Hưng Yên (sau đây gọi tắt là Trung tâm) là tổ chức hành chính thuộc Văn phòng Ủy ban nhân dân tỉnh Hưng Yên, thực hiện chức năng tham mưu giúp Chánh Văn phòng Ủy ban nhân dân tỉnh tham mưu, giúp Ủy ban nhân dân tỉnh, Chủ tịch Ủy ban nhân dân tỉnh quản lý nhà nước theo thẩm quyền về công tác kiểm soát thủ tục hành chính; cải cách thủ tục hành chính; thực hiện thủ tục hành chính trên môi trường điện tử; thực hiện cơ chế một cửa, một cửa liên thông; là đầu mối tập trung để thực hiện việc tiếp nhận, số hóa hồ sơ, giám sát, đôn đốc việc giải quyết thủ tục hành chính và trả kết quả cho tổ chức, cá nhân; theo dõi, giám sát, kiểm tra, đánh giá chất lượng phục vụ tổ chức, cá nhân trong thực hiện thủ tục hành chính, cung cấp dịch vụ công trên địa bàn tỉnh."
+      },
+      {
+        "rank": 8,
+        "score": 0.6106,
+        "chunk_id": "181716_000001_7deb11317fb7",
+        "doc_id": "181716",
+        "so_ky_hieu": "41/2025/QĐ-UBND",
+        "title": "Quyết định số 41/2025/QĐ-UBND Quy định chức năng nhiệm vụ, quyền hạn và cơ cấu tổ chức của Trung tâm Điều dưỡng, chăm sóc người có công thuộc Sở Nội vụ tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "hạn và cơ cấu tổ chức của Trung tâm Điều dưỡng, chăm sóc người có công thuộc Sở Nội vụ tỉnh Hưng Yên."
+      },
+      {
+        "rank": 9,
+        "score": 0.6082,
+        "chunk_id": "181740_000009_cafc64d540b4",
+        "doc_id": "181740",
+        "so_ky_hieu": "730/2025/NQ-HĐND",
+        "title": "Nghị quyết số 730/2025/NQ-HĐND Quy định chính sách hỗ trợ cho cán bộ, công chức, viên chức và người lao động thuộc tỉnh Thái Bình (trước đây) sang trung tâm hành chính - chính trị tỉnh Hưng Yên làm việc ở các cơ quan cấp tỉnh sau khi sắp xếp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc hỗ trợ\"}}",
+        "text": "Đối tượng được hỗ trợ là người phải di chuyển từ tỉnh Thái Bình (trước đây) đến trung tâm hành chính - chính trị tỉnh Hưng Yên làm việc ở các cơ quan cấp tỉnh sau khi sắp xếp."
+      },
+      {
+        "rank": 10,
+        "score": 0.6068,
+        "chunk_id": "187331_000001_5e6a313254c3",
+        "doc_id": "187331",
+        "so_ky_hieu": "09/2026/QĐ-CTUBND",
+        "title": "Quyết định số 09/2026/QĐ-CTUBND Ban hành Quy chế phối hợp thực hiện công tác khuyến nông trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "trên địa bàn tỉnh Hưng Yên."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản chính là Nghị quyết 803/2025/NQ-HĐND về Tổ bảo vệ an ninh trật tự tại Hưng Yên. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-01-01 không.",
+    "llm_ms": 1001,
+    "tool_ms": 18,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185152"
+      ],
+      "doc_ids_used": [
+        "185152"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185152",
+        "so_ky_hieu": "803/2025/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung chi tiết về quy định trợ cấp cho thành viên Tổ bảo vệ an ninh, trật tự theo Nghị quyết 803/2025/NQ-HĐND tại tỉnh Hưng Yên",
+    "llm_ms": 1003,
+    "tool_ms": 271,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trợ cấp thành viên Tổ bảo vệ an ninh trật tự cơ sở quy định thời gian công tác 15 năm dưới 15 năm dưới 5 năm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.8235,
+        "chunk_id": "185152_000020_e993d4640d41",
+        "doc_id": "185152",
+        "so_ky_hieu": "803/2025/NQ-HĐND",
+        "title": "Nghị quyết số 803/2025/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quy định chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự khi nghỉ công tác vì lý do chính đáng\"}}",
+        "text": "Có thời gian tham gia công tác bảo đảm an ninh, trật tự ở cơ sở liên tục từ đủ 05 năm đến dưới 15 năm: cứ mỗi năm công tác được hưởng trợ cấp bằng 1,0 lần của mức hỗ trợ hằng tháng hiện hưởng."
+      },
+      {
+        "rank": 2,
+        "score": 0.8223,
+        "chunk_id": "43010370-8633-11f1-89a5-ddda3a5fa97d_000033_c4948d4a1119",
+        "doc_id": "43010370-8633-11f1-89a5-ddda3a5fa97d",
+        "so_ky_hieu": "67/2026/NQ-HĐND",
+        "title": "Nghị quyết số 67/2026/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, mức bồi dưỡng và một số chế độ, chính sách cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quy định chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự khi nghỉ công tác vì lý do chính đáng\"}}",
+        "text": "Có thời gian tham gia công tác bảo đảm an ninh, trật tự ở cơ sở liên tục từ đủ 05 năm đến dưới 15 năm: Cứ mỗi năm công tác được hưởng trợ cấp bằng 1,0 lần của mức hỗ trợ hằng tháng hiện hưởng;"
+      },
+      {
+        "rank": 3,
+        "score": 0.8127,
+        "chunk_id": "185152_000019_5d0654864270",
+        "doc_id": "185152",
+        "so_ky_hieu": "803/2025/NQ-HĐND",
+        "title": "Nghị quyết số 803/2025/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quy định chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự khi nghỉ công tác vì lý do chính đáng\"}}",
+        "text": "Có thời gian tham gia công tác bảo đảm an ninh, trật tự ở cơ sở liên tục từ đủ 15 năm trở lên: cứ mỗi năm công tác được hưởng trợ cấp bằng 1,5 lần của mức hỗ trợ hằng tháng hiện hưởng."
+      },
+      {
+        "rank": 4,
+        "score": 0.8107,
+        "chunk_id": "185152_000021_3e3ef6e75cc9",
+        "doc_id": "185152",
+        "so_ky_hieu": "803/2025/NQ-HĐND",
+        "title": "Nghị quyết số 803/2025/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và một số chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quy định chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự khi nghỉ công tác vì lý do chính đáng\"}}",
+        "text": "Có thời gian tham gia công tác bảo đảm an ninh, trật tự ở cơ sở liên tục từ đủ 01 năm đến dưới 05 năm: cứ mỗi năm công tác được hưởng trợ cấp bằng 0,5 lần của mức hỗ trợ hằng tháng hiện hưởng."
+      },
+      {
+        "rank": 5,
+        "score": 0.8092,
+        "chunk_id": "43010370-8633-11f1-89a5-ddda3a5fa97d_000034_d8ee717848c0",
+        "doc_id": "43010370-8633-11f1-89a5-ddda3a5fa97d",
+        "so_ky_hieu": "67/2026/NQ-HĐND",
+        "title": "Nghị quyết số 67/2026/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, mức bồi dưỡng và một số chế độ, chính sách cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quy định chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự khi nghỉ công tác vì lý do chính đáng\"}}",
+        "text": "Có thời gian tham gia công tác bảo đảm an ninh, trật tự ở cơ sở liên tục từ đủ 01 năm đến dưới 05 năm: Cứ mỗi năm công tác được hưởng trợ cấp bằng 0,5 lần của mức hỗ trợ hằng tháng hiện hưởng."
+      },
+      {
+        "rank": 6,
+        "score": 0.8092,
+        "chunk_id": "43010370-8633-11f1-89a5-ddda3a5fa97d_000032_d1feb79278b9",
+        "doc_id": "43010370-8633-11f1-89a5-ddda3a5fa97d",
+        "so_ky_hieu": "67/2026/NQ-HĐND",
+        "title": "Nghị quyết số 67/2026/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, mức bồi dưỡng và một số chế độ, chính sách cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quy định chế độ, chính sách đối với thành viên Tổ bảo vệ an ninh, trật tự khi nghỉ công tác vì lý do chính đáng\"}}",
+        "text": "Có thời gian tham gia công tác bảo đảm an ninh, trật tự ở cơ sở liên tục từ đủ 15 năm trở lên: Cứ mỗi năm công tác được hưởng trợ cấp bằng 1,5 lần của mức hỗ trợ hằng tháng hiện hưởng;"
+      },
+      {
+        "rank": 7,
+        "score": 0.7543,
+        "chunk_id": "185959_000031_775f2c407d28",
+        "doc_id": "185959",
+        "so_ky_hieu": "43/2025/NQ-HĐND",
+        "title": "Nghị quyết số 43/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng, trợ cấp và các mức chi khác bảo đảm điều kiện hoạt động đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ, trợ cấp đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở chưa tham gia bảo hiểm xã hội bị tai nạn làm suy giảm khả năng lao động theo kết luận của Hội đồng giám định y khoa, bị tai nạn chết trong thời gian thực hiện nhiệm vụ theo sự phân công, kế hoạch của cấp có thẩm quyền hoặc khi được điều động, huy động thực hiện nhiệm vụ\"}}",
+        "text": "Thân nhân được hưởng trợ cấp tiền tuất một lần được tính theo số năm tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở, cứ mỗi năm tính bằng 0,75 tháng mức hỗ trợ hàng tháng được hưởng. Thời gian công tác để tính trợ cấp tiền tuất một lần được tính theo năm (đủ 12 tháng); trường hợp có tháng lẻ được tính tròn theo nguyên tắc từ đủ 01 tháng đến dưới 06 tháng được tính bằng ½ năm, trên 06 tháng được tính bằng 01 năm công tác."
+      },
+      {
+        "rank": 8,
+        "score": 0.7427,
+        "chunk_id": "c1282950-7697-11f1-a249-5bf0aac5b0f2_000030_61df94f6077e",
+        "doc_id": "c1282950-7697-11f1-a249-5bf0aac5b0f2",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Ban hành Quy định về tiêu chí thành lập, tiêu chí số lượng thành viên và các chế độ, chính sách, điều kiện bảo đảm hoạt động của Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hỗ trợ thôi việc đối với thành viên của Tổ bảo vệ an ninh, trật tự\"}, \"tiêu_đề\": \"CHẾ ĐỘ HỖ TRỢ, BỒI DƯỠNG THÀNH VIÊN\"}}",
+        "text": "Thành viên của Tổ bảo vệ an ninh, trật tự có thời gian công tác liên tục từ đủ 05 năm trở lên không tiếp tục tham gia lực lượng bảo vệ an ninh, trật tự ở cơ sở, được cơ quan có thẩm quyền quyết định cho thôi việc thì được hỗ trợ một lần. Mỗi năm công tác được hỗ trợ bằng 1/2 tổng mức hỗ trợ của một tháng trước khi có quyết định cho thôi việc (gồm tiền hỗ trợ thường xuyên hàng tháng và tiền hỗ trợ theo trình độ đào tạo quy định tại khoản 1, khoản 2 Điều 4 của Quy định này)."
+      },
+      {
+        "rank": 9,
+        "score": 0.7386,
+        "chunk_id": "c1282950-7697-11f1-a249-5bf0aac5b0f2_000029_4f86d4cfa28c",
+        "doc_id": "c1282950-7697-11f1-a249-5bf0aac5b0f2",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Ban hành Quy định về tiêu chí thành lập, tiêu chí số lượng thành viên và các chế độ, chính sách, điều kiện bảo đảm hoạt động của Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ thôi việc đối với thành viên của Tổ bảo vệ an ninh, trật tự\"}, \"tiêu_đề\": \"CHẾ ĐỘ HỖ TRỢ, BỒI DƯỠNG THÀNH VIÊN\"}}",
+        "text": "Thành viên của Tổ bảo vệ an ninh, trật tự có thời gian công tác liên tục từ đủ 12 tháng đến dưới 05 năm không tiếp tục tham gia lực lượng bảo vệ an ninh, trật tự ở cơ sở, được cơ quan có thẩm quyền quyết định cho thôi việc thì được hỗ trợ một lần. Mỗi năm công tác được hỗ trợ bằng 1/3 tổng mức hỗ trợ thường xuyên của một tháng trước khi có quyết định cho thôi việc (gồm tiền hỗ trợ thường xuyên hàng tháng và tiền hỗ trợ theo trình độ đào tạo quy định tại khoản 1, khoản 2 Điều 4 của Quy định này)."
+      },
+      {
+        "rank": 10,
+        "score": 0.737,
+        "chunk_id": "183184_000005_565fdef8a116",
+        "doc_id": "183184",
+        "so_ky_hieu": "14/2025/NQ-HĐND",
+        "title": "Nghị quyết số 14/2025/NQ-HĐND quy định chính sách, chế độ trợ cấp một lần đối với người làm việc ngoài chỉ tiêu biên chế tại các Hội do Đảng, Nhà nước giao nhiệm vụ ở cấp tỉnh, cấp huyện trước thời điểm ngày 01 tháng 7 năm 2025 chịu sự tác động do thực hiện sắp xếp tổ chức bộ máy, đơn vị hành chính các cấp theo Kết luận số 183-KL/TW của Bộ Chính trị, Ban Bí thư trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức trợ cấp một lần\"}}",
+        "text": "Đối với người có thời gian công tác tại Hội dưới 05 năm thì được trợ cấp 05 tháng tiền lương hiện hưởng."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3166,
+    "reasoning": "Đã tìm thấy đầy đủ nội dung quy định trợ cấp theo thời gian công tác trong Nghị quyết 803/2025/NQ-HĐND tại tỉnh Hưng Yên. Cần tổng hợp 3 trường hợp: đủ 15 năm (1,5 lần), từ 5-15 năm (1,0 lần), từ 1-5 năm (0,5 lần)."
+  }
+]

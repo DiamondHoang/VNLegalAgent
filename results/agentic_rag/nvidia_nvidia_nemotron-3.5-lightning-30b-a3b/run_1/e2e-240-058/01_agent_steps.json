@@ -1,0 +1,337 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về người lao động nước ngoài trong các vị trí nhà quản lý, Giám đốc điều hành, chuyên gia, lao động kỹ thuật để xác định định nghĩa pháp lý.",
+    "llm_ms": 3106,
+    "tool_ms": 13,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%người lao động nước%' OR title ILIKE '%lao động nước%' OR so_ky_hieu ILIKE '%lao động nước%' OR content_text ILIKE '%lao động nước%') AND (title ILIKE '%quản lý%' OR title ILIKE '%giám đốc%' OR title ILIKE '%chuyên gia%' OR title ILIKE '%kỹ thuật%') AND tinh_trang_hieu_luc != 'DA_BI_XOA' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-08-07.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Người lao động nước ngoài làm việc ở vị trí nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật được hiểu như thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về người lao động nước ngoài trong các vị trí quản lý, Giám đốc điều hành, chuyên gia, kỹ thuật.",
+    "llm_ms": 1520,
+    "tool_ms": 128,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%người lao động nước%' OR d.title ILIKE '%lao động nước%' OR d.so_ky_hieu ILIKE '%lao động nước%') AND (d.title ILIKE '%quản lý%' OR d.title ILIKE '%giám đốc%' OR d.title ILIKE '%chuyên gia%' OR d.title ILIKE '%kỹ thuật%') AND d.tinh_trang_hieu_luc != 'DA_BI_XOA' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "eeacae50-6dd2-11f1-a3c7-e771794d39db",
+        "title": "Quyết định số 47/2026/QĐ-UBND Ban hành Quy chế phối hợp quản lý người lao động nước ngoài làm việc trên địa bàn thành phố Hải Phòng",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản (chunks) liên quan đến khái niệm 'người lao động nước ngoài' trong các vị trí quản lý, giám đốc, chuyên gia, kỹ thuật từ kho Qdrant.",
+    "llm_ms": 783,
+    "tool_ms": 354,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "người lao động nước ngoài vị trí nhà quản lý giám đốc điều hành chuyên gia kỹ thuật",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6855,
+        "chunk_id": "180273_000108_20d9b44b75a0",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Giấy tờ chứng minh người lao động nước ngoài là nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Giấy tờ chứng minh người lao động nước ngoài là giám đốc điều hành quy định tại khoản 2 Điều 3 Nghị định này là một trong các giấy tờ sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.681,
+        "chunk_id": "180273_000118_2920fcf6513d",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Giấy tờ chứng minh người lao động nước ngoài là nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Giấy tờ chứng minh người lao động nước ngoài là lao động kỹ thuật quy định tại khoản 4 Điều 3 Nghị định này là một trong các giấy tờ sau:"
+      },
+      {
+        "rank": 3,
+        "score": 0.6685,
+        "chunk_id": "180273_000105_fe0824b1a17b",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giấy tờ chứng minh người lao động nước ngoài là nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Giấy tờ chứng minh người lao động nước ngoài là nhà quản lý quy định tại khoản 1 Điều 3 Nghị định này là một trong các giấy tờ sau:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6668,
+        "chunk_id": "180273_000017_1e5c4b6e786b",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Vị trí công việc của người lao động nước ngoài làm việc tại Việt Nam\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Giám đốc điều hành thuộc một trong các trường hợp sau đây:"
+      },
+      {
+        "rank": 5,
+        "score": 0.6609,
+        "chunk_id": "180273_000111_361063609311",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Giấy tờ chứng minh người lao động nước ngoài là nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Giấy tờ chứng minh người lao động nước ngoài là chuyên gia quy định tại khoản 3 Điều 3 Nghị định này là một trong các giấy tờ sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6591,
+        "chunk_id": "180273_000106_c98955f32880",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Giấy tờ chứng minh người lao động nước ngoài là nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Điều lệ công ty và giấy tờ chứng minh là nhà quản lý hoặc văn bản bổ nhiệm, điều động đối với các vị trí là nhà quản lý theo quy định tại khoản 24 Điều 4 Luật Doanh nghiệp;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6511,
+        "chunk_id": "180273_000019_ac706162af7c",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Vị trí công việc của người lao động nước ngoài làm việc tại Việt Nam\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Người đứng đầu và trực tiếp điều hành một lĩnh vực của cơ quan, tổ chức, doanh nghiệp và có ít nhất 3 năm kinh nghiệm trong lĩnh vực phù hợp với vị trí công việc mà người lao động nước ngoài dự kiến làm việc tại Việt Nam."
+      },
+      {
+        "rank": 8,
+        "score": 0.6507,
+        "chunk_id": "180273_000117_53074dc551f6",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Giấy tờ chứng minh người lao động nước ngoài là nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Giấy tờ chứng minh chuyên gia làm việc trong một số nghề, công việc đặc thù khác theo hướng dẫn của Bộ trưởng, Thủ trưởng cơ quan ngang bộ quản lý ngành, công việc đặc thù."
+      },
+      {
+        "rank": 9,
+        "score": 0.6491,
+        "chunk_id": "180273_000120_44c055016e51",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Giấy tờ chứng minh người lao động nước ngoài là nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Văn bản xác nhận của người sử dụng lao động tại nước ngoài về số năm kinh nghiệm làm việc của lao động kỹ thuật đó.\nTrường hợp người lao động nước ngoài đã làm việc tại Việt Nam được sử dụng giấy phép lao động hoặc giấy xác nhận không thuộc diện cấp giấy phép lao động đã được cấp để thay thế giấy tờ chứng minh kinh nghiệm làm việc trong lĩnh vực phù hợp với vị trí công việc mà người lao động nước ngoài dự kiến làm việc tại Việt Nam."
+      },
+      {
+        "rank": 10,
+        "score": 0.6489,
+        "chunk_id": "180273_000107_0e2d97908629",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Giấy tờ chứng minh người lao động nước ngoài là nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Giấy phép thành lập cơ quan, tổ chức hoặc văn bản bổ nhiệm, điều động đối với người đứng đầu, cấp phó của người đứng đầu cơ quan, tổ chức."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 5207,
+    "reasoning": "Tìm thấy Nghị định số 219/2025/NĐ-CP (còn hiệu lực tại 2025-08-07) định nghĩa rõ vị trí nhà quản lý, giám đốc điều hành, chuyên gia, lao động kỹ thuật cho người lao động nước ngoài qua Khoản 1, 2, 3, 4 Điều 3. Cần tổng hợp nội dung các đoạn đã đọc để trả lời câu hỏi."
+  }
+]

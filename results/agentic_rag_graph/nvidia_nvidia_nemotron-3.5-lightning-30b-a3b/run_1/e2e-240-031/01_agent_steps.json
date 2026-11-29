@@ -1,0 +1,186 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về hỗ trợ lương cho người tham gia phòng, chống dịch tại Hà Nội",
+    "llm_ms": 1459,
+    "tool_ms": 24,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%hỗ trợ%' AND (title ILIKE '%lương%' OR title ILIKE '%phòng, chống dịch%' OR title ILIKE '%Hà Nội%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-11-26.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Hà Nội, người không hưởng lương ngân sách tham gia phòng, chống dịch bệnh được hỗ trợ bao nhiêu mỗi ngày làm việc và ngày nghỉ, lễ, Tết?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 600,
+    "tool_ms": 496,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hỗ trợ lương phòng chống dịch bệnh Hà Nội",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6869,
+        "chunk_id": "184036_000029_9604c0cee207",
+        "doc_id": "184036",
+        "so_ky_hieu": "50/2025/NQ-HĐND",
+        "title": "Nghị quyết số 50/2025/NQ-HĐND Quy định về mức hỗ trợ khắc phục dịch bệnh động vật trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Người hưởng lương từ ngân sách nhà nước, trong thời gian được phân công, huy động tham gia phòng, chống dịch bệnh được hỗ trợ: 150.000 đồng/người/ngày đối với ngày làm việc; 300.000 đồng/người/ngày đối với ngày nghỉ, ngày lễ, ngày tết."
+      },
+      {
+        "rank": 2,
+        "score": 0.6776,
+        "chunk_id": "184036_000028_6662e4f6ab35",
+        "doc_id": "184036",
+        "so_ky_hieu": "50/2025/NQ-HĐND",
+        "title": "Nghị quyết số 50/2025/NQ-HĐND Quy định về mức hỗ trợ khắc phục dịch bệnh động vật trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Người không hưởng lương từ ngân sách nhà nước, trong thời gian được huy động tham gia phòng, chống dịch bệnh được hỗ trợ: 400.000 đồng/người/ngày đối với ngày làm việc; 500.000 đồng/người/ngày đối với ngày nghỉ, ngày lễ, ngày tết;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6663,
+        "chunk_id": "184593_000029_d0a3dec6559d",
+        "doc_id": "184593",
+        "so_ky_hieu": "11/2025/NQ-HĐND",
+        "title": "Nghị quyết số 11/2025/NQ-HĐND Quy định mức hỗ trợ khắc phục dịch bệnh động vật \ntrên địa bàn tỉnh An Giang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Điều kiện và mức hỗ trợ\"}}",
+        "text": "Người hưởng lương từ ngân sách nhà nước, trong thời gian được phân công, huy động tham gia phòng, chống dịch bệnh động vật được hỗ trợ: 150.000 đồng/người/ngày đối với ngày làm việc; 300.000 đồng/người/ngày đối với ngày nghỉ, ngày lễ, tết."
+      },
+      {
+        "rank": 4,
+        "score": 0.666,
+        "chunk_id": "184861_000014_652fea936b78",
+        "doc_id": "184861",
+        "so_ky_hieu": "36/2025/NQ-HĐND",
+        "title": "Nghị quyết số 36/2025/NQ-HĐND Quy định mức hỗ trợ khắc phục dịch bệnh động vật trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Người hưởng lương từ ngân sách nhà nước, trong thời gian được phân công, huy động tham gia phòng, chống dịch bệnh động vật được hỗ trợ: 200.000 đồng/người/ngày đối với ngày làm việc; 350.000 đồng/người/ngày đối với ngày nghỉ, lễ, tết."
+      },
+      {
+        "rank": 5,
+        "score": 0.6651,
+        "chunk_id": "184435_000032_c96907ff2f12",
+        "doc_id": "184435",
+        "so_ky_hieu": "159/2025/NQ-HĐND",
+        "title": "Nghị quyết số 159/2025/NQ-HĐND Quy định mức hỗ trợ khắc phục dịch bệnh động vật trên địa bàn tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đối tượng, nội dung và mức hỗ trợ\"}}",
+        "text": "Người hưởng lương từ ngân sách nhà nước, trong thời gian được phân công, huy động tham gia phòng, chống dịch bệnh động vật được hỗ trợ: 150.000 đồng/người/ngày đối với ngày làm việc; 300.000 đồng/người/ngày đối với ngày nghỉ, ngày lễ, tết."
+      },
+      {
+        "rank": 6,
+        "score": 0.6636,
+        "chunk_id": "184521_000034_1ec60f912f4b",
+        "doc_id": "184521",
+        "so_ky_hieu": "43/2025/NQ-HĐND",
+        "title": "Nghị quyết số 43/2025/NQ-HĐND Quy định mức hỗ trợ, khắc phục dịch bệnh động vật trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Người hưởng lương từ ngân sách nhà nước, trong thời gian được phân công, huy động tham gia phòng, chống dịch bệnh động vật được hỗ trợ: 150.000 đồng/người/ngày đối với ngày làm việc; 300.000 đồng/người/ngày đối với ngày nghỉ, ngày lễ, tết."
+      },
+      {
+        "rank": 7,
+        "score": 0.6572,
+        "chunk_id": "183665_000051_8ae430a4384f",
+        "doc_id": "183665",
+        "so_ky_hieu": "09/2025/NQ-HĐND",
+        "title": "Nghị quyết số 09/2025/NQ-HĐND Quy định mức hỗ trợ sản xuất nông nghiệp để khôi phục sản xuất vùng bị thiệt hại do thiên tai, dịch bệnh trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ đối với người tham gia khắc phục dịch bệnh động vật\"}}",
+        "text": "Người hưởng lương từ ngân sách nhà nước, trong thời gian được phân công, huy động tham gia phòng, chống dịch bệnh động vật được hỗ trợ: 150.000 đồng/người/ngày đối với ngày làm việc; 300.000 đồng/người/ngày đối với ngày nghỉ, ngày lễ, tết."
+      },
+      {
+        "rank": 8,
+        "score": 0.6567,
+        "chunk_id": "182243_000032_aaf5a6d637f3",
+        "doc_id": "182243",
+        "so_ky_hieu": "'10/2025/NQ-HĐND",
+        "title": "Nghị quyết số '10/2025/NQ-HĐND Quy định mức hỗ trợ khắc phục dịch bệnh động vật trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ đối với người tham gia khắc phục dịch bệnh động vật\"}}",
+        "text": "Người hưởng lương từ ngân sách nhà nước, trong thời gian được phân công, huy động tham gia phòng, chống dịch bệnh động vật được hỗ trợ: 150.000 đồng/người/ngày đối với ngày làm việc; 300.000 đồng/người/ngày đối với ngày nghỉ, ngày lễ, tết."
+      },
+      {
+        "rank": 9,
+        "score": 0.6564,
+        "chunk_id": "183269_000030_7421f31c96c6",
+        "doc_id": "183269",
+        "so_ky_hieu": "'11/2025/NQ-HĐND",
+        "title": "Nghị quyết số '11/2025/NQ-HĐND Quy định mức hỗ trợ khắc phục dịch bệnh động vật trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ đối với người tham gia khắc phục dịch bệnh động vật\"}}",
+        "text": "Người hưởng lương từ ngân sách nhà nước, trong thời gian được phân công, huy động tham gia phòng, chống dịch bệnh động vật được hỗ trợ: 150.000 đồng/người/ngày đối với ngày làm việc; 300.000 đồng/người/ngày đối với ngày nghỉ, ngày lễ, tết."
+      },
+      {
+        "rank": 10,
+        "score": 0.6561,
+        "chunk_id": "184635_000024_b15d477424c9",
+        "doc_id": "184635",
+        "so_ky_hieu": "34/2025/NQ-HĐND",
+        "title": "Nghị quyết số 34/2025/NQ-HĐND Quy định mức hỗ trợ khắc phục dịch bệnh động vật trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ đối với người tham gia khắc phục dịch bệnh động vật\"}}",
+        "text": "Người hưởng lương từ ngân sách nhà nước, trong thời gian được phân công, huy động tham gia phòng, chống dịch bệnh động vật được hỗ trợ: 150.000 đồng/người/ngày đối với ngày làm việc; 300.000 đồng/người/ngày đối với ngày nghỉ, ngày lễ, tết."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản 50/2025/NQ-HĐND (doc_id 184036) chứa nội dung về mức hỗ trợ cho người tham gia phòng chống dịch tại Hà Nội. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2025-11-26 hay không.",
+    "llm_ms": 1077,
+    "tool_ms": 36,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "184036"
+      ],
+      "doc_ids_used": [
+        "184036"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "184036",
+        "so_ky_hieu": "50/2025/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2010,
+    "reasoning": "Tìm thấy văn bản Nghị quyết số 50/2025/NQ-HĐND quy định mức hỗ trợ cho người tham gia phòng, chống dịch bệnh tại Hà Nội. Cần xác định người không hưởng lương từ ngân sách nhà nước được hỗ trợ bao nhiêu."
+  }
+]

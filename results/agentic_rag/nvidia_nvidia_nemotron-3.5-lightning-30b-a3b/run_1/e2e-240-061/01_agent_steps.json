@@ -1,0 +1,607 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản của Chính phủ/Thủ tướng Chính phủ có địa phương áp dụng tại Thanh Hóa và liên quan đến tín dụng ưu đãi",
+    "llm_ms": 2476,
+    "tool_ms": 12,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%Thanh Hóa%' OR so_ky_hieu ILIKE '%Thanh Hóa%') AND (title ILIKE '%tín dụng%' OR title ILIKE '%ưu đãi%' OR content_text ILIKE '%tín dụng%' OR content_text ILIKE '%ưu đãi%') AND tinh_trang_hieu_luc != 'DA_BI_BAN_VO' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Thanh Hóa, những đối tượng nào được hưởng chính sách tín dụng ưu đãi theo quy định của địa phương, và căn cứ vào văn bản nào của Chính phủ, Thủ tướng Chính phủ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text không tồn tại ở bảng documents, cần JOIN với document_chunks để tìm nội dung từ khóa 'tín dụng'/'ưu đãi'.",
+    "llm_ms": 1537,
+    "tool_ms": 260,
+    "error": null,
+    "args": {
+      "sql": "SELECT DISTINCT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%Thanh Hóa%' OR d.so_ky_hieu ILIKE '%Thanh Hóa%') AND (c.content_text ILIKE '%tín dụng%' OR c.content_text ILIKE '%ưu đãi%') AND d.tinh_trang_hieu_luc != 'DA_BI_BAN_VO' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "0e753340-7feb-11f1-9b5e-ab0007b2ef14",
+        "title": "Quyết định số 62/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định các biện pháp triển khai thực hiện Nghị quyết số 193/2019/NQ-HĐND ngày 16 tháng 10 năm 2019 của Hội đồng nhân dân tỉnh về việc ban hành chính sách tín dụng, vốn cấp bù lãi suất và mức vốn sử dụng ngân sách tỉnh để thực hiện các chính sách khuyến khích doanh nghiệp đầu tư vào nông nghiệp, nông thôn trên địa bàn tỉnh Thanh Hóa ban hành kèm theo Quyết định số 09/2020/QĐ-UBND ngày 03 tháng 3 năm 2020 của Uỷ ban nhân dân tỉnh",
+        "so_ky_hieu": "62/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179057",
+        "title": "Quyết định số 59/2025/QĐ-UBND Ủy quyền cho Giám đốc Sở Công Thương tỉnh Thanh Hóa thực hiện một số nhiệm vụ, quyền hạn của Ủy ban nhân dân tỉnh trong lĩnh vực công nghiệp và thương mại trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "59/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần"
+      },
+      {
+        "id": "179142",
+        "title": "Quyết định số 65/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định về quản lý cây xanh đô thị trên địa bàn tỉnh Thanh Hóa ban hành kèm theo Quyết định\nsố 07/2021/QĐ-UBND ngày 04/5/2021 của UBND tỉnh Thanh Hóa",
+        "so_ky_hieu": "65/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179148",
+        "title": "Quyết định số 67/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định về quản lý, phân cấp quản lý sử dụng chung công trình hạ tầng kỹ thuật trong đô thị trên địa bàn tỉnh Thanh Hóa ban hành kèm theo Quyết định số 3342/2013/QĐ-UBND ngày 25/9/2013 của UBND tỉnh",
+        "so_ky_hieu": "67/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179341",
+        "title": "Quyết định số 82/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Nội vụ tỉnh Thanh Hóa",
+        "so_ky_hieu": "82/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179858",
+        "title": "Quyết định số 92/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Khoa học và Công nghệ tỉnh Thanh Hóa",
+        "so_ky_hieu": "92/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-17",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179928",
+        "title": "Quyết định số 95/2025/QĐ-UBND Sửa đổi Điều 3 của Quyết định số 37/2025/QĐ-UBND ngày 04/4/2025 của Ủy ban nhân dân tỉnh quy định diện tích, vị trí, mục đích sử dụng của công trình xây dựng phục vụ trực tiếp sản xuất nông nghiệp trên đất trồng lúa trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "95/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-23",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "181202",
+        "title": "Nghị quyết số 31/2025/NQ-HĐND Quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030",
+        "so_ky_hieu": "31/2025/NQ-HĐND",
+        "ngay_co_hieu_luc": "2025-07-21",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "181660",
+        "title": "Quyết định số 101/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Ngoại vụ tỉnh Thanh Hóa",
+        "so_ky_hieu": "101/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-08-05",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "181664",
+        "title": "Quyết định số 102/2025/QĐ-UBND Sửa đổi Điều 3 của Quyết định số 75/2024/QĐ-UBND ngày 08/11/2024 của UBND tỉnh và một số điều của Quy định đơn giá bồi thường thiệt hại về cây trồng, vật nuôi; việc hỗ trợ di dời vật nuôi khi nhà nước thu hồi đất trên địa bàn tỉnh Thanh Hóa ban hành kèm theo Quyết định số 75/2024/QĐ- UBND ngày 08/11/2024 của UBND tỉnh",
+        "so_ky_hieu": "102/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-08-11",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "182214",
+        "title": "Quyết định số 105/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Tài chính tỉnh Thanh Hóa",
+        "so_ky_hieu": "105/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-08-19",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "182643",
+        "title": "Quyết định số 107/2025/QĐ-UBND Quy định điều kiện, tiêu chí, quy mô, tỷ lệ để tách diện tích đất do cơ quan, tổ chức của Nhà nước quản lý trong khu vực đất thực hiện dự án thành dự án độc lập để thực hiện dự án đầu tư trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "107/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-08-25",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "183593",
+        "title": "Quyết định số 112/2025/QĐ-UBND Ban hành Quy định Định mức kinh tế - kỹ thuật lập, điều chỉnh quy hoạch, kế hoạch sử dụng đất trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "112/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-08-30",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "184085",
+        "title": "Quyết định số 118/2025/QĐ-UBND Sửa đổi một số điều của Quyết định số 66/2024/QĐ-UBND ngày 24 tháng 10 năm 2024 của Ủy ban nhân dân tỉnh quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "118/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-09-15",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "184250",
+        "title": "Quyết định số 148/2025/QĐ-UBND Sửa đổi khoản 3 Điều 1 Quyết định số 78/2024/QĐ-UBND ngày 11/11/2025 của UBND tỉnh quy định mức tỷ lệ phần trăm (%) tính đơn giá thuê đất, mức tỷ lệ phần trăm (%) thu đối với đất xây dựng công trình ngầm, mức tỷ lệ phần trăm (%) thu đối với đất có mặt nước trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "148/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-12-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "184362",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Về việc ban hành chính sách khuyến khích đối với học sinh, giáo viên, cán bộ quản lý Trường trung học phổ thông chuyên Lam Sơn \nvà các Trường trung học phổ thông trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "ngay_co_hieu_luc": "2025-11-03",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "188002",
+        "title": "Quyết định số 17/2026/QĐ-UBND Ban hành quy định hạn mức công nhận đất ở cho hộ gia đình, cá nhân; hạn mức giao đất ở, giao đất chưa sử dụng cho cá nhân; hạn mức giao đất cho hộ gia đình, cá nhân đang sử dụng đất nông nghiệp do tự khai hoang; hạn mức nhận chuyển quyền sử dụng đất nông nghiệp của cá nhân; diện tích đất để xây dựng công trình phục vụ trực tiếp sản xuất nông nghiệp; giấy tờ khác về quyền sử dụng đất có trước ngày 15 tháng 10 năm 1993 để cấp Giấy chứng nhận quyền sử dụng đất trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "17/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-13",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "20d61d30-75cb-11f1-aeb2-51a76faf6084",
+        "title": "Quyết định số 51/2026/QĐ-UBND Ban hành Quy chế quản lý và sử dụng nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay tín dụng chính sác h xã hội trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "51/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "4c6833c0-9173-11f1-909c-71299adade2a",
+        "title": "Quyết định số 72/2026/QĐ-UBND Về việc ban hành quy định chính sách ưu đãi (miễn, giảm) tiền thuê nhà cho các đối tượng ưu tiên trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "72/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-26",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "500549c0-962b-11f1-af87-b7f00c840ed3",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định nội dung và mức chi quản lý hoạt động khoa học, công nghệ và đổi mới sáng tạo; thực hiện chương trình, nhiệm vụ, hoạt động hỗ trợ thực hiện nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước thuộc phạm vi quản lý của tỉnh Thanh Hóa",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 1109,
+    "tool_ms": 261,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "tín dụng ưu đãi chính sách xã hội tỉnh Thanh Hóa",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.724,
+        "chunk_id": "181202_000003_de3be6a624dd",
+        "doc_id": "181202",
+        "so_ky_hieu": "31/2025/NQ-HĐND",
+        "title": "Nghị quyết số 31/2025/NQ-HĐND Quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030."
+      },
+      {
+        "rank": 2,
+        "score": 0.6817,
+        "chunk_id": "20d61d30-75cb-11f1-aeb2-51a76faf6084_000005_7f515c7cbadf",
+        "doc_id": "20d61d30-75cb-11f1-aeb2-51a76faf6084",
+        "so_ky_hieu": "51/2026/QĐ-UBND",
+        "title": "Quyết định số 51/2026/QĐ-UBND Ban hành Quy chế quản lý và sử dụng nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay tín dụng chính sác h xã hội trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Phạm vi điều chỉnh\nQuy chế này quy định việc quản lý và sử dụng nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay tín dụng chính sách xã hội trên địa bàn tỉnh Thanh Hóa."
+      },
+      {
+        "rank": 3,
+        "score": 0.6774,
+        "chunk_id": "20d61d30-75cb-11f1-aeb2-51a76faf6084_000001_7d6f81f16286",
+        "doc_id": "20d61d30-75cb-11f1-aeb2-51a76faf6084",
+        "so_ky_hieu": "51/2026/QĐ-UBND",
+        "title": "Quyết định số 51/2026/QĐ-UBND Ban hành Quy chế quản lý và sử dụng nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay tín dụng chính sác h xã hội trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ban nhân dân ban hành Quyết định ban hành Quy chế quản lý và sử dụng nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay tín dụng chính sách xã hội trên đại bàn tỉnh Thanh Hóa.\n2"
+      },
+      {
+        "rank": 4,
+        "score": 0.6635,
+        "chunk_id": "d373f520-956a-11f1-8bcf-d972a4b1f84d_000001_21f719cbfe8a",
+        "doc_id": "d373f520-956a-11f1-8bcf-d972a4b1f84d",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Quy định về số lượng, chức danh và chế độ, chính sách đối với người hoạt động không chuyên trách và người tham gia hoạt động ở thôn, tổ dân phố; mức hỗ trợ cho hoạt động của thôn, tổ dân phố trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "dân phố; mức hỗ trợ cho hoạt động của thôn, tổ dân phố trên địa bàn tỉnh Thanh Hóa."
+      },
+      {
+        "rank": 5,
+        "score": 0.6514,
+        "chunk_id": "184656_000018_b7ae4252cbfb",
+        "doc_id": "184656",
+        "so_ky_hieu": "34/2025/NQ-HĐND",
+        "title": "Nghị quyết số 34/2025/NQ-HĐND Quy định cơ chế, chính sách tín dụng ưu đãi thông qua ngân hàng chính sách xã hội trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Nguồn kinh phí thực hiện\"}}",
+        "text": "Nguồn vốn ngân sách địa phương ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để thực hiện các chính sách tín dụng ưu đãi."
+      },
+      {
+        "rank": 6,
+        "score": 0.6436,
+        "chunk_id": "181202_000002_7526cd077152",
+        "doc_id": "181202",
+        "so_ky_hieu": "31/2025/NQ-HĐND",
+        "title": "Nghị quyết số 31/2025/NQ-HĐND Quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "số 100/2024/NĐ-CP ngày 26 tháng 7 năm 2024 quy định chi tiết một số điều của Luật Nhà ở về phát triển và quản lý nhà ở xã hội; số 85/2025/NĐ-CP ngày 08 tháng 4 năm 2025 quy định chi tiết thi hành một số điều của Luật Đầu tư công;\nCăn cứ các Quyết định của Thủ tướng Chính phủ: Số 22/2023/QĐ-TTg ngày 17 tháng 8 năm 2023 về tín dụng đối với người chấp hành xong án phạt tù; số 12/2024/QĐ-TTg ngày 31 tháng 7 năm 2024 về cơ chế, chính sách giải quyết việc làm và đào tạo nghề cho người có đất thu hồi;\nCăn cứ Thông tư số 11/2017/TT-BTC ngày 08 tháng 02 năm 2017 của Bộ trưởng Bộ Tài chính quy định về quản lý và sử dụng nguồn vốn ngân sách địa phương ủy thác qua Ngân hàng Chính sách xã hội để cho vay đối với người nghèo và các đối tượng chính sách khác;\nXét Tờ trình số 132/TTr-UBND ngày 07 tháng 7 năm 2025 của Ủy ban nhân dân tỉnh về việc đề nghị ban hành Nghị quyết của Hội đồng nhân dân tỉnh quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030; Báo cáo thẩm tra số 1002/BC-KTNS ngày 18 tháng 7 năm 2025 của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại Kỳ họp.\nHội đồng nhân dân tỉnh ban hành Nghị quyết Quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030."
+      },
+      {
+        "rank": 7,
+        "score": 0.6409,
+        "chunk_id": "184949_000035_732e530cd4dd",
+        "doc_id": "184949",
+        "so_ky_hieu": "26/2025/NQ-HĐND",
+        "title": "Nghị quyết số 26/2025/NQ-HĐND Quy định chính sách hỗ trợ đưa lao động của tỉnh Lào Cai đi làm việc ở nước ngoài theo hợp đồng giai đoạn 2026-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Chính sách hỗ trợ tín dụng ưu đãi đối với người lao động đi làm việc ở nước ngoài theo hợp đồng\"}}",
+        "text": "Phương thức cho vay: Ngân hàng Chính sách xã hội cho các đối tượng đủ điều kiện vay trực tiếp tại Chi nhánh ngân hàng chính sách xã hội tỉnh Lào Cai hoặc Phòng Giao dịch Ngân hàng chính sách xã hội nơi người lao động thường trú."
+      },
+      {
+        "rank": 8,
+        "score": 0.6352,
+        "chunk_id": "178433_000008_3151db697cbc",
+        "doc_id": "178433",
+        "so_ky_hieu": "50/2025/QĐ-UBND",
+        "title": "Quyết định số 50/2025/QĐ-UBND ban hành Quy định điều kiện, nội dung, mức cho vay ưu đãi để thực hiện chính sách tín dụng hỗ trợ vay vốn ưu đãi một số hoạt động thuộc Chương trình mục tiêu quốc gia trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Đối tượng được hỗ trợ vay vốn ưu đãi\"}}",
+        "text": "Doanh nghiệp, hợp tác xã, liên hiệp hợp tác xã thuộc vùng đồng bào dân tộc thiểu số, vùng nông thôn; cá nhân người dân tộc thiểu số, hộ nghèo, hộ cận nghèo, hộ mới thoát nghèo, hộ có mức sống trung bình, người lao động tại địa bàn thuộc phạm vi thực hiện của các chương trình mục tiêu quốc gia của tỉnh."
+      },
+      {
+        "rank": 9,
+        "score": 0.6332,
+        "chunk_id": "186943_000001_bfab12a29e00",
+        "doc_id": "186943",
+        "so_ky_hieu": "03/2026/NQ-HĐND",
+        "title": "Nghị quyết số 03/2026/NQ-HĐND Quy định chính sách tín dụng từ nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh Gia Lai."
+      },
+      {
+        "rank": 10,
+        "score": 0.6322,
+        "chunk_id": "185945_000004_50ddd36fb1e5",
+        "doc_id": "185945",
+        "so_ky_hieu": "171/2025/NQ-HĐND",
+        "title": "Nghị quyết số 171/2025/NQ-HĐND Quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh bằng nguồn vốn ngân sách địa phương trên địa bàn tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Phạm vi điều chỉnh\nNghị quyết này quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh bằng nguồn vốn ngân sách địa phương trên địa bàn tỉnh Hà Tĩnh."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "keyword_search",
+    "reasoning": "Tìm các văn bản địa phương (UBND, NQ-HĐND) cụ thể về chính sách tín dụng ưu đãi tại Thanh Hóa",
+    "llm_ms": 1395,
+    "tool_ms": 49,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "tín dụng ưu đãi địa phương Thanh Hóa",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 28.5678,
+        "chunk_id": "181202_000003_de3be6a624dd",
+        "doc_id": "181202",
+        "so_ky_hieu": "31/2025/NQ-HĐND",
+        "title": "Nghị quyết số 31/2025/NQ-HĐND Quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030."
+      },
+      {
+        "rank": 2,
+        "score": 25.6189,
+        "chunk_id": "10166310-8570-11f1-ab4d-b7fa6f1e0b47_000028_f00bfa1a6712",
+        "doc_id": "10166310-8570-11f1-ab4d-b7fa6f1e0b47",
+        "so_ky_hieu": "70/2026/NQ-HĐND",
+        "title": "Nghị quyết số 70/2026/NQ-HĐND Ban hành Quy định nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương giai đoạn 2026 - 2030 tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm m\"}}, \"tiêu_đề\": \"Nguyên tắc chung và thứ tự ưu tiên phân bổ vốn đầu tư công nguồn ngân sách địa phương giai đoạn 2026 - 2030\"}}",
+        "text": "Bố trí vốn ngân sách địa phương để thực hiện các chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội."
+      },
+      {
+        "rank": 3,
+        "score": 24.9625,
+        "chunk_id": "184656_000018_b7ae4252cbfb",
+        "doc_id": "184656",
+        "so_ky_hieu": "34/2025/NQ-HĐND",
+        "title": "Nghị quyết số 34/2025/NQ-HĐND Quy định cơ chế, chính sách tín dụng ưu đãi thông qua ngân hàng chính sách xã hội trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Nguồn kinh phí thực hiện\"}}",
+        "text": "Nguồn vốn ngân sách địa phương ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để thực hiện các chính sách tín dụng ưu đãi."
+      },
+      {
+        "rank": 4,
+        "score": 24.7418,
+        "chunk_id": "185264_000004_cb3a0f74b179",
+        "doc_id": "185264",
+        "so_ky_hieu": "'13/2025/NQ-HĐND",
+        "title": "Nghị quyết số '13/2025/NQ-HĐND Quy định tiêu chí bố trí vốn ngân sách địa phương trong kế hoạch đầu tư công trung hạn và hằng năm để ủy thác thực hiện chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Cần Thơ, trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Tiêu chí bố trí vốn ngân sách địa phương trong kế hoạch đầu tư công trung hạn và hằng năm để ủy thác thực hiện chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Cần Thơ\"}}",
+        "text": "Vốn đầu tư công nguồn ngân sách địa phương được bố trí trong kế hoạch đầu tư công trung hạn và hằng năm để thực hiện các chính sách tín dụng ưu đãi theo các Nghị quyết của Hội đồng nhân dân thành phố về chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Cần Thơ."
+      },
+      {
+        "rank": 5,
+        "score": 23.8771,
+        "chunk_id": "4139b300-7924-11f1-9fff-1324ed1718dd_000020_0f280ab795fd",
+        "doc_id": "4139b300-7924-11f1-9fff-1324ed1718dd",
+        "so_ky_hieu": "68/2026/NQ-HĐND",
+        "title": "Nghị quyết số 68/2026/NQ-HĐND Quy định chính sách hỗ trợ chuyển đổi phương tiện giao thông đường bộ từ sử dụng nhiên liệu hóa thạch sang sử dụng năng lượng sạch và khuyến khích sử dụng giao thông công cộng trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chính sách hỗ trợ vốn vay ưu đãi cho đơn vị, tổ chức khi chuyển đổi phương tiện giao thông xanh\"}, \"tiêu_đề\": \"CHÍNH SÁCH HỖ TRỢ CHUYỂN ĐỔI PHƯƠNG TIỆN GIAO THÔNG XANH VÀ CHÍNH SÁCH KHUYẾN KHÍCH SỬ DỤNG PHƯƠNG TIỆN GIAO THÔNG CÔNG CỘNG\"}}",
+        "text": "Phương thức thực hiện: Việc vay vốn ưu đãi thực hiện thông qua Hợp đồng tín dụng theo quy định hiện hành."
+      },
+      {
+        "rank": 6,
+        "score": 23.7458,
+        "chunk_id": "128b3870-78df-11f1-930b-597419de96f8_000025_83e0247df057",
+        "doc_id": "128b3870-78df-11f1-930b-597419de96f8",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương giai đoạn 2026 - 2030 tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 8\", \"điểm\": {\"nhãn\": \"Điểm m\"}}, \"tiêu_đề\": \"Nguyên tắc chung về phân bổ vốn đầu tư công nguồn ngân sách địa phương giai đoạn 2026 - 2030\"}, \"tiêu_đề\": \"NGUYÊN TẮC, TIÊU CHÍ VÀ ĐỊNH MỨC PHÂN BỔ\"}}",
+        "text": "Bố trí vốn ngân sách địa phương để thực hiện các chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội theo nghị quyết của Hội đồng nhân dân tỉnh;"
+      },
+      {
+        "rank": 7,
+        "score": 23.7458,
+        "chunk_id": "51818160-49eb-11f1-9fd1-0f151f220cab_000026_e9b6676e2a35",
+        "doc_id": "51818160-49eb-11f1-9fd1-0f151f220cab",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định nguyên tắc, tiêu chí, định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương giai đoạn 2026 - 2030 tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 9\", \"điểm\": {\"nhãn\": \"Điểm m\"}}, \"tiêu_đề\": \"Nguyên tắc chung và thứ tự ưu tiên phân bổ vốn đầu tư công nguồn ngân sách địa phương giai đoạn 2026 - 2030\"}}",
+        "text": "Bố trí vốn ngân sách địa phương để thực hiện các chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội theo Nghị quyết của Hội đồng nhân dân tỉnh;"
+      },
+      {
+        "rank": 8,
+        "score": 23.7458,
+        "chunk_id": "764458e0-896c-11f1-843f-3fde4209e507_000053_12a01f655f0c",
+        "doc_id": "764458e0-896c-11f1-843f-3fde4209e507",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Quy định nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách tỉnh Tây Ninh giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Thứ tự ưu tiên phân bổ vốn\"}, \"tiêu_đề\": \"NGUYÊN TẮC, TIÊU CHÍ VÀ ĐỊNH MỨC PHÂN BỔ VỐN ĐẦU TƯ CÔNG NGUỒN NGÂN SÁCH TỈNH TÂY NINH GIAI ĐOẠN 2026 - 2030\"}}",
+        "text": "Bố trí vốn ngân sách địa phương để thực hiện các chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội theo nghị quyết của Hội đồng nhân dân tỉnh."
+      },
+      {
+        "rank": 9,
+        "score": 23.7458,
+        "chunk_id": "184775_000019_c21a70e1f264",
+        "doc_id": "184775",
+        "so_ky_hieu": "95/2025/NQ-HĐND",
+        "title": "Nghị quyết số 95/2025/NQ-HĐND Quy định nguyên tắc, tiêu chí, định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương giai đoạn 2026 - 2030 trên địa bàn tỉnh Lai Châu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm l\"}}, \"tiêu_đề\": \"Nguyên tắc chung phân bổ vốn đầu tư công nguồn ngân sách địa phương giai đoạn 2026 - 2030\"}}",
+        "text": "Phân bổ vốn ngân sách địa phương ủy thác qua Ngân hàng Chính sách xã hội để thực hiện các chính sách tín dụng ưu đãi; quỹ tài chính nhà nước ngoài ngân sách;"
+      },
+      {
+        "rank": 10,
+        "score": 23.7205,
+        "chunk_id": "a8a65f50-6864-11f1-91af-35141e44f92e_000005_2b875f24dbe1",
+        "doc_id": "a8a65f50-6864-11f1-91af-35141e44f92e",
+        "so_ky_hieu": "03/2026/NQ-HĐND",
+        "title": "Nghị quyết số 03/2026/NQ-HĐND Quy định đối tượng, mức kinh phí tặng quà nhân dịp Tết Nguyên đán và ngày Thương binh - Liệt sĩ (ngày 27 tháng 7) hằng năm của tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng tặng quà\"}}",
+        "text": "Người có công với cách mạng đang hưởng trợ cấp ưu đãi hằng tháng trên địa bàn tỉnh Thanh Hóa, gồm:"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản giải thích đối tượng được hưởng chính sách tín dụng ưu đãi tại tỉnh Thanh Hóa theo Nghị quyết số 31/2025/NQ-HĐND và các văn bản tham chiếu của Thủ tướng Chính phủ",
+    "llm_ms": 1202,
+    "tool_ms": 207,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "đối tượng được hưởng chính sách tín dụng ưu đãi tỉnh Thanh Hóa Nghị quyết 31 2025",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.8179,
+        "chunk_id": "181202_000003_de3be6a624dd",
+        "doc_id": "181202",
+        "so_ky_hieu": "31/2025/NQ-HĐND",
+        "title": "Nghị quyết số 31/2025/NQ-HĐND Quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030."
+      },
+      {
+        "rank": 2,
+        "score": 0.7467,
+        "chunk_id": "181202_000002_7526cd077152",
+        "doc_id": "181202",
+        "so_ky_hieu": "31/2025/NQ-HĐND",
+        "title": "Nghị quyết số 31/2025/NQ-HĐND Quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "số 100/2024/NĐ-CP ngày 26 tháng 7 năm 2024 quy định chi tiết một số điều của Luật Nhà ở về phát triển và quản lý nhà ở xã hội; số 85/2025/NĐ-CP ngày 08 tháng 4 năm 2025 quy định chi tiết thi hành một số điều của Luật Đầu tư công;\nCăn cứ các Quyết định của Thủ tướng Chính phủ: Số 22/2023/QĐ-TTg ngày 17 tháng 8 năm 2023 về tín dụng đối với người chấp hành xong án phạt tù; số 12/2024/QĐ-TTg ngày 31 tháng 7 năm 2024 về cơ chế, chính sách giải quyết việc làm và đào tạo nghề cho người có đất thu hồi;\nCăn cứ Thông tư số 11/2017/TT-BTC ngày 08 tháng 02 năm 2017 của Bộ trưởng Bộ Tài chính quy định về quản lý và sử dụng nguồn vốn ngân sách địa phương ủy thác qua Ngân hàng Chính sách xã hội để cho vay đối với người nghèo và các đối tượng chính sách khác;\nXét Tờ trình số 132/TTr-UBND ngày 07 tháng 7 năm 2025 của Ủy ban nhân dân tỉnh về việc đề nghị ban hành Nghị quyết của Hội đồng nhân dân tỉnh quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030; Báo cáo thẩm tra số 1002/BC-KTNS ngày 18 tháng 7 năm 2025 của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại Kỳ họp.\nHội đồng nhân dân tỉnh ban hành Nghị quyết Quy định cơ chế, chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Thanh Hóa, giai đoạn 2025 - 2030."
+      },
+      {
+        "rank": 3,
+        "score": 0.722,
+        "chunk_id": "20d61d30-75cb-11f1-aeb2-51a76faf6084_000006_672055219ab9",
+        "doc_id": "20d61d30-75cb-11f1-aeb2-51a76faf6084",
+        "so_ky_hieu": "51/2026/QĐ-UBND",
+        "title": "Quyết định số 51/2026/QĐ-UBND Ban hành Quy chế quản lý và sử dụng nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay tín dụng chính sác h xã hội trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối tượng áp dụng\nCác cơ quan, đơn vị, tổ chức, cá nhân có liên quan đến việc quản lý và sử dụng nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay đối với các đối tượng được hưởng chính sách theo Nghị quyết số 31/2025/NQ-HĐND ngày 21/7/2025 của Hội đồng nhân dân tỉnh."
+      },
+      {
+        "rank": 4,
+        "score": 0.7179,
+        "chunk_id": "20d61d30-75cb-11f1-aeb2-51a76faf6084_000005_7f515c7cbadf",
+        "doc_id": "20d61d30-75cb-11f1-aeb2-51a76faf6084",
+        "so_ky_hieu": "51/2026/QĐ-UBND",
+        "title": "Quyết định số 51/2026/QĐ-UBND Ban hành Quy chế quản lý và sử dụng nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay tín dụng chính sác h xã hội trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Phạm vi điều chỉnh\nQuy chế này quy định việc quản lý và sử dụng nguồn vốn ngân sách tỉnh ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay tín dụng chính sách xã hội trên địa bàn tỉnh Thanh Hóa."
+      },
+      {
+        "rank": 5,
+        "score": 0.7054,
+        "chunk_id": "defbc380-8577-11f1-84be-c38a7fb07b6b_000001_21856a423741",
+        "doc_id": "defbc380-8577-11f1-84be-c38a7fb07b6b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Ban hành Quy chế về quản lý và sử dụng nguồn vốn ngân sách địa phương ủy thác qua Ngân hàng Chính sách xã hội để cho vay đối với người nghèo và đối tượng chính sách khác trên địa bàn tỉnh Quảng Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "8 năm 2025 sửa đổi, bổ sung một số điều của Thông tư số 11/2017/TT-BTC;\nCăn cứ Nghị quyết số 87/2025/NQ-HĐND ngày 14 tháng 11 năm 2025 của Hội đồng nhân dân tỉnh Quy định chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Quảng Ninh, giai đoạn 2026-2030;"
+      },
+      {
+        "rank": 6,
+        "score": 0.7,
+        "chunk_id": "eb8dc760-5fb6-11f1-943f-194f47c7db89_000018_03e88e54527d",
+        "doc_id": "eb8dc760-5fb6-11f1-943f-194f47c7db89",
+        "so_ky_hieu": "36/2026/QĐ-UBND",
+        "title": "Quyết định 36/2026/QĐ-UBND Ban hành Quy chế quản lý và sử dụng nguồn vốn ngân sách địa phương ủy thác qua Ngân hàng Chính sách xã hội để cho vay đối với người nghèo và các đối tượng chính sách khác trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Đối tượng cho vay\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đối tượng cho vay theo các chương trình cho vay tại Nghị quyết số 29/2025/NQ-HĐND ngày 14 tháng 11 năm 2025 của HĐND tỉnh quy định về cơ chế chính sách cho vay hộ nghèo và các đối tượng chính sách khác từ nguồn ngân sách địa phương ủy thác qua NHCSXH trên địa bàn tỉnh Thái Nguyên và các đối tượng cho vay theo Quyết định số 46/2025/QĐ-UBND ngày 31 tháng 12 năm 2025 của UBND tỉnh quy định điều kiện, nội dung, mức cho vay ưu đãi để thực hiện chính sách tín dụng hỗ trợ ủy thác qua NHCSXH trên địa bàn tỉnh Thái Nguyên và theo các hướng dẫn của NHCSXH."
+      },
+      {
+        "rank": 7,
+        "score": 0.6994,
+        "chunk_id": "c4f5bde0-9569-11f1-9b23-5d98dab19ca5_000029_8e8c777c8d6d",
+        "doc_id": "c4f5bde0-9569-11f1-9b23-5d98dab19ca5",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Về việc ban hành chính sách phát triển nông nghiệp và môi trường trên địa bàn tỉnh Thanh Hóa, giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Ban hành chính sách phát triển nông nghiệp và môi trường trên địa bàn tỉnh Thanh Hóa, giai đoạn 2026 - 2030, với các nội dung sau:\"}}",
+        "text": "Đối tượng hỗ trợ: Tổ chức (doanh nghiệp, hợp tác xã, tổ hợp tác), hộ gia đình, cá nhân nuôi trồng thủy sản trên địa bàn tỉnh."
+      },
+      {
+        "rank": 8,
+        "score": 0.699,
+        "chunk_id": "f78f5ea0-9177-11f1-b4fe-579789b870fb_000001_ad4d3909234e",
+        "doc_id": "f78f5ea0-9177-11f1-b4fe-579789b870fb",
+        "so_ky_hieu": "14/2026/NQ-HĐND",
+        "title": "Nghị quyết số 14/2026/NQ-HĐND Quy định chế độ ưu đãi miễn tiền thuê đất đối với cơ sở thực hiện xã hội hóa không thuộc lĩnh vực ưu đãi đầu tư hoặc tại địa bàn ưu đãi đầu tư",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}}",
+        "text": "Phạm vi điều chỉnh\nNghị quyết này quy định về chế độ ưu đãi miễn tiền thuê đất đối với cơ sở thực hiện xã hội hóa theo quy định tại khoản 7 Điều 5 Nghị định số 230/2025/NĐ-CP ngày 19 tháng 8 năm 2025 của Chính phủ trên địa bàn tỉnh Thanh Hóa."
+      },
+      {
+        "rank": 9,
+        "score": 0.6971,
+        "chunk_id": "c4f5bde0-9569-11f1-9b23-5d98dab19ca5_000035_9904928bd13b",
+        "doc_id": "c4f5bde0-9569-11f1-9b23-5d98dab19ca5",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Về việc ban hành chính sách phát triển nông nghiệp và môi trường trên địa bàn tỉnh Thanh Hóa, giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Ban hành chính sách phát triển nông nghiệp và môi trường trên địa bàn tỉnh Thanh Hóa, giai đoạn 2026 - 2030, với các nội dung sau:\"}}",
+        "text": "Đối tượng hỗ trợ : Các tổ chức (doanh nghiệp, hợp tác xã, tổ hợp tác), hộ gia đình, cá nhân nhận chuyển nhượng quyền sử dụng đất, thuê quyền sử dụng đất của hộ gia đình, cá nhân khác hoặc đất nông nghiệp thuộc quỹ đất công ích của xã, phường trên địa bàn tỉnh Thanh Hóa theo quy định để tích tụ, tập trung đất đai, phát triển sản xuất nông nghiệp (trồng trọt và nuôi trồng thủy sản) quy mô lớn, ứng dụng công nghệ cao."
+      },
+      {
+        "rank": 10,
+        "score": 0.6953,
+        "chunk_id": "181159_000010_c8b915100b46",
+        "doc_id": "181159",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 121/2021/NQ-HĐND ngày 11 tháng 10 năm 2021 của Hội đồng nhân dân tỉnh về việc ban hành một số chính sách khuyến khích phát triển công nghiệp, tiểu thủ công nghiệp trên địa bàn tỉnh Thanh Hóa, giai đoạn 2022 - 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 121/2021/NQ-HĐND ngày 11 tháng 10 năm 2021 của Hội đồng nhân dân tỉnh về việc ban hành một số chính sách khuyến khích phát triển công nghiệp, tiểu thủ công nghiệp trên địa bàn tỉnh Thanh Hóa, giai đoạn 2022 - 2026, với nội dung như sau:\"}}",
+        "text": "Đối tượng hỗ trợ:\nTổ chức, cá nhân có thành tích du nhập nghề tạo thành làng nghề mới hoặc khôi phục được làng nghề trên địa bàn tỉnh Thanh Hóa."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3732,
+    "reasoning": "Đã tìm thấy Nghị quyết số 31/2025/NQ-HĐND quy định chính sách tín dụng ưu đãi tại tỉnh Thanh Hóa. Cần kiểm tra hiệu lực tại 2026-01-01 và cung cấp đối tượng được hưởng."
+  }
+]

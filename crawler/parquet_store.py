@@ -1,4 +1,4 @@
-"""Read, change-log upsert, and write the three VBPL Parquet tables."""
+"""Read, merge, track changes, and save the three VBPL Parquet tables."""
 
 from __future__ import annotations
 

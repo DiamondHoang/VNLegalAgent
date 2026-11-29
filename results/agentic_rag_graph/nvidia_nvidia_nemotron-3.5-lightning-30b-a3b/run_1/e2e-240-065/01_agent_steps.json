@@ -1,0 +1,508 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về phí bảo vệ môi trường đối với nước thải trong cơ sở dữ liệu Postgres.",
+    "llm_ms": 1557,
+    "tool_ms": 8,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%phí%' AND (content_text ILIKE '%bảo vệ môi trường%' OR content_text ILIKE '%nước thải%' OR title ILIKE '%phí bảo vệ môi trường%' OR title ILIKE '%nước thải%') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Đối tượng nào phải chịu phí bảo vệ môi trường đối với nước thải và trường hợp nào không phải nộp?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về phí bảo vệ môi trường và nước thải.",
+    "llm_ms": 4777,
+    "tool_ms": 108,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%phí%' OR d.title ILIKE '%bảo vệ môi trường%' OR d.title ILIKE '%nước thải%') AND (c.content_text ILIKE '%phí%' OR c.content_text ILIKE '%bảo vệ môi trường%' OR c.content_text ILIKE '%nước thải%') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "187488",
+        "title": "Quyết định số 08/2026/QĐ-UBND Bãi bỏ Quyết định số 26/2021/QĐ-UBND ngày 04 tháng 10 năm 2021 của Ủy ban nhân dân tỉnh về việc phân cấp thu phí bảo vệ môi trường đối với nước thải công nghiệp trên địa bàn tỉnh Lạng Sơn và Điều 1 Quyết định số 55/2025/QĐ-UBND ngày 05 tháng 8 năm 2025 của Uỷ ban nhân dân tỉnh sửa đổi, thay thế, bãi bỏ một số nội dung tại các Quyết định của Ủy ban nhân dân tỉnh về lĩnh vực môi trường",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-17",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "187468",
+        "title": "Quyết định số 14/2026/QĐ-CTUBND Ban hành Quy định về hệ số lương, cấp bậc kỹ thuật và các chi phí P2, P3, P5, P6, P7, P8, P9, P11 thực hiện nhiệm vụ giao rừng, cho thuê rừng trên địa bàn tỉnh Gia Lai",
+        "so_ky_hieu": "14/2026/QĐ-CTUBND",
+        "ngay_co_hieu_luc": "2026-04-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "064214a0-7112-11f1-9f48-41b69f5e2106",
+        "title": "Quyết định số 24/2026/QĐ-UBND Về việc triển khai thực hiện Nghị quyết số 28/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định việc phân định các nhiệm vụ chi và một số mức chi sự nghiệp bảo vệ môi trường, ứng phó với biến đổi khí hậu trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "24/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "8fe8f4e0-6874-11f1-b730-63f49371da8c",
+        "title": "Quyết định số 22/2026/QĐ-UBND Quy định mức trần chi phí in, chụp, đánh máy giấy tờ, văn bản liên quan đến việc chứng thực trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-14",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "8fe8f4e0-6874-11f1-b730-63f49371da8c",
+        "title": "Quyết định số 22/2026/QĐ-UBND Quy định mức trần chi phí in, chụp, đánh máy giấy tờ, văn bản liên quan đến việc chứng thực trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-14",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "8fe8f4e0-6874-11f1-b730-63f49371da8c",
+        "title": "Quyết định số 22/2026/QĐ-UBND Quy định mức trần chi phí in, chụp, đánh máy giấy tờ, văn bản liên quan đến việc chứng thực trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-14",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "8fe8f4e0-6874-11f1-b730-63f49371da8c",
+        "title": "Quyết định số 22/2026/QĐ-UBND Quy định mức trần chi phí in, chụp, đánh máy giấy tờ, văn bản liên quan đến việc chứng thực trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-14",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "8fe8f4e0-6874-11f1-b730-63f49371da8c",
+        "title": "Quyết định số 22/2026/QĐ-UBND Quy định mức trần chi phí in, chụp, đánh máy giấy tờ, văn bản liên quan đến việc chứng thực trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-14",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "8fe8f4e0-6874-11f1-b730-63f49371da8c",
+        "title": "Quyết định số 22/2026/QĐ-UBND Quy định mức trần chi phí in, chụp, đánh máy giấy tờ, văn bản liên quan đến việc chứng thực trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-03-14",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến phí bảo vệ môi trường và nước thải với từ khóa mô tả để lấy thêm kết quả chính xác hơn",
+    "llm_ms": 860,
+    "tool_ms": 264,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "phí bảo vệ môi trường nước thải công nghiệp quy định đối tượng nộp",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7892,
+        "chunk_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1_000027_2c7f9d44f5c3",
+        "doc_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "title": "Quyết định 35/2026/QĐ-UBND Ban hành Quy định quản lý, bảo vệ môi trường trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phí bảo vệ môi trường đối với nước thải công nghiệp\"}, \"tiêu_đề\": \"THỦ TỤC MÔI TRƯỜNG VÀ ĐĂNG KÝ MÔI TRƯỜNG\"}}",
+        "text": "Đối tượng chịu phí bảo vệ môi trường đối với nước thải công nghiệp theo quy định tại khoản 1 Điều 2 Nghị định số 346/2025/NĐ-CP ngày 29 tháng 12 năm 2025 của Chính phủ quy định phí bảo vệ môi trường đối với nước thải và trừ trường hợp đã nộp giá dịch vụ thoát nước theo quy định của pháp luật về giá, pháp luật về thoát nước và xử lý nước thải và các trường hợp miễn phí theo quy định tại Điều 5 Nghị định số 346/2025/NĐ-CP."
+      },
+      {
+        "rank": 2,
+        "score": 0.7865,
+        "chunk_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1_000028_4c1a4a759b4b",
+        "doc_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "title": "Quyết định 35/2026/QĐ-UBND Ban hành Quy định quản lý, bảo vệ môi trường trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phí bảo vệ môi trường đối với nước thải công nghiệp\"}, \"tiêu_đề\": \"THỦ TỤC MÔI TRƯỜNG VÀ ĐĂNG KÝ MÔI TRƯỜNG\"}}",
+        "text": "Người nộp phí: Tổ chức, hộ gia đình, cá nhân xả nước thải quy định tại khoản 1 Điều này là người nộp phí bảo vệ môi trường đối với nước thải công nghiệp."
+      },
+      {
+        "rank": 3,
+        "score": 0.7699,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000081_9a3c84d70482",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng chịu phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối tượng chịu phí bảo vệ môi trường đối với nước thải công nghiệp là toàn bộ nước thải phát sinh từ cơ sở sản xuất, kinh doanh, dịch vụ, khu sản xuất, kinh doanh, dịch vụ tập trung, cụm công nghiệp (sau đây gọi chung là cơ sở) xả vào nguồn tiếp nhận theo quy định của pháp luật về bảo vệ môi trường, trừ đối tượng chịu phí bảo vệ môi trường đối với nước thải sinh hoạt quy định tại khoản 2 Điều này."
+      },
+      {
+        "rank": 4,
+        "score": 0.7688,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000004_5397fcdafc79",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng chịu phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối tượng chịu phí bảo vệ môi trường đối với nước thải công nghiệp là toàn bộ nước thải phát sinh từ cơ sở sản xuất, kinh doanh, dịch vụ, khu sản xuất, kinh doanh, dịch vụ tập trung, cụm công nghiệp (sau đây gọi chung là cơ sở) xả vào nguồn tiếp nhận theo quy định của pháp luật về bảo vệ môi trường, trừ đối tượng chịu phí bảo vệ môi trường đối với nước thải sinh hoạt quy định tại khoản 2 Điều này."
+      },
+      {
+        "rank": 5,
+        "score": 0.7572,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000003_3b3afb46c600",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Đối tượng chịu phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối tượng chịu phí bảo vệ môi trường đối với nước thải theo quy định tại Nghị định này là nước thải công nghiệp và nước thải sinh hoạt, trừ trường hợp đã nộp giá dịch vụ thoát nước theo quy định của pháp luật về giá, pháp luật về thoát nước và xử lý nước thải và các trường hợp miễn phí theo quy định tại Điều 5 Nghị định này, cụ thể như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.7564,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000080_7ad07a1c944e",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Đối tượng chịu phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối tượng chịu phí bảo vệ môi trường đối với nước thải theo quy định tại Nghị định này là nước thải công nghiệp và nước thải sinh hoạt, trừ trường hợp đã nộp giá dịch vụ thoát nước theo quy định của pháp luật về giá, pháp luật về thoát nước và xử lý nước thải và các trường hợp miễn phí theo quy định tại Điều 5 Nghị định này, cụ thể như sau:"
+      },
+      {
+        "rank": 7,
+        "score": 0.7497,
+        "chunk_id": "180121_000091_5e91bd3ba0d5",
+        "doc_id": "180121",
+        "so_ky_hieu": "'06/2025/NQ-HĐND",
+        "title": "Nghị quyết số '06/2025/NQ-HĐND QUy định mức thu, miễn, giảm, thu, nộp, quản lý và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của HĐND tỉnh trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phí bảo vệ môi trường đối với nước thải sinh hoạt\"}, \"tiêu_đề\": \"CÁC LOẠI PHÍ\"}}",
+        "text": "Đối tượng nộp phí: theo quy định tại Điều 4 Nghị định số 53/2020/NĐ-CP ngày 05 tháng 5 năm 2020 của Chính phủ quy định phí bảo vệ môi trường đối với nước thải."
+      },
+      {
+        "rank": 8,
+        "score": 0.7445,
+        "chunk_id": "9ca67250-596c-11f1-853c-73c00677ae94_000004_a7cbf1ead8e2",
+        "doc_id": "9ca67250-596c-11f1-853c-73c00677ae94",
+        "so_ky_hieu": "07/2026/NQ-HĐND",
+        "title": "Nghị quyết số 07/2026/NQ-HĐND Quy định cụ thể mức phí và tỷ lệ để lại tiền phí bảo vệ môi trường đối với nước thải sinh hoạt trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}}",
+        "text": "Người nộp phí bảo vệ môi trường đối với nước thải sinh hoạt theo quy định tại Điều 4 Nghị định số 346/2025/NĐ-CP."
+      },
+      {
+        "rank": 9,
+        "score": 0.7428,
+        "chunk_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1_000030_ad6fecc4b586",
+        "doc_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "title": "Quyết định 35/2026/QĐ-UBND Ban hành Quy định quản lý, bảo vệ môi trường trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phí bảo vệ môi trường đối với nước thải công nghiệp\"}, \"tiêu_đề\": \"THỦ TỤC MÔI TRƯỜNG VÀ ĐĂNG KÝ MÔI TRƯỜNG\"}}",
+        "text": "Người nộp phí tự xác định số phí phải nộp, nộp tiền phí vào ngân sách nhà nước hoặc nộp bổ sung số phí còn thiếu theo thông báo của tổ chức thu phí theo quy định tại khoản 2 Điều 8 Nghị định số 346/2025/NĐ-CP."
+      },
+      {
+        "rank": 10,
+        "score": 0.7333,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000016_f767f7a7a83d",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "Đối tượng nộp phí: Tổ chức, hộ gia đình, cá nhân xả nước thải quy định tại khoản 2 Điều 2 Nghị định số 346/2025/NĐ-CP quy định phí bảo vệ môi trường đối với nước thải."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản gốc (35/2026/QĐ-UBND) và Nghị định 346/2025/NĐ-CP quy định đối tượng. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-01-01 hay không.",
+    "llm_ms": 1283,
+    "tool_ms": 109,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "3ffcae80-6c94-11f1-881f-8d613ff990f1",
+        "4d20c820-5a7a-11f1-b8c2-e155d2a479da"
+      ],
+      "doc_ids_used": [
+        "3ffcae80-6c94-11f1-881f-8d613ff990f1",
+        "4d20c820-5a7a-11f1-b8c2-e155d2a479da"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung chi tiết về trường hợp miễn phí/không phải nộp phí bảo vệ môi trường đối với nước thải công nghiệp theo Nghị định 346/2025/NĐ-CP (chunk_id rank 5,6) và Nghị định 35/2026/QĐ-UBND (chunk_id rank 9) để xác định đối tượng và trường hợp không nộp.",
+    "llm_ms": 1446,
+    "tool_ms": 213,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "phí bảo vệ môi trường nước thải công nghiệp trường hợp miễn phí không nộp",
+      "doc_ids": [
+        "3ffcae80-6c94-11f1-881f-8d613ff990f1",
+        "4d20c820-5a7a-11f1-b8c2-e155d2a479da"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6756,
+        "chunk_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1_000027_2c7f9d44f5c3",
+        "doc_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "title": "Quyết định 35/2026/QĐ-UBND Ban hành Quy định quản lý, bảo vệ môi trường trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phí bảo vệ môi trường đối với nước thải công nghiệp\"}, \"tiêu_đề\": \"THỦ TỤC MÔI TRƯỜNG VÀ ĐĂNG KÝ MÔI TRƯỜNG\"}}",
+        "text": "Đối tượng chịu phí bảo vệ môi trường đối với nước thải công nghiệp theo quy định tại khoản 1 Điều 2 Nghị định số 346/2025/NĐ-CP ngày 29 tháng 12 năm 2025 của Chính phủ quy định phí bảo vệ môi trường đối với nước thải và trừ trường hợp đã nộp giá dịch vụ thoát nước theo quy định của pháp luật về giá, pháp luật về thoát nước và xử lý nước thải và các trường hợp miễn phí theo quy định tại Điều 5 Nghị định số 346/2025/NĐ-CP."
+      },
+      {
+        "rank": 2,
+        "score": 0.6634,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000117_e24d1c2b9e85",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức phí, xác định số phí phải nộp đối với nước thải công nghiệp\"}, \"tiêu_đề\": \"MỨC PHÍ, XÁC ĐỊNH SỐ PHÍ PHẢI NỘP\"}}",
+        "text": "Hi được tính bằng 0 (không) trong các trường hợp sau: thông số ô nhiễm phải tính phí không được quy định trong giấy phép môi trường, giấy phép môi trường thành phần (được cơ quan cấp phép xác định không có thông số đó trong nước thải); kết quả đo nằm dưới giá trị giới hạn phát hiện (LOD) hoặc dưới giá trị giới hạn định lượng (LOQ)."
+      },
+      {
+        "rank": 3,
+        "score": 0.6621,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000040_9eaea385f813",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức phí, xác định số phí phải nộp đối với nước thải công nghiệp\"}, \"tiêu_đề\": \"MỨC PHÍ, XÁC ĐỊNH SỐ PHÍ PHẢI NỘP\"}}",
+        "text": "Hi được tính bằng 0 (không) trong các trường hợp sau: thông số ô nhiễm phải tính phí không được quy định trong giấy phép môi trường, giấy phép môi trường thành phần (được cơ quan cấp phép xác định không có thông số đó trong nước thải); kết quả đo nằm dưới giá trị giới hạn phát hiện (LOD) hoặc dưới giá trị giới hạn định lượng (LOQ)."
+      },
+      {
+        "rank": 4,
+        "score": 0.6474,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000012_871e7fc1c857",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Miễn phí bảo vệ môi trường đối với nước thải trong các trường hợp sau:"
+      },
+      {
+        "rank": 5,
+        "score": 0.6472,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000089_2fe18c966bf1",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Miễn phí bảo vệ môi trường đối với nước thải trong các trường hợp sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6435,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000115_cb5588716f62",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức phí, xác định số phí phải nộp đối với nước thải công nghiệp\"}, \"tiêu_đề\": \"MỨC PHÍ, XÁC ĐỊNH SỐ PHÍ PHẢI NỘP\"}}",
+        "text": "Trường hợp cơ sở thuộc đối tượng phải thực hiện quan trắc nhưng không đủ thông số ô nhiễm phải tính phí mà không tự nguyện thực hiện quan trắc các thông số còn thiếu thì hàm lượng mặc định của các thông số còn thiếu áp dụng theo biểu sau:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6432,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000080_7ad07a1c944e",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Đối tượng chịu phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối tượng chịu phí bảo vệ môi trường đối với nước thải theo quy định tại Nghị định này là nước thải công nghiệp và nước thải sinh hoạt, trừ trường hợp đã nộp giá dịch vụ thoát nước theo quy định của pháp luật về giá, pháp luật về thoát nước và xử lý nước thải và các trường hợp miễn phí theo quy định tại Điều 5 Nghị định này, cụ thể như sau:"
+      },
+      {
+        "rank": 8,
+        "score": 0.643,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000003_3b3afb46c600",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Đối tượng chịu phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối tượng chịu phí bảo vệ môi trường đối với nước thải theo quy định tại Nghị định này là nước thải công nghiệp và nước thải sinh hoạt, trừ trường hợp đã nộp giá dịch vụ thoát nước theo quy định của pháp luật về giá, pháp luật về thoát nước và xử lý nước thải và các trường hợp miễn phí theo quy định tại Điều 5 Nghị định này, cụ thể như sau:"
+      },
+      {
+        "rank": 9,
+        "score": 0.6424,
+        "chunk_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1_000029_02962ababef9",
+        "doc_id": "3ffcae80-6c94-11f1-881f-8d613ff990f1",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "title": "Quyết định 35/2026/QĐ-UBND Ban hành Quy định quản lý, bảo vệ môi trường trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phí bảo vệ môi trường đối với nước thải công nghiệp\"}, \"tiêu_đề\": \"THỦ TỤC MÔI TRƯỜNG VÀ ĐĂNG KÝ MÔI TRƯỜNG\"}}",
+        "text": "Tổ chức thu phí: Giao Sở Nông nghiệp và Môi trường tổ chức thu phí bảo vệ môi trường đối với nước thải công nghiệp của các cơ sở trên địa bàn tỉnh quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 10,
+        "score": 0.6398,
+        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000038_db7a24a3d650",
+        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
+        "so_ky_hieu": "346/2025/NĐ-CP",
+        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức phí, xác định số phí phải nộp đối với nước thải công nghiệp\"}, \"tiêu_đề\": \"MỨC PHÍ, XÁC ĐỊNH SỐ PHÍ PHẢI NỘP\"}}",
+        "text": "Trường hợp cơ sở thuộc đối tượng phải thực hiện quan trắc nhưng không đủ thông số ô nhiễm phải tính phí mà không tự nguyện thực hiện quan trắc các thông số còn thiếu thì hàm lượng mặc định của các thông số còn thiếu áp dụng theo biểu sau:"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 9507,
+    "reasoning": "Đã tìm thấy đầy đủ căn cứ pháp lý từ Nghị định 346/2025/NĐ-CP (đối tượng chịu phí) và Quyết định 35/2026/QĐ-UBND (chi tiết theo địa bàn). Cần tổng hợp trả lời về đối tượng phải nộp và trường hợp miễn phí tại ngày 2026-01-01."
+  }
+]

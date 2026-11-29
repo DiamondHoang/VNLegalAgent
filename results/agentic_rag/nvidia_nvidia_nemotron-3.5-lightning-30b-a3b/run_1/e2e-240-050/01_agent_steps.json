@@ -1,0 +1,430 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản luật liên quan đến 'hủy kết quả đấu giá đất' và 'cấm tham gia đấu giá' để xác định quy định về thời gian cấm.",
+    "llm_ms": 1462,
+    "tool_ms": 109,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%hủy kết quả%' AND title ILIKE '%đấu giá%') OR (title ILIKE '%cấm tham gia%' AND title ILIKE '%đấu giá%') OR (so_ky_hieu ILIKE '%hủy kết quả%' AND so_ky_hieu ILIKE '%đấu giá%') OR (so_ky_hieu ILIKE '%cấm tham gia%' AND so_ky_hieu ILIKE '%đấu giá%') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-06.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Người trúng đấu giá quyền sử dụng đất ở vi phạm nghĩa vụ nộp tiền dẫn đến bị hủy kết quả đấu giá thì bị cấm tham gia đấu giá trong bao lâu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 606,
+    "tool_ms": 604,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hủy kết quả đấu giá đất vi phạm nghĩa vụ nộp tiền cấm tham gia",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6576,
+        "chunk_id": "184296_000116_80668b388ba5",
+        "doc_id": "184296",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành Quy định về đấu giá quyền sử dụng đất để Nhà nước giao đất có thu tiền sử dụng đất hoặc cho thuê đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hủy Quyết định công nhận kết quả trúng đấu giá quyền sử dụng đất\"}, \"tiêu_đề\": \"GIAO ĐẤT CHO NGƯỜI TRÚNG ĐẤU GIÁ\"}}",
+        "text": "Sau khi nhận được văn bản của cơ quan thuế về việc người trúng đấu giá không nộp tiền hoặc nộp không đủ tiền quy định tại khoản 2, khoản 3 Điều 19 Quy định này, cơ quan có chức năng quản lý đất đai lập hồ sơ trình Chủ tịch Ủy ban nhân dân cấp có thẩm quyền hủy Quyết định công nhận kết quả trúng đấu giá quyền sử dụng đất.\nĐối với trường hợp cá nhân trúng đấu giá quyền sử dụng đất để thực hiện dự án đầu tư, khi hết thời hạn nộp tiền sử dụng đất, tiền thuê đất theo quy định tại khoản 3 Điều 19 Quy định này mà không thành lập tổ chức kinh tế như đã cam kết tại điểm b khoản 2 Điều 7 Quy định này thì cơ quan có chức năng quản lý đất đai trình Chủ tịch Ủy ban nhân dân cấp có thẩm quyền ban hành quyết định hủy Quyết định công nhận kết quả trúng đấu giá.\nHồ sơ trình ban hành quyết định hủy Quyết định công nhận kết quả trúng đấu giá quyền sử dụng đất theo quy định pháp luật, bao gồm:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6501,
+        "chunk_id": "184296_000118_63f1ee6a15ea",
+        "doc_id": "184296",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành Quy định về đấu giá quyền sử dụng đất để Nhà nước giao đất có thu tiền sử dụng đất hoặc cho thuê đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hủy Quyết định công nhận kết quả trúng đấu giá quyền sử dụng đất\"}, \"tiêu_đề\": \"GIAO ĐẤT CHO NGƯỜI TRÚNG ĐẤU GIÁ\"}}",
+        "text": "Báo cáo của cơ quan có chức năng quản lý đất đai về việc người trúng đấu giá quyền sử dụng đất không nộp đủ tiền theo đúng yêu cầu;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6339,
+        "chunk_id": "0ae72df0-4247-11f1-9aef-8b444472143a_000742_829af9d98991",
+        "doc_id": "0ae72df0-4247-11f1-9aef-8b444472143a",
+        "so_ky_hieu": "109/2026/NĐ-CP",
+        "title": "Nghị định 109/2026/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực bổ trợ tư pháp; hành chính tư pháp; hôn nhân và gia đình; thi hành án dân sự; phục hồi, phá sản doanh nghiệp, hợp tác xã",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 7\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hành vi vi phạm quy định về hoạt động của tổ chức hành nghề đấu giá tài sản\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ TRONG HOẠT ĐỘNG ĐẤU GIÁ TÀI SẢN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ TRONG LĨNH VỰC BỔ TRỢ TƯ PHÁP\"}}",
+        "text": "Hủy bỏ kết quả đấu giá tài sản đối với hành vi vi phạm quy định tại Điều này như sau: điểm d khoản 2; các điểm b, e, h khoản 3 và điểm c khoản 4 trong trường hợp dẫn đến làm sai lệch kết quả đấu giá; điểm i khoản 3 và điểm b khoản 4 trong trường hợp người không đủ điều kiện tham gia đấu giá hoặc không được đăng ký tham gia đấu giá là người trúng đấu giá; các điểm a, c, d khoản 4; điểm b khoản 5 trong trường hợp làm sai lệch kết quả đấu giá tài sản; các điểm a, d, e và l khoản 5 Điều này;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6317,
+        "chunk_id": "184296_000119_281328a8bcca",
+        "doc_id": "184296",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành Quy định về đấu giá quyền sử dụng đất để Nhà nước giao đất có thu tiền sử dụng đất hoặc cho thuê đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hủy Quyết định công nhận kết quả trúng đấu giá quyền sử dụng đất\"}, \"tiêu_đề\": \"GIAO ĐẤT CHO NGƯỜI TRÚNG ĐẤU GIÁ\"}}",
+        "text": "Tờ trình kèm theo dự thảo quyết định hủy Quyết định công nhận kết quả trúng đấu giá quyền sử dụng đất. Quyết định hủy Quyết định công nhận kết quả trúng đấu giá quyền sử dụng đất gồm các nội dung theo quy định pháp luật và các nội dung: Thời hạn hoàn trả tiền sử dụng đất, tiền thuê đất cho người bị hủy Quyết định công nhận kết quả trúng đấu giá đã nộp; cơ quan chủ trì, các cơ quan có liên quan phối hợp thực hiện việc hoàn trả tiền sử dụng đất, tiền thuê đất trong từng trường hợp cụ thể."
+      },
+      {
+        "rank": 5,
+        "score": 0.6302,
+        "chunk_id": "0ae72df0-4247-11f1-9aef-8b444472143a_000673_cd1226df4eef",
+        "doc_id": "0ae72df0-4247-11f1-9aef-8b444472143a",
+        "so_ky_hieu": "109/2026/NĐ-CP",
+        "title": "Nghị định 109/2026/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực bổ trợ tư pháp; hành chính tư pháp; hôn nhân và gia đình; thi hành án dân sự; phục hồi, phá sản doanh nghiệp, hợp tác xã",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 7\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hành vi vi phạm quy định của người tham gia đấu giá, người có tài sản đấu giá và người khác có liên quan đến hoạt động đấu giá tài sản\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ TRONG HOẠT ĐỘNG ĐẤU GIÁ TÀI SẢN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ TRONG LĨNH VỰC BỔ TRỢ TƯ PHÁP\"}}",
+        "text": "Buộc hủy bỏ kết quả đấu giá tài sản nếu tài sản đấu giá là tài sản công đối với hành vi vi phạm quy định tại các điểm e, g, h và l khoản 2 Điều này nếu người thực hiện hành vi vi phạm là người trúng đấu giá; điểm a khoản 3 Điều này dẫn đến làm sai lệch thông tin tài sản đấu giá hoặc hồ sơ mời tham gia đấu giá hoặc kết quả đấu giá tài sản; điểm b khoản 2 và điểm b khoản 3 Điều này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6281,
+        "chunk_id": "635492c0-558e-11f1-bc98-55d8342811f0_000112_10afd453d7a1",
+        "doc_id": "635492c0-558e-11f1-bc98-55d8342811f0",
+        "so_ky_hieu": "58/2026/QĐ-UBND",
+        "title": "Quyết định 58/2026/QĐ-UBND Ban hành quy định đấu giá cho thuê đối với tài sản công là diện tích kinh doanh dịch vụ tại các nhà chung cư tái định cư, diện tích kinh doanh dịch vụ tại các nhà ở xã hội, diện tích kinh doanh dịch vụ do các chủ đầu tư dự án nhà ở thương mại bàn giao lại cho Ủy ban nhân dân thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hủy quyết định công nhận kết quả trúng đấu giá cho thuê\"}, \"tiêu_đề\": \"CÁC QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Sở Xây dựng có thẩm quyền hủy quyết định công nhận kết quả trúng đấu giá cho thuê trong trường hợp tổ chức, cá nhân trúng đấu giá không nộp đủ tiền thuê theo thời hạn quy định tại Khoản 1 Điều 14 quy định này và các trường hợp quy định tại Điều 72 Luật Đấu giá tài sản 2016."
+      },
+      {
+        "rank": 7,
+        "score": 0.626,
+        "chunk_id": "186946_000016_cee8ae27d3b6",
+        "doc_id": "186946",
+        "so_ky_hieu": "117/2025/QĐ-UBND",
+        "title": "Quyết định số 117/2025/QĐ-UBND Bãi bỏ một số văn bản quy phạm pháp luật do ubnd tỉnh nghệ an ban hành",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 16\"}, \"tiêu_đề\": \"Bãi bỏ toàn bộ 35 quyết định quy phạm pháp luật\"}}",
+        "text": "Quyết định số 12/2018/QD-UBND ngày 02/3/2018 ban hành quy chế về đấu giá quyền sử dụng đất để giao đất có thu tiền sử dụng đất hoặc cho thuê đất trên địa bàn tỉnh Nghệ An;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6258,
+        "chunk_id": "184296_000120_0d269cc8b9ff",
+        "doc_id": "184296",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành Quy định về đấu giá quyền sử dụng đất để Nhà nước giao đất có thu tiền sử dụng đất hoặc cho thuê đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hủy Quyết định công nhận kết quả trúng đấu giá quyền sử dụng đất\"}, \"tiêu_đề\": \"GIAO ĐẤT CHO NGƯỜI TRÚNG ĐẤU GIÁ\"}}",
+        "text": "Số tiền sử dụng đất, tiền thuê đất của người bị hủy Quyết định công nhận kết quả trúng đấu giá quyền sử dụng đất đã nộp (không bao gồm khoản tiền đặt cọc) được hoàn trả (không tính lãi suất, trượt giá)."
+      },
+      {
+        "rank": 9,
+        "score": 0.6209,
+        "chunk_id": "184296_000122_03243bf32e98",
+        "doc_id": "184296",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành Quy định về đấu giá quyền sử dụng đất để Nhà nước giao đất có thu tiền sử dụng đất hoặc cho thuê đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử lý vi phạm\"}, \"tiêu_đề\": \"GIAO ĐẤT CHO NGƯỜI TRÚNG ĐẤU GIÁ\"}}",
+        "text": "Người trúng đấu giá quyền sử dụng đất đối với trường hợp giao đất, cho thuê đất để thực hiện dự án đầu tư vi phạm nghĩa vụ thanh toán tiền trúng đấu giá dẫn đến Quyết định công nhận kết quả đấu giá bị hủy thì hình thức xử lý vi phạm và thời hiệu xử lý vi phạm thực hiện theo quy định tại Điều 25, Điều 26 Nghị định số 172/2024/NĐ-CP ngày 27/12/2024 của Chính phủ."
+      },
+      {
+        "rank": 10,
+        "score": 0.6195,
+        "chunk_id": "0ae72df0-4247-11f1-9aef-8b444472143a_000743_3fb86dd969d4",
+        "doc_id": "0ae72df0-4247-11f1-9aef-8b444472143a",
+        "so_ky_hieu": "109/2026/NĐ-CP",
+        "title": "Nghị định 109/2026/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực bổ trợ tư pháp; hành chính tư pháp; hôn nhân và gia đình; thi hành án dân sự; phục hồi, phá sản doanh nghiệp, hợp tác xã",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 7\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hành vi vi phạm quy định về hoạt động của tổ chức hành nghề đấu giá tài sản\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ TRONG HOẠT ĐỘNG ĐẤU GIÁ TÀI SẢN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ TRONG LĨNH VỰC BỔ TRỢ TƯ PHÁP\"}}",
+        "text": "Buộc hủy quyết định phê duyệt kết quả đấu giá tài sản, hủy bỏ giao kết hợp đồng mua bán tài sản đấu giá, hủy bỏ hợp đồng mua bán tài sản đấu giá đối với các trường hợp quy định tại điểm a khoản 7 Điều này;"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "Tìm cụm từ 'cấm tham gia' kết hợp với 'vi phạm nộp tiền' trong tài liệu đã tìm thấy (chunk 184296) để xác định rõ thời hạn cấm.",
+    "llm_ms": 2653,
+    "tool_ms": 40,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "cấm tham gia đấu giá vi phạm nghĩa vụ nộp tiền",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 39.1907,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000003_7d49388b5b0f",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở\"}}",
+        "text": "Người trúng đấu giá quyền sử dụng đất đối với trường hợp giao đất ở vi phạm nghĩa vụ nộp tiền trúng đấu giá quyền sử dụng đất dẫn đến quyết định công nhận kết quả đấu giá bị hủy, tùy theo tính chất, mức độ vi phạm thì bị cấm tham gia đấu giá đối với quyền sử dụng đất trong trường hợp giao đất ở như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 33.4063,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000001_8552e3bc0a58",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định về tiền đặt trước tham gia đấu giá quyền sử dụng đất trong trường hợp giao đất ở cho cá nhân; xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở vi phạm nghĩa vụ nộp tiền trúng đấu giá quyền sử dụng đất theo quy định của pháp luật về đất đai và pháp luật khác có liên quan."
+      },
+      {
+        "rank": 3,
+        "score": 30.0606,
+        "chunk_id": "635492c0-558e-11f1-bc98-55d8342811f0_000030_cac9ce0a1753",
+        "doc_id": "635492c0-558e-11f1-bc98-55d8342811f0",
+        "so_ky_hieu": "58/2026/QĐ-UBND",
+        "title": "Quyết định 58/2026/QĐ-UBND Ban hành quy định đấu giá cho thuê đối với tài sản công là diện tích kinh doanh dịch vụ tại các nhà chung cư tái định cư, diện tích kinh doanh dịch vụ tại các nhà ở xã hội, diện tích kinh doanh dịch vụ do các chủ đầu tư dự án nhà ở thương mại bàn giao lại cho Ủy ban nhân dân thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Kế hoạch, phương án đấu giá cho thuê và thẩm quyền quyết định đấu giá cho thuê\"}, \"tiêu_đề\": \"CÁC QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đối tượng và điều kiện được tham gia đấu giá; mức phí tham gia đấu giá và khoản tiền đặt trước phải nộp khi tham gia đấu giá;"
+      },
+      {
+        "rank": 4,
+        "score": 26.905,
+        "chunk_id": "186677_000140_21b4156bfa78",
+        "doc_id": "186677",
+        "so_ky_hieu": "141/2025/TT-BQP",
+        "title": "Thông tư số 141/2025/TT-BQP Quy định một số nội dung về hoạt động đấu thầu trong phạm vi quản lý của Bộ Quốc phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VIII\", \"điều\": {\"nhãn\": \"Điều 33\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xử lý vi phạm\"}, \"tiêu_đề\": \"THANH TRA, KIỂM TRA, GIÁM SÁT, XỬ LÝ VI PHẠM TRONG HOẠT ĐỘNG ĐẤU THẦU\"}}",
+        "text": "Bộ trưởng Bộ Quốc phòng quyết định cấm tổ chức, cá nhân thực hiện hành vi bị cấm theo quy định tại Luật Đấu thầu tham gia hoạt động đấu thầu trong phạm vi quản lý của Bộ Quốc phòng;"
+      },
+      {
+        "rank": 5,
+        "score": 26.712,
+        "chunk_id": "184296_000055_30e3ec3a6d4d",
+        "doc_id": "184296",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành Quy định về đấu giá quyền sử dụng đất để Nhà nước giao đất có thu tiền sử dụng đất hoặc cho thuê đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Lập, thẩm định và phê duyệt Phương án đấu giá quyền sử dụng đất\"}, \"tiêu_đề\": \"LẬP HỒ SƠ ĐẤU GIÁ QUYỀN SỬ DỤNG ĐẤT\"}}",
+        "text": "Dự kiến giá khởi điểm, khoản tiền đặt trước phải nộp khi tham gia đấu giá, thời hạn nộp tiền trúng đấu giá và các khoản thu khác theo quy định của pháp luật. Căn cứ tình hình thực tế của địa phương, cơ quan phê duyệt phương án đấu giá quyền sử dụng đất quyết định thời hạn nộp tiền trúng đấu giá không quá thời hạn nộp tiền sử dụng đất, tiền thuê đất được quy định tại pháp luật về quản lý thuế."
+      },
+      {
+        "rank": 6,
+        "score": 26.4895,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000007_137174a22226",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở\"}}",
+        "text": "Nội dung của quyết định cấm tham gia đấu giá, việc gửi, đăng tải quyết định cấm tham gia đấu giá trên Cổng Đấu giá tài sản quốc gia, việc khiếu nại, khởi kiện và thời hiệu xử lý vi phạm được thực hiện theo quy định tại khoản 3, khoản 4 Điều 25, Điều 26 Nghị định số 172/2024/NĐ-CP ngày 27 tháng 12 năm 2024 của Chính phủ quy định chi tiết một số điều của Luật Đấu giá tài sản số 01/2016/QH14 được sửa đổi, bổ sung một số điều theo Luật số 37/2024/QH15 ."
+      },
+      {
+        "rank": 7,
+        "score": 25.5735,
+        "chunk_id": "963bdb10-85a1-11f1-b135-4781dc25e5b9_000080_7b5a95e8c139",
+        "doc_id": "963bdb10-85a1-11f1-b135-4781dc25e5b9",
+        "so_ky_hieu": "103/2026/TT-BTC",
+        "title": "Thông tư số 103/2026/TT-BTC Hướng dẫn về cổ phần hóa doanh nghiệp do Nhà nước nắm giữ 100% vốn điều lệ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Bán đấu giá giữa các nhà đầu tư chiến lược\"}}",
+        "text": "Thời hạn hoàn thành bán đấu giá tối đa ba mươi (30) ngày kể từ ngày hết hạn nộp tiền của nhà đầu tư tham gia cuộc bán đấu giá công khai theo Quy chế bán đấu giá cổ phần."
+      },
+      {
+        "rank": 8,
+        "score": 25.457,
+        "chunk_id": "187043_000032_48b2340dcbc6",
+        "doc_id": "187043",
+        "so_ky_hieu": "108/2025/QH15",
+        "title": "Luật Quản lý thuế số 108/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 14\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Hoàn thành nghĩa vụ nộp thuế là việc nộp đủ tiền thuế, khoản thu khác, tiền chậm nộp, tiền phạt vi phạm hành chính về quản lý thuế."
+      },
+      {
+        "rank": 9,
+        "score": 25.2296,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000006_8c2d5076bae4",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở\"}}",
+        "text": "Cơ quan có thẩm quyền phê duyệt kết quả trúng đấu giá quyền sử dụng đất đối với trường hợp giao đất ở cho cá nhân là cơ quan có thẩm quyền quyết định cấm tham gia đấu giá quy định tại khoản 1 Điều này. Trong thời hạn 10 ngày kể từ ngày ban hành quyết định hủy quyết định công nhận kết quả đấu giá quyền sử dụng đất, cơ quan có thẩm quyền quyết định cấm tham gia đấu giá xem xét, ban hành quyết định cấm tham gia đấu giá đối với người trúng đấu giá quyền sử dụng đất theo quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 10,
+        "score": 25.1715,
+        "chunk_id": "183656_000100_519fbaec378b",
+        "doc_id": "183656",
+        "so_ky_hieu": "25/2025/QĐ-UBND",
+        "title": "Quyết định số 25/2025/QĐ-UBND Ban hành Quy chế phối hợp thực hiện chức năng, nhiệm vụ, quyền hạn giữa Trung tâm Phát triển quỹ đất tỉnh Thái Nguyên, Chi nhánh Trung tâm Phát triển quỹ đất khu vực với các cơ quan có chức năng quản lý đất đai, cơ quan tài chính và cơ quan, đơn vị khác có liên quan trên địa bàn\ntỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phối hợp thực hiện đấu giá quyền sử dụng đất\"}, \"tiêu_đề\": \"PHỐI HỢP THỰC HIỆN CÔNG TÁC QUẢN LÝ, PHÁT TRIỂN VÀ KHAI THÁC QUỸ ĐẤT\"}}",
+        "text": "Cơ quan thuế có trách nhiệm gửi thông báo nộp tiền sử dụng đất hoặc tiền thuê đất bằng văn bản cho người đã trúng đấu giá theo quy định của pháp luật; đôn đốc người trúng đấu giá thực hiện nghĩa vụ tài chính và thông báo cho cơ quan có chức năng quản lý đất đai về việc người trúng đấu giá đã hoàn thành việc nộp tiền sử dụng đất, tiền thuê đất."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các khoản cụ thể về thời hạn cấm tham gia đấu giá sau khi hủy kết quả do vi phạm nộp tiền theo Nghị quyết 66.11/2026/NQ-CP",
+    "llm_ms": 1287,
+    "tool_ms": 396,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn cấm tham gia đấu giá vi phạm nộp tiền trúng đấu giá quyền sử dụng đất",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6992,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000004_a7fcb662dc1c",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở\"}}",
+        "text": "Từ 02 năm đến 05 năm đối với trường hợp người trúng đấu giá không nộp tiền trúng đấu giá;"
+      },
+      {
+        "rank": 2,
+        "score": 0.6945,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000007_137174a22226",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở\"}}",
+        "text": "Nội dung của quyết định cấm tham gia đấu giá, việc gửi, đăng tải quyết định cấm tham gia đấu giá trên Cổng Đấu giá tài sản quốc gia, việc khiếu nại, khởi kiện và thời hiệu xử lý vi phạm được thực hiện theo quy định tại khoản 3, khoản 4 Điều 25, Điều 26 Nghị định số 172/2024/NĐ-CP ngày 27 tháng 12 năm 2024 của Chính phủ quy định chi tiết một số điều của Luật Đấu giá tài sản số 01/2016/QH14 được sửa đổi, bổ sung một số điều theo Luật số 37/2024/QH15 ."
+      },
+      {
+        "rank": 3,
+        "score": 0.6876,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000005_e130d158458d",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở\"}}",
+        "text": "Từ 06 tháng đến 03 năm đối với trường hợp người trúng đấu giá nộp không đầy đủ tiền trúng đấu giá."
+      },
+      {
+        "rank": 4,
+        "score": 0.6861,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000006_8c2d5076bae4",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở\"}}",
+        "text": "Cơ quan có thẩm quyền phê duyệt kết quả trúng đấu giá quyền sử dụng đất đối với trường hợp giao đất ở cho cá nhân là cơ quan có thẩm quyền quyết định cấm tham gia đấu giá quy định tại khoản 1 Điều này. Trong thời hạn 10 ngày kể từ ngày ban hành quyết định hủy quyết định công nhận kết quả đấu giá quyền sử dụng đất, cơ quan có thẩm quyền quyết định cấm tham gia đấu giá xem xét, ban hành quyết định cấm tham gia đấu giá đối với người trúng đấu giá quyền sử dụng đất theo quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 5,
+        "score": 0.6739,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000003_7d49388b5b0f",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở\"}}",
+        "text": "Người trúng đấu giá quyền sử dụng đất đối với trường hợp giao đất ở vi phạm nghĩa vụ nộp tiền trúng đấu giá quyền sử dụng đất dẫn đến quyết định công nhận kết quả đấu giá bị hủy, tùy theo tính chất, mức độ vi phạm thì bị cấm tham gia đấu giá đối với quyền sử dụng đất trong trường hợp giao đất ở như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6667,
+        "chunk_id": "184296_000122_03243bf32e98",
+        "doc_id": "184296",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành Quy định về đấu giá quyền sử dụng đất để Nhà nước giao đất có thu tiền sử dụng đất hoặc cho thuê đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử lý vi phạm\"}, \"tiêu_đề\": \"GIAO ĐẤT CHO NGƯỜI TRÚNG ĐẤU GIÁ\"}}",
+        "text": "Người trúng đấu giá quyền sử dụng đất đối với trường hợp giao đất, cho thuê đất để thực hiện dự án đầu tư vi phạm nghĩa vụ thanh toán tiền trúng đấu giá dẫn đến Quyết định công nhận kết quả đấu giá bị hủy thì hình thức xử lý vi phạm và thời hiệu xử lý vi phạm thực hiện theo quy định tại Điều 25, Điều 26 Nghị định số 172/2024/NĐ-CP ngày 27/12/2024 của Chính phủ."
+      },
+      {
+        "rank": 7,
+        "score": 0.6454,
+        "chunk_id": "31537140-58ab-11f1-b443-b36c00ed7382_000420_9fd5d558a10d",
+        "doc_id": "31537140-58ab-11f1-b443-b36c00ed7382",
+        "so_ky_hieu": "152/2026/NĐ-CP",
+        "title": "Nghị định số 152/2026/NĐ-CP về Quy định chi tiết một số điều và biện pháp thi hành Luật Thi hành án dân sự",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 65\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Bán đấu giá tài sản thi hành án\"}, \"tiêu_đề\": \"ÁP DỤNG BIỆN PHÁP BẢO ĐẢM, BIỆN PHÁP CƯỠNG CHẾ THI HÀNH ÁN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"THỦ TỤC THI HÀNH ÁN DÂN SỰ\"}}",
+        "text": "Người mua được tài sản đấu giá phải nộp tiền vào tài khoản của cơ quan thi hành án dân sự trong thời hạn không quá 30 ngày kể từ ngày đấu giá thành; trường hợp đương sự và người mua trúng đấu giá tài sản thỏa thuận về việc gia hạn thì thời hạn nộp tiền có thể kéo dài nhưng không quá 60 ngày kể từ ngày đấu giá thành. Thời điểm người mua được tài sản đấu giá hoàn thành việc nộp tiền trực tiếp tại cơ quan thi hành án dân sự hoặc hoàn thành thủ tục nộp tiền qua tổ chức tín dụng, chi nhánh ngân hàng nước ngoài hoặc phương tiện thanh toán khác theo quy định của pháp luật là thời điểm nộp tiền hợp lệ. Trường hợp người mua được tài sản đấu giá không nộp hoặc nộp không đủ tiền mua tài sản trong thời hạn nêu trên thì cơ quan thi hành án dân sự căn cứ quy định của pháp luật hủy bỏ giao kết hợp đồng mua bán tài sản đấu giá, hủy bỏ hợp đồng mua bán tài sản đấu giá hoặc yêu cầu Tòa án hủy bỏ theo quy định của pháp luật."
+      },
+      {
+        "rank": 8,
+        "score": 0.6407,
+        "chunk_id": "875151f0-424b-11f1-b4f9-eb67856c3d84_000001_8552e3bc0a58",
+        "doc_id": "875151f0-424b-11f1-b4f9-eb67856c3d84",
+        "so_ky_hieu": "66.11/2026/NQ-CP",
+        "title": "Nghị quyết 66.11/2026/NQ-CP Quy định xử lý khó khăn, vướng mắc về đấu giá quyền sử dụng đất trong trường hợp giao đất ở theo quy định của Luật Đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định về tiền đặt trước tham gia đấu giá quyền sử dụng đất trong trường hợp giao đất ở cho cá nhân; xử lý vi phạm đối với người trúng đấu giá quyền sử dụng đất trong trường hợp giao đất ở vi phạm nghĩa vụ nộp tiền trúng đấu giá quyền sử dụng đất theo quy định của pháp luật về đất đai và pháp luật khác có liên quan."
+      },
+      {
+        "rank": 9,
+        "score": 0.6338,
+        "chunk_id": "184296_000121_929f18b75fc5",
+        "doc_id": "184296",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành Quy định về đấu giá quyền sử dụng đất để Nhà nước giao đất có thu tiền sử dụng đất hoặc cho thuê đất trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý vi phạm\"}, \"tiêu_đề\": \"GIAO ĐẤT CHO NGƯỜI TRÚNG ĐẤU GIÁ\"}}",
+        "text": "Người tham gia đấu giá, người trúng đấu giá, cá nhân, tổ chức có liên quan đến hoạt động đấu giá quyền sử dụng đất có hành vi vi phạm tại Điều 5 Quy định này và các quy định pháp luật khác có liên quan thì tùy theo tính chất, mức độ vi phạm sẽ bị xử phạt vi phạm hành chính hoặc bị truy cứu trách nhiệm hình sự, nếu gây thiệt hại thì phải bồi thường theo quy định của pháp luật hiện hành."
+      },
+      {
+        "rank": 10,
+        "score": 0.629,
+        "chunk_id": "dc7b70e0-96f4-11f1-9c06-0dfffbfb8934_000130_a98683a0e9ea",
+        "doc_id": "dc7b70e0-96f4-11f1-9c06-0dfffbfb8934",
+        "so_ky_hieu": "92/2026/QĐ-UBND",
+        "title": "Quyết định số 92/2026/QĐ-UBND Ban hành quy chế phối hợp thực hiện chức năng, nhiệm vụ, quyền hạn giữa trung tâm phát triển quỹ đất tỉnh ninh bình với các cơ quan có chức năng quản lý đất đai, cơ quan tài chính và cơ quan, đơn vị khác có liên quan trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phối hợp thực hiện đấu giá quyền sử dụng đất\"}, \"tiêu_đề\": \"PHỐI HỢP THỰC HIỆN CÔNG TÁC QUẢN LÝ, PHÁT TRIỂN VÀ KHAI THÁC QUỸ ĐẤT\"}}",
+        "text": "Cơ quan Thuế có trách nhiệm:\nTrong thời hạn không quá 05 ngày làm việc kể từ ngày nhận được Quyết định công nhận kết quả trúng đấu giá của Chủ tịch ủy ban nhân dân cấp có thẩm quyền, cơ quan thuế có trách nhiệm gửi thông báo nộp tiền sử dụng đất hoặc tiền thuê đất bằng văn bản cho người đã trúng đấu giá theo quy định của pháp luật về quản lý thuế.\nTrường hợp người trúng đấu giá không nộp tiền hoặc không nộp đủ tiền trúng đấu giá quyền sử dụng đất theo quy định thì sau thời hạn phải hoàn thành việc nộp tiền ghi trong phương án đấu giá quyền sử dụng đất đã được phê duyệt, cơ quan thuế có trách nhiệm thông báo đến cơ quan có chức năng quản lý đất đai, đôn đốc người trúng đấu giá thực hiện nghĩa vụ tài chính và thông báo cho cơ quan có chức năng quản lý đất đai."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3145,
+    "reasoning": "Đã tìm thấy quy định tại Nghị quyết 66.11/2026/NQ-CP: vi phạm nghĩa vụ nộp tiền trúng đấu giá dẫn đến hủy kết quả: không nộp tiền => cấm 2-5 năm; nộp không đầy đủ => cấm 6 tháng đến 3 năm. Văn bản còn hiệu lực tại 2026-01-06."
+  }
+]

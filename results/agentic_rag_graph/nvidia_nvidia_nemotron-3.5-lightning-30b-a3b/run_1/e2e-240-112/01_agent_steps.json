@@ -1,0 +1,508 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến hỗ trợ kinh tế tập thể về hội chợ, triển lãm tại thành phố Cần Thơ",
+    "llm_ms": 1971,
+    "tool_ms": 26,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%hội chợ%' AND loai_van_ban ILIKE '%triển lãm%' AND (title ILIKE '%Cần Thơ%' OR so_ky_hieu ILIKE '%Cần Thơ%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Cần Thơ, tổ chức kinh tế tập thể được hỗ trợ 100% những khoản nào về hội chợ, triển lãm trong nước, triển lãm nước ngoài và tư vấn tài chính, đánh giá rủi ro?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 713,
+    "tool_ms": 212,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hội chợ triển lãm Cần Thơ hỗ trợ kinh tế tập thể",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.5958,
+        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000016_d8974363e678",
+        "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
+        "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm trong nước; kinh phí thuê địa điểm và vận hành một số điểm giới thiệu, bán sản phẩm của các tổ chức kinh tế tập thể."
+      },
+      {
+        "rank": 2,
+        "score": 0.5852,
+        "chunk_id": "185357_000001_73dded5f8413",
+        "doc_id": "185357",
+        "so_ky_hieu": "'27/2025/NQ-HĐND",
+        "title": "Nghị quyết số '27/2025/NQ-HĐND Quy định mức chi phí chi trả thông qua tổ chức dịch vụ chi trả trợ giúp xã hội cho các đối tượng bảo trợ xã hội, người nhận trợ cấp hưu trí xã hội áp dụng trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "giúp xã hội cho các đối tượng bảo trợ xã hội, người nhận trợ cấp hưu trí xã hội áp dụng trên địa bàn thành phố Cần Thơ."
+      },
+      {
+        "rank": 3,
+        "score": 0.5784,
+        "chunk_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8_000019_1e55b8dfee1d",
+        "doc_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8",
+        "so_ky_hieu": "47/2026/NQ-HĐND",
+        "title": "Nghị quyết số 47/2026/NQ-HĐND Quy định mức hỗ trợ thực hiện chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức hỗ trợ thực hiện chính sách\"}}",
+        "text": "Hỗ trợ 100% kinh phí tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; tham gia sàn giao dịch thương mại điện tử."
+      },
+      {
+        "rank": 4,
+        "score": 0.5767,
+        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000017_0f791482cbc7",
+        "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
+        "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm tại nước ngoài; tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; xây dựng và triển khai sàn giao dịch thương mại điện tử."
+      },
+      {
+        "rank": 5,
+        "score": 0.571,
+        "chunk_id": "185351_000013_550366bb4549",
+        "doc_id": "185351",
+        "so_ky_hieu": "'21/2025/NQ-HĐND",
+        "title": "Nghị quyết số '21/2025/NQ-HĐND Quy định mức chi công tác đào tạo, bồi dưỡng trong nước đối với công chức, viên chức của thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức chi\"}}",
+        "text": "Chi hỗ trợ cho các đối tượng là những người hoạt động không chuyên trách ở ấp, khu vực trong những ngày đi tập trung học tại cơ sở đào tạo các khoản: Chi phí đi lại từ cơ quan đến nơi học tập (một lượt đi và về; nghỉ lễ; nghỉ tết); chi hỗ trợ tiền thuê chỗ nghỉ: Áp dụng theo Nghị quyết số 03/2025/NQ-HĐND ngày 29 tháng 8 năm 2025 của Hội đồng nhân dân thành phố Cần Thơ quy định chế độ công tác phí, chế độ chi tổ chức các cuộc hội nghị đối với các cơ quan, đơn vị thuộc phạm vi quản lý của thành phố Cần Thơ."
+      },
+      {
+        "rank": 6,
+        "score": 0.5707,
+        "chunk_id": "186119_000003_8080ef7226cd",
+        "doc_id": "186119",
+        "so_ky_hieu": "'44/2025/NQ-HĐND",
+        "title": "Nghị quyết số '44/2025/NQ-HĐND Quy định chính sách hỗ trợ khắc phục dịch bệnh động vật trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}}",
+        "text": "Hỗ trợ người tham gia khắc phục dịch bệnh động vật trên địa bàn thành phố Cần Thơ."
+      },
+      {
+        "rank": 7,
+        "score": 0.5704,
+        "chunk_id": "e0ecd960-9402-11f1-a055-abba87057267_000040_88b4a56ce998",
+        "doc_id": "e0ecd960-9402-11f1-a055-abba87057267",
+        "so_ky_hieu": "43/2026/NQ-HĐND",
+        "title": "Nghị quyết số 43/2026/NQ-HĐND Ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho phát triển nhân lực công nghiệp công nghệ số làm việc tại các dự án nghiên cứu, sản xuất sản phẩm công nghệ số trọng điểm, chip bán dẫn, hệ thống trí tuệ nhân tạo trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục\nGIẤY ĐỀ NGHỊ HỖ TRỢ PHÁT TRIỂN NHÂN LỰC\nCÔNG NGHIỆP CÔNG NGHỆ SỐ\n(Ban hành kèm theo Nghị quyết số 43/2026/NQ-HĐND\nngày 30 tháng 7 năm 2026 của Hội đồng nhân dân thành phố)\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc\nGIẤY ĐỀ NGHỊ HỖ TRỢ\nPHÁT TRIỂN NHÂN LỰC CÔNG NGHIỆP CÔNG NGHỆ SỐ\nKính gửi: Sở Khoa học và Công nghệ thành phố Cần Thơ\nCăn cứ Luật Công nghiệp công nghệ số số 71/2025/QH15 ;\nCăn cứ Nghị quyết số ….. /2026/NQ-HĐND ngày ….. tháng ….. năm 2026 của Hội đồng nhân dân thành phố Cần Thơ ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho phát triển nhân lực công nghiệp công nghệ số làm việc tại các dự án nghiên cứu, sản xuất sản phẩm công nghệ số trọng điểm, chip bán dẫn, hệ thống trí tuệ nhân tạo trên địa bàn thành phố Cần Thơ.\n………………………………………… (Tên doanh nghiệp đề nghị hỗ trợ) đề nghị Sở Khoa học và Công nghệ thành phố Cần Thơ xem xét hỗ trợ …….…… (Nội dung đề nghị hỗ trợ: Một phần chi phí thuê nhân lực công nghiệp công nghệ số chất lượng cao; một phần chi phí đào tạo, đào tạo lại, bồi dưỡng nâng cao chất lượng nguồn nhân lực của doanh nghiệp) thuộc dự án ………………... ( Tên dự án nghiên cứu, sản xuất sản phẩm công nghệ số trọng điểm, chip bán dẫn, hệ thống trí tuệ nhân tạo) trên địa bàn thành phố Cần Thơ với nội dung cụ thể như sau:\nI. THÔNG TIN DOANH NGHIỆP\n1. Tên doanh nghiệp: .............................................................................................\n2. Giấy chứng nhận …"
+      },
+      {
+        "rank": 8,
+        "score": 0.5668,
+        "chunk_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8_000018_721e94dcae3a",
+        "doc_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8",
+        "so_ky_hieu": "47/2026/NQ-HĐND",
+        "title": "Nghị quyết số 47/2026/NQ-HĐND Quy định mức hỗ trợ thực hiện chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ thực hiện chính sách\"}}",
+        "text": "Hỗ trợ 100% chi phí thuê địa điểm và vận hành giới thiệu, bán sản phẩm của các tổ chức kinh tế tập thể nhưng không quá 60.000.000 đồng/tổ chức;"
+      },
+      {
+        "rank": 9,
+        "score": 0.5631,
+        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000000_65000ff4c51f",
+        "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Hợp tác xã số 17/2023/QH15;\nCăn cứ Nghị định số 113/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Hợp tác xã;\nCăn cứ Nghị định số 125/2025/NĐ-CP của Chính phủ quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Tài chính;\nXét Tờ trình số 414/TTr-UBND ngày 11 tháng 6 năm 2026 của Ủy ban nhân dân thành phố dự thảo Nghị quyết quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân thành phố; ý kiến thảo luận của đại biểu Hội đồng nhân dân thành phố tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ."
+      },
+      {
+        "rank": 10,
+        "score": 0.5625,
+        "chunk_id": "186952_000006_8ffc56bbfe9a",
+        "doc_id": "186952",
+        "so_ky_hieu": "02/2026/NQ-HĐND",
+        "title": "Nghị quyết số 02/2026/NQ-HĐND Quy định chính sách hỗ trợ sản xuất nông nghiệp để khôi phục sản xuất vùng bị thiệt hại do thiên tai, dịch hại thực vật trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đối tượng hỗ trợ\"}}",
+        "text": "Doanh nghiệp vừa và nhỏ bị thiệt hại do thiên tai, dịch hại thực vật trên địa bàn thành phố Cần Thơ."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản 22/2026/NQ-HĐND của Cần Thơ (rank 1,4,9) chứa nội dung hỗ trợ 100% hội chợ/triển lãm. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không.",
+    "llm_ms": 1225,
+    "tool_ms": 31,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a"
+      ],
+      "doc_ids_used": [
+        "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản khác có nội dung về hỗ trợ hội chợ, triển lãm cho tổ chức kinh tế tập thể tại Cần Thơ để đảm bảo tính toàn diện",
+    "llm_ms": 881,
+    "tool_ms": 161,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hội chợ triển lãm hỗ trợ tổ chức kinh tế tập thể Cần Thơ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.5898,
+        "chunk_id": "e0ecd960-9402-11f1-a055-abba87057267_000040_88b4a56ce998",
+        "doc_id": "e0ecd960-9402-11f1-a055-abba87057267",
+        "so_ky_hieu": "43/2026/NQ-HĐND",
+        "title": "Nghị quyết số 43/2026/NQ-HĐND Ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho phát triển nhân lực công nghiệp công nghệ số làm việc tại các dự án nghiên cứu, sản xuất sản phẩm công nghệ số trọng điểm, chip bán dẫn, hệ thống trí tuệ nhân tạo trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục\nGIẤY ĐỀ NGHỊ HỖ TRỢ PHÁT TRIỂN NHÂN LỰC\nCÔNG NGHIỆP CÔNG NGHỆ SỐ\n(Ban hành kèm theo Nghị quyết số 43/2026/NQ-HĐND\nngày 30 tháng 7 năm 2026 của Hội đồng nhân dân thành phố)\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc\nGIẤY ĐỀ NGHỊ HỖ TRỢ\nPHÁT TRIỂN NHÂN LỰC CÔNG NGHIỆP CÔNG NGHỆ SỐ\nKính gửi: Sở Khoa học và Công nghệ thành phố Cần Thơ\nCăn cứ Luật Công nghiệp công nghệ số số 71/2025/QH15 ;\nCăn cứ Nghị quyết số ….. /2026/NQ-HĐND ngày ….. tháng ….. năm 2026 của Hội đồng nhân dân thành phố Cần Thơ ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho phát triển nhân lực công nghiệp công nghệ số làm việc tại các dự án nghiên cứu, sản xuất sản phẩm công nghệ số trọng điểm, chip bán dẫn, hệ thống trí tuệ nhân tạo trên địa bàn thành phố Cần Thơ.\n………………………………………… (Tên doanh nghiệp đề nghị hỗ trợ) đề nghị Sở Khoa học và Công nghệ thành phố Cần Thơ xem xét hỗ trợ …….…… (Nội dung đề nghị hỗ trợ: Một phần chi phí thuê nhân lực công nghiệp công nghệ số chất lượng cao; một phần chi phí đào tạo, đào tạo lại, bồi dưỡng nâng cao chất lượng nguồn nhân lực của doanh nghiệp) thuộc dự án ………………... ( Tên dự án nghiên cứu, sản xuất sản phẩm công nghệ số trọng điểm, chip bán dẫn, hệ thống trí tuệ nhân tạo) trên địa bàn thành phố Cần Thơ với nội dung cụ thể như sau:\nI. THÔNG TIN DOANH NGHIỆP\n1. Tên doanh nghiệp: .............................................................................................\n2. Giấy chứng nhận …"
+      },
+      {
+        "rank": 2,
+        "score": 0.5735,
+        "chunk_id": "180781_000017_841a49ea5eb2",
+        "doc_id": "180781",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
+        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
+      },
+      {
+        "rank": 3,
+        "score": 0.5734,
+        "chunk_id": "180207_000017_fd7981e70848",
+        "doc_id": "180207",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
+        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
+      },
+      {
+        "rank": 4,
+        "score": 0.5682,
+        "chunk_id": "afd74150-7b3c-11f1-ba48-d72071b28101_000093_372590cb65a3",
+        "doc_id": "afd74150-7b3c-11f1-ba48-d72071b28101",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho dự án thiết kế chip bán dẫn; dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn và dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "GIẤY ĐỀ NGHỊ HỖ TRỢ\nĐỐI VỚI DỰ ÁN SẢN XUẤT THIẾT BỊ ĐIỆN TỬ\nKính gửi: Sở Khoa học và Công nghệ thành phố Cần Thơ\nCăn cứ Luật Công nghiệp công nghệ số số 71/2025/QH15;\nCăn cứ Nghị quyết số …/2026/NQ-HĐND ngày … tháng …. năm 2026 của Hội đồng nhân dân thành phố ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho dự án thiết kế chip bán dẫn; dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn và dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ.\n……………………………………………….. (Tên doanh nghiệp đề nghị hỗ trợ) đề nghị Sở Khoa học và Công nghệ xem xét hỗ trợ chi phí sản xuất mẫu thử, mua công nghệ và đổi mới công nghệ cho doanh nghiệp thực hiện dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ với nội dung cụ thể như sau:\n1. Tên doanh nghiệp: .....................................................................................\n2. Mã số thuế: ................................................................................................\n3. Giấy chứng nhận đăng ký doanh nghiệp số: … do … cấp ngày … tại … (nếu có)\n4. Vốn điều lệ: ...............................................................................................\n5. Địa chỉ: ......................................................................................................\n6. Điện thoại: ……………………..; E-mail: ................................................\n7. Người đại diện theo pháp luật: ...........................................…"
+      },
+      {
+        "rank": 5,
+        "score": 0.5677,
+        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000016_d8974363e678",
+        "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
+        "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm trong nước; kinh phí thuê địa điểm và vận hành một số điểm giới thiệu, bán sản phẩm của các tổ chức kinh tế tập thể."
+      },
+      {
+        "rank": 6,
+        "score": 0.5654,
+        "chunk_id": "afd74150-7b3c-11f1-ba48-d72071b28101_000079_f8220be14064",
+        "doc_id": "afd74150-7b3c-11f1-ba48-d72071b28101",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho dự án thiết kế chip bán dẫn; dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn và dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "GIẤY ĐỀ NGHỊ HỖ TRỢ\nĐỐI VỚI DỰ ÁN THIẾT KẾ CHIP BÁN DẪN\nKính gửi: Sở Khoa học và Công nghệ thành phố Cần Thơ\nCăn cứ Luật Công nghiệp công nghệ số số 71/2025/QH15;\nCăn cứ Nghị quyết số …/2026/NQ-HĐND ngày … tháng …. năm 2026 của Hội đồng nhân dân thành phố ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho dự án thiết kế chip bán dẫn; dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn và dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ.\n……………………………………………… (Tên doanh nghiệp đề nghị hỗ trợ) đề nghị Sở Khoa học và Công nghệ xem xét hỗ trợ chi phí đào tạo phát triển nguồn nhân lực, nghiên cứu và phát triển, sản xuất thử nghiệm, mua sắm máy móc, thiết bị, công nghệ và đổi mới công nghệ của dự án cho doanh nghiệp thực hiện dự án thiết kế chip bán dẫn trên địa bàn thành phố Cần Thơ với nội dung cụ thể như sau:\n1. Tên doanh nghiệp: .....................................................................................\n2. Mã số thuế: ................................................................................................\n3. Giấy chứng nhận đăng ký doanh nghiệp số: … do … cấp ngày … tại … (nếu có).\n4. Vốn điều lệ: ...............................................................................................\n5. Địa chỉ: ......................................................................................................\n6. Điện thoại: ……………………..; E-mail: ......................................…"
+      },
+      {
+        "rank": 7,
+        "score": 0.5624,
+        "chunk_id": "afd74150-7b3c-11f1-ba48-d72071b28101_000086_60e3184c6ac1",
+        "doc_id": "afd74150-7b3c-11f1-ba48-d72071b28101",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho dự án thiết kế chip bán dẫn; dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn và dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "GIẤY ĐỀ NGHỊ HỖ TRỢ\nĐỐI VỚI DỰ ÁN SẢN XUẤT SẢN PHẨM PHỤ TRỢ TRỰC TIẾP TRONG CÔNG NGHIỆP BÁN DẪN\nKính gửi: Sở Khoa học và Công nghệ thành phố Cần Thơ\nCăn cứ Luật Công nghiệp công nghệ số số 71/2025/QH15;\nCăn cứ Nghị quyết số …/2026/NQ-HĐND ngày … tháng …. năm 2026 của Hội đồng nhân dân thành phố ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho dự án thiết kế chip bán dẫn; dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn và dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ.\n……………………………………………… (Tên doanh nghiệp đề nghị hỗ trợ) đề nghị Sở Khoa học và Công nghệ xem xét hỗ trợ chi phí sản xuất mẫu thử, mua công nghệ và đổi mới công nghệ cho doanh nghiệp thực hiện dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn trên địa bàn thành phố Cần Thơ với nội dung cụ thể như sau:\n1. Tên doanh nghiệp: .....................................................................................\n2. Mã số thuế: ................................................................................................\n3. Giấy chứng nhận đăng ký doanh nghiệp số: … do … cấp ngày … tại … (nếu có)\n4. Vốn điều lệ: ...............................................................................................\n5. Địa chỉ: ......................................................................................................\n6. Điện thoại: ……………………..; E-mail: ................................................\n7. Ngườ…"
+      },
+      {
+        "rank": 8,
+        "score": 0.5621,
+        "chunk_id": "185159_000008_93c94ead28ce",
+        "doc_id": "185159",
+        "so_ky_hieu": "78/2025/NQ-HĐND",
+        "title": "Nghị quyết số 78/2025/NQ-HĐND Quy định mức chi cụ thể cho các hoạt động phát triển công nghiệp hỗ trợ trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Mức chi cụ thể cho các hoạt động phát triển công nghiệp hỗ trợ\"}}",
+        "text": "Chi tổ chức, tham gia hội chợ triển lãm kết nối công nghiệp hỗ trợ trong nước có quy mô tối thiểu là 200 gian hàng quy theo gian hàng tiêu chuẩn (3m x 3m) và 100 doanh nghiệp tham gia khi trung ương tổ chức; 150 gian hàng tiêu chuẩn và 75 doanh nghiệp tham gia khi địa phương tổ chức (gồm các chi phí: thuê mặt bằng và thiết kế, dàn dựng gian hàng; dịch vụ phục vụ: Điện nước, vệ sinh, an ninh, bảo vệ; chi phí quản lý của đơn vị tổ chức hội chợ triển lãm; trang trí chung của hội chợ triển lãm; tổ chức khai mạc, bế mạc; tổ chức hội thảo): 9,6 triệu đồng/1 đơn vị tham gia."
+      },
+      {
+        "rank": 9,
+        "score": 0.5593,
+        "chunk_id": "185357_000001_73dded5f8413",
+        "doc_id": "185357",
+        "so_ky_hieu": "'27/2025/NQ-HĐND",
+        "title": "Nghị quyết số '27/2025/NQ-HĐND Quy định mức chi phí chi trả thông qua tổ chức dịch vụ chi trả trợ giúp xã hội cho các đối tượng bảo trợ xã hội, người nhận trợ cấp hưu trí xã hội áp dụng trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "giúp xã hội cho các đối tượng bảo trợ xã hội, người nhận trợ cấp hưu trí xã hội áp dụng trên địa bàn thành phố Cần Thơ."
+      },
+      {
+        "rank": 10,
+        "score": 0.5587,
+        "chunk_id": "186960_000012_33541f751053",
+        "doc_id": "186960",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"M ức chi cho các hoạt động khuyến công\"}}",
+        "text": "Chi tổ chức trao đổi, học tập kinh nghiệm về công tác khuyến công, khuyến khích phát triển công nghiệp, quản lý cụm công nghiệp, sản xuất sạch hơn, sản xuất và tiêu dùng bền vững với các tổ chức, cá nhân nước ngoài thông qua hội nghị, hội thảo, diễn đàn tại Việt Nam áp dụng theo Nghị quyết số 01/2019/NQ-HĐND ngày 12 tháng 7 năm 2019 của Hội đồng nhân dân thành phố Cần Thơ quy định mức chi tiếp khách nước ngoài, tổ chức các hội nghị, hội thảo quốc tế; mức chi tiếp khách trong nước; đối tượng khách được mời cơm khi đến thăm và làm việc tại thành phố Cần Thơ."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 22/2026/NQ-HĐND có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không",
+    "llm_ms": 1157,
+    "tool_ms": 21,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a"
+      ],
+      "doc_ids_used": [
+        "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm các văn bản hỗ trợ hội chợ, triển lãm cho tổ chức kinh tế tập thể tại Cần Thơ để bổ sung đầy đủ nội dung 100% các khoản.",
+    "llm_ms": 932,
+    "tool_ms": 176,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hội chợ triển lãm hỗ trợ kinh tế tập thể Cần Thơ 100%",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6161,
+        "chunk_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8_000019_1e55b8dfee1d",
+        "doc_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8",
+        "so_ky_hieu": "47/2026/NQ-HĐND",
+        "title": "Nghị quyết số 47/2026/NQ-HĐND Quy định mức hỗ trợ thực hiện chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức hỗ trợ thực hiện chính sách\"}}",
+        "text": "Hỗ trợ 100% kinh phí tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; tham gia sàn giao dịch thương mại điện tử."
+      },
+      {
+        "rank": 2,
+        "score": 0.6132,
+        "chunk_id": "180781_000017_841a49ea5eb2",
+        "doc_id": "180781",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
+        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
+      },
+      {
+        "rank": 3,
+        "score": 0.6129,
+        "chunk_id": "180207_000017_fd7981e70848",
+        "doc_id": "180207",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
+        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
+      },
+      {
+        "rank": 4,
+        "score": 0.5923,
+        "chunk_id": "185393_000089_b427e4f15ddb",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tổ chức hội chợ triển lãm định hướng xuất khẩu tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
+        "text": "Mức hỗ trợ: Hỗ trợ 100% kinh phí thực hiện các nội dung quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 5,
+        "score": 0.5863,
+        "chunk_id": "180207_000015_b5dcb4c6cfa9",
+        "doc_id": "180207",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
+        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
+      },
+      {
+        "rank": 6,
+        "score": 0.5834,
+        "chunk_id": "180781_000015_679ea2803e99",
+        "doc_id": "180781",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
+        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
+      },
+      {
+        "rank": 7,
+        "score": 0.5816,
+        "chunk_id": "185269_000037_f9e7d388ef06",
+        "doc_id": "185269",
+        "so_ky_hieu": "36/2025/NQ-HĐND",
+        "title": "Nghị quyết số 36/2025/NQ-HĐND Ban hành Quy định mức kinh phí hỗ trợ các tổ chức kinh tế tập thể trên địa bàn tỉnh Vĩnh Long giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ đối với tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
+        "text": "Mức kinh phí hỗ trợ:\nHỗ trợ 100% kinh phí tham gia hội chợ, triển lãm do các sở, ngành tỉnh, địa phương tổ chức trong và ngoài nước; hỗ trợ 100% kinh phí lần đầu thuê địa điểm và vận hành một số điểm giới thiệu, bán sản phẩm với mức hỗ trợ tối đa không quá 05 triệu đồng/tháng, thời gian hỗ trợ tối đa không quá 02 năm và được cấp hỗ trợ 01 lần/năm; hỗ trợ 100% kinh phí lần đầu trong việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa, xây dựng và triển khai, tham gia sàn giao dịch thương mại điện tử; hỗ trợ 100% kinh phí tham gia diễn đàn kinh tế tập thể."
+      },
+      {
+        "rank": 8,
+        "score": 0.5772,
+        "chunk_id": "183673_000023_16f492b04430",
+        "doc_id": "183673",
+        "so_ky_hieu": "15/2025/NQ-HĐND",
+        "title": "Nghị quyết số 15/2025/NQ-HĐND Quy định nội dung chi, mức hỗ trợ cho các hoạt động khuyến nông địa phương trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nội dung chi và mức hỗ trợ cho hoạt động thông tin tuyên truyền\"}}",
+        "text": "Tổ chức hội chợ, triển lãm hàng nông nghiệp cấp khu vực, cấp quốc gia: Hỗ trợ 100% chi phí thuê gian hàng."
+      },
+      {
+        "rank": 9,
+        "score": 0.5759,
+        "chunk_id": "185660_000013_de6b9c55bb79",
+        "doc_id": "185660",
+        "so_ky_hieu": "42/2025/NQ-HĐND",
+        "title": "Nghị quyết số 42/2025/NQ-HĐND Quy định mức chi cụ thể cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức chi cụ thể cho các hoạt động khuyến công địa phương\"}}",
+        "text": "Chi hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trong nước, bao gồm: Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức hội chợ triển lãm trên cơ sở giá đấu thầu hoặc trường hợp không đủ điều kiện đấu thầu thì theo giá được cấp có thẩm quyền phê duyệt.\nTrường hợp các cơ sở công nghiệp nông thôn tham gia hội chợ, triển lãm khác trong nước. Mức hỗ trợ tối đa 80% giá thuê gian hàng."
+      },
+      {
+        "rank": 10,
+        "score": 0.5739,
+        "chunk_id": "185409_000016_0c1cd2a9a447",
+        "doc_id": "185409",
+        "so_ky_hieu": "92/2025/NQ-HĐND",
+        "title": "Nghị quyết số 92/2025/NQ-HĐND Quy định mức chi cụ thể cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Bắc Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Mức chi cụ thể cho các hoạt động khuyến công\"}}",
+        "text": "Chi tổ chức, tham gia hội chợ triển lãm cho các cơ sở công nghiệp nông thôn tại nước ngoài: Hỗ trợ 100% các khoản chi phí, bao gồm: Thuê mặt bằng, thiết kế, dàn dựng gian hàng."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 22/2026/NQ-HĐND (doc_id: 2bfac6c0) có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không",
+    "llm_ms": 1316,
+    "tool_ms": 22,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a"
+      ],
+      "doc_ids_used": [
+        "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4287,
+    "reasoning": "Tìm thấy Nghị quyết số 22/2026/NQ-HĐND quy định hỗ trợ 100% cho hội chợ, triển lãm trong nước và ngoài nước cho tổ chức kinh tế tập thể tại thành phố Cần Thơ. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 không thông qua get_relationships, nhưng kết quả đã cho affected_by rỗng nghĩa là chưa bị tác động."
+  }
+]

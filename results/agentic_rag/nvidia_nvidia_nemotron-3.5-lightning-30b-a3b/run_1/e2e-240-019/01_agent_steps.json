@@ -1,0 +1,472 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến cơ quan phát hiện và thời gian đính chính, bổ sung theo quy định pháp luật Việt Nam.",
+    "llm_ms": 1394,
+    "tool_ms": 6,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%thông tư%' OR loai_van_ban ILIKE '%kiện%' OR loai_van_ban ILIKE '%quyết định%' AND (content_text ILIKE '%đính chính%' OR content_text ILIKE '%bổ sung%' OR content_text ILIKE '%cơ quan phát hiện%') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-09-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Cơ quan phát hiện thông tin do mình cung cấp không chính xác, không đầy đủ thì phải đính chính, bổ sung chậm nhất trong bao lâu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm văn bản chứa từ khóa 'đính chính', 'bổ sung' hoặc 'cơ quan phát hiện'.",
+    "llm_ms": 2813,
+    "tool_ms": 36,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.loai_van_ban ILIKE '%thông tư%' OR d.loai_van_ban ILIKE '%kiện%' OR d.loai_van_ban ILIKE '%quyết định%') AND (c.content_text ILIKE '%đính chính%' OR c.content_text ILIKE '%bổ sung%' OR c.content_text ILIKE '%cơ quan phát hiện%') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "100d9740-9f8c-11f1-a23d-b142cce154b0",
+        "title": "Quyết định số 126/2026/QĐ-UBND Ban hành Quy chế tổ chức và hoạt động của thôn, tổ dân phố trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "126/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-05",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "80f30800-a1cb-11f1-8c5d-d51896206f3b",
+        "title": "Quyết định số 121/2026/QĐ-UBND Quy định khoán chi trong thực hiện nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo có sử dụng ngân sách thành phố Hà Nội",
+        "so_ky_hieu": "121/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-03",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "80f30800-a1cb-11f1-8c5d-d51896206f3b",
+        "title": "Quyết định số 121/2026/QĐ-UBND Quy định khoán chi trong thực hiện nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo có sử dụng ngân sách thành phố Hà Nội",
+        "so_ky_hieu": "121/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-03",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "4efdb440-a030-11f1-8d3c-991e832f5f48",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định khu vực bảo vệ; khu vực cấm tập trung đông người, cấm ghi âm, ghi hình, chụp ảnh; khu vực cấm hoặc hạn chế người và phương tiện giao thông trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "4efdb440-a030-11f1-8d3c-991e832f5f48",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định khu vực bảo vệ; khu vực cấm tập trung đông người, cấm ghi âm, ghi hình, chụp ảnh; khu vực cấm hoặc hạn chế người và phương tiện giao thông trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "4efdb440-a030-11f1-8d3c-991e832f5f48",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định khu vực bảo vệ; khu vực cấm tập trung đông người, cấm ghi âm, ghi hình, chụp ảnh; khu vực cấm hoặc hạn chế người và phương tiện giao thông trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c8cdcf70-a284-11f1-9f23-b1275dd7276d",
+        "title": "Ban hành Quy định việc cấp, thu hồi giấy phép đối với các hoạt động liên quan đến đê điều trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "90/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-24",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c8cdcf70-a284-11f1-9f23-b1275dd7276d",
+        "title": "Ban hành Quy định việc cấp, thu hồi giấy phép đối với các hoạt động liên quan đến đê điều trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "90/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-24",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c8cdcf70-a284-11f1-9f23-b1275dd7276d",
+        "title": "Ban hành Quy định việc cấp, thu hồi giấy phép đối với các hoạt động liên quan đến đê điều trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "90/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-24",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "65e2b410-a1b3-11f1-b7d0-4da976d161ca",
+        "title": "Quyết định số 62/2026/QĐ-UBND Quy định thẩm quyền quyết định phê duyệt chủ trương và dự kiến kinh phí thực hiện mua sắm, sửa chữa, cải tạo nâng cấp tài sản, trang thiết bị; thuê hàng hóa, dịch vụ; chủ trương và dự kiến chi phí thực hiện sửa chữa, cải tạo, nâng cấp, mở rộng, xây dựng mới hạng mục công trình trong các dự án đã đầu tư xây dựng; phê duyệt dự kiến chi phí thực hiện hoạt động quy hoạch sử dụng nguồn chi thường xuyên ngân sách nhà nước của các cơ quan, đơn vị thuộc phạm vi quản lý của tỉnh Điện Biên",
+        "so_ky_hieu": "62/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-05",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c0fbfb90-9f9c-11f1-a670-47c627d8dd0f",
+        "title": "Quyết định số 100/2026/QĐ-UBND Quy định mức nộp tiền để nhà nước bổ sung diện tích đất chuyên trồng lúa bị mất hoặc tăng hiệu quả sử dụng đất trồng lúa trên địa bàn tỉnh Đồng Tháp",
+        "so_ky_hieu": "100/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c0fbfb90-9f9c-11f1-a670-47c627d8dd0f",
+        "title": "Quyết định số 100/2026/QĐ-UBND Quy định mức nộp tiền để nhà nước bổ sung diện tích đất chuyên trồng lúa bị mất hoặc tăng hiệu quả sử dụng đất trồng lúa trên địa bàn tỉnh Đồng Tháp",
+        "so_ky_hieu": "100/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c0fbfb90-9f9c-11f1-a670-47c627d8dd0f",
+        "title": "Quyết định số 100/2026/QĐ-UBND Quy định mức nộp tiền để nhà nước bổ sung diện tích đất chuyên trồng lúa bị mất hoặc tăng hiệu quả sử dụng đất trồng lúa trên địa bàn tỉnh Đồng Tháp",
+        "so_ky_hieu": "100/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c0fbfb90-9f9c-11f1-a670-47c627d8dd0f",
+        "title": "Quyết định số 100/2026/QĐ-UBND Quy định mức nộp tiền để nhà nước bổ sung diện tích đất chuyên trồng lúa bị mất hoặc tăng hiệu quả sử dụng đất trồng lúa trên địa bàn tỉnh Đồng Tháp",
+        "so_ky_hieu": "100/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0556f070-a069-11f1-bddc-597d8198091f",
+        "title": "Quyết định số 101/2026/QĐ-UBND Ban hành Quy định tiêu chí đặc thù và quy trình xét duyệt hồ sơ đề nghị cấp văn bản chấp thuận đóng mới, cải hoán, thuê, mua tàu cá trên biển; chuyển đổi hạn ngạch giấy phép khai thác thủy sản vùng khơi trên địa bàn tỉnh Đồng Tháp",
+        "so_ky_hieu": "101/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "e1857340-a060-11f1-b8f1-89c715309dd1",
+        "title": "Quyết định số 71/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ sự nghiệp công sử dụng ngân sách nhà nước thuộc lĩnh vực công nghệ thông tin trên địa bàn thành phố Đồng Nai",
+        "so_ky_hieu": "71/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0556f070-a069-11f1-bddc-597d8198091f",
+        "title": "Quyết định số 101/2026/QĐ-UBND Ban hành Quy định tiêu chí đặc thù và quy trình xét duyệt hồ sơ đề nghị cấp văn bản chấp thuận đóng mới, cải hoán, thuê, mua tàu cá trên biển; chuyển đổi hạn ngạch giấy phép khai thác thủy sản vùng khơi trên địa bàn tỉnh Đồng Tháp",
+        "so_ky_hieu": "101/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "e1857340-a060-11f1-b8f1-89c715309dd1",
+        "title": "Quyết định số 71/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ sự nghiệp công sử dụng ngân sách nhà nước thuộc lĩnh vực công nghệ thông tin trên địa bàn thành phố Đồng Nai",
+        "so_ky_hieu": "71/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "e1857340-a060-11f1-b8f1-89c715309dd1",
+        "title": "Quyết định số 71/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ sự nghiệp công sử dụng ngân sách nhà nước thuộc lĩnh vực công nghệ thông tin trên địa bàn thành phố Đồng Nai",
+        "so_ky_hieu": "71/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "e1857340-a060-11f1-b8f1-89c715309dd1",
+        "title": "Quyết định số 71/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ sự nghiệp công sử dụng ngân sách nhà nước thuộc lĩnh vực công nghệ thông tin trên địa bàn thành phố Đồng Nai",
+        "so_ky_hieu": "71/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản về cơ chế đính chính, bổ sung khi cơ quan phát hiện thông tin không chính xác, không đầy đủ, giới hạn kết quả tại ngày 2026-09-01.",
+    "llm_ms": 1010,
+    "tool_ms": 360,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "cơ quan phát hiện thông tin không chính xác đính chính bổ sung văn bản pháp lý",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7116,
+        "chunk_id": "7c61efd0-5e6f-11f1-9238-47ade1790244_000383_1f5dea72e006",
+        "doc_id": "7c61efd0-5e6f-11f1-9238-47ade1790244",
+        "so_ky_hieu": "24/2026/NQ-CP",
+        "title": "Nghị quyết 24/2026/NQ-CP Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính, điều kiện kinh doanh lĩnh vực quốc phòng, nội vụ, tài chính, xây dựng, ngoại giao, tư pháp, ngân hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "thông tin khai thác được không đầy đủ, chính xác thì cơ quan có thẩm quyền tiếp nhận, giải quyết thủ tục hành chính yêu cầu tổ chức bổ sung thành phần hồ sơ để giải quyết thủ tục hành chính;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7009,
+        "chunk_id": "184369_000033_56c24326f41c",
+        "doc_id": "184369",
+        "so_ky_hieu": "29/2025/QĐ-UBND",
+        "title": "Quyết định số 29/2025/QĐ-UBND Ban hành Quy chế phối hợp trong công tác hỗ trợ pháp lý cho doanh nghiệp nhỏ và vừa trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phối hợp cập nhật, khai thác Cơ sở dữ liệu quốc gia về pháp luật\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Cơ quan cung cấp văn bản quy phạm pháp luật và cơ quan cập nhật văn bản quy phạm pháp luật có trách nhiệm thường xuyên kiểm tra văn bản quy phạm pháp luật đã được cập nhật trên cơ sở dữ liệu quốc gia về pháp luật. Khi phát hiện có sai lệch thông tin cơ bản của văn quy phạm pháp luật do mình cung cấp phải kịp thời phản ánh đến cơ quan cập nhật văn bản để thực hiện việc hiệu đính văn bản.\nViệc hiệu đính văn bản phải được thực hiện kịp thời và không quá 01 ngày làm việc, kể từ khi phát hiện hoặc nhận được thông báo. Sau khi tiến hành hiệu đính văn bản, cơ quan thực hiện cập nhật văn bản phải thông báo công khai nội dung hiệu đính trên Cơ sở dữ liệu quốc gia về pháp luật."
+      },
+      {
+        "rank": 3,
+        "score": 0.6877,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000085_7613324e2209",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Trường hợp cung cấp thông tin, tài liệu không chính xác, không đầy đủ, không hợp pháp hoặc không đảm bảo tính xác thực, cơ quan, tổ chức yêu cầu cấp ý kiến pháp lý phải chịu hoàn toàn trách nhiệm về hậu quả của việc cung cấp thông tin đó.”."
+      },
+      {
+        "rank": 4,
+        "score": 0.6866,
+        "chunk_id": "9ce75160-77b4-11f1-92f7-dd70cc8501b1_000107_078168472ffe",
+        "doc_id": "9ce75160-77b4-11f1-92f7-dd70cc8501b1",
+        "so_ky_hieu": "01/2026/QH16",
+        "title": "LUẬT TIẾP CẬN THÔNG TIN SỐ 01/2026/QH16",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý thông tin công khai không chính xác\"}, \"tiêu_đề\": \"CÔNG KHAI THÔNG TIN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"CÔNG KHAI THÔNG TIN, CUNG CẤP THÔNG TIN THEO YÊU CẦU\"}}",
+        "text": "Trường hợp phát hiện thông tin do mình tạo ra và đã được công khai không chính xác thì cơ quan, đơn vị có trách nhiệm kịp thời đính chính, công khai thông tin đã được đính chính."
+      },
+      {
+        "rank": 5,
+        "score": 0.6774,
+        "chunk_id": "183544_000048_294780b48701",
+        "doc_id": "183544",
+        "so_ky_hieu": "20/2025/TT-BTP",
+        "title": "Thông tư số 20/2025/TT-BTP Quy định chi tiết thi hành một số điều của Nghị định số 19/2020/NĐ-CP \nvề kiểm tra, xử lý kỷ luật trong thi hành pháp luật về xử lý vi phạm \nhành chính, được sửa đổi, bổ sung bởi Nghị định số 93/2025/NĐ-CP",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Công khai kết luận kiểm tra công tác thi hành pháp luật về xử lý vi phạm hành chính\"}}",
+        "text": "Trong trường hợp Cổng thông tin điện tử, Trang thông tin điện tử của cơ quan kiểm tra đăng không chính xác các thông tin quy định tại khoản 2 Điều này, thì phải đính chính đúng chuyên mục hoặc vị trí đã đăng thông tin sai lệch trong thời hạn 24 giờ, kể từ thời điểm phát hiện hoặc nhận được yêu cầu đính chính;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6761,
+        "chunk_id": "7098b6f0-4f3a-11f1-89a2-2fee7f4223aa_000061_48914224bb0d",
+        "doc_id": "7098b6f0-4f3a-11f1-89a2-2fee7f4223aa",
+        "so_ky_hieu": "38/2026/TT-BGDĐT",
+        "title": "Thông tư 38/2026/TT-BGDĐT Ban hành chuẩn cơ sở giáo dục nghề nghiệp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Trách nhiệm của các bên\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Yêu cầu cơ sở giáo dục nghề nghiệp rà soát, bổ sung, điều chỉnh thông tin, dữ liệu trong trường hợp dữ liệu chưa đầy đủ hoặc chưa bảo đảm theo quy định."
+      },
+      {
+        "rank": 7,
+        "score": 0.6748,
+        "chunk_id": "a7a6d300-54c3-11f1-8b25-0115f78416ec_000019_d35c11fba63d",
+        "doc_id": "a7a6d300-54c3-11f1-8b25-0115f78416ec",
+        "so_ky_hieu": "15/2026/TT-BYT",
+        "title": "Thông tư số 15/2026/TT-BYT Quy định chi tiết một số điều của Luật Phòng bệnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nguyên tắc, h ình thức và các mẫu thông tin, báo cáo\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Trường hợp phát hiện thông tin, dữ liệu báo cáo còn thiếu, sai lệch hoặc chưa thống nhất, cơ quan, tổ chức, đơn vị, cá nhân có liên quan có trách nhiệm kiểm tra, cập nhật, điều chỉnh, bổ sung theo thẩm quyền."
+      },
+      {
+        "rank": 8,
+        "score": 0.6745,
+        "chunk_id": "58ec4aa0-68a1-11f1-b44e-61501416feb2_000050_f4f6665ee993",
+        "doc_id": "58ec4aa0-68a1-11f1-b44e-61501416feb2",
+        "so_ky_hieu": "44/2026/QĐ-UBND",
+        "title": "Quyết định số 44/2026/QĐ-UBND Ban hành Quy chế quản lý, cập nhật, khai thác và sử dụng Cơ sở dữ liệu quản lý xử lý vi phạm hành chính trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"tiêu_đề\": \"Trách nhiệm đính chính, hiệu chỉnh thông tin trong Cơ sở dữ liệu\"}, \"tiêu_đề\": \"CẬP NHẬT, ĐÍNH CHÍNH, BỔ SUNG, HIỆU CHỈNH THÔNG TIN TRONG CƠ SỞ DỮ LIỆU\"}}",
+        "text": "Cơ quan, đơn vị quy định tại Điều 8 Quy chế này có trách nhiệm đính chính, hiệu chỉnh thông tin do mình cập nhật khi phát hiện sai sót, nhầm lẫn về dữ liệu hoặc còn thiếu thông tin trong Cơ sở dữ liệu."
+      },
+      {
+        "rank": 9,
+        "score": 0.6742,
+        "chunk_id": "9ce75160-77b4-11f1-92f7-dd70cc8501b1_000140_64b260e3f931",
+        "doc_id": "9ce75160-77b4-11f1-92f7-dd70cc8501b1",
+        "so_ky_hieu": "01/2026/QH16",
+        "title": "LUẬT TIẾP CẬN THÔNG TIN SỐ 01/2026/QH16",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý thông tin cung cấp theo yêu cầu không chính xác, không đầy đủ\"}, \"tiêu_đề\": \"CUNG CẤP THÔNG TIN THEO YÊU CẦU\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"CÔNG KHAI THÔNG TIN, CUNG CẤP THÔNG TIN THEO YÊU CẦU\"}}",
+        "text": "Trường hợp phát hiện thông tin do mình cung cấp không chính xác, không đầy đủ thì chậm nhất là 05 ngày làm việc kể từ ngày phát hiện, cơ quan, đơn vị có trách nhiệm đính chính, cung cấp lại hoặc bổ sung thông tin thiếu."
+      },
+      {
+        "rank": 10,
+        "score": 0.6723,
+        "chunk_id": "183038_000075_e55e02d33ea1",
+        "doc_id": "183038",
+        "so_ky_hieu": "'16/2025/QĐ-UBND",
+        "title": "Quyết định số '16/2025/QĐ-UBND Ban hành Quy chế quản lý, cập nhật, khai thác và sử dụng Cơ sở dữ liệu  về xử lý vi phạm hành chính trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đính chính, bổ sung thông tin trong Cơ sở dữ liệu\"}, \"tiêu_đề\": \"CUNG CẤP, TIẾP NHẬN, CẬP NHẬT, ĐÍNH CHÍNH, BỔ SUNG,\"}}",
+        "text": "Dữ liệu trong Cơ sở dữ liệu được đính chính, bổ sung trong trường hợp có xác nhận bằng văn bản của Thủ trưởng cơ quan quy định tại Điều 8 Quy chế này về sự sai sót, nhầm lẫn về dữ liệu hoặc còn thiếu thông tin trong Cơ sở dữ liệu."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản quy phạm pháp luật quy định về thời hạn đính chính, bổ sung thông tin khi phát hiện thông tin không chính xác, không đầy đủ",
+    "llm_ms": 1055,
+    "tool_ms": 342,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn đính chính bổ sung thông tin không chính xác không đầy đủ văn bản pháp lý",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.725,
+        "chunk_id": "9ce75160-77b4-11f1-92f7-dd70cc8501b1_000140_64b260e3f931",
+        "doc_id": "9ce75160-77b4-11f1-92f7-dd70cc8501b1",
+        "so_ky_hieu": "01/2026/QH16",
+        "title": "LUẬT TIẾP CẬN THÔNG TIN SỐ 01/2026/QH16",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý thông tin cung cấp theo yêu cầu không chính xác, không đầy đủ\"}, \"tiêu_đề\": \"CUNG CẤP THÔNG TIN THEO YÊU CẦU\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"CÔNG KHAI THÔNG TIN, CUNG CẤP THÔNG TIN THEO YÊU CẦU\"}}",
+        "text": "Trường hợp phát hiện thông tin do mình cung cấp không chính xác, không đầy đủ thì chậm nhất là 05 ngày làm việc kể từ ngày phát hiện, cơ quan, đơn vị có trách nhiệm đính chính, cung cấp lại hoặc bổ sung thông tin thiếu."
+      },
+      {
+        "rank": 2,
+        "score": 0.7113,
+        "chunk_id": "183544_000048_294780b48701",
+        "doc_id": "183544",
+        "so_ky_hieu": "20/2025/TT-BTP",
+        "title": "Thông tư số 20/2025/TT-BTP Quy định chi tiết thi hành một số điều của Nghị định số 19/2020/NĐ-CP \nvề kiểm tra, xử lý kỷ luật trong thi hành pháp luật về xử lý vi phạm \nhành chính, được sửa đổi, bổ sung bởi Nghị định số 93/2025/NĐ-CP",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Công khai kết luận kiểm tra công tác thi hành pháp luật về xử lý vi phạm hành chính\"}}",
+        "text": "Trong trường hợp Cổng thông tin điện tử, Trang thông tin điện tử của cơ quan kiểm tra đăng không chính xác các thông tin quy định tại khoản 2 Điều này, thì phải đính chính đúng chuyên mục hoặc vị trí đã đăng thông tin sai lệch trong thời hạn 24 giờ, kể từ thời điểm phát hiện hoặc nhận được yêu cầu đính chính;"
+      },
+      {
+        "rank": 3,
+        "score": 0.7079,
+        "chunk_id": "183038_000077_90c9b688538a",
+        "doc_id": "183038",
+        "so_ky_hieu": "'16/2025/QĐ-UBND",
+        "title": "Quyết định số '16/2025/QĐ-UBND Ban hành Quy chế quản lý, cập nhật, khai thác và sử dụng Cơ sở dữ liệu  về xử lý vi phạm hành chính trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đính chính, bổ sung thông tin trong Cơ sở dữ liệu\"}, \"tiêu_đề\": \"CUNG CẤP, TIẾP NHẬN, CẬP NHẬT, ĐÍNH CHÍNH, BỔ SUNG,\"}}",
+        "text": "Việc đính chính hoặc bổ sung thông tin được thực hiện trong thời hạn 01 (một) ngày làm việc, kể từ ngày nhận được văn bản của Thủ trưởng cơ quan quyết định nội dung đính chính hoặc thông tin bổ sung."
+      },
+      {
+        "rank": 4,
+        "score": 0.7043,
+        "chunk_id": "9ce75160-77b4-11f1-92f7-dd70cc8501b1_000141_046432a3ebf1",
+        "doc_id": "9ce75160-77b4-11f1-92f7-dd70cc8501b1",
+        "so_ky_hieu": "01/2026/QH16",
+        "title": "LUẬT TIẾP CẬN THÔNG TIN SỐ 01/2026/QH16",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử lý thông tin cung cấp theo yêu cầu không chính xác, không đầy đủ\"}, \"tiêu_đề\": \"CUNG CẤP THÔNG TIN THEO YÊU CẦU\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"CÔNG KHAI THÔNG TIN, CUNG CẤP THÔNG TIN THEO YÊU CẦU\"}}",
+        "text": "Trường hợp người yêu cầu cung cấp thông tin cho rằng thông tin được cung cấp là không chính xác, không đầy đủ thì có quyền yêu cầu cơ quan, đơn vị đã cung cấp thông tin cung cấp lại thông tin chính xác, cung cấp bổ sung thông tin thiếu.\nChậm nhất là 10 ngày kể từ ngày nhận được yêu cầu, cơ quan, đơn vị đã cung cấp thông tin có trách nhiệm xác định tính chính xác, đầy đủ của thông tin và trả lời cho người yêu cầu; nếu thông tin đã cung cấp không chính xác, không đầy đủ thì phải cung cấp lại thông tin chính xác, cung cấp bổ sung thông tin thiếu."
+      },
+      {
+        "rank": 5,
+        "score": 0.7032,
+        "chunk_id": "178480_000079_b8c79610eab9",
+        "doc_id": "178480",
+        "so_ky_hieu": "55/2025/QĐ-UBND",
+        "title": "Quyết định số 55/2025/QĐ-UBND Ban hành Quy chế quản lý, cập nhật, khai thác và sử dụng Cơ sở dữ liệu về xử lý vi phạm hành chính trên địa bàn tỉnh Hòa Bình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đính chính, bổ sung thông tin trong Cơ sở dữ liệu\"}, \"tiêu_đề\": \"CUNG CẤP, TIẾP NHẬN, CẬP NHẬT, ĐÍNH CHÍNH, BỔ SUNG, HIỆU CHỈNH THÔNG TIN TRONG CƠ SỞ DỮ LIỆU\"}}",
+        "text": "Việc đính chính hoặc bổ sung thông tin được thực hiện trong thời hạn 01 (một) ngày làm việc, kể từ ngày nhận được văn bản của Thủ trưởng cơ quan quyết định nội dung đính chính hoặc thông tin bổ sung."
+      },
+      {
+        "rank": 6,
+        "score": 0.6843,
+        "chunk_id": "183038_000084_a159aff999df",
+        "doc_id": "183038",
+        "so_ky_hieu": "'16/2025/QĐ-UBND",
+        "title": "Quyết định số '16/2025/QĐ-UBND Ban hành Quy chế quản lý, cập nhật, khai thác và sử dụng Cơ sở dữ liệu  về xử lý vi phạm hành chính trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Hiệu chỉnh thông tin trong Cơ sở dữ liệu\"}, \"tiêu_đề\": \"CUNG CẤP, TIẾP NHẬN, CẬP NHẬT, ĐÍNH CHÍNH, BỔ SUNG,\"}}",
+        "text": "Việc hiệu chỉnh thông tin được thực hiện trong thời hạn 01 (một) ngày làm việc, kể từ ngày nhận được văn bản của Thủ trưởng cơ quan đã xác định thông tin chính xác từ hồ sơ, tài liệu lưu trữ về xử lý vi phạm hành chính."
+      },
+      {
+        "rank": 7,
+        "score": 0.6822,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000217_efccd988c950",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Áp dụng biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT, LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH, ÁP DỤNG HÌNH THỨC XỬ PHẠT BỔ SUNG, BIỆN PHÁP KHẮC PHỤC HẬU QUẢ ĐỐI VỚI VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Thời hạn thực hiện biện pháp khắc phục hậu quả buộc hủy bỏ thông tin, cải chính thông tin, buộc cung cấp thông tin chính xác, đầy đủ quy định tại điểm a khoản 5 Điều 6, điểm d khoản 6 Điều 7, khoản 9 Điều 8 Nghị định này là tối đa 10 ngày làm việc, kể từ ngày cá nhân, tổ chức vi phạm nhận được quyết định xử phạt có áp dụng biện pháp khắc phục hậu quả. Tổ chức vi phạm phải công bố về việc hủy bỏ thông tin, cải chính thông tin trên 01 tờ báo điện tử và trên trang thông tin điện tử của mình. Tổ chức vi phạm khi thực hiện hủy bỏ thông tin, cải chính thông tin phải đồng thời báo cáo Bộ Tài chính về thông tin hủy bỏ và thông tin được cải chính."
+      },
+      {
+        "rank": 8,
+        "score": 0.6798,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000085_7613324e2209",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Trường hợp cung cấp thông tin, tài liệu không chính xác, không đầy đủ, không hợp pháp hoặc không đảm bảo tính xác thực, cơ quan, tổ chức yêu cầu cấp ý kiến pháp lý phải chịu hoàn toàn trách nhiệm về hậu quả của việc cung cấp thông tin đó.”."
+      },
+      {
+        "rank": 9,
+        "score": 0.6782,
+        "chunk_id": "178480_000086_e3881f89f9e3",
+        "doc_id": "178480",
+        "so_ky_hieu": "55/2025/QĐ-UBND",
+        "title": "Quyết định số 55/2025/QĐ-UBND Ban hành Quy chế quản lý, cập nhật, khai thác và sử dụng Cơ sở dữ liệu về xử lý vi phạm hành chính trên địa bàn tỉnh Hòa Bình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Hiệu chỉnh thông tin trong Cơ sở dữ liệu\"}, \"tiêu_đề\": \"CUNG CẤP, TIẾP NHẬN, CẬP NHẬT, ĐÍNH CHÍNH, BỔ SUNG, HIỆU CHỈNH THÔNG TIN TRONG CƠ SỞ DỮ LIỆU\"}}",
+        "text": "Việc hiệu chỉnh thông tin được thực hiện trong thời hạn 01 (một) ngày làm việc, kể từ ngày nhận được văn bản của Thủ trưởng cơ quan đã xác định thông tin chính xác từ hồ sơ, tài liệu lưu trữ về xử lý vi phạm hành chính."
+      },
+      {
+        "rank": 10,
+        "score": 0.6774,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000078_0dc66a463efb",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Trường hợp phát hiện nội dung hồ sơ đề nghị cấp ý kiến pháp lý chưa phù hợp với quy định của pháp luật tại thời điểm nộp hồ sơ, Bộ Tư pháp có Công văn đề nghị cơ quan, tổ chức yêu cầu cấp ý kiến pháp lý chỉnh lý hoặc làm rõ nội dung hồ sơ trong thời hạn 05 ngày làm việc, kể từ ngày nhận đủ hồ sơ yêu cầu cấp ý kiến pháp lý.\nTrường hợp hồ sơ yêu cầu cấp ý kiến pháp lý có nội dung phức tạp, thời hạn Bộ Tư pháp có Công văn yêu cầu chỉnh lý hoặc làm rõ nội dung hồ sơ có thể kéo dài nhưng không quá 10 ngày làm việc kể từ ngày nhận đủ hồ sơ yêu cầu cấp ý kiến pháp lý."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3409,
+    "reasoning": "Tìm thấy các quy định rõ ràng về thời hạn đính chính: Theo Luật số 01/2026/QH16 (chunks 9ce75160...), khi phát hiện thông tin do mình cung cấp không chính xác, không đầy đủ thì chậm nhất 05 ngày làm việc kể từ ngày phát hiện để đính chính, cung cấp lại hoặc bổ sung thông tin thiếu. Cũng có Thông tư 20/2025/TT-BTP (chunk 183544...) quy định 24 giờ cho nội dung đăng trên cổng điện tử, và các quy định khác về cơ sở dữ liệu (01 ngày). Quan trọng nhất là Luật số 01/2026/QH16 là văn bản có hiệu lực tại ngày 2026-09-01."
+  }
+]

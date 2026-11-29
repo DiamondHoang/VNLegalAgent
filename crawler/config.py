@@ -1,4 +1,4 @@
-"""Access settings and limits for the VBPL 2026 crawler."""
+"""Endpoints and request throttling settings for the VBPL 2026 crawler."""
 
 CATALOG_URL = "https://vbpl.vn/van-ban/trung-uong"
 DETAIL_URL = "https://vbpl-bientap-gateway.moj.gov.vn/api/qtdc/public/doc/{}"

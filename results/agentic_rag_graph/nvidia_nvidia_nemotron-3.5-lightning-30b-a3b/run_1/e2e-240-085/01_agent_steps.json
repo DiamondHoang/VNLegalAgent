@@ -1,0 +1,203 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy hoạch đô thị/Nông thôn tại tỉnh Gia Lai để xác định thẩm quyền phê duyệt.",
+    "llm_ms": 1270,
+    "tool_ms": 21,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%quy hoạch%' AND (title ILIKE '%Gia Lai%' OR so_ky_hieu ILIKE '%Gia Lai%') AND tinh_trang_hieu_luc != 'DA_BI_XOA' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Gia Lai, quy định về trình tự, thủ tục điều chỉnh cục bộ quy hoạch đô thị và nông thôn áp dụng cho quy hoạch thuộc thẩm quyền phê duyệt của cơ quan nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 578,
+    "tool_ms": 110,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trình tự thủ tục điều chỉnh cục bộ quy hoạch đô thị nông thôn Gia Lai",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7239,
+        "chunk_id": "182417_000001_59c8518e7040",
+        "doc_id": "182417",
+        "so_ky_hieu": "23/2025/QĐ-UBND",
+        "title": "Quyết định số 23/2025/QĐ-UBND Quy định về trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ Quy hoạch đô thị và nông thôn đã được Ủy ban nhân dân tỉnh phê duyệt do Ủy ban nhân dân cấp xã tổ chức lập trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định chi tiết khoản 3 Điều 48 Luật Quy hoạch đô thị và nông thôn số 47/2024/QH15 về trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ Quy hoạch đô thị và nông thôn đã được Ủy ban nhân dân tỉnh phê duyệt do Ủy ban nhân dân cấp xã tổ chức lập trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 2,
+        "score": 0.6905,
+        "chunk_id": "a2f6d040-4761-11f1-9a5e-c7323f49f578_000000_b36754a8f196",
+        "doc_id": "a2f6d040-4761-11f1-9a5e-c7323f49f578",
+        "so_ky_hieu": "23/2026/QĐ-UBND",
+        "title": "Quyết định số 23/2026/QĐ-UBND sửa đổi, bổ sung một số điều của Quyết định số 23/2025/QĐ-UBND ngày 25/9/2025 của Ủy ban nhân dân tỉnh Gia Lai quy định về trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ Quy hoạch đô thị và nông thôn đã được Ủy ban nhân dân tỉnh phê duyệt do Ủy ban nhân dân cấp xã tổ chức lập trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Quy hoạch đô thị và nông thôn số 47/2024/QH15 được sửa đổi, bổ sung bởi Luật số 144/2025/QH15;\nCăn cứ Nghị định số 145/2025/NĐ-CP của Chính phủ quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp, phân quyền, phân cấp trong lĩnh vực quy hoạch đô thị và nông thôn;\nCăn cứ Nghị định số 178/2025/NĐ-CP của Chính phủ quy định chi tiết một số Điều của Luật Quy hoạch đô thị và nông thôn được sửa đổi, bổ sung bởi Nghị định số 34/2026/NĐ-CP;\nTheo đề nghị của Giám đốc Sở Xây dựng.\nỦy ban nhân dân ban hành Quyết định sửa đổi, bổ sung một số điều của Quyết định số 23/2025/QĐ-UBND ngày 25/9/2025 của Ủy ban nhân dân tỉnh Gia Lai quy định về trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ Quy hoạch đô thị và nông thôn đã được Ủy ban nhân dân tỉnh phê duyệt do Ủy ban nhân dân cấp xã tổ chức lập trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 3,
+        "score": 0.6846,
+        "chunk_id": "a2f6d040-4761-11f1-9a5e-c7323f49f578_000007_002c61cb8a7a",
+        "doc_id": "a2f6d040-4761-11f1-9a5e-c7323f49f578",
+        "so_ky_hieu": "23/2026/QĐ-UBND",
+        "title": "Quyết định số 23/2026/QĐ-UBND sửa đổi, bổ sung một số điều của Quyết định số 23/2025/QĐ-UBND ngày 25/9/2025 của Ủy ban nhân dân tỉnh Gia Lai quy định về trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ Quy hoạch đô thị và nông thôn đã được Ủy ban nhân dân tỉnh phê duyệt do Ủy ban nhân dân cấp xã tổ chức lập trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Điều khoản chuyển tiếp\"}}",
+        "text": "Điều chỉnh cục bộ Quy hoạch xây dựng, Quy hoạch đô thị thuộc thẩm quyền phê duyệt của Ủy ban nhân dân tỉnh đã được cơ quan chuyên môn về quy hoạch đô thị và nông thôn thuộc Ủy ban nhân dân cấp xã thẩm định trước ngày Quyết định này có hiệu lực thi hành thì được tiếp tục thực hiện việc phê duyệt theo trình tự, thủ tục quy định tại Quyết định số 23/2025/QĐ-UBND ngày 25/9/2025 của Ủy ban nhân dân tỉnh Gia Lai./."
+      },
+      {
+        "rank": 4,
+        "score": 0.6838,
+        "chunk_id": "a2f6d040-4761-11f1-9a5e-c7323f49f578_000001_1d508857e0ba",
+        "doc_id": "a2f6d040-4761-11f1-9a5e-c7323f49f578",
+        "so_ky_hieu": "23/2026/QĐ-UBND",
+        "title": "Quyết định số 23/2026/QĐ-UBND sửa đổi, bổ sung một số điều của Quyết định số 23/2025/QĐ-UBND ngày 25/9/2025 của Ủy ban nhân dân tỉnh Gia Lai quy định về trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ Quy hoạch đô thị và nông thôn đã được Ủy ban nhân dân tỉnh phê duyệt do Ủy ban nhân dân cấp xã tổ chức lập trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 23/2025/QĐ - UBND\"}}",
+        "text": "Sửa đổi, bổ sung tên gọi của Quyết định như sau:\n“ Quy định về trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ Quy hoạch đô thị và nông thôn thuộc thẩm quyền phê duyệt của Ủy ban nhân dân tỉnh trên địa bàn tỉnh Gia Lai.”."
+      },
+      {
+        "rank": 5,
+        "score": 0.6799,
+        "chunk_id": "182417_000000_08b3f312b4a7",
+        "doc_id": "182417",
+        "so_ky_hieu": "23/2025/QĐ-UBND",
+        "title": "Quyết định số 23/2025/QĐ-UBND Quy định về trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ Quy hoạch đô thị và nông thôn đã được Ủy ban nhân dân tỉnh phê duyệt do Ủy ban nhân dân cấp xã tổ chức lập trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Quy hoạch đô thị và nông thôn số 47/2024/QH15;\nCăn cứ Nghị định số 145/2025/NĐ-CP của Chính phủ quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp, phân quyền, phân cấp trong lĩnh vực quy hoạch đô thị và nông thôn;\nCăn cứ Nghị định số 178/2025/NĐ-CP của Chính phủ quy định chi tiết một số Điều của Luật Quy hoạch đô thị và nông thôn;\nTheo đề nghị của Giám đốc Sở Xây dựng.\nỦy ban nhân dân ban hành Quyết định quy định về trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ Quy hoạch đô thị và nông thôn đã được Ủy ban nhân dân tỉnh phê duyệt do Ủy ban nhân dân cấp xã tổ chức lập trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 6,
+        "score": 0.6603,
+        "chunk_id": "182233_000019_d2fbb3edbd19",
+        "doc_id": "182233",
+        "so_ky_hieu": "162/2025/QĐ-UBND",
+        "title": "Quyết định số 162/2025/QĐ-UBND Quy định một số nội dung về quy hoạch đô thị và nông thôn; tổ chức lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ quy hoạch đô thị và nông thôn thuộc thẩm quyền của Ủy ban nhân dân thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự, thủ tục tổ chức lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ quy hoạch đô thị và nông thôn theo quy định tại khoản 3 Điều 48 Luật Quy hoạch đô thị và nông thôn số 47/2024/QH15\"}}",
+        "text": "Trình tự tổ chức lập điều chỉnh cục bộ quy hoạch đô thị và nông thôn:\nTrình tự điều chỉnh cục bộ quy hoạch đô thị và nông thôn thuộc thẩm quyền phê duyệt của Ủy ban nhân dân cấp tỉnh mà do Ủy ban nhân dân cấp xã tổ chức lập, thực hiện theo quy định tại khoản 2 Điều 47 Luật Quy hoạch đô thị và nông thôn số 47/2024/QH15."
+      },
+      {
+        "rank": 7,
+        "score": 0.6599,
+        "chunk_id": "187705_000004_96882d17c25a",
+        "doc_id": "187705",
+        "so_ky_hieu": "31/2026/QĐ-UBND",
+        "title": "Quyết định số 31/2026/QĐ-UBND Quy định về trình tự, thủ tục tổ chức lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ quy hoạch đô thị và nông thôn thuộc thẩm quyền phê duyệt của Ủy ban nhân dân thành phố Cần Thơ do Ủy ban nhân dân cấp xã tổ chức lập",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nguyên tắc và trình tự, thủ tục điều chỉnh cục bộ quy hoạch đô thị và nông thôn\"}}",
+        "text": "Trình tự, thủ tục điều chỉnh cục bộ quy hoạch đô thị và nông thôn\nTrình tự, thủ tục điều chỉnh cục bộ quy hoạch đô thị và nông thôn thực hiện theo quy định tại khoản 2 Điều 47 Luật số 47/2024/QH15."
+      },
+      {
+        "rank": 8,
+        "score": 0.6577,
+        "chunk_id": "184238_000005_2904df008a73",
+        "doc_id": "184238",
+        "so_ky_hieu": "51/2025/QĐ-UBND",
+        "title": "Quyết định số 51/2025/QĐ-UBND Quy định trình tự, thủ tục lập, thẩm định, phê duyệt công bố điều chỉnh cục bộ quy hoạch đô thị và nông thôn thuộc thẩm quyền phê duyệt của Ủy ban nhân dân tỉnh mà do Ủy ban nhân dân cấp xã tổ chức lập trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"Trình tự điều chỉnh cục bộ quy hoạch đô thị và nông thôn\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Trình tự, thủ tục phê duyệt điều chỉnh cục bộ quy hoạch đô thị và nông thôn thực hiện theo quy định tại khoản 2 Điều 47 của Luật số 47/2024/QH15.\n“2. Trình tự điều chỉnh cục bộ quy hoạch đô thị và nông thôn được quy định như sau:"
+      },
+      {
+        "rank": 9,
+        "score": 0.6502,
+        "chunk_id": "a47b0cc0-802c-11f1-873f-cb79f2672ac0_000006_f6ab14b24d5c",
+        "doc_id": "a47b0cc0-802c-11f1-873f-cb79f2672ac0",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "title": "Quyết định số 64/2026/QĐ-UBND Quy định trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ quy hoạch đô thị và nông thôn thuộc thẩm quyền phê duyệt của UBND tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự điều chỉnh cục bộ quy hoạch đô thị và nông thôn\"}}",
+        "text": "Lập hồ sơ điều chỉnh cục bộ quy hoạch đô thị và nông thôn theo quy định của Bộ trưởng Bộ Xây dựng."
+      },
+      {
+        "rank": 10,
+        "score": 0.6495,
+        "chunk_id": "db1f6780-7c12-11f1-b17a-99b6661a4729_000003_b4f479e2d48a",
+        "doc_id": "db1f6780-7c12-11f1-b17a-99b6661a4729",
+        "so_ky_hieu": "41/2026/QĐ-UBND",
+        "title": "Quyết định số 41/2026/QĐ-UBND Quy định trình tự, thủ tục lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ quy hoạch đối với quy hoạch đô thị và nông thôn thuộc thẩm quyền phê duyệt của Ủy ban nhân dân tỉnh trên địa bàn tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự điều chỉnh cục bộ quy hoạch đô thị và nông thôn\"}}",
+        "text": "Lập hồ sơ điều chỉnh cục bộ quy hoạch đô thị và nông thôn theo quy định của Bộ trưởng Bộ Xây dựng."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản 23/2025/QĐ-UBND (Hết hiệu lực một phần) và 23/2026/QĐ-UBND (Còn hiệu lực) sửa đổi bổ sung nó. Cần kiểm tra xem 23/2026 có tác động lên 23/2025 trước ngày 2026-05-10 không.",
+    "llm_ms": 1080,
+    "tool_ms": 60,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "182417",
+        "a2f6d040-4761-11f1-9a5e-c7323f49f578"
+      ],
+      "doc_ids_used": [
+        "182417",
+        "a2f6d040-4761-11f1-9a5e-c7323f49f578"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "182417",
+        "so_ky_hieu": "23/2025/QĐ-UBND",
+        "affected_by": [
+          {
+            "document_id": "a2f6d040-4761-11f1-9a5e-c7323f49f578",
+            "so_ky_hieu": "23/2026/QĐ-UBND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-05-05",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "a2f6d040-4761-11f1-9a5e-c7323f49f578",
+        "so_ky_hieu": "23/2026/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2758,
+    "reasoning": "Đã tìm thấy văn bản gốc (23/2025/QĐ-UBND) và văn bản sửa đổi bổ sung (23/2026/QĐ-UBND). Theo kết quả get_relationships, văn bản 23/2026/QĐ-UBND ngày 25/9/2025 đã có hiệu lực từ 2026-05-05 và đang còn hiệu lực, do đó quy định về trình tự, thủ tục điều chỉnh cục bộ quy hoạch đô thị và nông thôn tại ngày 2026-05-10 áp dụng theo văn bản 23/2026/QĐ-UBND."
+  }
+]

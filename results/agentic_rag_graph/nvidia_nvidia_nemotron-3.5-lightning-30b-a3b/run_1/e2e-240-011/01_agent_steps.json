@@ -1,0 +1,604 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về đo lường thủ công khi thiết bị quan trắc tài nguyên nước bị sự cố",
+    "llm_ms": 1194,
+    "tool_ms": 23,
+    "error": null,
+    "args": {
+      "sql": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%quan tra%' AND loai_van_ban ILIKE '%thu%' AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-10-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Khi thiết bị quan trắc tài nguyên nước tự động bị sự cố thì trong thời gian xử lý phải đo thủ công với tần suất như thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 684,
+    "tool_ms": 370,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "quan trắc tài nguyên nước tự động sự cố đo thủ công",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7474,
+        "chunk_id": "183650_000150_492bd229f061",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Trường hợp phát hiện sự cố do thiết bị đo đối với phương pháp tự động, bán tự động, thực hiện xử lý sự cố theo quy định tại khoản 2 Điều này, trong thời gian xử lý sự cố thiết bị tiến hành đo thủ công với tần suất 05 lần/tháng vào các ngày 6, 12, 18, 24, 30, riêng tháng 02 không có ngày 30 chuyển đo vào ngày 01 tháng 3. Trường hợp, do yêu cầu của công tác quản lý, cơ quan có thẩm quyền quyết định tần suất quan trắc khác đảm bảo phù hợp với từng điều kiện cụ thể."
+      },
+      {
+        "rank": 2,
+        "score": 0.7466,
+        "chunk_id": "181046_000150_eac7e34d5f78",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Trường hợp phát hiện sự cố do thiết bị đo đối với phương pháp tự động, bán tự động, thực hiện xử lý sự cố theo quy định tại khoản 2 Điều này, trong thời gian xử lý sự cố thiết bị tiến hành đo thủ công với tần suất 05 lần/tháng vào các ngày 6, 12, 18, 24, 30, riêng tháng 02 không có ngày 30 chuyển đo vào ngày 01 tháng 3. Trường hợp, do yêu cầu của công tác quản lý, cơ quan có thẩm quyền quyết định tần suất quan trắc khác đảm bảo phù hợp với từng điều kiện cụ thể."
+      },
+      {
+        "rank": 3,
+        "score": 0.7219,
+        "chunk_id": "183650_000155_8e78ae726389",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Kiểm chuẩn, hiệu chỉnh thiết bị bằng cách: đọc số liệu đo tại thiết bị, so sánh kết quả tự ghi với giá trị đo thủ công đảm bảo sự phù hợp giữa kết quả đo của thiết bị và đo thủ công;"
+      },
+      {
+        "rank": 4,
+        "score": 0.719,
+        "chunk_id": "181046_000155_22ba2b272397",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Kiểm chuẩn, hiệu chỉnh thiết bị bằng cách: đọc số liệu đo tại thiết bị, so sánh kết quả tự ghi với giá trị đo thủ công đảm bảo sự phù hợp giữa kết quả đo của thiết bị và đo thủ công;"
+      },
+      {
+        "rank": 5,
+        "score": 0.7165,
+        "chunk_id": "183650_000116_4c0623ee7bdf",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Thực hiện quan trắc mực nước dưới đất\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Tiến hành đo kiểm tra mực nước thủ công, ghi chép vào sổ nhật ký quan trắc, so sánh kết quả tự ghi với giá trị đo thủ công. Trường hợp phát hiện sự cố trong quan trắc, nguyên nhân là do thiết bị thì thực hiện xử lý sự cố thiết bị theo quy định tại Điều 16 của Thông tư này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.715,
+        "chunk_id": "181046_000116_652fa380c826",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Thực hiện quan trắc mực nước dưới đất\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Tiến hành đo kiểm tra mực nước thủ công, ghi chép vào sổ nhật ký quan trắc, so sánh kết quả tự ghi với giá trị đo thủ công. Trường hợp phát hiện sự cố trong quan trắc, nguyên nhân là do thiết bị thì thực hiện xử lý sự cố thiết bị theo quy định tại Điều 16 của Thông tư này;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6866,
+        "chunk_id": "183650_000008_b21639377fd7",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự, nội dung quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Quan trắc tài nguyên nước được thực hiện thông qua phương pháp quan trắc tự động, liên tục; quan trắc định kỳ (bán tự động; đo tự ghi; thủ công). Đối với điểm, trạm, công trình được thành lập sau ngày Thông tư này có hiệu lực thi hành, thực hiện trình tự, nội dung sau:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6845,
+        "chunk_id": "181046_000008_b8690c7ec624",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự, nội dung quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Quan trắc tài nguyên nước được thực hiện thông qua phương pháp quan trắc tự động, liên tục; quan trắc định kỳ (bán tự động; đo tự ghi; thủ công). Đối với điểm, trạm, công trình được thành lập sau ngày Thông tư này có hiệu lực thi hành, thực hiện trình tự, nội dung sau:"
+      },
+      {
+        "rank": 9,
+        "score": 0.6779,
+        "chunk_id": "181046_000154_43daebe624e1",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Sao lưu số liệu quan trắc từ thiết bị tự ghi sang thiết bị lưu trữ (nếu có); thay thế phụ kiện, sửa chữa phục hồi thiết bị; lắp đặt lại thiết bị đảm bảo kết nối và hoạt động bình thường;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6778,
+        "chunk_id": "183650_000154_32f1a3dba1f2",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Sao lưu số liệu quan trắc từ thiết bị tự ghi sang thiết bị lưu trữ (nếu có); thay thế phụ kiện, sửa chữa phục hồi thiết bị; lắp đặt lại thiết bị đảm bảo kết nối và hoạt động bình thường;"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy 2 văn bản chính (52/2005 và 52/2025) cùng điều 16 khoản 1 về xử lý sự cố. Cần kiểm tra xem 52/2025 có thay đổi/bãi bỏ quy tắc tần suất đo thủ công (5 lần/tháng các ngày cụ thể) của 52/2005 hay không trước khi đưa ra câu trả lời.",
+    "llm_ms": 1266,
+    "tool_ms": 253,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "183650",
+        "181046"
+      ],
+      "doc_ids_used": [
+        "183650",
+        "181046"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "affected_by": []
+      },
+      {
+        "document_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản sửa đổi, bãi bỏ thay thế liên quan đến Thông tư 52/2005/TT-BNNMT và 52/2025/TT-BNNMT để kiểm tra hiệu lực tại ngày 2025-10-10.",
+    "llm_ms": 1131,
+    "tool_ms": 942,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thay thế bãi bỏ sửa đổi thông tư 52 tài nguyên nước 2005 2025",
+      "doc_ids": [
+        "183650",
+        "181046"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.5998,
+        "chunk_id": "183650_000000_4334a20602b3",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tài nguyên nước ngày 27 tháng 11 năm 2023;\nCăn cứ Nghị định số 35/2025/NĐ-CP ngày 25 tháng 02 năm 2025 của Chính phủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Nông nghiệp và Môi trường;\nCăn cứ Nghị định số 53/2024/NĐ-CP ngày 16 tháng 5 năm 2024 của Chính phủ quy định chi tiết thi hành một số điều của Luật Tài nguyên nước;\nTheo đề nghị của Cục trưởng Cục Quản lý tài nguyên nước;\nBộ trưởng Bộ Nông nghiệp và Môi trường ban hành Thông tư quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước."
+      },
+      {
+        "rank": 2,
+        "score": 0.5975,
+        "chunk_id": "181046_000000_eac27fc3826f",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tài nguyên nước ngày 27 tháng 11 năm 2023;\nCăn cứ Nghị định số 35/2025/NĐ-CP ngày 25 tháng 02 năm 2025 của Chính phủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Nông nghiệp và Môi trường;\nCăn cứ Nghị định số 53/2024/NĐ-CP ngày 16 tháng 5 năm 2024 của Chính phủ quy định chi tiết thi hành một số điều của Luật Tài nguyên nước;\nTheo đề nghị của Cục trưởng Cục Quản lý tài nguyên nước;\nBộ trưởng Bộ Nông nghiệp và Môi trường ban hành Thông tư quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước."
+      },
+      {
+        "rank": 3,
+        "score": 0.542,
+        "chunk_id": "181046_000021_e797d8e01ff1",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xác định mục đích quan trắc\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Dự báo nguồn nước theo quy định của pháp luật về tài nguyên nước;"
+      },
+      {
+        "rank": 4,
+        "score": 0.5417,
+        "chunk_id": "183650_000021_c5f4246295c8",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xác định mục đích quan trắc\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Dự báo nguồn nước theo quy định của pháp luật về tài nguyên nước;"
+      },
+      {
+        "rank": 5,
+        "score": 0.5414,
+        "chunk_id": "181046_000255_1b432c402d1a",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\nDANH MỤC MẪU SẢN PHẨM (Ban hành kèm theo Thông tư số 52/2025/TT-BNNMT ngày 25 tháng 08 năm\n2025 của Bộ trưởng Bộ Nông nghiệp và Môi trường)"
+      },
+      {
+        "rank": 6,
+        "score": 0.54,
+        "chunk_id": "181046_000250_9c62d1610d4b",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Thông tư số 19/2013/TT-BTNMT ngày 18 tháng 7 năm 2013 của Bộ trưởng Bộ Tài nguyên và Môi trường quy định kỹ thuật quan trắc tài nguyên nước dưới đất hết hiệu lực kể từ ngày Thông tư này có hiệu lực thi hành."
+      },
+      {
+        "rank": 7,
+        "score": 0.5383,
+        "chunk_id": "181046_000248_5e585ab26b3d",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy định chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Các quy định kỹ thuật về quan trắc tài nguyên nước, cảnh báo, dự báo nguồn nước theo pháp luật về tài nguyên nước tại các văn bản khác do Bộ Tài nguyên và Môi trường hoặc Ủy ban nhân dân cấp tỉnh, thành phố trực thuộc trung ương ban hành trước ngày Thông tư này có hiệu lực thi hành mà có quy định khác với quy định của Thông tư này thì áp dụng theo Thông tư này."
+      },
+      {
+        "rank": 8,
+        "score": 0.537,
+        "chunk_id": "183650_000250_c627c447e956",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Thông tư số 19/2013/TT-BTNMT ngày 18 tháng 7 năm 2013 của Bộ trưởng Bộ Tài nguyên và Môi trường quy định kỹ thuật quan trắc tài nguyên nước dưới đất hết hiệu lực kể từ ngày Thông tư này có hiệu lực thi hành."
+      },
+      {
+        "rank": 9,
+        "score": 0.5361,
+        "chunk_id": "183650_000248_88c11e12b984",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy định chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Các quy định kỹ thuật về quan trắc tài nguyên nước, cảnh báo, dự báo nguồn nước theo pháp luật về tài nguyên nước tại các văn bản khác do Bộ Tài nguyên và Môi trường hoặc Ủy ban nhân dân cấp tỉnh, thành phố trực thuộc trung ương ban hành trước ngày Thông tư này có hiệu lực thi hành mà có quy định khác với quy định của Thông tư này thì áp dụng theo Thông tư này."
+      },
+      {
+        "rank": 10,
+        "score": 0.5281,
+        "chunk_id": "181046_000022_e248c5b4119d",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Xác định mục đích quan trắc\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Cảnh báo tình trạng hạn hán, thiếu nước, cạn kiệt và suy giảm mực nước; ô nhiễm, suy thoái chất lượng nước và xâm nhập mặn theo quy định của pháp luật về tài nguyên nước;"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "keyword_search",
+    "reasoning": "Tìm xem Thông tư 52/2005 có bị thay thế hoặc sửa đổi bởi Thông tư 52/2025 trước ngày 2025-10-10",
+    "llm_ms": 1148,
+    "tool_ms": 89,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thông tư 52 2005 2025 thay thế bãi bỏ sửa đổi",
+      "doc_ids": [
+        "183650",
+        "181046"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 23.3072,
+        "chunk_id": "181046_000251_f2a67fc4a687",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Trường hợp các văn bản quy phạm pháp luật được dẫn chiếu để áp dụng tại Thông tư này được sửa đổi, bổ sung, thay thế thì sẽ áp dụng theo các văn bản sửa đổi, bổ sung, thay thế."
+      },
+      {
+        "rank": 2,
+        "score": 23.3072,
+        "chunk_id": "183650_000251_7df9de92e731",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Trường hợp các văn bản quy phạm pháp luật được dẫn chiếu để áp dụng tại Thông tư này được sửa đổi, bổ sung, thay thế thì sẽ áp dụng theo các văn bản sửa đổi, bổ sung, thay thế."
+      },
+      {
+        "rank": 3,
+        "score": 15.9012,
+        "chunk_id": "181046_000255_1b432c402d1a",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\nDANH MỤC MẪU SẢN PHẨM (Ban hành kèm theo Thông tư số 52/2025/TT-BNNMT ngày 25 tháng 08 năm\n2025 của Bộ trưởng Bộ Nông nghiệp và Môi trường)"
+      },
+      {
+        "rank": 4,
+        "score": 14.626,
+        "chunk_id": "181046_000064_2c46a9223143",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Thực hiện quan trắc mực nước mặt\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Bảo dưỡng công trình, phương tiện đo và sửa chữa, thay thế, bảo quản linh kiện;"
+      },
+      {
+        "rank": 5,
+        "score": 14.626,
+        "chunk_id": "183650_000064_83d1377cf7d4",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Thực hiện quan trắc mực nước mặt\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Bảo dưỡng công trình, phương tiện đo và sửa chữa, thay thế, bảo quản linh kiện;"
+      },
+      {
+        "rank": 6,
+        "score": 11.7252,
+        "chunk_id": "181046_000154_43daebe624e1",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Sao lưu số liệu quan trắc từ thiết bị tự ghi sang thiết bị lưu trữ (nếu có); thay thế phụ kiện, sửa chữa phục hồi thiết bị; lắp đặt lại thiết bị đảm bảo kết nối và hoạt động bình thường;"
+      },
+      {
+        "rank": 7,
+        "score": 11.7252,
+        "chunk_id": "183650_000154_32f1a3dba1f2",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Sao lưu số liệu quan trắc từ thiết bị tự ghi sang thiết bị lưu trữ (nếu có); thay thế phụ kiện, sửa chữa phục hồi thiết bị; lắp đặt lại thiết bị đảm bảo kết nối và hoạt động bình thường;"
+      },
+      {
+        "rank": 8,
+        "score": 9.4417,
+        "chunk_id": "183650_000249_74ad04108680",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Thông tư này có hiệu lực từ ngày 10 tháng 10 năm 2025."
+      },
+      {
+        "rank": 9,
+        "score": 9.4417,
+        "chunk_id": "181046_000249_9b5f38cc54de",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Thông tư này có hiệu lực từ ngày 10 tháng 10 năm 2025."
+      },
+      {
+        "rank": 10,
+        "score": 8.5487,
+        "chunk_id": "181046_000117_0d76ca1f7ea5",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Thực hiện quan trắc mực nước dưới đất\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Cài đặt lại thiết bị tự ghi nếu thay đổi chế độ đo;"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm các nội dung về quy định tần suất đo thủ công khi thiết bị tự động bị sự cố, để xác nhận chính xác tần suất 5 lần/tháng và các ngày cụ thể (6, 12, 18, 24, 30/tháng).",
+    "llm_ms": 2000,
+    "tool_ms": 392,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "quan trắc tài nguyên nước thiết bị tự động bị sự cố đo thủ công tần suất tháng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7803,
+        "chunk_id": "181046_000150_eac7e34d5f78",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Trường hợp phát hiện sự cố do thiết bị đo đối với phương pháp tự động, bán tự động, thực hiện xử lý sự cố theo quy định tại khoản 2 Điều này, trong thời gian xử lý sự cố thiết bị tiến hành đo thủ công với tần suất 05 lần/tháng vào các ngày 6, 12, 18, 24, 30, riêng tháng 02 không có ngày 30 chuyển đo vào ngày 01 tháng 3. Trường hợp, do yêu cầu của công tác quản lý, cơ quan có thẩm quyền quyết định tần suất quan trắc khác đảm bảo phù hợp với từng điều kiện cụ thể."
+      },
+      {
+        "rank": 2,
+        "score": 0.7787,
+        "chunk_id": "183650_000150_492bd229f061",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Trường hợp phát hiện sự cố do thiết bị đo đối với phương pháp tự động, bán tự động, thực hiện xử lý sự cố theo quy định tại khoản 2 Điều này, trong thời gian xử lý sự cố thiết bị tiến hành đo thủ công với tần suất 05 lần/tháng vào các ngày 6, 12, 18, 24, 30, riêng tháng 02 không có ngày 30 chuyển đo vào ngày 01 tháng 3. Trường hợp, do yêu cầu của công tác quản lý, cơ quan có thẩm quyền quyết định tần suất quan trắc khác đảm bảo phù hợp với từng điều kiện cụ thể."
+      },
+      {
+        "rank": 3,
+        "score": 0.6974,
+        "chunk_id": "183650_000155_8e78ae726389",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Kiểm chuẩn, hiệu chỉnh thiết bị bằng cách: đọc số liệu đo tại thiết bị, so sánh kết quả tự ghi với giá trị đo thủ công đảm bảo sự phù hợp giữa kết quả đo của thiết bị và đo thủ công;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6949,
+        "chunk_id": "181046_000155_22ba2b272397",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Xử lý sự cố trong quan trắc tài nguyên nước\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Kiểm chuẩn, hiệu chỉnh thiết bị bằng cách: đọc số liệu đo tại thiết bị, so sánh kết quả tự ghi với giá trị đo thủ công đảm bảo sự phù hợp giữa kết quả đo của thiết bị và đo thủ công;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6862,
+        "chunk_id": "183650_000116_4c0623ee7bdf",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Thực hiện quan trắc mực nước dưới đất\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Tiến hành đo kiểm tra mực nước thủ công, ghi chép vào sổ nhật ký quan trắc, so sánh kết quả tự ghi với giá trị đo thủ công. Trường hợp phát hiện sự cố trong quan trắc, nguyên nhân là do thiết bị thì thực hiện xử lý sự cố thiết bị theo quy định tại Điều 16 của Thông tư này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.686,
+        "chunk_id": "181046_000116_652fa380c826",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Thực hiện quan trắc mực nước dưới đất\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Tiến hành đo kiểm tra mực nước thủ công, ghi chép vào sổ nhật ký quan trắc, so sánh kết quả tự ghi với giá trị đo thủ công. Trường hợp phát hiện sự cố trong quan trắc, nguyên nhân là do thiết bị thì thực hiện xử lý sự cố thiết bị theo quy định tại Điều 16 của Thông tư này;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6745,
+        "chunk_id": "181046_000067_055bfa3c54fa",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thực hiện quan trắc mực nước mặt\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Truy cập vào hệ thống dữ liệu quan trắc, kiểm tra tính liên tục của dữ liệu. Trường hợp phát hiện sự cố trong quan trắc, nguyên nhân là do thiết bị thì thực hiện xử lý sự cố thiết bị theo quy định tại Điều 16 của Thông tư này;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6732,
+        "chunk_id": "183650_000067_aad82467d855",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thực hiện quan trắc mực nước mặt\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Truy cập vào hệ thống dữ liệu quan trắc, kiểm tra tính liên tục của dữ liệu. Trường hợp phát hiện sự cố trong quan trắc, nguyên nhân là do thiết bị thì thực hiện xử lý sự cố thiết bị theo quy định tại Điều 16 của Thông tư này;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6667,
+        "chunk_id": "183650_000045_be2172350c0d",
+        "doc_id": "183650",
+        "so_ky_hieu": "52/2005/TT-BNNMT",
+        "title": "Thông tư số 52/2005/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Xác định chế độ và tần suất quan trắc\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Chế độ quan trắc mực nước bán tự động: tần suất ghi dữ liệu 02 giờ/lần; chế độ lấy dữ liệu 02 lần/tháng vào giữa và cuối tháng; tần suất quan trắc kiểm tra 02 lần/tháng bằng phương pháp thủ công cùng thời điểm với 02 lần lấy dữ liệu;"
+      },
+      {
+        "rank": 10,
+        "score": 0.666,
+        "chunk_id": "181046_000045_94a37d519101",
+        "doc_id": "181046",
+        "so_ky_hieu": "52/2025/TT-BNNMT",
+        "title": "Thông tư số 52/2025/TT-BNNMT Quy định kỹ thuật quan trắc tài nguyên nước và cảnh báo, dự báo nguồn nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Xác định chế độ và tần suất quan trắc\"}, \"tiêu_đề\": \"QUY ĐỊNH KỸ THUẬT QUAN TRẮC TÀI NGUYÊN NƯỚC\"}}",
+        "text": "Chế độ quan trắc mực nước bán tự động: tần suất ghi dữ liệu 02 giờ/lần; chế độ lấy dữ liệu 02 lần/tháng vào giữa và cuối tháng; tần suất quan trắc kiểm tra 02 lần/tháng bằng phương pháp thủ công cùng thời điểm với 02 lần lấy dữ liệu;"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3177,
+    "reasoning": "Đã tìm thấy nội dung rõ ràng tại Thông tư 52/2025/TT-BNNMT (và 52/2005) khoản 2 Điều 16: trong thời gian xử lý sự cố thiết bị tự động, đo thủ công 05 lần/tháng vào các ngày 6, 12, 18, 24, 30 (tháng 02 chuyển sang ngày 1/3)."
+  }
+]

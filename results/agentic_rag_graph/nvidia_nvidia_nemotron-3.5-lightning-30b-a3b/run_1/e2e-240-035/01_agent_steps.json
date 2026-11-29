@@ -1,0 +1,186 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản pháp lý về hỗ trợ học sinh đi về hằng ngày tại tỉnh Sơn La",
+    "llm_ms": 1720,
+    "tool_ms": 36,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%hỗ trợ%' AND (title ILIKE '%học sinh%' OR title ILIKE '%đi về%' OR so_ky_hieu ILIKE '%Sơn La%') ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-08-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Sơn La, học sinh phải đi, về hằng ngày được hỗ trợ bao nhiêu tiền mỗi tháng?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 580,
+    "tool_ms": 291,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hỗ trợ học sinh đi về hằng ngày Sơn La",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6567,
+        "chunk_id": "180965_000003_f128c8677c9d",
+        "doc_id": "180965",
+        "so_ky_hieu": "124/2025/NQ-HĐND",
+        "title": "Nghị quyết số 124/2025/NQ-HĐND Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La\"}}",
+        "text": "Mức hỗ trợ:\n- Mức hỗ trợ: 280.000 đồng/học sinh/tháng đối với học sinh phải đi, về hằng ngày.\n- Mức hỗ trợ: 50.000 đồng/học sinh/tháng đối với học sinh không phải đi, về hằng ngày."
+      },
+      {
+        "rank": 2,
+        "score": 0.6203,
+        "chunk_id": "182245_000000_74d6460d6cd8",
+        "doc_id": "182245",
+        "so_ky_hieu": "93/2025/QĐ-UBND",
+        "title": "Quyết định số 93/2025/QĐ-UBND Quy định cụ thể địa bàn làm căn cứ xác định học sinh, học viên \nkhông thể đi đến trường và trở về nhà trong ngày trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "không thể đi đến trường và trở về nhà trong ngày trên địa bàn tỉnh Sơn La\nCăn cứ Luật Tổ chức Chính quyền địa phương ngày 16 tháng 6 năm 2025;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật ngày 19 tháng 02 năm 2025;\nCăn cứ Luật Sửa đổi, bổ sung một số điều của Luật Ban hành văn bản quy phạm pháp luật ngày 25 tháng 6 năm 2025;\nCăn cứ Luật Giáo dục ngày 14 tháng 6 năm 2019;\nCăn cứ Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành luật ban hành văn bản quy phạm pháp luật;\nCăn cứ Nghị định số 187/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\nCăn cứ Nghị định số 66/2025/NĐ-CP ngày 12 tháng 3 năm 2025 của Chính phủ quy định chính sách cho trẻ em nhà trẻ, học sinh, học viên ở vùng đồng bào dân tộc thiểu số và miền núi, vùng bãi ngang, ven biển và hải đảo và cơ sở giáo dục có trẻ em nhà trẻ, học sinh hưởng chính sách;\nTheo đề nghị của Giám đốc Sở Giáo dục và Đào tạo .\nUBND ban hành Quyết định quy định cụ thể địa bàn đối với học sinh, học viên không thể đi đến trường và trở về nhà trong ngày trên địa bàn tỉnh Sơn La ."
+      },
+      {
+        "rank": 3,
+        "score": 0.614,
+        "chunk_id": "180965_000004_4175e3eb2550",
+        "doc_id": "180965",
+        "so_ky_hieu": "124/2025/NQ-HĐND",
+        "title": "Nghị quyết số 124/2025/NQ-HĐND Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La\"}}",
+        "text": "Thời gian hưởng hỗ trợ: 9 tháng/năm."
+      },
+      {
+        "rank": 4,
+        "score": 0.587,
+        "chunk_id": "182245_000012_b11f6c041cdd",
+        "doc_id": "182245",
+        "so_ky_hieu": "93/2025/QĐ-UBND",
+        "title": "Quyết định số 93/2025/QĐ-UBND Quy định cụ thể địa bàn làm căn cứ xác định học sinh, học viên \nkhông thể đi đến trường và trở về nhà trong ngày trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục số 01 (tiếp theo Công báo số 60)\nDANH SÁCH CÁC XÃ, BẢN QUY ĐỊNH CỤ THỂ VỀ KHOẢNG CÁCH VÀ ĐỊA BÀN LÀM CĂN CỨ\nXÁC ĐỊNH HỌC SINH KHÔNG THỂ ĐI ĐẾN TRƯỜNG VÀ TRỞ VỀ NHÀ TRONG NGÀY\nĐƯỢC HƯỞNG CHÍNH SÁCH THEO NGHỊ ĐỊNH SỐ 66/2025/NĐ-CP CỦA CHÍNH PHỦ\n(Kèm theo Quyết định số 93/2025/QĐ-UBND ngày 03/9/2025 của UBND tỉnh Sơn La)\nTTTên xã, bảnXã khu vực III, khu vực II, khu vực I, xã có thôn đặc biệt khó khăn vùng đồng bào dân tộc thiểu số và miền núiKhoảng cách từ nhà đến trường, điểm trường (km)Ghi chúTrường, điểm trường tiểu học (khoảng cách từ 04 km trở lên)Trường THCS (khoảng cách từ 07 km trở lên)Trường THPT (khoảng cách từ 10 km trở lên)Trung tâm GDTX (khoảng cách từ 10 km trở lên)2721Bản PiXã Mường LaIII Trường THPT Mường Bú 23km 2722Bản Pi TạyXã Mường LaIII Trường THPT Mường Bú 23km 2723Bản Huổi LiếngXã Mường LaIII Trường THPT Mường Bú 24,5 km 2724Bản LứaXã Mường LaIII Trường THPT Mường Bú 25km 2725Bản TenXã Mường LaIII Trường THPT Mường Bú 25km 2726Bản HốcXã Mường LaIII Trường THPT Mường Bú 26 km 2727Bản TongXã Mường LaIII Trường THPT Mường Bú 26km 2728Bản Kéo ỚtXã Mường LaIII Trường THPT Mường Bú 27 km 2729Bản Pú PẩuXã Mường LaIII Trường THPT Mường Bú 27 km 2730Bản Núa TròXã Mường LaIII Trường THPT Mường Bú 27km 2731Bản Púng QuàiXã Mường LaIII Trường THPT Mường Bú 28,6 km 2732Bản BâuXã Mường LaIII Trường THPT Mường Bú 29 km 2733Bản Huổi HốcXã Mường LaIII Trường THPT Mường Bú 29,5 km 2734Bản Nà TràXã Mường LaIII Trường THPT Mường Bú 29km 2735Bản PiệngXã Mường LaIII Trườ…"
+      },
+      {
+        "rank": 5,
+        "score": 0.5859,
+        "chunk_id": "180965_000008_825541d68e33",
+        "doc_id": "180965",
+        "so_ky_hieu": "124/2025/NQ-HĐND",
+        "title": "Nghị quyết số 124/2025/NQ-HĐND Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Nghị quyết có hiệu lực thi hành từ ngày 01/8/2025 và thay thế Nghị quyết 129/2015/NQ-HĐND ngày 10/12/2015 của HĐND tỉnh về chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học.\nNghị quyết này đã được Hội đồng nhân dân tỉnh Sơn La Khóa XV , Kỳ họp thứ mười một thông qua ngày 17 tháng 7 năm 202 5 ./.\nCHỦ TỊCH\n(Đã ký)\nNguyễn Thái Hưng"
+      },
+      {
+        "rank": 6,
+        "score": 0.5856,
+        "chunk_id": "182245_000163_5aaebe536bad",
+        "doc_id": "182245",
+        "so_ky_hieu": "93/2025/QĐ-UBND",
+        "title": "Quyết định số 93/2025/QĐ-UBND Quy định cụ thể địa bàn làm căn cứ xác định học sinh, học viên \nkhông thể đi đến trường và trở về nhà trong ngày trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục số 02\nDANH SÁCH CÁC XÃ, BẢN CÓ ĐỊA HÌNH CÁCH TRỞ, GIAO THÔNG ĐI LẠI KHÓ KHĂN LÀM CĂN CỨ\nXÁC ĐỊNH HỌC SINH KHÔNG THỂ ĐI ĐẾN TRƯỜNG VÀ TRỞ VỀ NHÀ TRONG NGÀY ĐỂ THỰC HIỆN\nCHÍNH SÁCH THEO NGHỊ ĐỊNH SỐ 66/2025/NĐ-CP CỦA CHÍNH PHỦ\n(Kèm theo Quyết định số 93/2025/QĐ-UBND ngày 03/9/2025 của UBND tỉnh Sơn La)\nTTTên xã, bảnXãĐịa hình cách trở, giao thông đi lại khó khăn phải qua biển, hồ, sông, suối, qua đèo, núi cao, qua vùng sạt lở đất, đáKhoảng cách từ nhà đến trường, điểm trường (Km)Ghi chú (ghi rõ lý do chi tiết là địa hình cách trở, giao thông đi lại khó khăn phải qua sông, suối, qua đèo, núi cao hay qua vùng sạt lở đất, đáTrường, điểm trường tiểu họcTrường THCSTrường THPTTrung tâm GDTX 1234567891Tổ dân phố Bình MinhPhường Vân SơnIII Trung tâm GDTX Vân Hồ 12 kmGiao thông đi lại khó khăn2Tổ dân phố 83Phường Vân SơnIII Trung tâm GDTX Vân Hồ 12 kmGiao thông đi lại khó khăn3Tổ dân phố Đoàn KếtPhường Vân SơnIII Trung tâm GDTX Vân Hồ 10 kmGiao thông đi lại khó khăn4Tổ dân phố Liên HợpPhường Vân SơnIII Trung tâm GDTX Vân Hồ 12 kmGiao thông đi lại khó khăn5Tổ dân phố Piềng SàngPhường Vân SơnIII Trung tâm GDTX Vân Hồ 14 kmGiao thông đi lại khó khăn6Bản Xồm LồmPhường Vân Sơn Trường THPT Vân Hồ 12 km Qua vùng sạt lở đất, đá7Bản Suối KhemPhường Vân Sơn Trường THPT Vân Hồ 12 km Qua vùng sạt lở đất, đá8Bản 83Phường Vân Sơn Trường THPT Vân Hồ 12 km Qua vùng sạt lở đất, đá9Bản Tam HợpXã Bắc YênĐBKK Trường THPT Bắc Yên 8 kmTrung tâm GDTX Bắc Yên 7,5 kmĐèo núi cao, qua vùng sạt lở nguy hiể…"
+      },
+      {
+        "rank": 7,
+        "score": 0.5854,
+        "chunk_id": "180965_000001_7129e506ed15",
+        "doc_id": "180965",
+        "so_ky_hieu": "124/2025/NQ-HĐND",
+        "title": "Nghị quyết số 124/2025/NQ-HĐND Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La\"}}",
+        "text": "Phạm vi điều chỉnh: Nghị quyết này quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La."
+      },
+      {
+        "rank": 8,
+        "score": 0.5822,
+        "chunk_id": "180965_000002_f9d3b1883fd6",
+        "doc_id": "180965",
+        "so_ky_hieu": "124/2025/NQ-HĐND",
+        "title": "Nghị quyết số 124/2025/NQ-HĐND Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La\"}}",
+        "text": "Đối tượng áp dụng: Học sinh của cơ sở giáo dục phổ thông, học viên theo học chương trình giáo dục thường xuyên phải chi phí qua sông, suối, hồ bằng phà, thuyền, đò, bè để đi học."
+      },
+      {
+        "rank": 9,
+        "score": 0.5779,
+        "chunk_id": "181673_000009_514dddfda92e",
+        "doc_id": "181673",
+        "so_ky_hieu": "71/2025/QĐ-UBND",
+        "title": "Quyết định số 71/2025/QĐ-UBND Quy định địa bàn làm căn cứ xác định học sinh, học viên không thể đi đến trường và trở về nhà trong ngày; quy định danh mục trang cấp đồ dùng cá nhân, học phẩm cho học sinh trường phổ thông dân tộc nội trú theo Nghị định số 66/2025/NĐ-CP ngày 12 tháng 3 năm 2025 của Chính phủ trên địa bàn tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy định địa bàn làm căn cứ xác định học sinh, học viên không thể đi đến trường và trở về nhà trong ngày trên địa bàn tỉnh Lạng Sơn theo quy định tại Nghị định số 66/2025/NĐ-CP ngày 12 tháng 3 năm 2025 của Chính phủ\"}}",
+        "text": "Địa bàn có địa hình cách trở, giao thông đi lại khó khăn phải qua hồ, sông, suối, qua đèo, núi cao, qua vùng sạt lở đất, đá thuộc danh mục địa bàn học sinh, học viên không thể đi đến trường và trở về nhà trong ngày do Ủy ban nhân dân cấp xã quy định."
+      },
+      {
+        "rank": 10,
+        "score": 0.5734,
+        "chunk_id": "180965_000000_b98a9a4617f1",
+        "doc_id": "180965",
+        "so_ky_hieu": "124/2025/NQ-HĐND",
+        "title": "Nghị quyết số 124/2025/NQ-HĐND Quy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "để đi học trên địa bàn tỉnh Sơn La\nCăn cứ Luật Tổ chức chính quyền địa phương ngày 16 tháng 6 năm 2025;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật ngày 19 tháng 02 năm 2025; Luật Sửa đổi, bổ sung một số điều của Luật Ban hành văn bản quy phạm pháp luật ngày 25 tháng 6 năm 2025;\nCăn cứ Luật Ngân sách nhà nước ngày 25 tháng 6 năm 2015; Luật 56/2024/QH15 Sửa đổi bổ sung một số điều của Luật Chứng khoán, Luật Kế toán, Luật Kiểm toán độc lập, Luật Ngân sách nhà nước, Luật Quản lý, sử dụng tài sản công, Luật Quản lý Thuế, Luât Thuế thu nhập cá nhân, Luât Dự trữ quốc gia, Luật Xử lý vi phạm hành chính ngày 29 tháng 11 năm 2024;\nCăn cứ Nghị định số 163/2016/NĐ-CP ngày 21 tháng 12 năm 2016 của Chính phủ về việc hướng dẫn thi hành Luật Ngân sách Nhà nước năm 2015.\nCăn cứ Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật;\nXét Tờ trình số 379/TTr-UBND ngày 27 tháng 6 năm 2025 của UBND tỉnh; Báo cáo thẩm tra số 10 6 2/BC-VHXH ngày 11 tháng 7 năm 2025 của Ban Văn hóa - Xã hội, HĐND tỉnh; Ý kiến thảo luận của đại biểu HĐND tại Kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết q uy định chế độ hỗ trợ kinh phí cho học sinh phải qua sông, suối, hồ để đi học trên địa bàn tỉnh Sơn La."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy Nghị quyết 124/2025/NQ-HĐND (doc_id 180965) quy định hỗ trợ học sinh phải qua sông, suối, hồ. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2025-08-01 hay không.",
+    "llm_ms": 959,
+    "tool_ms": 44,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "180965"
+      ],
+      "doc_ids_used": [
+        "180965"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "180965",
+        "so_ky_hieu": "124/2025/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 1929,
+    "reasoning": "Tìm thấy văn bản Nghị quyết số 124/2025/NQ-HĐND quy định mức hỗ trợ 280.000 đồng/học sinh/tháng cho học sinh phải đi, về hằng ngày tại tỉnh Sơn La. Văn bản có hiệu lực từ 01/08/2025 và không bị sửa đổi/bãi bỏ trước ngày xét (2025-08-01). Cần trả lời câu hỏi chính xác dựa trên nội dung chunk đã đọc."
+  }
+]

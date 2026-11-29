@@ -1,0 +1,40 @@
+"""Phụ thuộc của một lượt chạy, truyền qua ports nên test thay bằng fake được."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from vnlegalagent.config import Limits
+from vnlegalagent.agents.query_planning.planner import Clock
+from vnlegalagent.ports import (
+    DocumentStore,
+    Embedder,
+    LlmClient,
+    RelationshipStore,
+    Reranker,
+    RunStore,
+    SemanticStore,
+)
+from vnlegalagent.agents.hybrid_retrieval import HybridConfig
+
+
+@dataclass
+class Deps:
+    documents: DocumentStore
+    semantic: SemanticStore
+    relationships: RelationshipStore
+    embedder: Embedder
+    reranker: Reranker | None
+    llm: LlmClient  # một thể hiện cho mỗi lượt: đếm request/token của lượt đó
+    runs: RunStore
+    limits: Limits
+    hybrid: HybridConfig
+    clock: Clock
+    now: Callable[[], datetime]
+    sleep: Callable[[float], Awaitable[None]] = field(default=asyncio.sleep)
+    corpus_snapshot: str | None = None
+    # Biến thể prompt theo agent ("planner", "answering"); thiếu khóa là "v1".
+    prompt_variants: Mapping[str, str] = field(default_factory=dict)

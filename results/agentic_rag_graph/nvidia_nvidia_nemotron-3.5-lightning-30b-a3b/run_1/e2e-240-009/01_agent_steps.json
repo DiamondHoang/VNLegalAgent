@@ -1,0 +1,321 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về thời hạn xử lý kỷ luật cho viên chức (thường nằm trong Luật Lao động hoặc Nghị định về kỷ luật viên chức).",
+    "llm_ms": 1604,
+    "tool_ms": 48,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%luật lao động%' OR loai_van_ban ILIKE '%kỷ luật%' OR title ILIKE '%thời hạn xử lý%' OR so_ky_hieu ILIKE '%kỷ luật%' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Thời hạn xử lý kỷ luật đối với viên chức tối đa là bao nhiêu ngày?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 588,
+    "tool_ms": 308,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn xử lý kỷ luật viên chức",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7722,
+        "chunk_id": "185448_000216_16eda0bf36cf",
+        "doc_id": "185448",
+        "so_ky_hieu": "129/2025/QH15",
+        "title": "Luật Viên chức số 129/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 36\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thời hiệu, thời hạn xử lý kỷ luật\"}, \"tiêu_đề\": \"KHEN THƯỞNG, XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Thời hạn xử lý kỷ luật đối với viên chức là khoảng thời gian từ khi phát hiện hành vi vi phạm của viên chức đến khi có quyết định xử lý kỷ luật của cấp có thẩm quyền.\nThời hạn xử lý kỷ luật không quá 90 ngày; trường hợp vụ việc có tình tiết phức tạp cần có thời gian thanh tra, kiểm tra để xác minh làm rõ thêm thì thời hạn xử lý kỷ luật có thể kéo dài nhưng không quá 150 ngày."
+      },
+      {
+        "rank": 2,
+        "score": 0.7696,
+        "chunk_id": "f8e7a710-75a9-11f1-b503-37af73835bd0_000055_50ba0a5fae32",
+        "doc_id": "f8e7a710-75a9-11f1-b503-37af73835bd0",
+        "so_ky_hieu": "234/2026/NĐ-CP",
+        "title": "Nghị định số 234/2026/NĐ-CP Quy định về xử lý kỷ luật viên chức",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Thời hiệu, thời hạn xử lý kỷ luật\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thời hạn xử lý kỷ luật đối với viên chức là khoảng thời gian từ khi phát hiện hành vi vi phạm của viên chức đến khi có quyết định xử lý kỷ luật của cấp có thẩm quyền.\nThời hạn xử lý kỷ luật không quá 90 ngày; trường hợp vụ việc có tình tiết phức tạp cần có thời gian thanh tra, kiểm tra để xác minh làm rõ thêm thì thời hạn xử lý kỷ luật có thể kéo dài nhưng không quá 150 ngày.\nCấp có thẩm quyền xử lý kỷ luật phải bảo đảm xử lý kỷ luật trong thời hạn theo quy định. Nếu hết thời hạn xử lý kỷ luật mà chưa ban hành quyết định xử lý kỷ luật thì chịu trách nhiệm về việc chậm ban hành theo quy định của Đảng và pháp luật có liên quan và phải ban hành quyết định xử lý kỷ luật nếu hành vi vi phạm còn trong thời hiệu."
+      },
+      {
+        "rank": 3,
+        "score": 0.7578,
+        "chunk_id": "f8e7a710-75a9-11f1-b503-37af73835bd0_000131_661cdcaaf5a6",
+        "doc_id": "f8e7a710-75a9-11f1-b503-37af73835bd0",
+        "so_ky_hieu": "234/2026/NĐ-CP",
+        "title": "Nghị định số 234/2026/NĐ-CP Quy định về xử lý kỷ luật viên chức",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hội đồng kỷ luật viên chức\"}, \"tiêu_đề\": \"XỬ LÝ KỶ LUẬT ĐỐI VỚI VIÊN CHỨC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Chậm nhất là 05 ngày làm việc kể từ khi nhận được báo cáo và biên bản cuộc họp kiểm điểm, cấp có thẩm quyền xử lý kỷ luật theo quy định tại Điều 12 Nghị định này quyết định thành lập Hội đồng kỷ luật để tư vấn về việc áp dụng hình thức kỷ luật đối với viên chức có hành vi vi phạm, trừ các trường hợp quy định tại khoản 3 Điều 13 Nghị định này."
+      },
+      {
+        "rank": 4,
+        "score": 0.7486,
+        "chunk_id": "f8e7a710-75a9-11f1-b503-37af73835bd0_000166_ddfd18b2936b",
+        "doc_id": "f8e7a710-75a9-11f1-b503-37af73835bd0",
+        "so_ky_hieu": "234/2026/NĐ-CP",
+        "title": "Nghị định số 234/2026/NĐ-CP Quy định về xử lý kỷ luật viên chức",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quyết định kỷ luật viên chức\"}, \"tiêu_đề\": \"XỬ LÝ KỶ LUẬT ĐỐI VỚI VIÊN CHỨC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Trong thời hạn 05 ngày làm việc, kể từ ngày kết thúc cuộc họp, Hội đồng kỷ luật phải có kiến nghị việc xử lý kỷ luật bằng văn bản (kèm theo biên bản họp Hội đồng kỷ luật và hồ sơ xử lý kỷ luật) gửi cấp có thẩm quyền xử lý kỷ luật;"
+      },
+      {
+        "rank": 5,
+        "score": 0.7485,
+        "chunk_id": "179106_000218_101ee571f00f",
+        "doc_id": "179106",
+        "so_ky_hieu": "80/2025/QH15",
+        "title": "Luật Cán bộ, công chức số 80/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 37\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thời hiệu, thời hạn xử lý kỷ luật\"}, \"tiêu_đề\": \"KHEN THƯỞNG, XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Thời hạn xử lý kỷ luật đối với cán bộ, công chức là khoảng thời gian từ khi phát hiện hành vi vi phạm kỷ luật của cán bộ, công chức đến khi có quyết định xử lý kỷ luật của cơ quan, tổ chức có thẩm quyền. Thời hạn xử lý kỷ luật không quá 90 ngày; trường hợp vụ việc có tình tiết phức tạp cần có thời gian thanh tra, kiểm tra để xác minh làm rõ thêm thì thời hạn xử lý kỷ luật có thể kéo dài nhưng không quá 150 ngày."
+      },
+      {
+        "rank": 6,
+        "score": 0.7469,
+        "chunk_id": "f8e7a710-75a9-11f1-b503-37af73835bd0_000167_68c40d19a759",
+        "doc_id": "f8e7a710-75a9-11f1-b503-37af73835bd0",
+        "so_ky_hieu": "234/2026/NĐ-CP",
+        "title": "Nghị định số 234/2026/NĐ-CP Quy định về xử lý kỷ luật viên chức",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quyết định kỷ luật viên chức\"}, \"tiêu_đề\": \"XỬ LÝ KỶ LUẬT ĐỐI VỚI VIÊN CHỨC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Trong thời hạn 05 ngày làm việc, kể từ ngày nhận được văn bản kiến nghị của Hội đồng kỷ luật trong trường hợp thành lập Hội đồng kỷ luật hoặc biên bản cuộc họp kiểm điểm của cơ quan, tổ chức, đơn vị trong trường hợp không thành lập Hội đồng kỷ luật hoặc văn bản đề xuất của cơ quan tham mưu về tổ chức, cán bộ của cấp có thẩm quyền xử lý kỷ luật, cấp có thẩm quyền xử lý kỷ luật ra quyết định kỷ luật hoặc kết luận viên chức không vi phạm;"
+      },
+      {
+        "rank": 7,
+        "score": 0.7393,
+        "chunk_id": "179094_000050_546aa4174729",
+        "doc_id": "179094",
+        "so_ky_hieu": "172/2025/NĐ-CP",
+        "title": "Nghị định số 172/2025/NĐ-CP Quy định về xử lý kỷ luật cán bộ, công chức",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Thời hiệu, thời hạn xử lý kỷ luật\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thời hạn xử lý kỷ luật đối với cán bộ, công chức là khoảng thời gian từ khi phát hiện hành vi vi phạm của cán bộ, công chức đến khi có quyết định xử lý kỷ luật của cấp có thẩm quyền.\nThời hạn xử lý kỷ luật không quá 90 ngày; trường hợp vụ việc có tình tiết phức tạp cần có thời gian thanh tra, kiểm tra để xác minh làm rõ thêm thì thời hạn xử lý kỷ luật có thể kéo dài nhưng không quá 150 ngày.\nCấp có thẩm quyền xử lý kỷ luật phải bảo đảm xử lý kỷ luật trong thời hạn theo quy định. Nếu hết thời hạn xử lý kỷ luật mà chưa ban hành quyết định xử lý kỷ luật thì chịu trách nhiệm về việc chậm ban hành theo quy định của Đảng và pháp luật có liên quan và phải ban hành quyết định xử lý kỷ luật nếu hành vi vi phạm còn trong thời hiệu."
+      },
+      {
+        "rank": 8,
+        "score": 0.7358,
+        "chunk_id": "f8e7a710-75a9-11f1-b503-37af73835bd0_000169_33d4fda01c2c",
+        "doc_id": "f8e7a710-75a9-11f1-b503-37af73835bd0",
+        "so_ky_hieu": "234/2026/NĐ-CP",
+        "title": "Nghị định số 234/2026/NĐ-CP Quy định về xử lý kỷ luật viên chức",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quyết định kỷ luật viên chức\"}, \"tiêu_đề\": \"XỬ LÝ KỶ LUẬT ĐỐI VỚI VIÊN CHỨC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Trường hợp viên chức có hành vi vi phạm bị Tòa án kết án phạt tù mà không được hưởng án treo hoặc bị Tòa án kết án về tội tham nhũng, trong thời hạn 15 ngày làm việc, kể từ ngày nhận được quyết định, bản án có hiệu lực pháp luật của Tòa án, cấp có thẩm quyền xử lý ra quyết định buộc thôi việc."
+      },
+      {
+        "rank": 9,
+        "score": 0.7293,
+        "chunk_id": "179094_000131_b05cfdcd1a1a",
+        "doc_id": "179094",
+        "so_ky_hieu": "172/2025/NĐ-CP",
+        "title": "Nghị định số 172/2025/NĐ-CP Quy định về xử lý kỷ luật cán bộ, công chức",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hội đồng kỷ luật công chức\"}, \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT ĐỐI VỚI CÔNG CHỨC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Chậm nhất là 05 ngày làm việc kể từ khi nhận được báo cáo và biên bản cuộc họp kiểm điểm, cấp có thẩm quyền xử lý kỷ luật quyết định thành lập Hội đồng kỷ luật để tư vấn về việc áp dụng hình thức kỷ luật đối với công chức có hành vi vi phạm, trừ các trường hợp quy định tại khoản 3 Điều này."
+      },
+      {
+        "rank": 10,
+        "score": 0.7256,
+        "chunk_id": "f8e7a710-75a9-11f1-b503-37af73835bd0_000011_d4010fb34635",
+        "doc_id": "f8e7a710-75a9-11f1-b503-37af73835bd0",
+        "so_ky_hieu": "234/2026/NĐ-CP",
+        "title": "Nghị định số 234/2026/NĐ-CP Quy định về xử lý kỷ luật viên chức",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Nguyên tắc xử lý kỷ luật\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Viên chức bị xử lý kỷ luật Đảng thì trong thời hạn 30 ngày, kể từ ngày công bố quyết định kỷ luật Đảng, cơ quan, tổ chức, đơn vị phải kỷ luật hành chính, trừ trường hợp chưa xem xét xử lý kỷ luật quy định tại Điều 3 Nghị định này.\nHình thức kỷ luật hành chính phải bảo đảm tương xứng với kỷ luật Đảng. Trường hợp bị xử lý kỷ luật Đảng bằng hình thức cao nhất liên quan đến việc thực hiện nhiệm vụ theo vị trí việc làm thì cơ quan tham mưu về tổ chức, cán bộ báo cáo cấp có thẩm quyền xử lý kỷ luật xem xét, quyết định xử lý kỷ luật hành chính bằng hình thức cao nhất.\nTrường hợp bị kỷ luật Đảng bằng hình thức cách chức mà viên chức không giữ chức vụ quản lý thì cơ quan tham mưu về tổ chức, cán bộ báo cáo cấp có thẩm quyền xử lý kỷ luật xem xét, quyết định xử lý kỷ luật hành chính bằng hình thức cảnh cáo.\nTrường hợp có thay đổi về hình thức xử lý kỷ luật Đảng thì phải thay đổi hình thức kỷ luật hành chính tương xứng. Thời gian đã thi hành quyết định xử lý kỷ luật cũ được trừ vào thời gian thi hành quyết định xử lý kỷ luật mới (nếu còn). Trường hợp cơ quan có thẩm quyền của Đảng quyết định xóa bỏ quyết định xử lý kỷ luật Đảng thì cấp có thẩm quyền xử lý kỷ luật hành chính phải ban hành quyết định hủy bỏ quyết định xử lý kỷ luật hành chính."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy các văn bản quy định thời hạn xử lý kỷ luật (90 ngày, có thể kéo dài đến 150 ngày). Cần kiểm tra xem văn bản 234/2026/NĐ-CP (doc_id: f8e7a710-75a9-11f1-b503-37af73835bd0) có bị sửa đổi/bãi bỏ trước ngày 2026-07-01 hay không.",
+    "llm_ms": 1382,
+    "tool_ms": 37,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "f8e7a710-75a9-11f1-b503-37af73835bd0"
+      ],
+      "doc_ids_used": [
+        "f8e7a710-75a9-11f1-b503-37af73835bd0"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "f8e7a710-75a9-11f1-b503-37af73835bd0",
+        "so_ky_hieu": "234/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm các văn bản khác về thời hạn xử lý kỷ luật để so sánh và xác nhận chính xác nhất (kết quả bước 2 đã có 2 nguồn chính: Luật Viên chức 129/2025/QH15 và Nghị định 234/2026/NĐ-CP, cùng Luật Cán bộ 80/2025/QH15).",
+    "llm_ms": 1472,
+    "tool_ms": 213,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn xử lý kỷ luật cán bộ công chức",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7666,
+        "chunk_id": "179106_000218_101ee571f00f",
+        "doc_id": "179106",
+        "so_ky_hieu": "80/2025/QH15",
+        "title": "Luật Cán bộ, công chức số 80/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 37\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thời hiệu, thời hạn xử lý kỷ luật\"}, \"tiêu_đề\": \"KHEN THƯỞNG, XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Thời hạn xử lý kỷ luật đối với cán bộ, công chức là khoảng thời gian từ khi phát hiện hành vi vi phạm kỷ luật của cán bộ, công chức đến khi có quyết định xử lý kỷ luật của cơ quan, tổ chức có thẩm quyền. Thời hạn xử lý kỷ luật không quá 90 ngày; trường hợp vụ việc có tình tiết phức tạp cần có thời gian thanh tra, kiểm tra để xác minh làm rõ thêm thì thời hạn xử lý kỷ luật có thể kéo dài nhưng không quá 150 ngày."
+      },
+      {
+        "rank": 2,
+        "score": 0.7613,
+        "chunk_id": "179094_000050_546aa4174729",
+        "doc_id": "179094",
+        "so_ky_hieu": "172/2025/NĐ-CP",
+        "title": "Nghị định số 172/2025/NĐ-CP Quy định về xử lý kỷ luật cán bộ, công chức",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Thời hiệu, thời hạn xử lý kỷ luật\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thời hạn xử lý kỷ luật đối với cán bộ, công chức là khoảng thời gian từ khi phát hiện hành vi vi phạm của cán bộ, công chức đến khi có quyết định xử lý kỷ luật của cấp có thẩm quyền.\nThời hạn xử lý kỷ luật không quá 90 ngày; trường hợp vụ việc có tình tiết phức tạp cần có thời gian thanh tra, kiểm tra để xác minh làm rõ thêm thì thời hạn xử lý kỷ luật có thể kéo dài nhưng không quá 150 ngày.\nCấp có thẩm quyền xử lý kỷ luật phải bảo đảm xử lý kỷ luật trong thời hạn theo quy định. Nếu hết thời hạn xử lý kỷ luật mà chưa ban hành quyết định xử lý kỷ luật thì chịu trách nhiệm về việc chậm ban hành theo quy định của Đảng và pháp luật có liên quan và phải ban hành quyết định xử lý kỷ luật nếu hành vi vi phạm còn trong thời hiệu."
+      },
+      {
+        "rank": 3,
+        "score": 0.7534,
+        "chunk_id": "185448_000216_16eda0bf36cf",
+        "doc_id": "185448",
+        "so_ky_hieu": "129/2025/QH15",
+        "title": "Luật Viên chức số 129/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 36\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thời hiệu, thời hạn xử lý kỷ luật\"}, \"tiêu_đề\": \"KHEN THƯỞNG, XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Thời hạn xử lý kỷ luật đối với viên chức là khoảng thời gian từ khi phát hiện hành vi vi phạm của viên chức đến khi có quyết định xử lý kỷ luật của cấp có thẩm quyền.\nThời hạn xử lý kỷ luật không quá 90 ngày; trường hợp vụ việc có tình tiết phức tạp cần có thời gian thanh tra, kiểm tra để xác minh làm rõ thêm thì thời hạn xử lý kỷ luật có thể kéo dài nhưng không quá 150 ngày."
+      },
+      {
+        "rank": 4,
+        "score": 0.7523,
+        "chunk_id": "f8e7a710-75a9-11f1-b503-37af73835bd0_000055_50ba0a5fae32",
+        "doc_id": "f8e7a710-75a9-11f1-b503-37af73835bd0",
+        "so_ky_hieu": "234/2026/NĐ-CP",
+        "title": "Nghị định số 234/2026/NĐ-CP Quy định về xử lý kỷ luật viên chức",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Thời hiệu, thời hạn xử lý kỷ luật\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thời hạn xử lý kỷ luật đối với viên chức là khoảng thời gian từ khi phát hiện hành vi vi phạm của viên chức đến khi có quyết định xử lý kỷ luật của cấp có thẩm quyền.\nThời hạn xử lý kỷ luật không quá 90 ngày; trường hợp vụ việc có tình tiết phức tạp cần có thời gian thanh tra, kiểm tra để xác minh làm rõ thêm thì thời hạn xử lý kỷ luật có thể kéo dài nhưng không quá 150 ngày.\nCấp có thẩm quyền xử lý kỷ luật phải bảo đảm xử lý kỷ luật trong thời hạn theo quy định. Nếu hết thời hạn xử lý kỷ luật mà chưa ban hành quyết định xử lý kỷ luật thì chịu trách nhiệm về việc chậm ban hành theo quy định của Đảng và pháp luật có liên quan và phải ban hành quyết định xử lý kỷ luật nếu hành vi vi phạm còn trong thời hiệu."
+      },
+      {
+        "rank": 5,
+        "score": 0.7378,
+        "chunk_id": "179094_000131_b05cfdcd1a1a",
+        "doc_id": "179094",
+        "so_ky_hieu": "172/2025/NĐ-CP",
+        "title": "Nghị định số 172/2025/NĐ-CP Quy định về xử lý kỷ luật cán bộ, công chức",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hội đồng kỷ luật công chức\"}, \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT ĐỐI VỚI CÔNG CHỨC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Chậm nhất là 05 ngày làm việc kể từ khi nhận được báo cáo và biên bản cuộc họp kiểm điểm, cấp có thẩm quyền xử lý kỷ luật quyết định thành lập Hội đồng kỷ luật để tư vấn về việc áp dụng hình thức kỷ luật đối với công chức có hành vi vi phạm, trừ các trường hợp quy định tại khoản 3 Điều này."
+      },
+      {
+        "rank": 6,
+        "score": 0.7376,
+        "chunk_id": "179094_000167_08a6564590e4",
+        "doc_id": "179094",
+        "so_ky_hieu": "172/2025/NĐ-CP",
+        "title": "Nghị định số 172/2025/NĐ-CP Quy định về xử lý kỷ luật cán bộ, công chức",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quyết định kỷ luật công chức\"}, \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT ĐỐI VỚI CÔNG CHỨC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Trong thời hạn 05 ngày làm việc, kể từ ngày nhận được văn bản kiến nghị của Hội đồng kỷ luật trong trường hợp thành lập Hội đồng kỷ luật hoặc biên bản cuộc họp kiểm điểm của cơ quan, tổ chức, đơn vị trong trường hợp không thành lập Hội đồng kỷ luật hoặc văn bản đề xuất của cơ quan tham mưu về công tác tổ chức cán bộ của cấp có thẩm quyền xử lý kỷ luật, cấp có thẩm quyền xử lý kỷ luật ra quyết định kỷ luật hoặc kết luận công chức không vi phạm;"
+      },
+      {
+        "rank": 7,
+        "score": 0.7321,
+        "chunk_id": "f8e7a710-75a9-11f1-b503-37af73835bd0_000131_661cdcaaf5a6",
+        "doc_id": "f8e7a710-75a9-11f1-b503-37af73835bd0",
+        "so_ky_hieu": "234/2026/NĐ-CP",
+        "title": "Nghị định số 234/2026/NĐ-CP Quy định về xử lý kỷ luật viên chức",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hội đồng kỷ luật viên chức\"}, \"tiêu_đề\": \"XỬ LÝ KỶ LUẬT ĐỐI VỚI VIÊN CHỨC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Chậm nhất là 05 ngày làm việc kể từ khi nhận được báo cáo và biên bản cuộc họp kiểm điểm, cấp có thẩm quyền xử lý kỷ luật theo quy định tại Điều 12 Nghị định này quyết định thành lập Hội đồng kỷ luật để tư vấn về việc áp dụng hình thức kỷ luật đối với viên chức có hành vi vi phạm, trừ các trường hợp quy định tại khoản 3 Điều 13 Nghị định này."
+      },
+      {
+        "rank": 8,
+        "score": 0.7306,
+        "chunk_id": "179094_000012_8c1e75d414c8",
+        "doc_id": "179094",
+        "so_ky_hieu": "172/2025/NĐ-CP",
+        "title": "Nghị định số 172/2025/NĐ-CP Quy định về xử lý kỷ luật cán bộ, công chức",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Nguyên tắc xử lý kỷ luật\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Cán bộ, công chức bị xử lý kỷ luật về đảng thì trong thời hạn 30 ngày, kể từ ngày công bố quyết định kỷ luật về đảng, cơ quan, tổ chức, đơn vị phải thực hiện quy trình xử lý kỷ luật hành chính (nếu có), trừ trường hợp chưa xem xét xử lý kỷ luật quy định tại Điều 3 Nghị định này.\nHình thức kỷ luật hành chính phải bảo đảm tương xứng với kỷ luật về đảng. Trường hợp bị xử lý kỷ luật về đảng bằng hình thức cao nhất liên quan đến hoạt động công vụ thì cơ quan tham mưu về tổ chức cán bộ báo cáo cấp có thẩm quyền xử lý kỷ luật xem xét, quyết định xử lý kỷ luật hành chính bằng hình thức cao nhất.\nTrường hợp có thay đổi về hình thức xử lý kỷ luật về đảng thì phải thay đổi hình thức xử lý kỷ luật hành chính tương xứng. Thời gian đã thi hành quyết định xử lý kỷ luật cũ được trừ vào thời gian thi hành quyết định xử lý kỷ luật mới (nếu còn). Trường hợp cấp có thẩm quyền của Đảng quyết định xóa bỏ quyết định xử lý kỷ luật về đảng thì cấp có thẩm quyền xử lý kỷ luật hành chính phải ban hành quyết định hủy bỏ quyết định xử lý kỷ luật hành chính."
+      },
+      {
+        "rank": 9,
+        "score": 0.7297,
+        "chunk_id": "179094_000166_f841c9015ec0",
+        "doc_id": "179094",
+        "so_ky_hieu": "172/2025/NĐ-CP",
+        "title": "Nghị định số 172/2025/NĐ-CP Quy định về xử lý kỷ luật cán bộ, công chức",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quyết định kỷ luật công chức\"}, \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT ĐỐI VỚI CÔNG CHỨC\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN VÀ TRÌNH TỰ, THỦ TỤC XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Trong thời hạn 05 ngày làm việc, kể từ ngày kết thúc cuộc họp, Hội đồng kỷ luật phải có kiến nghị việc xử lý kỷ luật bằng văn bản (kèm theo biên bản họp Hội đồng kỷ luật và hồ sơ xử lý kỷ luật) gửi cấp có thẩm quyền xử lý kỷ luật;"
+      },
+      {
+        "rank": 10,
+        "score": 0.7246,
+        "chunk_id": "179094_000185_59558bbb3ebb",
+        "doc_id": "179094",
+        "so_ky_hieu": "172/2025/NĐ-CP",
+        "title": "Nghị định số 172/2025/NĐ-CP Quy định về xử lý kỷ luật cán bộ, công chức",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Các quy định liên quan sau khi có quyết định kỷ luật đối với cán bộ, công chức\"}, \"tiêu_đề\": \"QUY ĐỊNH KHÁC CÓ LIÊN QUAN ĐẾN XỬ LÝ KỶ LUẬT\"}}",
+        "text": "Quyết định xử lý kỷ luật đối với cán bộ, công chức đã được cơ quan, tổ chức, đơn vị có thẩm quyền hoặc Tòa án kết luận là bị oan, sai thì chậm nhất là 10 ngày làm việc kể từ ngày có văn bản kết luận của cơ quan, tổ chức, đơn vị có thẩm quyền hoặc từ ngày quyết định của Tòa án có hiệu lực, người đứng đầu cơ quan, tổ chức, đơn vị nơi cán bộ, công chức làm việc có trách nhiệm công bố công khai tại cơ quan, tổ chức, đơn vị nơi cán bộ, công chức đang công tác.\nTrường hợp đã ban hành quyết định kỷ luật theo kết luận của bản án phúc thẩm và không có kết luận của cơ quan có thẩm quyền bị oan, sai nhưng sau đó có thay đổi về hình phạt ở bản án mới theo quy định của pháp luật về tố tụng thì việc xử lý quyết định kỷ luật đã ban hành do cấp có thẩm quyền xử lý kỷ luật xem xét, quyết định."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3703,
+    "reasoning": "Tìm thấy 3 nguồn chính quy định thời hạn xử lý kỷ luật: Luật Cán bộ, công chức 80/2025/QH15 (còn hiệu lực), Nghị định 234/2026/NĐ-CP (còn hiệu lực) và Nghị định 172/2025/NĐ-CP (hết hiệu lực một phần). Cả 3 đều quy định thời hạn không quá 90 ngày, có thể kéo dài đến 150 ngày nếu vụ việc phức tạp. Ngày xét là 2026-07-01, Nghị định 172/2025 đã hết hiệu lực một phần nhưng các quy định về thời hạn vẫn tham khảo được. Kết luận: Thời hạn xử lý kỷ luật tối đa là 150 ngày."
+  }
+]

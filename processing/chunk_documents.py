@@ -1,12 +1,12 @@
-"""Split legal documents by text into a JSON array using streaming.
+"""Complete legal-document chunking in one standalone script.
 
-Run:
+Run: python processing/chunk_documents.py
+Sample: python processing/chunk_documents.py --limit 10 --output data/processed/sample_chunks.json
 
-    .\\.venv\\Scripts\\python.exe .\\processing\\chunk_documents.py
-
-Only chapters, sections, subsections, articles, clauses, and points form the hierarchy.
-Content outside the hierarchy uses an empty hierarchy. Tables remain as sanitized
-HTML; images and image links are removed.
+Reads cleaned content/metadata Parquet and writes a UTF-8 JSON array.
+Only unstructured chunks are bounded to 2,000 characters and 350 words.
+Legal hierarchy units remain intact even when longer; short legal units
+never borrow neighboring content. Tables use sanitized HTML where feasible.
 """
 
 from __future__ import annotations
@@ -355,49 +355,240 @@ def chunk_document(doc_id: str, source: str, document_type: str,
     return chunks
 
 
+MIN_CHARS = 80
+MIN_WORDS = 12
+MAX_CHARS = 2000
+MAX_WORDS = 350
+
+
+def plain_text(source: str) -> str:
+    try:
+        root = html.document_fromstring(source)
+        sanitize_tree(root)
+        body = root.find("body")
+        return normalize_text(" ".join((body if body is not None else root).itertext()))
+    except (etree.ParserError, ValueError):
+        return normalize_text(re.sub(r"<[^>]*>", " ", source))
+
+
+def too_short(content: str) -> bool:
+    text = normalize_text(re.sub(r"<[^>]*>", " ", content))
+    return len(text) < MIN_CHARS or len(text.split()) < MIN_WORDS
+
+
+def split_text(content: str, limit: int = MAX_CHARS) -> list[str]:
+    """Split at paragraph, sentence, then word boundaries without losing text."""
+    if len(content) <= limit:
+        return [content]
+    parts: list[str] = []
+    remaining = content.strip()
+    while len(remaining) > limit:
+        cuts = [remaining.rfind(mark, 0, limit + 1) for mark in ("\n", ". ", "; ", ", ", " ")]
+        cut = next((position + 1 for position in cuts if position >= limit // 2), limit)
+        if len(remaining) - cut < MIN_CHARS and len(remaining) <= limit + MIN_CHARS:
+            cut = max(limit // 2, len(remaining) // 2)
+        parts.append(remaining[:cut].strip())
+        remaining = remaining[cut:].strip()
+    if remaining:
+        parts.append(remaining)
+    return parts
+
+
+def fits(content: str, limit: int = MAX_CHARS) -> bool:
+    return len(content) <= limit and len(content.split()) <= MAX_WORDS
+
+
+def bounded_text(content: str, limit: int = MAX_CHARS) -> list[str]:
+    return [part for piece in split_text(content, limit)
+            for part in split_by_words(piece) if part.strip()]
+
+
+def split_table(content: str, limit: int = MAX_CHARS) -> list[str]:
+    """Bound serialized HTML, never split a tag or encoded entity."""
+    try:
+        table = html.fragment_fromstring(content)
+    except (etree.ParserError, ValueError):
+        return bounded_text(plain_text(content), limit)
+    if table.tag.lower() != "table":
+        return bounded_text(plain_text(content), limit)
+    rows = table.xpath(".//tr")
+    header = [row for row in rows if row.xpath("./th")][:1]
+    data_rows = [row for row in rows if row not in header and visible_text(row)]
+
+    def render(group: list[etree._Element]) -> str:
+        clone = etree.Element("table")
+        for row in [*header, *group]:
+            clean_row = etree.SubElement(clone, "tr")
+            for index, cell in enumerate(row.xpath("./th|./td")):
+                attrs = {key: value for key, value in cell.attrib.items()
+                         if key in {"colspan", "rowspan", "data-col"}}
+                attrs.setdefault("data-col", str(index))
+                clean_cell = etree.SubElement(clean_row, cell.tag, attrib=attrs)
+                clean_cell.text = visible_text(cell)
+        return html.tostring(clone, encoding="unicode", method="html")
+
+    if not data_rows or not fits(render([]), limit):
+        return bounded_text(plain_text(content), limit)
+    result: list[str] = []
+    group: list[etree._Element] = []
+    for row in data_rows:
+        if fits(render([*group, row]), limit):
+            group.append(row)
+            continue
+        if group:
+            result.append(render(group))
+            group = []
+        if fits(render([row]), limit):
+            group.append(row)
+            continue
+        for index, cell in enumerate(row.xpath("./th|./td")):
+            text = visible_text(cell)
+            if not text:
+                continue
+            fragment = etree.Element("tr")
+            attrs = {key: value for key, value in cell.attrib.items()
+                     if key in {"colspan", "rowspan"}}
+            attrs["data-col"] = cell.get("data-col", str(index))
+            target = etree.SubElement(fragment, cell.tag, attrib=attrs)
+            target.text = ""
+            # If even a minimal fragment cannot fit, retain this cell as text.
+            if not fits(render([fragment]) + "x", limit):
+                result.extend(bounded_text(text, limit))
+                continue
+            remaining = text
+            while remaining:
+                low, high = 1, len(remaining)
+                best = 0
+                while low <= high:
+                    mid = (low + high) // 2
+                    target.text = remaining[:mid]
+                    if fits(render([fragment]), limit):
+                        best = mid
+                        low = mid + 1
+                    else:
+                        high = mid - 1
+                if not best:
+                    result.extend(bounded_text(remaining, limit))
+                    break
+                cut = best
+                if best < len(remaining):
+                    boundary = remaining.rfind(" ", 0, best + 1)
+                    if boundary >= best // 2:
+                        cut = boundary
+                target.text = remaining[:cut].strip()
+                result.append(render([fragment]))
+                remaining = remaining[cut:].strip()
+    if group:
+        result.append(render(group))
+    return result
+
+
+def split_by_words(content: str) -> list[str]:
+    words = list(re.finditer(r"\S+", content))
+    if len(words) <= MAX_WORDS:
+        return [content]
+    parts = []
+    for start in range(0, len(words), MAX_WORDS):
+        first = words[start].start()
+        last = words[min(start + MAX_WORDS, len(words)) - 1].end()
+        parts.append(content[first:last])
+    return parts
+
+
+def split_oversized(chunks: list[dict[str, object]], doc_id: str) -> list[dict[str, object]]:
+    result: list[dict[str, object]] = []
+    for chunk in chunks:
+        content = str(chunk["content_text"])
+        if chunk["hierarchy_path"]:
+            # A legal provision keeps its complete path and text in one chunk.
+            result.append(chunk.copy())
+            continue
+        if content.lstrip().lower().startswith("<table"):
+            pieces = [content] if fits(content) else split_table(content)
+        else:
+            pieces = bounded_text(content)
+        for piece in pieces:
+            item = chunk.copy()
+            item["content_text"] = piece
+            result.append(item)
+    compacted: list[dict[str, object]] = []
+    for item in result:
+        content = str(item["content_text"])
+        if (too_short(content) and not item["hierarchy_path"] and compacted
+                and not compacted[-1]["hierarchy_path"]
+                and len(str(compacted[-1]["content_text"])) + len(content) + 1 <= MAX_CHARS):
+            combined = str(compacted[-1]["content_text"]) + "\n" + content
+            if len(combined.split()) <= MAX_WORDS:
+                compacted[-1]["content_text"] = combined
+            else:
+                compacted.append(item)
+        else:
+            compacted.append(item)
+    result = compacted
+    for index, chunk in enumerate(result):
+        chunk["chunk_id"] = make_chunk(
+            doc_id, index, chunk["chunk_type"], chunk["hierarchy_path"],
+            str(chunk["content_text"]),
+        )["chunk_id"]
+    return result
+
+
+def complete_chunks(doc_id: str, source: str, metadata: dict,
+                    audit: Counter[tuple[str, str]]) -> list[dict[str, object]]:
+    chunks = chunk_document(doc_id, source, str(metadata.get("loai_van_ban") or ""), audit)
+    if not chunks:
+        text = plain_text(source)
+        title = normalize_text(str(metadata.get("title") or ""))
+        content = text if text else title
+        if not content:
+            raise ValueError(f"Document {doc_id} has neither visible content nor title")
+        chunks = [make_chunk(doc_id, 0, None, {}, content)]
+
+    # Never move text between hierarchy paths: a short clause or point still
+    # represents its own legal unit. Only unstructured material is bounded.
+    return split_oversized(chunks, doc_id)
+
+
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--content", type=Path, default=DEFAULT_CONTENT)
     parser.add_argument("--metadata", type=Path, default=DEFAULT_METADATA)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--limit", type=int)
     args = parser.parse_args()
+    if args.limit is not None and args.limit < 0:
+        parser.error("--limit must be non-negative")
 
     metadata = {
-        str(row["id"]): row
-        for row in pq.read_table(args.metadata, columns=["id", "loai_van_ban"]).to_pylist()
+        str(row["id"]): row for row in pq.read_table(
+            args.metadata, columns=["id", "title", "loai_van_ban"]
+        ).to_pylist()
     }
-    table = pq.read_table(args.content, columns=["id", "content_html"])
-    rows = table.to_pylist()[:args.limit] if args.limit else table.to_pylist()
+    rows = pq.read_table(args.content, columns=["id", "content_html"]).to_pylist()
+    if args.limit is not None:
+        rows = rows[:args.limit]
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    type_counts: Counter[str] = Counter()
     audit: Counter[tuple[str, str]] = Counter()
-    total = 0
+    count = short_count = max_chars = 0
     with args.output.open("w", encoding="utf-8", newline="\n") as stream:
         stream.write("[\n")
         first = True
-        for document in rows:
-            doc_id = str(document["id"])
-            chunks = chunk_document(
-                doc_id,
-                document["content_html"] or "",
-                str(metadata.get(doc_id, {}).get("loai_van_ban") or ""),
-                audit,
-            )
+        for row in rows:
+            doc_id = str(row["id"])
+            chunks = complete_chunks(doc_id, row["content_html"] or "", metadata.get(doc_id, {}), audit)
             for chunk in chunks:
                 if not first:
                     stream.write(",\n")
                 json.dump(chunk, stream, ensure_ascii=False, separators=(",", ":"))
                 first = False
-                type_counts[str(chunk["chunk_type"] or "null")] += 1
-                total += 1
+                count += 1
+                short_count += too_short(str(chunk["content_text"]))
+                max_chars = max(max_chars, len(str(chunk["content_text"])))
         stream.write("\n]\n")
-    print(f"documents={len(rows):,}")
-    print(f"chunks={total:,}")
-    print("chunk_types=" + json.dumps(type_counts, ensure_ascii=False, sort_keys=True))
-    mismatch = sum(count for (styled, detected), count in audit.items() if detected != "không_rõ" and styled != detected)
-    print(f"class_text_mismatches={mismatch:,}")
+    # Do not add text from neighboring hierarchy units to short chunks.
+    print(f"documents={len(rows):,} chunks={count:,} max_chars={max_chars:,}")
     print(f"output={args.output.resolve()}")
 
 

@@ -1,0 +1,268 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về trường hợp người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng theo từ khóa trong tiêu đề hoặc nội dung.",
+    "llm_ms": 1621,
+    "tool_ms": 454,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%thiệt hại%' AND title ILIKE '%vật chất%' AND title ILIKE '%bất khả kháng%' OR so_ky_hieu ILIKE '%thiệt hại%' OR so_ky_hieu ILIKE '%vật chất%' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng gồm những trường hợp nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến thiệt hại về vật chất do nguyên nhân bất khả kháng bằng mô tả nội dung, vì sql_query với từ khóa phức tạp trả về rỗng.",
+    "llm_ms": 789,
+    "tool_ms": 573,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thiệt hại về vật chất nguyên nhân bất khả kháng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6456,
+        "chunk_id": "187043_000039_311e7477fd59",
+        "doc_id": "187043",
+        "so_ky_hieu": "108/2025/QH15",
+        "title": "Luật Quản lý thuế số 108/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 21\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Trường hợp bất khả kháng là trường hợp người nộp thuế bị thiệt hại vật chất do gặp thiên tai, thảm họa, dịch bệnh, hỏa hoạn, tai nạn bất ngờ và các trường hợp bất khả kháng khác theo quy định của Chính phủ."
+      },
+      {
+        "rank": 2,
+        "score": 0.6411,
+        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000055_00043803af95",
+        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
+        "so_ky_hieu": "252/2026/NĐ-CP",
+        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng khác quy định tại khoản 21 Điều 4 Luật Quản lý thuế gồm: chiến tranh, bạo loạn, đình công phải ngừng, nghỉ sản xuất, kinh doanh hoặc rủi ro không thuộc nguyên nhân, trách nhiệm chủ quan của người nộp thuế."
+      },
+      {
+        "rank": 3,
+        "score": 0.626,
+        "chunk_id": "56014550-7f6e-11f1-bfbb-6fb8bcf67caf_000042_ccdf5a5ab98b",
+        "doc_id": "56014550-7f6e-11f1-bfbb-6fb8bcf67caf",
+        "so_ky_hieu": "73/2026/TT-BTC",
+        "title": "Thông tư số 73/2026/TT-BTC Quy định về hệ thống mẫu biểu sử dụng trong công tác quyết toán vốn đầu tư dự án",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Chi phí thiệt hại do các nguyên nhân bất khả kháng: ..........đồng."
+      },
+      {
+        "rank": 4,
+        "score": 0.6079,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000029_94bd33577e9b",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "“Thiệt hại về vật chất” là tổn thất vật chất thực tế xác định được của người nộp thuế theo quy định tại Điều 361 Bộ luật Dân sự và được xác định bằng tiền."
+      },
+      {
+        "rank": 5,
+        "score": 0.6022,
+        "chunk_id": "2ac52350-686e-11f1-b924-494b4f899991_000109_f0c8737ad5bd",
+        "doc_id": "2ac52350-686e-11f1-b924-494b4f899991",
+        "so_ky_hieu": "193/2026/NĐ-CP",
+        "title": "Nghị định số 193/2026/NĐ-CP Quy định về quyết toán vốn đầu tư dự án",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm tra chi phí đầu tư không tính vào giá trị tài sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Thẩm tra các chi phí thiệt hại do các nguyên nhân bất khả kháng được phép không tính vào giá trị tài sản theo các nội dung:"
+      },
+      {
+        "rank": 6,
+        "score": 0.5991,
+        "chunk_id": "186493_000144_aeef9a918845",
+        "doc_id": "186493",
+        "so_ky_hieu": "320/2025/NĐ-CP",
+        "title": "Nghị định số 320/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Các khoản chi được trừ khi xác định thu nhập chịu thuế\"}, \"tiêu_đề\": \"CĂN CỨ VÀ PHƯƠNG PHÁP TÍNH THUẾ\"}}",
+        "text": "Phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác không được bồi thường.\ng1) Phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác không được bồi thường được xác định bằng tổng giá trị tổn thất trừ đi phần giá trị doanh nghiệp bảo hiểm hoặc tổ chức, cá nhân khác phải bồi thường theo quy định của pháp luật;\ng2) Trường hợp khoản bồi thường doanh nghiệp nhận được khác với kỳ phát sinh khoản tổn thất mà doanh nghiệp chưa trừ khoản bồi thường này vào giá trị tổn thất thì doanh nghiệp tính khoản bồi thường vào thu nhập khác tại kỳ phát sinh khoản bồi thường;\ng3) Việc xác định trường hợp bất khả kháng khác làm cơ sở xác định phần giá trị tổn thất được trừ quy định tại điểm này gồm thảm họa, hỏa hoạn, tai nạn bất ngờ và các trường hợp khác thực hiện theo quy định của pháp luật quản lý thuế;"
+      },
+      {
+        "rank": 7,
+        "score": 0.5917,
+        "chunk_id": "179107_000264_f772568276b0",
+        "doc_id": "179107",
+        "so_ky_hieu": "160/2025/NĐ-CP",
+        "title": "Nghị định số 160/2025/NĐ-CP Quy định về Quỹ Phát triển dữ liệu quốc gia",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 39\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Quản lý tài sản\"}, \"tiêu_đề\": \"QUẢN LÝ TÀI CHÍNH\"}}",
+        "text": "Những trường hợp đặc biệt do thiên tai, hỏa hoạn hoặc nguyên nhân bất khả kháng gây ra thiệt hại nghiêm trọng, Quỹ không thể tự khắc phục được thì Giám đốc Quỹ báo cáo phương án xử lý tổn thất để trình Bộ trưởng Bộ Công an quyết định."
+      },
+      {
+        "rank": 8,
+        "score": 0.5869,
+        "chunk_id": "185250_000015_ee18cb4d67f4",
+        "doc_id": "185250",
+        "so_ky_hieu": "30/2025/NQ-HĐND",
+        "title": "Nghị quyết số 30/2025/NQ-HĐND Quy định về ủy thác nguồn vốn ngân sách thành phố qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Đà Nẵng để cho vay đối với  cán bộ, công chức, người lao động có hoàn cảnh khó khăn trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}}",
+        "text": "Gia đình bị thiệt hại nặng do thiên tai, hỏa hoạn, tai nạn giao thông hoặc sự kiện bất khả kháng khác gây hậu quả có người bị chết hoặc bị thương nặng hoặc bị thiệt hại về nhà ở từ 30% trở lên."
+      },
+      {
+        "rank": 9,
+        "score": 0.5857,
+        "chunk_id": "b723ff50-857a-11f1-a3bf-b720251883b0_000023_15148cf93ebe",
+        "doc_id": "b723ff50-857a-11f1-a3bf-b720251883b0",
+        "so_ky_hieu": "29/2026/QH16",
+        "title": "Nghị quyết số 29/2026/QH16 Cơ chế, chính sách đặc thù đe xử lý vi phạm pháp luật về đất đai của tổ chức, cá nhân xảy ra trước khi Luật Đất đai năm 2024 có hiệu lực và tháo gỡ khó khăn, vướng mắc cho các dự án tồn đọng, kéo dài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Hậu quả thiệt hại do các hành vi vi phạm pháp luật về đất đai gây ra là hậu quả vật chất."
+      },
+      {
+        "rank": 10,
+        "score": 0.5833,
+        "chunk_id": "179271_000553_b0212d889c88",
+        "doc_id": "179271",
+        "so_ky_hieu": "94/2025/QH15",
+        "title": "Luật Năng lượng nguyên tử số 94/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 69\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Bồi th­ường thiệt hại hạt nhân\"}, \"tiêu_đề\": \"BỒI THƯỜNG THIỆT HẠI BỨC XẠ, THIỆT HẠI HẠT NHÂN\"}, \"nhãn\": \"Chương VII\", \"tiêu_đề\": \"ỨNG PHÓ SỰ CỐ BỨC XẠ, SỰ CỐ HẠT NHÂN VÀ BỒI THƯỜNG THIỆT HẠI BỨC XẠ, THIỆT HẠI HẠT NHÂN\"}}",
+        "text": "Thiệt hại hạt nhân là tổn thất đối với con người, tài sản, môi trường, bao gồm cả thiệt hại kinh tế do chi phí phát sinh cho việc khắc phục hậu quả do sự cố hạt nhân xảy ra trên phạm vi lãnh thổ đất liền, các đảo, các quần đảo, vùng biển, lòng đất, vùng trời của nước Cộng hòa xã hội chủ nghĩa Việt Nam."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Đã tìm thấy các văn bản liên quan đến 'thiệt hại về vật chất' và 'bất khả kháng'. Cần kiểm tra xem các văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-07-01 không bằng get_relationships.",
+    "llm_ms": 1871,
+    "tool_ms": 7133,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "187043",
+        "707293a0-7e95-11f1-92ba-458411ee268a",
+        "56014550-7f6e-11f1-bfbb-6fb8bcf67caf",
+        "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "2ac52350-686e-11f1-b924-494b4f899991",
+        "186493",
+        "179107",
+        "185250",
+        "b723ff50-857a-11f1-a3bf-b720251883b0",
+        "179271"
+      ],
+      "doc_ids_used": [
+        "187043",
+        "707293a0-7e95-11f1-92ba-458411ee268a",
+        "56014550-7f6e-11f1-bfbb-6fb8bcf67caf",
+        "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "2ac52350-686e-11f1-b924-494b4f899991",
+        "186493",
+        "179107",
+        "185250",
+        "b723ff50-857a-11f1-a3bf-b720251883b0",
+        "179271"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "187043",
+        "so_ky_hieu": "108/2025/QH15",
+        "affected_by": []
+      },
+      {
+        "document_id": "707293a0-7e95-11f1-92ba-458411ee268a",
+        "so_ky_hieu": "252/2026/NĐ-CP",
+        "affected_by": []
+      },
+      {
+        "document_id": "56014550-7f6e-11f1-bfbb-6fb8bcf67caf",
+        "so_ky_hieu": "73/2026/TT-BTC",
+        "affected_by": []
+      },
+      {
+        "document_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "affected_by": []
+      },
+      {
+        "document_id": "2ac52350-686e-11f1-b924-494b4f899991",
+        "so_ky_hieu": "193/2026/NĐ-CP",
+        "affected_by": []
+      },
+      {
+        "document_id": "186493",
+        "so_ky_hieu": "320/2025/NĐ-CP",
+        "affected_by": [
+          {
+            "document_id": "0b18ef50-7f2f-11f1-ac91-b52787e0a2e9",
+            "so_ky_hieu": "141/2026/NĐ-CP",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-01-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "6fb7dd80-59a6-11f1-a013-532655e6581a",
+            "so_ky_hieu": "20/2026/TT-BTC",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-03-10",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "179107",
+        "so_ky_hieu": "160/2025/NĐ-CP",
+        "affected_by": []
+      },
+      {
+        "document_id": "185250",
+        "so_ky_hieu": "30/2025/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "b723ff50-857a-11f1-a3bf-b720251883b0",
+        "so_ky_hieu": "29/2026/QH16",
+        "affected_by": []
+      },
+      {
+        "document_id": "179271",
+        "so_ky_hieu": "94/2025/QH15",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4734,
+    "reasoning": "Đã tìm thấy các quy định về nguyên nhân bất khả kháng gây thiệt hại về vật chất cho người nộp thuế. Cần tổng hợp các trường hợp cụ thể từ các văn bản đã tìm được."
+  }
+]

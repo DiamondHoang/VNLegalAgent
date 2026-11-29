@@ -1,0 +1,617 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về thù lao, hỗ trợ chi phí mai táng và hoạt động tổ hòa giải tại tỉnh Gia Lai",
+    "llm_ms": 1454,
+    "tool_ms": 41,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%%hòa giải%%' AND (tinh_trang_hieu_luc = 'CON_HIEU_LUC' OR ngay_het_hieu_luc > '2026-01-01') AND (title ILIKE '%%Gia Lai%%' OR so_ky_hieu ILIKE '%%Gia Lai%%') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Gia Lai, mức chi thù lao cho hòa giải viên khi hòa giải thành, mức hỗ trợ chi phí mai táng khi hòa giải viên gặp rủi ro và mức hỗ trợ hoạt động của tổ hòa giải là bao nhiêu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 758,
+    "tool_ms": 220,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hòa giải viên thù lao chi phí mai táng tổ hòa giải tỉnh Gia Lai",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7142,
+        "chunk_id": "d33c0ab0-7388-11f1-9098-59afd5f1903a_000036_e7adec3af649",
+        "doc_id": "d33c0ab0-7388-11f1-9098-59afd5f1903a",
+        "so_ky_hieu": "54/2026/NQ-HĐND",
+        "title": "Nghị quyết số 54/2026/NQ-HĐND Quy định mức chi bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở; nội dung, mức chi cho công tác quản lý nhà nước về thi hành pháp luật xử lý vi phạm hành chính trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">d</td><td data-col=\"1\">Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở</td><td data-col=\"2\"></td><td data-col=\"3\"></td><td data-col=\"4\">9.000</td></tr><tr><td data-col=\"0\">đ</td><td data-col=\"1\">Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải)</td><td data-col=\"2\">Tổ hòa giải/tháng</td><td data-col=\"3\"></td><td data-col=\"4\">150</td></tr><tr><td data-col=\"0\">19</td><td data-col=\"1\">Chi kiểm tra, xử lý, rà soát hệ thống hóa văn bản quy phạm pháp luật trong lĩnh vực phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td><td data-col=\"2\"></td><td colspan=\"2\" data-col=\"3\">Thực hiện theo quy định tại Nghị quyết số 46/2025/NQ-HĐND ngày 30 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Thái Nguyên quy định một số nội dung chi, mức khoán chi đối với công tác xây dựng, hoàn thiện chính sách, pháp luật; kiểm tra, xử lý, rà soát, hệ thống hóa văn bản quy phạm pháp luật của tỉnh Thái Nguyên.</td></tr></table>"
+      },
+      {
+        "rank": 2,
+        "score": 0.6822,
+        "chunk_id": "182257_000048_34fe4689352e",
+        "doc_id": "182257",
+        "so_ky_hieu": "05/2025/NQ-HĐND",
+        "title": "Nghị quyết số 05/2025/NQ-HĐND Ban hành Quy định mức chi thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Các khoản chi công tác hòa giải ở cơ sở\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở."
+      },
+      {
+        "rank": 3,
+        "score": 0.6754,
+        "chunk_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35_000025_b80954fc42dd",
+        "doc_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức chi bảo đảm cho công tác phổ biến, giáo dục pháp luật; chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\"></td><td data-col=\"1\">+ Cá nhân</td><td data-col=\"2\"></td><td data-col=\"3\">1.500</td><td data-col=\"4\">800</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">- Giải phụ khác</td><td data-col=\"2\"></td><td data-col=\"3\">750</td><td data-col=\"4\">600</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">6</td><td colspan=\"5\" data-col=\"1\">Chi thực hiện báo cáo thống kê về hoạt động phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td></tr><tr><td data-col=\"0\">a</td><td data-col=\"1\">Thu thập thông tin, xử lý số liệu báo cáo</td><td data-col=\"2\">Báo cáo</td><td data-col=\"3\">75</td><td data-col=\"4\">35</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">b</td><td data-col=\"1\">Báo cáo</td><td data-col=\"2\">Báo cáo</td><td data-col=\"3\">4.500</td><td data-col=\"4\">2.000</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">7</td><td colspan=\"5\" data-col=\"1\">Các khoản chi công tác hòa giải ở cơ sở</td></tr><tr><td data-col=\"0\">a</td><td colspan=\"5\" data-col=\"1\">Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải): 300.000 đồng/vụ, việc. Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hòa giải ở cơ sở: 400.000 đồng/vụ, việc;</td></tr><tr><td data-col=\"0\">b</td><td colspan=\"5\" data-col=\"1\">Chi hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở</t…"
+      },
+      {
+        "rank": 4,
+        "score": 0.6686,
+        "chunk_id": "185763_000040_d052fd9b693c",
+        "doc_id": "185763",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hoà giải ở cơ sở trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở."
+      },
+      {
+        "rank": 5,
+        "score": 0.6673,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000052_a6d46a3ddbef",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6656,
+        "chunk_id": "b770bba0-4a25-11f1-b49b-a9b8246d7ad0_000033_46b2379cc21b",
+        "doc_id": "b770bba0-4a25-11f1-b49b-a9b8246d7ad0",
+        "so_ky_hieu": "09/2026/NQ-HĐND",
+        "title": "Nghị quyết 09/2026/NQ-HĐND Quy định mức chi cụ thể thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">b</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Q Chi hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">Người</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">05 tháng lương cơ sở</td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">c</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">g ự ệ ạ ộg g Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải)</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">Tổ hòa giải/tháng</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">150</td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">14</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">g ) Chi kiểm tra, xử lý, rà soát hệ thống hóa văn bản quy phạm pháp luật trong lĩnh vực phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\"></td><td colspan=\"2\" rowspan=\"1\" data-col=\"3\">Thực hiện theo Nghị quyết số 06/2026/NQ-HĐND của Hội đồng nhân dân tỉnh Tuyên Quang Quy định mức chi bảo đảm cho công tác kiểm tra, xử lý, rà soát, hệ thống hóa văn bản quy phạm pháp luật trên địa bàn tỉnh Tuyên Quang</td></tr></table>"
+      },
+      {
+        "rank": 7,
+        "score": 0.6464,
+        "chunk_id": "185763_000039_25b5a8992594",
+        "doc_id": "185763",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hoà giải ở cơ sở trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở\"}}",
+        "text": "Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải): 300.000 đồng/vụ, việc. Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hoà giải ở cơ sở số 35/2013/QH13: 400.000 đồng/vụ, việc."
+      },
+      {
+        "rank": 8,
+        "score": 0.6438,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000053_bebede7fd696",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải): 150.000 đồng/tổ hòa giải/tháng."
+      },
+      {
+        "rank": 9,
+        "score": 0.6434,
+        "chunk_id": "182257_000049_721b5e385841",
+        "doc_id": "182257",
+        "so_ky_hieu": "05/2025/NQ-HĐND",
+        "title": "Nghị quyết số 05/2025/NQ-HĐND Ban hành Quy định mức chi thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Các khoản chi công tác hòa giải ở cơ sở\"}}",
+        "text": "Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải): 150.000 đồng/tổ hòa giải/tháng."
+      },
+      {
+        "rank": 10,
+        "score": 0.6425,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000049_d61e8c39f329",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải):\n- Hòa giải thành: 400.000 đồng/vụ, việc;\n- Hòa giải không thành: 300.000 đồng/vụ, việc."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản liên quan đến tỉnh Gia Lai (05/2025/NQ-HĐND) và các văn bản chung khác. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-01-01 hay không.",
+    "llm_ms": 1005,
+    "tool_ms": 44,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "182257"
+      ],
+      "doc_ids_used": [
+        "182257"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "182257",
+        "so_ky_hieu": "05/2025/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm văn bản về thù lao cho hòa giải viên và hỗ trợ chi phí mai táng tại tỉnh Gia Lai để xác nhận mức chi cụ thể",
+    "llm_ms": 873,
+    "tool_ms": 149,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hòa giải viên thù lao chi phí mai táng tổ hòa giải tỉnh Gia Lai",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7142,
+        "chunk_id": "d33c0ab0-7388-11f1-9098-59afd5f1903a_000036_e7adec3af649",
+        "doc_id": "d33c0ab0-7388-11f1-9098-59afd5f1903a",
+        "so_ky_hieu": "54/2026/NQ-HĐND",
+        "title": "Nghị quyết số 54/2026/NQ-HĐND Quy định mức chi bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở; nội dung, mức chi cho công tác quản lý nhà nước về thi hành pháp luật xử lý vi phạm hành chính trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">d</td><td data-col=\"1\">Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở</td><td data-col=\"2\"></td><td data-col=\"3\"></td><td data-col=\"4\">9.000</td></tr><tr><td data-col=\"0\">đ</td><td data-col=\"1\">Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải)</td><td data-col=\"2\">Tổ hòa giải/tháng</td><td data-col=\"3\"></td><td data-col=\"4\">150</td></tr><tr><td data-col=\"0\">19</td><td data-col=\"1\">Chi kiểm tra, xử lý, rà soát hệ thống hóa văn bản quy phạm pháp luật trong lĩnh vực phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td><td data-col=\"2\"></td><td colspan=\"2\" data-col=\"3\">Thực hiện theo quy định tại Nghị quyết số 46/2025/NQ-HĐND ngày 30 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Thái Nguyên quy định một số nội dung chi, mức khoán chi đối với công tác xây dựng, hoàn thiện chính sách, pháp luật; kiểm tra, xử lý, rà soát, hệ thống hóa văn bản quy phạm pháp luật của tỉnh Thái Nguyên.</td></tr></table>"
+      },
+      {
+        "rank": 2,
+        "score": 0.6822,
+        "chunk_id": "182257_000048_34fe4689352e",
+        "doc_id": "182257",
+        "so_ky_hieu": "05/2025/NQ-HĐND",
+        "title": "Nghị quyết số 05/2025/NQ-HĐND Ban hành Quy định mức chi thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Các khoản chi công tác hòa giải ở cơ sở\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở."
+      },
+      {
+        "rank": 3,
+        "score": 0.6754,
+        "chunk_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35_000025_b80954fc42dd",
+        "doc_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức chi bảo đảm cho công tác phổ biến, giáo dục pháp luật; chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\"></td><td data-col=\"1\">+ Cá nhân</td><td data-col=\"2\"></td><td data-col=\"3\">1.500</td><td data-col=\"4\">800</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">- Giải phụ khác</td><td data-col=\"2\"></td><td data-col=\"3\">750</td><td data-col=\"4\">600</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">6</td><td colspan=\"5\" data-col=\"1\">Chi thực hiện báo cáo thống kê về hoạt động phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td></tr><tr><td data-col=\"0\">a</td><td data-col=\"1\">Thu thập thông tin, xử lý số liệu báo cáo</td><td data-col=\"2\">Báo cáo</td><td data-col=\"3\">75</td><td data-col=\"4\">35</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">b</td><td data-col=\"1\">Báo cáo</td><td data-col=\"2\">Báo cáo</td><td data-col=\"3\">4.500</td><td data-col=\"4\">2.000</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">7</td><td colspan=\"5\" data-col=\"1\">Các khoản chi công tác hòa giải ở cơ sở</td></tr><tr><td data-col=\"0\">a</td><td colspan=\"5\" data-col=\"1\">Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải): 300.000 đồng/vụ, việc. Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hòa giải ở cơ sở: 400.000 đồng/vụ, việc;</td></tr><tr><td data-col=\"0\">b</td><td colspan=\"5\" data-col=\"1\">Chi hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở</t…"
+      },
+      {
+        "rank": 4,
+        "score": 0.6686,
+        "chunk_id": "185763_000040_d052fd9b693c",
+        "doc_id": "185763",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hoà giải ở cơ sở trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở."
+      },
+      {
+        "rank": 5,
+        "score": 0.6673,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000052_a6d46a3ddbef",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6656,
+        "chunk_id": "b770bba0-4a25-11f1-b49b-a9b8246d7ad0_000033_46b2379cc21b",
+        "doc_id": "b770bba0-4a25-11f1-b49b-a9b8246d7ad0",
+        "so_ky_hieu": "09/2026/NQ-HĐND",
+        "title": "Nghị quyết 09/2026/NQ-HĐND Quy định mức chi cụ thể thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">b</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Q Chi hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">Người</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">05 tháng lương cơ sở</td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">c</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">g ự ệ ạ ộg g Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải)</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">Tổ hòa giải/tháng</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">150</td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">14</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">g ) Chi kiểm tra, xử lý, rà soát hệ thống hóa văn bản quy phạm pháp luật trong lĩnh vực phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\"></td><td colspan=\"2\" rowspan=\"1\" data-col=\"3\">Thực hiện theo Nghị quyết số 06/2026/NQ-HĐND của Hội đồng nhân dân tỉnh Tuyên Quang Quy định mức chi bảo đảm cho công tác kiểm tra, xử lý, rà soát, hệ thống hóa văn bản quy phạm pháp luật trên địa bàn tỉnh Tuyên Quang</td></tr></table>"
+      },
+      {
+        "rank": 7,
+        "score": 0.6464,
+        "chunk_id": "185763_000039_25b5a8992594",
+        "doc_id": "185763",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hoà giải ở cơ sở trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở\"}}",
+        "text": "Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải): 300.000 đồng/vụ, việc. Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hoà giải ở cơ sở số 35/2013/QH13: 400.000 đồng/vụ, việc."
+      },
+      {
+        "rank": 8,
+        "score": 0.6438,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000053_bebede7fd696",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải): 150.000 đồng/tổ hòa giải/tháng."
+      },
+      {
+        "rank": 9,
+        "score": 0.6434,
+        "chunk_id": "182257_000049_721b5e385841",
+        "doc_id": "182257",
+        "so_ky_hieu": "05/2025/NQ-HĐND",
+        "title": "Nghị quyết số 05/2025/NQ-HĐND Ban hành Quy định mức chi thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Các khoản chi công tác hòa giải ở cơ sở\"}}",
+        "text": "Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải): 150.000 đồng/tổ hòa giải/tháng."
+      },
+      {
+        "rank": 10,
+        "score": 0.6425,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000049_d61e8c39f329",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải):\n- Hòa giải thành: 400.000 đồng/vụ, việc;\n- Hòa giải không thành: 300.000 đồng/vụ, việc."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm văn bản về tỉnh Gia Lai cụ thể cho thù lao và hỗ trợ mai táng",
+    "llm_ms": 982,
+    "tool_ms": 242,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hòa giải viên thù lao chi phí mai táng tỉnh Gia Lai",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6171,
+        "chunk_id": "b770bba0-4a25-11f1-b49b-a9b8246d7ad0_000033_46b2379cc21b",
+        "doc_id": "b770bba0-4a25-11f1-b49b-a9b8246d7ad0",
+        "so_ky_hieu": "09/2026/NQ-HĐND",
+        "title": "Nghị quyết 09/2026/NQ-HĐND Quy định mức chi cụ thể thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">b</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Q Chi hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">Người</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">05 tháng lương cơ sở</td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">c</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">g ự ệ ạ ộg g Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải)</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">Tổ hòa giải/tháng</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">150</td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">14</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">g ) Chi kiểm tra, xử lý, rà soát hệ thống hóa văn bản quy phạm pháp luật trong lĩnh vực phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\"></td><td colspan=\"2\" rowspan=\"1\" data-col=\"3\">Thực hiện theo Nghị quyết số 06/2026/NQ-HĐND của Hội đồng nhân dân tỉnh Tuyên Quang Quy định mức chi bảo đảm cho công tác kiểm tra, xử lý, rà soát, hệ thống hóa văn bản quy phạm pháp luật trên địa bàn tỉnh Tuyên Quang</td></tr></table>"
+      },
+      {
+        "rank": 2,
+        "score": 0.6169,
+        "chunk_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35_000025_b80954fc42dd",
+        "doc_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức chi bảo đảm cho công tác phổ biến, giáo dục pháp luật; chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\"></td><td data-col=\"1\">+ Cá nhân</td><td data-col=\"2\"></td><td data-col=\"3\">1.500</td><td data-col=\"4\">800</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">- Giải phụ khác</td><td data-col=\"2\"></td><td data-col=\"3\">750</td><td data-col=\"4\">600</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">6</td><td colspan=\"5\" data-col=\"1\">Chi thực hiện báo cáo thống kê về hoạt động phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td></tr><tr><td data-col=\"0\">a</td><td data-col=\"1\">Thu thập thông tin, xử lý số liệu báo cáo</td><td data-col=\"2\">Báo cáo</td><td data-col=\"3\">75</td><td data-col=\"4\">35</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">b</td><td data-col=\"1\">Báo cáo</td><td data-col=\"2\">Báo cáo</td><td data-col=\"3\">4.500</td><td data-col=\"4\">2.000</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">7</td><td colspan=\"5\" data-col=\"1\">Các khoản chi công tác hòa giải ở cơ sở</td></tr><tr><td data-col=\"0\">a</td><td colspan=\"5\" data-col=\"1\">Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải): 300.000 đồng/vụ, việc. Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hòa giải ở cơ sở: 400.000 đồng/vụ, việc;</td></tr><tr><td data-col=\"0\">b</td><td colspan=\"5\" data-col=\"1\">Chi hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở</t…"
+      },
+      {
+        "rank": 3,
+        "score": 0.6055,
+        "chunk_id": "182257_000048_34fe4689352e",
+        "doc_id": "182257",
+        "so_ky_hieu": "05/2025/NQ-HĐND",
+        "title": "Nghị quyết số 05/2025/NQ-HĐND Ban hành Quy định mức chi thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Các khoản chi công tác hòa giải ở cơ sở\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở."
+      },
+      {
+        "rank": 4,
+        "score": 0.6033,
+        "chunk_id": "185763_000040_d052fd9b693c",
+        "doc_id": "185763",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hoà giải ở cơ sở trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở."
+      },
+      {
+        "rank": 5,
+        "score": 0.5961,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000052_a6d46a3ddbef",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở;"
+      },
+      {
+        "rank": 6,
+        "score": 0.5835,
+        "chunk_id": "fd8659a0-60ba-11f1-9f99-b9de0da22f42_000007_ddfa8ba002e6",
+        "doc_id": "fd8659a0-60ba-11f1-9f99-b9de0da22f42",
+        "so_ky_hieu": "70/2026/NQ-HĐND",
+        "title": "Nghị quyết 70/2026/NQ-HĐND Quy định mức chi và kinh phí thực hiện Quyết định số 81/2014/QĐ-TTg ngày 31/12/2014 của Thủ tướng Chính phủ về phối hợp giữa Ủy ban nhân dân các cấp với các cấp Hội Nông dân trong việc tiếp công dân, giải quyết khiếu nại, tố cáo của nông dân trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Chi biên soạn tài liệu hướng dẫn nghiệp vụ, kỹ năng tuyên truyền, phổ biến pháp luật dưới dạng tình huống giải đáp pháp luật; chi biên soạn tin, bài phục vụ việc phát thanh; chi thù lao cho phát thanh viên tuyên truyền pháp luật cho nông dân trên hệ thống loa truyền thanh, phát thanh ở cơ sở; chi thù lao cho giảng viên, báo cáo viên pháp luật, tuyên truyền viên pháp luật, người được mời tham gia phổ biến, giáo dục pháp luật; chi tổ chức các cuộc thi tìm hiểu pháp luật cho nông dân; thi hòa giải viên giỏi; chi cho công tác hòa giải tại cơ sở, gồm: thù lao cho hòa giải viên, chi mua tài liệu, văn phòng phẩm phục vụ công tác hòa giải: thực hiện theo quy định tại Nghị quyết số 05/2025/NQ-HĐND quy định mức chi thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 7,
+        "score": 0.5826,
+        "chunk_id": "185763_000039_25b5a8992594",
+        "doc_id": "185763",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hoà giải ở cơ sở trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở\"}}",
+        "text": "Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải): 300.000 đồng/vụ, việc. Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hoà giải ở cơ sở số 35/2013/QH13: 400.000 đồng/vụ, việc."
+      },
+      {
+        "rank": 8,
+        "score": 0.5777,
+        "chunk_id": "665814f0-6ddb-11f1-99a0-53c88104562d_000001_5d1e86179199",
+        "doc_id": "665814f0-6ddb-11f1-99a0-53c88104562d",
+        "so_ky_hieu": "77/2026/NQ-HĐND",
+        "title": "Nghị quyết 77/2026/NQ-HĐND Quy định chính sách hỗ trợ người sử dụng dịch vụ hỏa táng trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định chính sách hỗ trợ người sử dụng dịch vụ hỏa táng trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 9,
+        "score": 0.57,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000049_d61e8c39f329",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải):\n- Hòa giải thành: 400.000 đồng/vụ, việc;\n- Hòa giải không thành: 300.000 đồng/vụ, việc."
+      },
+      {
+        "rank": 10,
+        "score": 0.5688,
+        "chunk_id": "cd9f5030-7f4f-11f1-ad95-49db70950f5d_000035_cea21beb80d5",
+        "doc_id": "cd9f5030-7f4f-11f1-ad95-49db70950f5d",
+        "so_ky_hieu": "35/2026/NQ-HĐND",
+        "title": "Nghị quyết số 35/2026/NQ-HĐND Quy định mức chi bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">-</td><td data-col=\"1\">Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hòa giải ở cơ sở số 35/2013/QH13</td><td data-col=\"2\">Vụ, việc</td><td data-col=\"3\"></td><td data-col=\"4\">400</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">b</td><td data-col=\"1\">Chi hỗ trợ hoạt động của tổ hòa giải</td><td data-col=\"2\">Tổ hoà giải/tháng</td><td data-col=\"3\"></td><td data-col=\"4\">150</td><td data-col=\"5\"></td></tr></table>"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 05/2025/NQ-HĐND (doc_id: 182257) có bị sửa đổi/bãi bỏ trước ngày 2026-01-01 hay không",
+    "llm_ms": 1171,
+    "tool_ms": 35,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "182257"
+      ],
+      "doc_ids_used": [
+        "182257"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "182257",
+        "so_ky_hieu": "05/2025/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm văn bản về thù lao hòa giải viên và hỗ trợ mai táng tại tỉnh Gia Lai, đặc biệt là kết quả rank 6 từ Bước 5 ghi rõ tham chiếu đến Nghị quyết 05/2025/NQ-HĐND của tỉnh Gia Lai",
+    "llm_ms": 1262,
+    "tool_ms": 115,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hòa giải viên thù lao chi phí mai táng tỉnh Gia Lai",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6171,
+        "chunk_id": "b770bba0-4a25-11f1-b49b-a9b8246d7ad0_000033_46b2379cc21b",
+        "doc_id": "b770bba0-4a25-11f1-b49b-a9b8246d7ad0",
+        "so_ky_hieu": "09/2026/NQ-HĐND",
+        "title": "Nghị quyết 09/2026/NQ-HĐND Quy định mức chi cụ thể thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">b</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Q Chi hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">Người</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">05 tháng lương cơ sở</td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">c</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">g ự ệ ạ ộg g Chi hỗ trợ hoạt động của tổ hòa giải (chi mua văn phòng phẩm, sao chụp tài liệu, nước uống phục vụ các cuộc họp của tổ hòa giải)</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">Tổ hòa giải/tháng</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">150</td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">14</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">g ) Chi kiểm tra, xử lý, rà soát hệ thống hóa văn bản quy phạm pháp luật trong lĩnh vực phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\"></td><td colspan=\"2\" rowspan=\"1\" data-col=\"3\">Thực hiện theo Nghị quyết số 06/2026/NQ-HĐND của Hội đồng nhân dân tỉnh Tuyên Quang Quy định mức chi bảo đảm cho công tác kiểm tra, xử lý, rà soát, hệ thống hóa văn bản quy phạm pháp luật trên địa bàn tỉnh Tuyên Quang</td></tr></table>"
+      },
+      {
+        "rank": 2,
+        "score": 0.6169,
+        "chunk_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35_000025_b80954fc42dd",
+        "doc_id": "69e25990-8a29-11f1-bd30-8f8cf3ad5e35",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức chi bảo đảm cho công tác phổ biến, giáo dục pháp luật; chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\"></td><td data-col=\"1\">+ Cá nhân</td><td data-col=\"2\"></td><td data-col=\"3\">1.500</td><td data-col=\"4\">800</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">- Giải phụ khác</td><td data-col=\"2\"></td><td data-col=\"3\">750</td><td data-col=\"4\">600</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">6</td><td colspan=\"5\" data-col=\"1\">Chi thực hiện báo cáo thống kê về hoạt động phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở</td></tr><tr><td data-col=\"0\">a</td><td data-col=\"1\">Thu thập thông tin, xử lý số liệu báo cáo</td><td data-col=\"2\">Báo cáo</td><td data-col=\"3\">75</td><td data-col=\"4\">35</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">b</td><td data-col=\"1\">Báo cáo</td><td data-col=\"2\">Báo cáo</td><td data-col=\"3\">4.500</td><td data-col=\"4\">2.000</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">7</td><td colspan=\"5\" data-col=\"1\">Các khoản chi công tác hòa giải ở cơ sở</td></tr><tr><td data-col=\"0\">a</td><td colspan=\"5\" data-col=\"1\">Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải): 300.000 đồng/vụ, việc. Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hòa giải ở cơ sở: 400.000 đồng/vụ, việc;</td></tr><tr><td data-col=\"0\">b</td><td colspan=\"5\" data-col=\"1\">Chi hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở</t…"
+      },
+      {
+        "rank": 3,
+        "score": 0.6055,
+        "chunk_id": "182257_000048_34fe4689352e",
+        "doc_id": "182257",
+        "so_ky_hieu": "05/2025/NQ-HĐND",
+        "title": "Nghị quyết số 05/2025/NQ-HĐND Ban hành Quy định mức chi thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Các khoản chi công tác hòa giải ở cơ sở\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở."
+      },
+      {
+        "rank": 4,
+        "score": 0.6033,
+        "chunk_id": "185763_000040_d052fd9b693c",
+        "doc_id": "185763",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hoà giải ở cơ sở trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở."
+      },
+      {
+        "rank": 5,
+        "score": 0.5961,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000052_a6d46a3ddbef",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Hỗ trợ chi phí mai táng cho người tổ chức mai táng hòa giải viên gặp tai nạn hoặc rủi ro bị thiệt hại về tính mạng trong khi thực hiện hoạt động hòa giải ở cơ sở: 05 tháng lương cơ sở;"
+      },
+      {
+        "rank": 6,
+        "score": 0.5835,
+        "chunk_id": "fd8659a0-60ba-11f1-9f99-b9de0da22f42_000007_ddfa8ba002e6",
+        "doc_id": "fd8659a0-60ba-11f1-9f99-b9de0da22f42",
+        "so_ky_hieu": "70/2026/NQ-HĐND",
+        "title": "Nghị quyết 70/2026/NQ-HĐND Quy định mức chi và kinh phí thực hiện Quyết định số 81/2014/QĐ-TTg ngày 31/12/2014 của Thủ tướng Chính phủ về phối hợp giữa Ủy ban nhân dân các cấp với các cấp Hội Nông dân trong việc tiếp công dân, giải quyết khiếu nại, tố cáo của nông dân trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Chi biên soạn tài liệu hướng dẫn nghiệp vụ, kỹ năng tuyên truyền, phổ biến pháp luật dưới dạng tình huống giải đáp pháp luật; chi biên soạn tin, bài phục vụ việc phát thanh; chi thù lao cho phát thanh viên tuyên truyền pháp luật cho nông dân trên hệ thống loa truyền thanh, phát thanh ở cơ sở; chi thù lao cho giảng viên, báo cáo viên pháp luật, tuyên truyền viên pháp luật, người được mời tham gia phổ biến, giáo dục pháp luật; chi tổ chức các cuộc thi tìm hiểu pháp luật cho nông dân; thi hòa giải viên giỏi; chi cho công tác hòa giải tại cơ sở, gồm: thù lao cho hòa giải viên, chi mua tài liệu, văn phòng phẩm phục vụ công tác hòa giải: thực hiện theo quy định tại Nghị quyết số 05/2025/NQ-HĐND quy định mức chi thực hiện công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 7,
+        "score": 0.5826,
+        "chunk_id": "185763_000039_25b5a8992594",
+        "doc_id": "185763",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hoà giải ở cơ sở trên địa bàn tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi đảm bảo cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở\"}}",
+        "text": "Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải): 300.000 đồng/vụ, việc. Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hoà giải ở cơ sở số 35/2013/QH13: 400.000 đồng/vụ, việc."
+      },
+      {
+        "rank": 8,
+        "score": 0.5777,
+        "chunk_id": "665814f0-6ddb-11f1-99a0-53c88104562d_000001_5d1e86179199",
+        "doc_id": "665814f0-6ddb-11f1-99a0-53c88104562d",
+        "so_ky_hieu": "77/2026/NQ-HĐND",
+        "title": "Nghị quyết 77/2026/NQ-HĐND Quy định chính sách hỗ trợ người sử dụng dịch vụ hỏa táng trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định chính sách hỗ trợ người sử dụng dịch vụ hỏa táng trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 9,
+        "score": 0.57,
+        "chunk_id": "80d34560-8029-11f1-b519-550468064747_000049_d61e8c39f329",
+        "doc_id": "80d34560-8029-11f1-b519-550468064747",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi, mức chi kinh phí bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 17\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Chi thù lao cho hòa giải viên (đối với các hòa giải viên trực tiếp tham gia vụ, việc hòa giải):\n- Hòa giải thành: 400.000 đồng/vụ, việc;\n- Hòa giải không thành: 300.000 đồng/vụ, việc."
+      },
+      {
+        "rank": 10,
+        "score": 0.5688,
+        "chunk_id": "cd9f5030-7f4f-11f1-ad95-49db70950f5d_000035_cea21beb80d5",
+        "doc_id": "cd9f5030-7f4f-11f1-ad95-49db70950f5d",
+        "so_ky_hieu": "35/2026/NQ-HĐND",
+        "title": "Nghị quyết số 35/2026/NQ-HĐND Quy định mức chi bảo đảm cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">-</td><td data-col=\"1\">Trường hợp vụ, việc hòa giải thành theo Điều 24 Luật Hòa giải ở cơ sở số 35/2013/QH13</td><td data-col=\"2\">Vụ, việc</td><td data-col=\"3\"></td><td data-col=\"4\">400</td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">b</td><td data-col=\"1\">Chi hỗ trợ hoạt động của tổ hòa giải</td><td data-col=\"2\">Tổ hoà giải/tháng</td><td data-col=\"3\"></td><td data-col=\"4\">150</td><td data-col=\"5\"></td></tr></table>"
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3123,
+    "reasoning": "Đã tìm thấy các văn bản quy định mức chi cho công tác hòa giải ở cơ sở trên địa bàn tỉnh Gia Lai. Cần tổng hợp mức thù lao cho hòa giải viên, mức hỗ trợ chi phí mai táng và mức hỗ trợ hoạt động tổ hòa giải theo Nghị quyết 05/2025/NQ-HĐND."
+  }
+]

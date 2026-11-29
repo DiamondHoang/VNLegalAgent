@@ -1,0 +1,323 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản về từ chối cấp ý kiến pháp lý theo từ khóa 'từ chối cấp ý kiến pháp lý' hoặc 'ý kiến pháp lý' trong bảng documents.",
+    "llm_ms": 1146,
+    "tool_ms": 6,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT * FROM documents WHERE loai_van_ban ILIKE '%ý kiến pháp lý%' OR content_text ILIKE '%từ chối%' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-10-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Bộ Tư pháp phải thông báo bằng văn bản về việc từ chối cấp ý kiến pháp lý trong bao lâu kể từ khi nhận hồ sơ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến từ chối ý kiến pháp lý trong nội dung chunk",
+    "llm_ms": 987,
+    "tool_ms": 249,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "từ chối ý kiến pháp lý",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6589,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000019_a9bb85afefb5",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Sửa đổi, bổ sung Điều 8 như sau:\n“ Điều 8. Từ chối cấp ý kiến pháp lý\nBộ Tư pháp từ chối cấp ý kiến pháp lý đối với các trường hợp sau đây:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6164,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000024_033f6187f199",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Đối với các trường hợp tại khoản 1, khoản 2, khoản 3 và khoản 4 Điều này, trong thời hạn 05 ngày làm việc kể từ ngày nhận hồ sơ, Bộ Tư pháp thông báo bằng văn bản về việc từ chối cấp ý kiến pháp lý cho cơ quan, tổ chức yêu cầu cấp ý kiến pháp lý và nêu rõ lý do từ chối cấp ý kiến pháp lý.”."
+      },
+      {
+        "rank": 3,
+        "score": 0.5789,
+        "chunk_id": "82f93220-a124-11f1-93c2-436189f63616_000098_4321ec36ed79",
+        "doc_id": "82f93220-a124-11f1-93c2-436189f63616",
+        "so_ky_hieu": "119/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 119/2026/QĐ-UBND QUY ĐỊNH TIÊU CHÍ, ĐIỀU KIỆN VÀ TỔ CHỨC THỰC HIỆN CHÍNH SÁCH KHUYẾN KHÍCH, HỖ TRỢ CÁ NHÂN, TỔ CHỨC BẢO VỆ VÀ PHÁT HUY GIÁ TRỊ KHU VỰC CÓ GIÁ TRỊ VĂN HÓA, LỊCH SỬ; CÔNG TRÌNH KIẾN TRÚC CÓ GIÁ TRỊ TRÊN ĐỊA BÀN THÀNH PHỐ HÀ NỘI",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Từ chối tiếp nhận hồ sơ đề xuất hỗ trợ\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC XÂY DỰNG DANH MỤC, THẨM ĐỊNH, PHÊ DUYỆT VÀ TỔ CHỨC THỰC HIỆN HỖ TRỢ\"}}",
+        "text": "Thông tin, tài liệu cung cấp không trung thực, có dấu hiệu gian lận."
+      },
+      {
+        "rank": 4,
+        "score": 0.5769,
+        "chunk_id": "62ef51f0-58a7-11f1-b03f-3bc761fca817_000169_683d8648debc",
+        "doc_id": "62ef51f0-58a7-11f1-b03f-3bc761fca817",
+        "so_ky_hieu": "150/2026/NĐ-CP",
+        "title": "Nghị định số 150/2026/NĐ-CP về Quy định về tổ chức cán bộ và điều kiện bảo đảm hoạt động của hệ thống thi hành án dân sự",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Các biện pháp bảo vệ\"}, \"tiêu_đề\": \"BIỆN PHÁP BẢO VỆ CƠ QUAN, NGƯỜI THI HÀNH CÔNG VỤ TRONG HOẠT ĐỘNG THI HÀNH ÁN DÂN SỰ\"}}",
+        "text": "Có quyền từ chối thực hiện yêu cầu trái pháp luật; báo cáo, kiến nghị cơ quan có thẩm quyền xử lý theo quy định của pháp luật;"
+      },
+      {
+        "rank": 5,
+        "score": 0.5678,
+        "chunk_id": "185946_000102_c805b5023a6c",
+        "doc_id": "185946",
+        "so_ky_hieu": "102/2025/QH15",
+        "title": "Luật Tương trợ tư pháp về dân sự số 102/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Từ chối, hoãn thực hiện yêu cầu tương trợ tư pháp về dân sự của nước ngoài\"}, \"tiêu_đề\": \"YÊU CẦU TƯƠNG TRỢ TƯ PHÁP VỀ DÂN SỰ CỦA NƯỚC NGOÀI\"}}",
+        "text": "Vi phạm nguyên tắc quy định tại khoản 1 Điều 6 của Luật này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.5657,
+        "chunk_id": "ed476ba0-9798-11f1-b209-f72b607e0b30_000053_e27a71ad6d6a",
+        "doc_id": "ed476ba0-9798-11f1-b209-f72b607e0b30",
+        "so_ky_hieu": "95/2026/TT-BQP",
+        "title": "THÔNG TƯ SỐ 95/2026/TT-BQP QUY ĐỊNH TIẾP CÔNG DÂN TRONG BỘ QUỐC PHÒNG",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thanh tra Bộ Quốc phòng\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Chủ trì, phối hợp với các cơ quan liên quan báo cáo, tham mưu, đề xuất với Bộ trưởng Bộ Quốc phòng ban hành văn bản từ chối tiếp công dân đối với các trường hợp công dân khiếu nại, tố cáo, kiến nghị, phản ánh các vụ việc đã được giải quyết đúng quy định của pháp luật nhưng vẫn cố tình khiếu nại, tố cáo, kiến nghị, phản ánh phức tạp, kéo dài."
+      },
+      {
+        "rank": 7,
+        "score": 0.5634,
+        "chunk_id": "187637_000031_dbd1414c5bf8",
+        "doc_id": "187637",
+        "so_ky_hieu": "04/2026/TT-BVHTTDL",
+        "title": "Thông tư số 04/2026/TT-BVHTTDL quy định về giám định tư pháp trong lĩnh vực chuyên môn thuộc thẩm quyền quản lý của Bộ Văn hóa, Thể thao và Du lịch",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Từ chối thực hiện giám định\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC TIẾP NHẬN TRƯNG CẦU, THỰC HIỆN GIÁM ĐỊNH; THỜI HẠN GIÁM ĐỊNH\"}}",
+        "text": "Tổ chức giám định tư pháp theo vụ việc có quyền từ chối thực hiện giám định tư pháp trong các trường hợp quy định tại Điều 38 Luật số 105/2025/QH15."
+      },
+      {
+        "rank": 8,
+        "score": 0.5631,
+        "chunk_id": "82f93220-a124-11f1-93c2-436189f63616_000096_b810c9dc5909",
+        "doc_id": "82f93220-a124-11f1-93c2-436189f63616",
+        "so_ky_hieu": "119/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 119/2026/QĐ-UBND QUY ĐỊNH TIÊU CHÍ, ĐIỀU KIỆN VÀ TỔ CHỨC THỰC HIỆN CHÍNH SÁCH KHUYẾN KHÍCH, HỖ TRỢ CÁ NHÂN, TỔ CHỨC BẢO VỆ VÀ PHÁT HUY GIÁ TRỊ KHU VỰC CÓ GIÁ TRỊ VĂN HÓA, LỊCH SỬ; CÔNG TRÌNH KIẾN TRÚC CÓ GIÁ TRỊ TRÊN ĐỊA BÀN THÀNH PHỐ HÀ NỘI",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Từ chối tiếp nhận hồ sơ đề xuất hỗ trợ\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC XÂY DỰNG DANH MỤC, THẨM ĐỊNH, PHÊ DUYỆT VÀ TỔ CHỨC THỰC HIỆN HỖ TRỢ\"}}",
+        "text": "Có vi phạm pháp luật về đất đai, xây dựng, quy hoạch chưa được khắc phục;"
+      },
+      {
+        "rank": 9,
+        "score": 0.5627,
+        "chunk_id": "185946_000106_37fa741ae965",
+        "doc_id": "185946",
+        "so_ky_hieu": "102/2025/QH15",
+        "title": "Luật Tương trợ tư pháp về dân sự số 102/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Từ chối, hoãn thực hiện yêu cầu tương trợ tư pháp về dân sự của nước ngoài\"}, \"tiêu_đề\": \"YÊU CẦU TƯƠNG TRỢ TƯ PHÁP VỀ DÂN SỰ CỦA NƯỚC NGOÀI\"}}",
+        "text": "Pháp luật Việt Nam không có quy định."
+      },
+      {
+        "rank": 10,
+        "score": 0.5626,
+        "chunk_id": "0ae72df0-4247-11f1-9aef-8b444472143a_000560_c435d76bf749",
+        "doc_id": "0ae72df0-4247-11f1-9aef-8b444472143a",
+        "so_ky_hieu": "109/2026/NĐ-CP",
+        "title": "Nghị định 109/2026/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực bổ trợ tư pháp; hành chính tư pháp; hôn nhân và gia đình; thi hành án dân sự; phục hồi, phá sản doanh nghiệp, hợp tác xã",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 6\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm k\"}}, \"tiêu_đề\": \"Hành vi vi phạm quy định của giám định viên tư pháp\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ TRONG HOẠT ĐỘNG GIÁM ĐỊNH TƯ PHÁP\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ TRONG LĨNH VỰC BỔ TRỢ TƯ PHÁP\"}}",
+        "text": "Từ chối tiếp nhận, thực hiện giám định tư pháp mà không có lý do chính đáng."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy Nghị định 324/2026/NĐ-CP sửa đổi quy định về từ chối cấp ý kiến pháp lý, cần kiểm tra xem văn bản này có bị thay đổi/bãi bỏ trước ngày 2026-10-01 hay không",
+    "llm_ms": 1078,
+    "tool_ms": 36,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "400a41e0-9d4e-11f1-a814-6d6dfb3980dd"
+      ],
+      "doc_ids_used": [
+        "400a41e0-9d4e-11f1-a814-6d6dfb3980dd"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản sửa đổi, bãi bỏ hoặc thay thế cho Nghị định 324/2026/NĐ-CP (doc_id: 400a41e0) để kiểm tra hiệu lực tại ngày 2026-10-01.",
+    "llm_ms": 2182,
+    "tool_ms": 276,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "sửa đổi bãi bỏ thay thế Nghị định 324/2026/NĐ-CP ý kiến pháp lý",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.661,
+        "chunk_id": "187830_000079_870e8da8f6d2",
+        "doc_id": "187830",
+        "so_ky_hieu": "116/2026/NĐ-CP",
+        "title": "Nghị định số 116/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định có quy định thủ tục hành chính liên quan đến hoạt động sản xuất, kinh doanh thuộc phạm vi quản lý của Bộ Văn hóa, Thể thao và Du lịch.",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số nội dung, điểm, khoản, điều của Nghị định số 147/2024/NĐ-CP\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 147/2024/NĐ-CP NGÀY 09 THÁNG 11 NĂM 2024 CỦA CHÍNH PHỦ QUẢN LÝ, CUNG CẤP, SỬ DỤNG DỊCH VỤ INTERNET VÀ THÔNG TIN TRÊN MẠNG\"}}",
+        "text": "Thay thế Mẫu số 19 tại Phụ lục kèm theo Nghị định số 147/2024/NĐ-CP bằng Mẫu số 19 tại Phụ lục ban hành kèm theo Nghị định này."
+      },
+      {
+        "rank": 2,
+        "score": 0.6579,
+        "chunk_id": "187830_000080_e7e3bf0aa2c8",
+        "doc_id": "187830",
+        "so_ky_hieu": "116/2026/NĐ-CP",
+        "title": "Nghị định số 116/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định có quy định thủ tục hành chính liên quan đến hoạt động sản xuất, kinh doanh thuộc phạm vi quản lý của Bộ Văn hóa, Thể thao và Du lịch.",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số nội dung, điểm, khoản, điều của Nghị định số 147/2024/NĐ-CP\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 147/2024/NĐ-CP NGÀY 09 THÁNG 11 NĂM 2024 CỦA CHÍNH PHỦ QUẢN LÝ, CUNG CẤP, SỬ DỤNG DỊCH VỤ INTERNET VÀ THÔNG TIN TRÊN MẠNG\"}}",
+        "text": "Thay thế Mẫu số 61 tại Phụ lục kèm theo Nghị định số 147/2024/NĐ-CP bằng Mẫu số 61 tại Phụ lục ban hành kèm theo Nghị định này."
+      },
+      {
+        "rank": 3,
+        "score": 0.6575,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000044_cf6c93996f7e",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Công văn đề nghị Bộ Tư pháp cấp ý kiến pháp lý;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6568,
+        "chunk_id": "187830_000074_f2b6682e3fea",
+        "doc_id": "187830",
+        "so_ky_hieu": "116/2026/NĐ-CP",
+        "title": "Nghị định số 116/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định có quy định thủ tục hành chính liên quan đến hoạt động sản xuất, kinh doanh thuộc phạm vi quản lý của Bộ Văn hóa, Thể thao và Du lịch.",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số nội dung, điểm, khoản, điều của Nghị định số 147/2024/NĐ-CP\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 147/2024/NĐ-CP NGÀY 09 THÁNG 11 NĂM 2024 CỦA CHÍNH PHỦ QUẢN LÝ, CUNG CẤP, SỬ DỤNG DỊCH VỤ INTERNET VÀ THÔNG TIN TRÊN MẠNG\"}}",
+        "text": "Bãi bỏ nội dung “bản sao hợp lệ (bao gồm bản sao được cấp từ sổ gốc hoặc bản sao chứng thực hoặc bản sao chứng thực điện tử hoặc bản sao đối chiếu với bản gốc) một trong các loại giấy tờ: Giấy chứng nhận đăng ký doanh nghiệp, giấy chứng nhận đăng ký đầu tư (hoặc bản sao hợp lệ giấy chứng nhận, giấy phép tương đương hợp lệ khác được cấp trước ngày có hiệu lực của Luật Đầu tư số 67/2014/QH13 và Luật Doanh nghiệp số 59/2020/QH14)” tại khoản 2 Điều 31."
+      },
+      {
+        "rank": 5,
+        "score": 0.6564,
+        "chunk_id": "187830_000081_04fd876196f4",
+        "doc_id": "187830",
+        "so_ky_hieu": "116/2026/NĐ-CP",
+        "title": "Nghị định số 116/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định có quy định thủ tục hành chính liên quan đến hoạt động sản xuất, kinh doanh thuộc phạm vi quản lý của Bộ Văn hóa, Thể thao và Du lịch.",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số nội dung, điểm, khoản, điều của Nghị định số 147/2024/NĐ-CP\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 147/2024/NĐ-CP NGÀY 09 THÁNG 11 NĂM 2024 CỦA CHÍNH PHỦ QUẢN LÝ, CUNG CẤP, SỬ DỤNG DỊCH VỤ INTERNET VÀ THÔNG TIN TRÊN MẠNG\"}}",
+        "text": "Bãi bỏ điểm c khoản 1 Điều 28; khoản 5 Điều 32; điểm 1 khoản 1 Điều 39; khoản 2 Điều 40; khoản 6 Điều 42; điểm b khoản 3 Điều 44; khoản 5 Điều 46; khoản 6 Điều 51; khoản 4 Điều 52; điểm b khoản 1 Điều 64; khoản 4 Điều 66; Điều 71; Điều 72; Điều 73, khoản 9 Điều 82."
+      },
+      {
+        "rank": 6,
+        "score": 0.6545,
+        "chunk_id": "187830_000078_07d9bbfac73e",
+        "doc_id": "187830",
+        "so_ky_hieu": "116/2026/NĐ-CP",
+        "title": "Nghị định số 116/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định có quy định thủ tục hành chính liên quan đến hoạt động sản xuất, kinh doanh thuộc phạm vi quản lý của Bộ Văn hóa, Thể thao và Du lịch.",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số nội dung, điểm, khoản, điều của Nghị định số 147/2024/NĐ-CP\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 147/2024/NĐ-CP NGÀY 09 THÁNG 11 NĂM 2024 CỦA CHÍNH PHỦ QUẢN LÝ, CUNG CẤP, SỬ DỤNG DỊCH VỤ INTERNET VÀ THÔNG TIN TRÊN MẠNG\"}}",
+        "text": "Thay thế Mẫu số 07 tại Phụ lục kèm theo Nghị định số 147/2024/NĐ-CP bằng Mẫu số 07 tại Phụ lục ban hành kèm theo Nghị định này."
+      },
+      {
+        "rank": 7,
+        "score": 0.6502,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000045_271bfbadbd55",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Ý kiến đánh giá của cơ quan, tổ chức yêu cầu cấp ý kiến pháp lý về tính hợp pháp của các văn bản được xem xét cấp ý kiến pháp lý;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6479,
+        "chunk_id": "187830_000076_4711b34f8288",
+        "doc_id": "187830",
+        "so_ky_hieu": "116/2026/NĐ-CP",
+        "title": "Nghị định số 116/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định có quy định thủ tục hành chính liên quan đến hoạt động sản xuất, kinh doanh thuộc phạm vi quản lý của Bộ Văn hóa, Thể thao và Du lịch.",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số nội dung, điểm, khoản, điều của Nghị định số 147/2024/NĐ-CP\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 147/2024/NĐ-CP NGÀY 09 THÁNG 11 NĂM 2024 CỦA CHÍNH PHỦ QUẢN LÝ, CUNG CẤP, SỬ DỤNG DỊCH VỤ INTERNET VÀ THÔNG TIN TRÊN MẠNG\"}}",
+        "text": "Thay thế cụm từ “trong thời hạn 15 ngày” bằng cụm từ “trong thời hạn 10 ngày” tại điểm c khoản 3 Điều 14."
+      },
+      {
+        "rank": 9,
+        "score": 0.6451,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000008_1e338c46d5a1",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Các giả định cụ thể khác tại ý kiến pháp lý.”."
+      },
+      {
+        "rank": 10,
+        "score": 0.6431,
+        "chunk_id": "187830_000082_a2038e241a92",
+        "doc_id": "187830",
+        "so_ky_hieu": "116/2026/NĐ-CP",
+        "title": "Nghị định số 116/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định có quy định thủ tục hành chính liên quan đến hoạt động sản xuất, kinh doanh thuộc phạm vi quản lý của Bộ Văn hóa, Thể thao và Du lịch.",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số nội dung, điểm, khoản, điều của Nghị định số 147/2024/NĐ-CP\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 147/2024/NĐ-CP NGÀY 09 THÁNG 11 NĂM 2024 CỦA CHÍNH PHỦ QUẢN LÝ, CUNG CẤP, SỬ DỤNG DỊCH VỤ INTERNET VÀ THÔNG TIN TRÊN MẠNG\"}}",
+        "text": "Bãi bỏ các Mẫu số 27, 28, 33, 37, 42, 46, 55a, 55b, 56, 57, 58, 59, 60 tại Phụ lục ban hành kèm theo Nghị định số 147/2024/NĐ-CP."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 3463,
+    "reasoning": "Tìm thấy Nghị định 324/2026/NĐ-CP sửa đổi Điều 8 quy định về từ chối cấp ý kiến pháp lý. Theo nội dung chunk_id 400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000024_033f6187f199, trong thời hạn 05 ngày làm việc kể từ ngày nhận hồ sơ, Bộ Tư pháp thông báo bằng văn bản về việc từ chối cấp ý kiến pháp lý. Văn bản này đang 'Chưa có hiệu lực' nhưng là văn bản sửa đổi bổ sung của Nghị định 51/2015/NĐ-CP (văn bản gốc). Kết quả get_relationships cho thấy văn bản này không bị tác động bởi văn bản khác trước ngày 2026-10-01."
+  }
+]

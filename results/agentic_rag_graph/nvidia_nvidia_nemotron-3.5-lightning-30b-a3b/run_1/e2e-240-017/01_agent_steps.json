@@ -1,0 +1,202 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản về vay ODA, vay ưu đãi và quy định về thời gian Bộ Tài chính đưa ra ý kiến khi hồ sơ không hợp lệ.",
+    "llm_ms": 1464,
+    "tool_ms": 10,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%vay%' AND (content_text ILIKE '%ODA%' OR content_text ILIKE '%vay ưu đãi%' OR title ILIKE '%ODA%' OR title ILIKE '%vay ưu đãi%') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Đề xuất khoản vay ODA, vay ưu đãi nước ngoài có hồ sơ không hợp lệ thì Bộ Tài chính phải có ý kiến bằng văn bản trong bao lâu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa câu truy vấn để JOIN bảng document_chunks để tìm nội dung đoạn luật về ODA/vay ưu đãi, vì nội dung nằm ở document_chunks.content_text, không phải documents.content_text.",
+    "llm_ms": 1365,
+    "tool_ms": 29,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.loai_van_ban ILIKE '%vay%' AND (c.content_text ILIKE '%ODA%' OR c.content_text ILIKE '%vay ưu đãi%' OR d.title ILIKE '%ODA%' OR d.title ILIKE '%vay ưu đãi%') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 658,
+    "tool_ms": 304,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hồ sơ không hợp lệ vay ODA vay ưu đãi bộ tài chính ý kiến",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7566,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000480_c458bee8b2c8",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 30d\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Trình tự, thủ tục, hồ sơ đàm phán, ký, phê chuẩn, phê duyệt, sửa đổi, bổ sung, gia hạn, chấm dứt hiệu lực điều ước quốc tế về vốn ODA không hoàn lại\"}}",
+        "text": "Trường hợp hồ sơ không hợp lệ hoặc nội dung Đề xuất khoản vay ODA, vay ưu đãi nước ngoài không phù hợp với quy định tại khoản 1 Điều này, trong thời hạn 05 ngày làm việc, Bộ Tài chính có ý kiến bằng văn bản đề nghị cơ quan đề xuất khoản vay hoàn thiện nội dung, hồ sơ Đề xuất khoản vay."
+      },
+      {
+        "rank": 2,
+        "score": 0.7546,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000182_a8d5e011a662",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 30d\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Trình tự, thủ tục, hồ sơ đàm phán, ký, phê chuẩn, phê duyệt, sửa đổi, bổ sung, gia hạn, chấm dứt hiệu lực điều ước quốc tế về vốn ODA không hoàn lại\"}}",
+        "text": "Trường hợp hồ sơ không hợp lệ hoặc nội dung Đề xuất khoản vay ODA, vay ưu đãi nước ngoài không phù hợp với quy định tại khoản 1 Điều này, trong thời hạn 05 ngày làm việc, Bộ Tài chính có ý kiến bằng văn bản đề nghị cơ quan đề xuất khoản vay hoàn thiện nội dung, hồ sơ Đề xuất khoản vay."
+      },
+      {
+        "rank": 3,
+        "score": 0.7381,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000302_ca8043778d17",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Trường hợp hồ sơ không hợp lệ hoặc nội dung Đề xuất khoản vay ODA, vay ưu đãi nước ngoài không phù hợp với quy định tại khoản 1 Điều này, trong thời hạn 05 ngày làm việc Bộ Tài chính có ý kiến bằng văn bản đề nghị cơ quan đề xuất khoản vay hoàn thiện hồ sơ, nội dung Đề xuất khoản vay."
+      },
+      {
+        "rank": 4,
+        "score": 0.7377,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000036_3ce78aee3f25",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Trường hợp hồ sơ không hợp lệ hoặc nội dung Đề xuất khoản vay ODA, vay ưu đãi nước ngoài không phù hợp với quy định tại khoản 1 Điều này, trong thời hạn 05 ngày làm việc Bộ Tài chính có ý kiến bằng văn bản đề nghị cơ quan đề xuất khoản vay hoàn thiện hồ sơ, nội dung Đề xuất khoản vay."
+      },
+      {
+        "rank": 5,
+        "score": 0.667,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000036_c8c2e773495f",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Hồ sơ yêu cầu cấp ý kiến pháp lý đối với các thỏa thuận vay ODA, vay ưu đãi nước ngoài nhân danh Chính phủ gồm:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6616,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000295_847bed2e1e26",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Các bộ, cơ quan trung ương, Ủy ban nhân dân cấp tỉnh, gửi Đề xuất khoản vay ODA, vay ưu đãi nước ngoài cho Bộ Tài chính theo Mẫu tại Phụ lục II ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6602,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000034_e9857523220d",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản, Điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài\"}}",
+        "text": "Hồ sơ: Đề xuất khoản vay ODA, vay ưu đãi nước ngoài; văn bản thể hiện sự quan tâm của nhà tài trợ, bên cho vay nước ngoài (nếu có);"
+      },
+      {
+        "rank": 8,
+        "score": 0.6595,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000180_0f6874b77146",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 30d\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trình tự, thủ tục, hồ sơ đàm phán, ký, phê chuẩn, phê duyệt, sửa đổi, bổ sung, gia hạn, chấm dứt hiệu lực điều ước quốc tế về vốn ODA không hoàn lại\"}}",
+        "text": "Hồ sơ: Văn bản của doanh nghiệp nhà nước về Đề xuất khoản vay ODA, vay ưu đãi nước ngoài; văn bản thể hiện sự quan tâm của bên cho vay (nếu có);"
+      },
+      {
+        "rank": 9,
+        "score": 0.6595,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000477_eb0fe09908a8",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 30d\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự, thủ tục, hồ sơ đàm phán, ký, phê chuẩn, phê duyệt, sửa đổi, bổ sung, gia hạn, chấm dứt hiệu lực điều ước quốc tế về vốn ODA không hoàn lại\"}}",
+        "text": "Hồ sơ và thời gian xem xét Đề xuất khoản vay ODA, vay ưu đãi nước ngoài:"
+      },
+      {
+        "rank": 10,
+        "score": 0.6594,
+        "chunk_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756_000478_f5ada7fef56b",
+        "doc_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "title": "Nghị định 119/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 242/2025/NĐ-CP ngày 10 tháng 9 năm 2025 của Chính phủ về quản lý và sử dụng vốn hỗ trợ phát triển chính thức (ODA) và vốn vay ưu đãi nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 30d\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trình tự, thủ tục, hồ sơ đàm phán, ký, phê chuẩn, phê duyệt, sửa đổi, bổ sung, gia hạn, chấm dứt hiệu lực điều ước quốc tế về vốn ODA không hoàn lại\"}}",
+        "text": "Hồ sơ: Văn bản của doanh nghiệp nhà nước về Đề xuất khoản vay ODA, vay ưu đãi nước ngoài; văn bản thể hiện sự quan tâm của bên cho vay (nếu có);"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản Nghị định 119/2026/NĐ-CP liên quan đến hồ sơ vay ODA/ưu đãi. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-01-01 hay không.",
+    "llm_ms": 1198,
+    "tool_ms": 50,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756"
+      ],
+      "doc_ids_used": [
+        "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "a1ef4ce0-58dc-11f1-aae8-0f25f5ff1756",
+        "so_ky_hieu": "119/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2257,
+    "reasoning": "Tìm thấy Nghị định 119/2026/NĐ-CP quy định rõ thời hạn 05 ngày làm việc cho Bộ Tài chính đưa ý kiến về hồ sơ không hợp lệ."
+  }
+]
