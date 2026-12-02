@@ -30,13 +30,7 @@ Hệ thống dùng 7 agent để lập kế hoạch, tìm văn bản, truy xuấ
 
 ## Tải dữ liệu và mô hình (làm trước tiên)
 
-Thư mục `data/` bị Git ignore nên **không có sẵn khi clone repo**. Tải thư mục `data` về trước khi làm bất kỳ bước nào ở dưới:
-
-**Link tải: <https://drive.google.com/drive/folders/1I3vzTAizTtOmZQSP6VEQRjMskaqeg14R?usp=sharing>**
-
-Giải nén hoặc chép vào thư mục gốc dự án sao cho đường dẫn là `VNLegalAgent/data/...`. Đường dẫn bên trong phải khớp `.env` (`EMBEDDING_MODEL_DIR`, `RERANKER_MODEL_DIR`, `BM25_INDEX_DIR`).
-
-> **Dung lượng:** `data/` nặng khoảng 30 GB, trong đó hai file embedding chiếm 28 GB (mỗi file ~14 GB). Cần chừa đủ ổ đĩa, và thêm dung lượng cho Docker volume khi nạp DB.
+Corpus, embedding và mô hình ONNX không nằm trong repo. Tải về từ **<https://drive.google.com/drive/folders/1I3vzTAizTtOmZQSP6VEQRjMskaqeg14R?usp=sharing>** trước khi nạp DB, và đặt sao cho đường dẫn khớp `EMBEDDING_MODEL_DIR`, `RERANKER_MODEL_DIR`, `BM25_INDEX_DIR` trong file cấu hình môi trường. Dung lượng khoảng 30 GB, trong đó hai file embedding chiếm 28 GB (mỗi file ~14 GB); chừa thêm chỗ cho Docker volume.
 
 ### Cấu trúc thư mục `data/`
 
@@ -110,33 +104,32 @@ Trong môi trường ảo mới, dùng lệnh sau **thay cho** bước cài `req
 
 Cần driver NVIDIA phù hợp; trên Windows cần Microsoft Visual C++ Runtime. Không cài đồng thời `onnxruntime` và `onnxruntime-gpu` trong cùng môi trường. GPU hoạt động khi danh sách provider có `CUDAExecutionProvider`. PyTorch không bắt buộc cho pipeline ONNX; runner Transformers trong `notebooks/kaggle/` có bộ phụ thuộc riêng.
 
-### Công cụ test và lint (optional)
+### Công cụ test và lint
+
+Không cần cài thêm: `pytest`, `ruff`, `mypy` và các gói test khác đã nằm trong `requirements-backend.txt`, nên có sẵn sau khi cài `requirements.txt` hoặc `requirements-gpu.txt`. Kiểm tra nhanh:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install pytest pytest-asyncio pytest-json-report pytest-cov hypothesis jsonschema testcontainers ruff mypy
 cd backend
 ..\.venv\Scripts\python.exe -m pytest tests/unit
 cd ..
 ```
 
-Backend dùng chung `.venv` ở gốc, không có môi trường riêng. Danh sách đầy đủ gói dev nằm ở `[project.optional-dependencies].dev` trong `backend/pyproject.toml`.
-
 ## Cấu hình `.env`
 
-`.env` bị Git ignore nên không có sẵn khi clone. Tạo từ file mẫu rồi điền giá trị, và khởi động lại script hoặc `docker compose up -d` sau mỗi lần sửa:
+Tạo `.env` từ file mẫu rồi điền giá trị, và khởi động lại script hoặc `docker compose up -d` sau mỗi lần sửa:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-**Bắt buộc tự điền** (file mẫu để trống): `NVIDIA_API_KEY` (lấy từ tài khoản NVIDIA), `POSTGRES_PASSWORD` và `NEO4J_PASSWORD` (tự đặt, Docker dùng chính các giá trị này để tạo DB). Các biến còn lại đã có mặc định dùng được.
+**Bắt buộc tự điền** (file mẫu để trống, các biến còn lại đã có giá trị dùng được): `NVIDIA_API_KEY` (lấy từ tài khoản NVIDIA), `POSTGRES_PASSWORD` và `NEO4J_PASSWORD` (tự đặt, Docker dùng chính các giá trị này để tạo DB).
 
 | Nhóm | Biến (mặc định) | Ý nghĩa |
 |---|---|---|
 | Kết nối DB | `POSTGRES_HOST` (`localhost`), `POSTGRES_PORT` (`5432`), `POSTGRES_USER` (`vnla`), `POSTGRES_DB` (`vnla_full`), `QDRANT_URL` (`http://localhost:6333`), `NEO4J_URI` (`bolt://localhost:7687`), `NEO4J_USER` (`neo4j`) | Khớp `docker-compose.yml`, thường không cần đổi |
 | LLM | `NVIDIA_MODEL`, `NVIDIA_BASE_URL`, `NVIDIA_REASONING_EFFORT` (`off`) | Mô hình, endpoint tương thích OpenAI và mức suy luận |
 | Tốc độ và retry | `NVIDIA_REQUESTS_PER_MINUTE` (`10`), `NVIDIA_TIMEOUT_SECONDS` (`120`), `NVIDIA_MAX_ATTEMPTS` (`5`), `NVIDIA_RETRY_INITIAL/MAX/JITTER_SECONDS` (`15`/`60`/`5`), `NVIDIA_MAX_OUTPUT_TOKENS` (`12288`), `NVIDIA_AGENT_TIMEOUT_SECONDS` (`5`), `NVIDIA_AGENT_MAX_RETRIES` (`4`) | Giới hạn request/phút, timeout, số lần thử và thời gian chờ giữa các lần thử lại, số token đầu ra tối đa |
-| Mô hình cục bộ | `EMBEDDING_MODEL_DIR` (`data/models/bge-m3-smoke`), `RERANKER_MODEL_DIR` (`data/models/bge-reranker-v2-m3`), `BM25_INDEX_DIR` (`data/bm25`) | Đường dẫn tính từ gốc repo, trỏ vào `data/` đã tải |
+| Mô hình cục bộ | `EMBEDDING_MODEL_DIR` (`data/models/bge-m3-smoke`), `RERANKER_MODEL_DIR` (`data/models/bge-reranker-v2-m3`), `BM25_INDEX_DIR` (`data/bm25`) | Đường dẫn tính từ gốc repo, trỏ vào dữ liệu đã tải |
 | Embedding | `EMBEDDING_VERSION` (`v2`) | Chọn bộ embedding (và collection Qdrant tương ứng) dùng khi chạy e2e và truy xuất: `v1` là `document_chunks_full`, `v2` là `document_chunks_full_v2`. Cả hai đã nạp sẵn, đổi giá trị này là đổi bộ embedding chạy |
 
 ### Cấu hình tốt nhất cho e2e
@@ -302,7 +295,7 @@ cd backend
 cd ..
 ```
 
-Integration test nằm trong `backend/tests/integration/`; xem fixture của từng nhóm để chuẩn bị dịch vụ cần thiết. Contract test hiện đọc schema từ `specs/001-legal-qa-multiagent/contracts/` và `docs/architecture_examples/contracts.schema.json`; cần có các fixture này trước khi chạy `pytest tests/contract`. Thư mục ví dụ trong `docs` đã được dọn, còn `.tex` đã nhúng nội dung để biên dịch độc lập với các file ví dụ đó.
+Integration test nằm trong `backend/tests/integration/`; xem fixture của từng nhóm để chuẩn bị dịch vụ cần thiết. Contract test cần các schema fixture riêng trước khi chạy `pytest tests/contract`.
 
 ## Cấu trúc dự án
 
@@ -311,12 +304,10 @@ backend/       Mã nguồn vnlegalagent, script nạp dữ liệu, đánh giá v
 crawler/       Thu thập văn bản nguồn
 processing/    Làm sạch, chia chunk, sinh embedding
 notebooks/     Thí nghiệm và runner Kaggle
-data/          Corpus, model và chỉ mục cục bộ — không commit
 dataset/       Dataset đánh giá agent và e2e
+data/          Corpus, model và chỉ mục cục bộ (tải riêng, xem trên)
 docker/        Dockerfile cho loader
 docs/          Thiết kế kiến trúc và so sánh baseline
 figures/       Sơ đồ kiến trúc
 results/       Kết quả chạy; giữ riêng dữ liệu chấm tay
 ```
-
-
