@@ -15,7 +15,20 @@ Hệ thống dùng 7 agent để lập kế hoạch, tìm văn bản, truy xuấ
 | NVIDIA API | LLM phục vụ lập kế hoạch, gọi công cụ, phân tích và trả lời |
 | ONNX Runtime | Chạy embedding và reranker cục bộ |
 
-## Tải dữ liệu và mô hình
+## Kết quả so sánh với baseline
+
+| Hệ thống | Answer Correctness | Citation Accuracy | Validity Accuracy | Hit@5 | Context Recall | Thời gian TB (giây/câu) |
+|---|---|---|---|---|---|---|
+| BM25 + LLM | 0,571 | 0,146 | 0,679 | 0,558 | 0,528 | 3,6 |
+| Naive RAG (dense) | 0,638 | 0,163 | 0,704 | 0,696 | 0,711 | 4,9 |
+| Hybrid RAG (BM25 + dense, không rerank) | 0,676 | 0,179 | 0,721 | 0,679 | 0,703 | 5,2 |
+| Agentic RAG (SQL + vector, không đồ thị) | 0,621 | 0,212 | 0,679 | 0,521 | 0,625 | 10,8 |
+| Agentic RAG + đồ thị (SQL + vector + Neo4j) | 0,612 | 0,212 | 0,604 | 0,521 | 0,614 | 14,6 |
+| **VNLegalAgent (Multi-agent, top 20, không rerank)** | **0,757** | **0,475** | **0,929** | **0,721** | **0,829** | 28,1 |
+
+Định nghĩa metric, thời gian trung vị/P95, nhóm 42 câu có thay đổi nguồn và các hạn chế (nhãn do một người gán, chưa có chuyên gia pháp lý duyệt) xem [thiết kế so sánh baseline](docs/baseline-comparison.md). Cách chạy lại ở mục [Test từng agent và các baseline](#test-từng-agent-và-các-baseline).
+
+## Tải dữ liệu và mô hình (làm trước tiên)
 
 Corpus, embedding và mô hình ONNX không nằm trong repo. Tải về từ **<https://drive.google.com/drive/folders/1I3vzTAizTtOmZQSP6VEQRjMskaqeg14R?usp=sharing>** trước khi nạp DB, và đặt sao cho đường dẫn khớp `EMBEDDING_MODEL_DIR`, `RERANKER_MODEL_DIR`, `BM25_INDEX_DIR` trong file cấu hình môi trường. Dung lượng khoảng 30 GB, trong đó hai file embedding chiếm 28 GB (mỗi file ~14 GB); chừa thêm chỗ cho Docker volume.
 
@@ -173,7 +186,24 @@ Invoke-RestMethod http://localhost:6333/collections
 .\.venv\Scripts\python.exe -m vnlegalagent.cli health
 ```
 
-Cổng mặc định: PostgreSQL `5432`, Qdrant `6333`, Neo4j HTTP `7474` và Bolt `7687`. 
+Cổng mặc định: PostgreSQL `5432`, pgAdmin `5050`, Qdrant `6333`, Neo4j HTTP `7474` và Bolt `7687`.
+
+### Giao diện web của các DB
+
+| DB | Link | Đăng nhập |
+|---|---|---|
+| Qdrant | http://localhost:6333/dashboard | Không cần đăng nhập. |
+| Neo4j | http://localhost:7474 | Connect URL `bolt://localhost:7687`, user `neo4j`, mật khẩu là `NEO4J_PASSWORD` trong `.env`. |
+| PostgreSQL (qua pgAdmin) | http://localhost:5050 | Xem hướng dẫn bên dưới. |
+
+PostgreSQL không có web riêng nên dùng pgAdmin, đã được dựng sẵn cùng `docker compose up -d`.
+
+1. **Đăng nhập pgAdmin:** email `admin@example.com`, mật khẩu `admin`. Muốn đổi, thêm `PGADMIN_EMAIL` và `PGADMIN_PASSWORD` vào `.env` (mẫu chú thích trong `.env.example`) trước lần chạy đầu; không thêm thì dùng mặc định.
+2. **Mở server Postgres:** ở cột trái, bấm vào server `VNLegalAgent (Postgres)` (đã khai báo sẵn trong [docker/pgadmin-servers.json](docker/pgadmin-servers.json)).
+3. **Nhập mật khẩu Postgres:** pgAdmin hỏi mật khẩu, nhập `POSTGRES_PASSWORD` trong `.env` (khác mật khẩu pgAdmin ở bước 1) và tick *Save Password* để lần sau không phải nhập lại.
+4. Dữ liệu nằm ở `Databases > vnla_full > Schemas > public > Tables`.
+
+Server cấu hình sẵn chỉ được nạp khi volume `pgadmindata` còn trống. Nếu đổi `PGADMIN_EMAIL` hoặc `PGADMIN_PASSWORD` sau khi đã chạy, hãy xóa volume này (`docker compose rm -sf pgadmin`, rồi `docker volume rm <tên-project>_pgadmindata`) để áp dụng.
 
 Để chạy lại loader khi cần:
 
