@@ -2,94 +2,190 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản quy định về người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng để lấy doc_id và so_ky_hieu.",
-    "llm_ms": 1611,
-    "tool_ms": 7,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "reasoning": "Tìm các văn bản quy định về thiệt hại về vật chất do nguyên nhân bất khả kháng đối với người nộp thuế",
+    "llm_ms": 13759,
+    "tool_ms": 16,
+    "error": "ValueError: UndefinedColumnError: column d.co_tinh_trang_hieu_luc does not exist\nHINT:  Perhaps you meant to reference the column \"d.tinh_trang_hieu_luc\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%thiệt hại%' AND title ILIKE '%vật chất%' AND title ILIKE '%bất khả kháng%' OR content_text ILIKE '%thiệt hại%' AND content_text ILIKE '%vật chất%' AND content_text ILIKE '%bất khả kháng%' LIMIT 20;",
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.co_tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%thiệt hại%' OR d.title ILIKE '%vật chất%' OR d.title ILIKE '%bất khả kháng%' OR d.so_ky_hieu ILIKE '%thiệt hại%' OR d.so_ky_hieu ILIKE '%vật chất%' OR d.so_ky_hieu ILIKE '%bất khả kháng%') AND d.co_tinh_trang_hieu_luc IS NOT NULL LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
     "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+      "error": "ValueError: UndefinedColumnError: column d.co_tinh_trang_hieu_luc does not exist\nHINT:  Perhaps you meant to reference the column \"d.tinh_trang_hieu_luc\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
     },
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng gồm những trường hợp nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
     "action": "sql_query",
-    "reasoning": "Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về thiệt hại vật chất bất khả kháng.",
-    "llm_ms": 1351,
-    "tool_ms": 4456,
+    "reasoning": "Sửa lỗi tên cột: dùng 'tinh_trang_hieu_luc' thay vì 'co_tinh_trang_hieu_luc'. Tìm văn bản liên quan đến thiệt hại vật chất bất khả kháng.",
+    "llm_ms": 17912,
+    "tool_ms": 76,
     "error": null,
     "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE c.content_text ILIKE '%thiệt hại%' AND c.content_text ILIKE '%vật chất%' AND c.content_text ILIKE '%bất khả kháng%' LIMIT 20;",
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%thiệt hại%' OR d.title ILIKE '%vật chất%' OR d.title ILIKE '%bất khả kháng%' OR d.so_ky_hieu ILIKE '%thiệt hại%' OR d.so_ky_hieu ILIKE '%vật chất%' OR d.so_ky_hieu ILIKE '%bất khả kháng%') AND d.tinh_trang_hieu_luc IS NOT NULL LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
     "observation": [
       {
-        "id": "187043",
-        "title": "Luật Quản lý thuế số 108/2025/QH15",
-        "so_ky_hieu": "108/2025/QH15",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "ebb463e0-80c0-11f1-b290-a5cae38c9987",
+        "title": "Nghị quyết số 33/2026/NQ-CP Về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn",
+        "so_ky_hieu": "33/2026/NQ-CP",
+        "ngay_co_hieu_luc": "2026-06-26",
+        "ngay_het_hieu_luc": "2027-06-26",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37b8a070-9233-11f1-985d-7348f5e9b3c9",
+        "title": "Nghị quyết số 102/2026/NQ-HĐND Quy định chính sách hỗ trợ thiệt hại do động vật rừng gây hại cho người, tài sản trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "102/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "187043",
-        "title": "Luật Quản lý thuế số 108/2025/QH15",
-        "so_ky_hieu": "108/2025/QH15",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "cf2b37c0-7685-11f1-9df4-91083c8ea5c7",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Ban hành Quy định mức hỗ trợ sản xuất nông nghiệp để khôi phục sản xuất vùng bị thiệt hại do thiên tai, dịch hại thực vật trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "8cdb87a0-7e8a-11f1-8e62-0367ff935c6f",
+        "title": "Nghị quyết số 08/2026/NQ-HĐND Quy định mức hỗ trợ sản xuất nông nghiệp để khôi phục sản xuất vùng bị thiệt hại do thiên tai, dịch hại thực vật trên địa bàn tỉnh Đắk Lắk",
+        "so_ky_hieu": "08/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-02",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "019f1f30-7b33-11f1-a9ce-ffd61084b13b",
+        "title": "Nghị quyết số 11/2026/NQ-HĐND Quy định chính sách hỗ trợ đối với các hộ gia đình bị thiệt hại về nhà ở do thiên tai; phải di dời nhà ở khẩn cấp do nguy cơ xảy ra thiên tai trên địa bàn tỉnh Lào Cai",
+        "so_ky_hieu": "11/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "985c4b70-6b05-11f1-88b8-3501394313fe",
-        "title": "Nghị định số 373/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 126/2020/NĐ-CP ngày 19 tháng 10 năm 2020 của Chính phủ quy định chi tiết một số điều của Luật Quản lý thuế",
-        "so_ky_hieu": "373/2025/NĐ-CP",
-        "ngay_co_hieu_luc": "2026-02-14",
-        "ngay_het_hieu_luc": "2026-07-01",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "4baa8410-a2c1-11f1-ab3f-fbd92dca02e9",
+        "title": "Quyết định số 80/2026/QĐ-UBND Quy định khu vực, địa điểm đổ thải, nhận chìm đối với vật chất nạo vét từ các hệ thống giao thông đường thủy nội địa và đường biển trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "80/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-25",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "397ea420-9488-11f1-bbb7-0fb680734a9b",
+        "title": "Quyết định số 123/2026/QĐ-UBND sửa đổi, bổ sung một số điều của Quyết định số 50/2026/QĐ-UBND ngày 21 tháng 5 năm 2026 của Ủy ban nhân dân tỉnh Gia Lai ban hành đơn giá bồi thường thiệt hại về cây trồng, vật nuôi khi nhà nước thu hồi đất trên địa bàn tỉnh Gia Lai",
+        "so_ky_hieu": "123/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-09",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "51199a50-9b99-11f1-bbc8-edc05c2af4ac",
+        "title": "Quyết định số 87/2026/QĐ-UBND Quy định đơn giá bồi thường thiệt hại thực tế về nhà, nhà ở, công trình xây dựng khi Nhà nước thu hồi đất trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-24",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "186855",
+        "title": "Nghị định số 279/2025/NĐ-CP Quy định về thành lập, nguồn tài chính hình thành, quản lý, hoạt động chi, \nsử dụng Quỹ giảm thiểu thiệt hại tai nạn giao thông đường bộ",
+        "so_ky_hieu": "279/2025/NĐ-CP",
+        "ngay_co_hieu_luc": "2025-12-15",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "186217",
+        "title": "Nghị định số 332/2025/NĐ-CP Quy định chi tiết và biện pháp thi hành một số điều của Luật Năng lượng nguyên tử về bảo đảm an toàn bức xạ, an toàn, an ninh, thanh sát hạt nhân, \n hông báo, khai báo, cấp phép, thanh tra, kiểm tra về an toàn bức xạ và hạt nhân, ứng phó sự cố bức xạ, sự cố hạt nhân và bồi thường  thiệt hại hạt nhân",
+        "so_ky_hieu": "332/2025/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "25723ae0-8cd2-11f1-9c1c-f5f02cab2721",
+        "title": "Thông tư số 126/2026/TT-BCA Quy định trình tự, thủ tục thực hiện nội dung chi từ Quỹ giảm thiểu thiệt hại tai nạn giao thông đường bộ",
+        "so_ky_hieu": "126/2026/TT-BCA",
+        "ngay_co_hieu_luc": "2026-09-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "1cb47f80-838b-11f1-9986-dd95257dc579",
+        "title": "Thông tư số 55/2026/TT-BXD Ban hành Quy chuẩn kỹ thuật quốc gia về cơ sở vật chất, trang thiết bị đào tạo của cơ sở đào tạo, huấn luyện thuyền viên hàng hải",
+        "so_ky_hieu": "55/2026/TT-BXD",
+        "ngay_co_hieu_luc": "2027-01-15",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "20d8ee40-7aab-11f1-bc3f-23f0f841b0d0",
+        "title": "Thông tư số 45/2026/TT-BQP quy định về tiêu chuẩn, định mức vật chất hậu cần trong Quân đội nhân dân Việt Nam về tiêu chuẩn thuốc, hóa chất, vật tư y tế và tiêu chuẩn trang bị, dụng cụ y tế.",
+        "so_ky_hieu": "45/2026/TT-BQP",
+        "ngay_co_hieu_luc": "2026-07-08",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "039872c0-9972-11f1-ae7a-c7d11fe497f2",
+        "title": "Quyết định số 115/2026/QĐ-UBND Quy định đơn giá bồi thường thiệt hại về cây trồng, vật nuôi khi Nhà nước thu hồi đất và mức bồi thường thiệt hại đối với vật nuôi là thủy sản hoặc vật nuôi khác mà không thể di chuyển khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
+        "so_ky_hieu": "115/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "6a8dbfc0-7fec-11f1-939b-1ba20bfd78de",
+        "title": "Quyết định số 53/2026/QĐ-UBND Sửa đổi, bổ sung Phụ lục I ban hành kèm theo Quyết định số 18/2026/QĐ-UBND ngày 04 tháng 3 năm 2026 của Ủy ban dân tỉnh Đồng Nai ban hành đơn giá bồi thường thiệt hại thực tế về nhà, nhà ở, công trình xây dựng để làm căn cứ tính bồi thường khi thu hồi đất; bán nhà ở cũ thuộc tài sản công trên địa bàn thành phố Đồng Nai",
+        "so_ky_hieu": "53/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "20da8370-7f62-11f1-97c0-b93c1c9eb971",
+        "title": "Quyết định số 72/2026/QĐ-UBND Quy định mức hỗ trợ ngư dân khắc phục thiệt hại do thiên tai gây ra trên biển trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "72/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-24",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "2d40aa00-74f8-11f1-b903-252829753f19",
+        "title": "Quyết định số 3997/QĐ-UBND Bãi bỏ Quyết định số 12/2018/QĐ-UBND ngày 17 tháng 5 năm 2018 của Ủy ban nhân dân tỉnh Bình Dương ban hành quy định cơ chế, chính sách hỗ trợ sản xuất nông nghiệp để khôi phục sản xuất vùng bị thiệt hại do thiên tai, dịch bệnh trên địa bàn tỉnh Bình Dương",
+        "so_ky_hieu": "3997/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-30",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "e9f740b0-7371-11f1-b52d-bf217e228006",
+        "title": "Quyết định số 40/2026/QĐ-UBND Ban hành Quy định về chính sách và mức hỗ trợ khắc phục thiệt hại do thiên tai gây ra trên địa bàn Thành phố Hồ Chí Minh",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-15",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c67e8ed0-6f6c-11f1-bf01-7f4393c1ed47",
+        "title": "Quyết định số 3646/QĐ-UBND Về bãi bỏ Quyết định số 28/2024/QĐ-UBND ngày 22 tháng 5 năm 2024 của Ủy ban nhân dân Thành phố Hồ Chí Minh Quy định về khu vực, địa điểm đổ thải đối với vật chất nạo vét từ hệ thống giao thông đường thủy nội địa và đường biển; có giải pháp phân luồng giao thông, kiểm soát ô nhiễm môi trường nhằm hạn chế ô nhiễm môi trường không khí đối với đô thị loại đặc biệt, đô thị loại I trên địa bàn Thành phố Hồ Chí Minh",
+        "so_ky_hieu": "3646/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-18",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "fb0e3230-72d8-11f1-8bd1-c18e0d8e9528",
+        "title": "Quyết định số 61/2026/QĐ-UBND Ban hành đơn giá bồi thường thiệt hại về nhà, nhà ở, công trình xây dựng, mồ mả, thành phần công việc làm căn cứ bồi thường khi Nhà nước thu hồi đất trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "61/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       }
@@ -98,176 +194,144 @@
   {
     "step": 3,
     "action": "semantic_search",
-    "reasoning": "Tìm các đoạn văn bản liên quan đến nội dung thiệt hại vật chất bất khả kháng trong các văn bản đã tìm được",
-    "llm_ms": 1362,
-    "tool_ms": 473,
+    "reasoning": "Tìm các đoạn văn bản trong document_chunks liên quan đến thiệt hại vật chất do nguyên nhân bất khả kháng trong các văn bản đã tìm được",
+    "llm_ms": 17314,
+    "tool_ms": 300,
     "error": null,
     "args": {
       "sql": null,
       "query": "thiệt hại vật chất bất khả kháng",
       "doc_ids": [
-        "187043",
-        "707293a0-7e95-11f1-92ba-458411ee268a",
-        "985c4b70-6b05-11f1-88b8-3501394313fe",
-        "f989a690-80e5-11f1-abb8-b75cd8c90162"
+        "ebb463e0-80c0-11f1-b290-a5cae38c9987"
       ]
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.5834,
-        "chunk_id": "187043_000039_311e7477fd59",
-        "doc_id": "187043",
-        "so_ky_hieu": "108/2025/QH15",
-        "title": "Luật Quản lý thuế số 108/2025/QH15",
+        "score": 0.474,
+        "chunk_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987_000001_7f96145b09c5",
+        "doc_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987",
+        "so_ky_hieu": "33/2026/NQ-CP",
+        "title": "Nghị quyết số 33/2026/NQ-CP Về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 21\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Trường hợp bất khả kháng là trường hợp người nộp thuế bị thiệt hại vật chất do gặp thiên tai, thảm họa, dịch bệnh, hỏa hoạn, tai nạn bất ngờ và các trường hợp bất khả kháng khác theo quy định của Chính phủ."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Nghị quyết này điều chỉnh về việc cho phép không áp dụng thời hạn 30 ngày kể từ ngày xảy ra thiệt hại của biên bản, văn bản xác nhận nguyên nhân thiệt hại của cơ quan chức năng tại địa bàn nơi phát sinh thiệt hại và giấy chứng nhận giám định của thương nhân kinh doanh dịch vụ giám định trong hồ sơ giảm thuế nhập khẩu quy định tại khoản 2 Điều 32 Nghị định số 134/2016/NĐ-CP ngày 01 tháng 9 năm 2016 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Thuế xuất khẩu, thuế nhập khẩu đối với hàng hóa nhập khẩu là nguyên liệu, vật tư để gia công, sản xuất xuất khẩu bị thiệt hại do hỏa hoạn phát sinh từ ngày 01 tháng 9 năm 2016 đến trước ngày 25 tháng 4 năm 2021."
       },
       {
         "rank": 2,
-        "score": 0.5623,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000055_00043803af95",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "score": 0.4487,
+        "chunk_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987_000002_72e9633990dc",
+        "doc_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987",
+        "so_ky_hieu": "33/2026/NQ-CP",
+        "title": "Nghị quyết số 33/2026/NQ-CP Về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng khác quy định tại khoản 21 Điều 4 Luật Quản lý thuế gồm: chiến tranh, bạo loạn, đình công phải ngừng, nghỉ sản xuất, kinh doanh hoặc rủi ro không thuộc nguyên nhân, trách nhiệm chủ quan của người nộp thuế."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Áp dụng đối với các tổ chức, cá nhân nhập khẩu hàng hóa là nguyên liệu, vật tư để gia công, sản xuất xuất khẩu bị thiệt hại do hỏa hoạn thuộc đối tượng giảm thuế theo quy định của Luật Thuế xuất khẩu, thuế nhập khẩu số 107/2016/QH13 (Chi tiết doanh nghiệp kiến nghị và số tiền thuế đề nghị giảm theo Phụ lục - Danh sách các doanh nghiệp đề nghị giảm thuế đính kèm)."
       },
       {
         "rank": 3,
-        "score": 0.5545,
-        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000029_94bd33577e9b",
-        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "score": 0.4397,
+        "chunk_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987_000007_d3c527264b52",
+        "doc_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987",
+        "so_ky_hieu": "33/2026/NQ-CP",
+        "title": "Nghị quyết số 33/2026/NQ-CP Về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "“Thiệt hại về vật chất” là tổn thất vật chất thực tế xác định được của người nộp thuế theo quy định tại Điều 361 Bộ luật Dân sự và được xác định bằng tiền."
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">STT</td><td data-col=\"1\">TÊN DOANH NGHIỆP, MÃ SỐ THUẾ, ĐỊA CHỈ</td><td data-col=\"2\">THỜI ĐIỂM XẢY RA THIỆT HẠI</td></tr><tr><td data-col=\"0\">1</td><td data-col=\"1\">Công ty TNHH Yakjin Việt Nam Mã số thuế 2600364612 Địa chỉ: Lô B6 - KCN Thụy Vân, TP. Việt Trì, Tỉnh Phú Thọ.</td><td data-col=\"2\">13/6/2018</td></tr><tr><td data-col=\"0\">2</td><td data-col=\"1\">Công ty TNHH White Feathers Việt Nam Mã số thuế 3700619841 Địa chỉ Lô L1, Đường DA3-NA7, KCN Mỹ Phước 2, Huyện Bến Cát, Tỉnh Bình Dương.</td><td data-col=\"2\">23/4/2019</td></tr><tr><td data-col=\"0\">3</td><td data-col=\"1\">Công ty TNHH Kwong Lung - Meko Mã số thuế 1800156167. Địa chỉ Lô 28 KCN Trà Nóc, Phường Trà Nóc, Q. Bình Thủy, TP. Cần Thơ.</td><td data-col=\"2\">23/3/2017</td></tr><tr><td data-col=\"0\">4</td><td data-col=\"1\">Công ty TNHH Nam Sinh Mã số thuế 0800865002. Địa chỉ Xã Cẩm Hưng, Huyện Cẩm Giàng, Tỉnh Hải Dương.</td><td data-col=\"2\">26/9/2020</td></tr><tr><td data-col=\"0\">5</td><td data-col=\"1\">Công ty TNHH may mặc Makalot Việt Nam Mã số thuế 0800304871 Địa chỉ Đường 390, Xã Thanh Hải, Huyện Thanh Hà, Tỉnh Hải Dương.</td><td data-col=\"2\">21/7/2019</td></tr><tr><td data-col=\"0\">6</td><td data-col=\"1\">Công ty TNHH Đỉnh Vàng Mã số thuế 0200269921 Địa chỉ số 1166 Nguyễn Bỉnh Khiêm, Phường Đông Hải, Q. Hải An, TP. Hải Phòng.</td><td data-col=\"2\">18/12/2019</td></tr><tr><td data-col=\"0\">7</td><td data-col=\"1\">Công ty TNHH Công nghiệp Gỗ Kaiser 1 Mã số thuế: 3700564705 Địa chỉ; Đường D9, KCN Mỹ…"
       },
       {
         "rank": 4,
-        "score": 0.5118,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000882_f1b7aa7365f0",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "score": 0.374,
+        "chunk_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987_000006_ec44baba1085",
+        "doc_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987",
+        "so_ky_hieu": "33/2026/NQ-CP",
+        "title": "Nghị quyết số 33/2026/NQ-CP Về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 68\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp dùng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Hàng hóa xuất khẩu, nhập khẩu phục vụ trực tiếp an ninh, quốc phòng, phòng, chống thiên tai, dịch bệnh, cứu trợ khẩn cấp, hàng viện trợ nhân đạo, viện trợ không hoàn lại."
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục\nDANH SÁCH DOANH NGHIỆP ĐỀ NGHỊ GIẢM THUẾ CÓ VƯỚNG MẮC VỀ ĐIỀU KIỆN CUNG CẤP HỒ SƠ GIẢM THUẾ QUÁ THỜI HẠN 30 NGÀY ĐỐI VỚI HÀNG HÓA BỊ THIỆT HẠI DO NGUYÊN NHÂN KHÁCH QUAN PHÁT SINH TỪ NGÀY 01 THÁNG 9 NĂM 2016 ĐẾN TRƯỚC NGÀY 25 THÁNG 4 NĂM 2021\n(Kèm theo Nghị quyết số 33/2026/NQ-CP ngày 26 tháng 6 năm 2026 của Chính phủ)"
       },
       {
         "rank": 5,
-        "score": 0.4845,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000930_675c852ede43",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "score": 0.3718,
+        "chunk_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987_000000_aeaa7707572c",
+        "doc_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987",
+        "so_ky_hieu": "33/2026/NQ-CP",
+        "title": "Nghị quyết số 33/2026/NQ-CP Về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 71\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp kê biên tài sản, bán đấu giá tài sản kê biên\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Trang thiết bị, phương tiện, công cụ bảo đảm an toàn lao động, phòng chống cháy nổ, phòng chống ô nhiễm môi trường;"
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức Chính phủ số 63/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Thuế xuất khẩu, thuế nhập khẩu số 107/2016/QH13 được sửa đổi, bổ sung bởi Luật số 90/2025/QH15;\nCăn cứ Nghị định số 78/2025/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật được sửa đổi, bổ sung bởi Nghị định số 187/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ;\nCăn cứ Nghị định số 134/2016/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Thuế xuất khẩu, thuế nhập khẩu được sửa đổi, bổ sung tại Nghị định số 18/2021/NĐ-CP ngày 11 tháng 3 năm 2021 của Chính phủ;\nTheo đề nghị của Bộ trưởng Bộ Tài chính;\nChính phủ ban hành Nghị quyết về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn."
       },
       {
         "rank": 6,
-        "score": 0.4731,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000932_cdcfaae57031",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "score": 0.3202,
+        "chunk_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987_000004_8d97b2b099c4",
+        "doc_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987",
+        "so_ky_hieu": "33/2026/NQ-CP",
+        "title": "Nghị quyết số 33/2026/NQ-CP Về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 71\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp kê biên tài sản, bán đấu giá tài sản kê biên\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Cơ sở hạ tầng phục vụ lợi ích công cộng, an ninh, quốc phòng."
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết này có hiệu lực thi hành trong thời hạn 01 năm kể từ ngày ký ban hành. Thủ trưởng các cơ quan có liên quan chịu trách nhiệm thi hành Nghị quyết này."
       },
       {
         "rank": 7,
-        "score": 0.4721,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000928_737db32a2a6c",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "score": 0.3155,
+        "chunk_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987_000005_f7e27d9f79ef",
+        "doc_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987",
+        "so_ky_hieu": "33/2026/NQ-CP",
+        "title": "Nghị quyết số 33/2026/NQ-CP Về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 71\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp kê biên tài sản, bán đấu giá tài sản kê biên\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Thuốc chữa bệnh, phương tiện, dụng cụ, tài sản thuộc cơ sở y tế, khám chữa bệnh, trừ trường hợp đây là các tài sản để kinh doanh; lương thực, thực phẩm, dụng cụ, tài sản phục vụ việc ăn giữa ca cho cán bộ, công chức;"
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">Nơi nhận: - Ban Bí thư Trung ương Đảng; - Ủy ban Thường vụ Quốc hội; - Thủ tướng, các Phó Thủ tướng Chính phủ; - Các bộ, cơ quan ngang bộ; - HĐND, UBND các tỉnh, thành phố trực thuộc trung ương; - Văn phòng Trung ương và các Ban của Đảng; - Văn phòng Tổng Bí thư; - Văn phòng Chủ tịch nước; - Hội đồng Dân tộc và các Ủy ban của Quốc hội; - Văn phòng Quốc hội; - Tòa án nhân dân tối cao; - Viện kiểm sát nhân dân tối cao; - Kiểm toán nhà nước; - Ủy ban Trung ương Mặt trận Tổ quốc Việt Nam; - Cơ quan trung ương của các tổ chức chính trị - xã hội; - VPCP: BTCN, các PCN, Trợ lý TTg, các Vụ, Cục, Công báo; - Lưu: VT, KTTH (2).</td><td data-col=\"1\">TM. CHÍNH PHỦ KT. THỦ TƯỚNG PHÓ THỦ TƯỚNG Nguyễn Văn Thắng</td></tr></table>"
       },
       {
         "rank": 8,
-        "score": 0.4686,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000954_729aed1455ce",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "score": 0.267,
+        "chunk_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987_000003_228ad04500b0",
+        "doc_id": "ebb463e0-80c0-11f1-b290-a5cae38c9987",
+        "so_ky_hieu": "33/2026/NQ-CP",
+        "title": "Nghị quyết số 33/2026/NQ-CP Về việc xử lý vướng mắc về thời hạn lập hồ sơ giảm thuế đối với hàng hóa nhập khẩu đang chịu sự kiểm tra giám sát hải quan bị thiệt hại do hỏa hoạn",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 72\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp nộp đơn yêu cầu áp dụng thủ tục phá sản\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Doanh nghiệp, hợp tác xã không hoạt động tại địa chỉ đã đăng ký quá 03 năm kể từ ngày cơ quan thuế ban hành thông báo người nộp thuế không hoạt động tại địa chỉ đã đăng ký và người nộp thuế không nộp hồ sơ đề nghị khôi phục mã số thuế hoặc chấm dứt hiệu lực mã số thuế; cơ quan quản lý thuế đã thực hiện một trong các biện pháp cưỡng chế quy định tại Điều 66, 68, 69, 70 và 71 Nghị định này nhưng không thu hồi được tiền thuế nợ;"
-      },
-      {
-        "rank": 9,
-        "score": 0.4656,
-        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000582_7c103ac07803",
-        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 46\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Hồ sơ hoàn thuế giá trị gia tăng và hoàn thuế tiêu thụ đặc biệt\"}, \"tiêu_đề\": \"Hoàn thuế theo quy định của pháp luật về thuế\"}, \"nhãn\": \"Chương V\", \"tiêu_đề\": \"THỦ TỤC HOÀN THUẾ\"}}",
-        "text": "Trường hợp hoàn thuế đối với hàng hóa, dịch vụ mua trong nước bằng nguồn tiền viện trợ quốc tế khẩn cấp để cứu trợ và khắc phục hậu quả thiên tai tại Việt Nam:\ne.1) Văn bản đề nghị hoàn trả khoản thu ngân sách nhà nước theo mẫu số 01/HT Phụ lục III ban hành kèm theo Thông tư này;\ne.2) Bản sao Quyết định tiếp nhận viện trợ khẩn cấp để cứu trợ (trường hợp viện trợ quốc tế khẩn cấp để cứu trợ) hoặc Quyết định chủ trương tiếp nhận viện trợ quốc tế khẩn cấp để khắc phục hậu quả thiên tai và văn kiện viện trợ quốc tế khẩn cấp để khắc phục hậu quả thiên tai (trường hợp viện trợ quốc tế khẩn cấp để khắc phục hậu quả thiên tai) theo quy định tại các khoản 6, 7 và khoản 8 Điều 3 Nghị định số 50/2020/NĐ-CP của Chính phủ quy định về tiếp nhận, quản lý và sử dụng viện trợ quốc tế khẩn cấp để cứu trợ và khắc phục hậu quả thiên tai;\ne.3) Bảng kê hóa đơn, chứng từ hàng hóa dịch vụ mua vào theo mẫu số 01-1/HT Phụ lục III ban hành kèm theo Thông tư này.\nNgười nộp thuế chỉ phải nộp các giấy tờ quy định tại điểm e.2 khoản này đối với hồ sơ đề nghị hoàn thuế lần đầu hoặc khi có thay đổi, bổ sung."
-      },
-      {
-        "rank": 10,
-        "score": 0.4633,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000929_482eb89dcad7",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 71\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp kê biên tài sản, bán đấu giá tài sản kê biên\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Nhà trẻ, trường học, các thiết bị, phương tiện, đồ dùng thuộc các cơ sở này nếu đây không phải là tài sản để kinh doanh của cơ quan, tổ chức;"
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Chi cục Hải quan khu vực nơi tiếp nhận hồ sơ giảm thuế thực hiện thủ tục giảm thuế theo quy định tại Điều 1 Nghị quyết này và quy định tại điểm c khoản 3 Điều 32 Nghị định số 134/2016/NĐ-CP ngày 01 tháng 9 năm 2016 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Thuế xuất khẩu, thuế nhập khẩu được sửa đổi, bổ sung bởi khoản 16 Điều 1 Nghị định số 18/2021/NĐ-CP ngày 11 tháng 3 năm 2021 của Chính phủ."
       }
     ]
   },
   {
     "step": 4,
-    "action": "semantic_search",
-    "reasoning": "Tìm các đoạn văn bản giải thích trường hợp thiệt hại vật chất do nguyên nhân bất khả kháng để xác định danh sách trường hợp cụ thể",
-    "llm_ms": 1574,
-    "tool_ms": 120,
+    "action": "keyword_search",
+    "reasoning": "Tìm các văn bản quy định về trường hợp thiệt hại vật chất do nguyên nhân bất khả kháng (khác với thiệt hại do hỏa hoạn trong Nghị quyết 33/2026/NQ-CP)",
+    "llm_ms": 29703,
+    "tool_ms": 76,
     "error": null,
     "args": {
       "sql": null,
-      "query": "thiệt hại vật chất bất khả kháng người nộp thuế",
-      "doc_ids": [
-        "187043",
-        "707293a0-7e95-11f1-92ba-458411ee268a",
-        "985c4b70-6b05-11f1-88b8-3501394313fe",
-        "f989a690-80e5-11f1-abb8-b75cd8c90162"
-      ]
+      "query": "thiệt hại vật chất bất khả kháng pháp luật",
+      "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6795,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000055_00043803af95",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "score": 43.6369,
+        "chunk_id": "187043_000138_6f6023b03178",
+        "doc_id": "187043",
+        "so_ky_hieu": "108/2025/QH15",
+        "title": "Luật Quản lý thuế số 108/2025/QH15",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng khác quy định tại khoản 21 Điều 4 Luật Quản lý thuế gồm: chiến tranh, bạo loạn, đình công phải ngừng, nghỉ sản xuất, kinh doanh hoặc rủi ro không thuộc nguyên nhân, trách nhiệm chủ quan của người nộp thuế."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt; gia hạn nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt\"}, \"tiêu_đề\": \"NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; GIA HẠN NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; XỬ LÝ TIỀN THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT NỘP THỪA; XỬ LÝ CHẬM NỘP TIỀN THUẾ, KHOẢN THU KHÁC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"CÁC CHỨC NĂNG QUẢN LÝ THUẾ\"}}",
+        "text": "Bị thiệt hại vật chất, gây ảnh hưởng trực tiếp đến sản xuất, kinh doanh do gặp trường hợp bất khả kháng theo quy định của Luật này;"
       },
       {
         "rank": 2,
-        "score": 0.6655,
+        "score": 43.2079,
         "chunk_id": "187043_000039_311e7477fd59",
         "doc_id": "187043",
         "so_ky_hieu": "108/2025/QH15",
@@ -279,79 +343,7 @@
       },
       {
         "rank": 3,
-        "score": 0.6159,
-        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000029_94bd33577e9b",
-        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "“Thiệt hại về vật chất” là tổn thất vật chất thực tế xác định được của người nộp thuế theo quy định tại Điều 361 Bộ luật Dân sự và được xác định bằng tiền."
-      },
-      {
-        "rank": 4,
-        "score": 0.5865,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000474_215b1cab4b14",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 5\", \"điều\": {\"nhãn\": \"Điều 35\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xóa tiền thuế nợ\"}, \"tiêu_đề\": \"KHOANH TIỀN THUẾ NỢ, XÓA TIỀN THUẾ NỢ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"CÁC CHỨC NĂNG QUẢN LÝ THUẾ\"}}",
-        "text": "Người nộp thuế bị thiệt hại trực tiếp do thiên tai, thảm họa, dịch bệnh có phạm vi rộng đã được cơ quan nhà nước có thẩm quyền công bố hoặc xác nhận;"
-      },
-      {
-        "rank": 5,
-        "score": 0.5836,
-        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000494_46e8e7bb205a",
-        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 38\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trình tự, thủ tục và hồ sơ gia hạn nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt\"}, \"tiêu_đề\": \"Nộp thuế, gia hạn nộp thuế và các khoản thu khác thuộc ngân sách nhà nước\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"NỘP THUẾ, KHOẢN THU KHÁC; GIA HẠN NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; XỬ LÝ TIỀN THUẾ, TIỀN CHẬM NỘP, TIỀN PHẠT\"}}",
-        "text": "Đối với người nộp thuế gặp thiên tai, thảm họa, dịch bệnh, hỏa hoạn, tai nạn bất ngờ quy định khoản 21 Điều 4 Luật Quản lý thuế: số tiền được gia hạn là số tiền thuế, khoản thu khác, tiền chậm nộp, tiền phạt phải nộp tính đến thời điểm người nộp thuế gặp thiên tai, thảm họa, dịch bệnh, hỏa hoạn, tai nạn bất ngờ nhưng không vượt quá giá trị vật chất bị thiệt hại sau khi trừ các khoản được bồi thường, bảo hiểm theo quy định (nếu có);"
-      },
-      {
-        "rank": 6,
-        "score": 0.5801,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000920_4e6620a71fa2",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 70\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp thu tiền, tài sản khác của người nộp thuế bị cưỡng chế do cơ quan, tổ chức, cá nhân khác đang nắm giữ\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Khi nhận được văn bản yêu cầu xác minh thông tin của cơ quan quản lý thuế thì bên thứ ba không được chuyển trả tiền (bao gồm cả khoản nợ phải thanh toán cho người nộp thuế), tài sản khác cho người nộp thuế bị cưỡng chế kể từ thời điểm nhận được văn bản yêu cầu của cơ quan quản lý thuế cho đến khi thực hiện nộp tiền vào ngân sách nhà nước hoặc chuyển giao tài sản theo đề nghị của cơ quan quản lý thuế;"
-      },
-      {
-        "rank": 7,
-        "score": 0.5766,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000948_aaaab46a88f4",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 71\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp kê biên tài sản, bán đấu giá tài sản kê biên\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Người nộp thuế bị cưỡng chế phải chịu mọi chi phí cho các hoạt động cưỡng chế thuế và có trách nhiệm nộp toàn bộ chi phí cưỡng chế cho tổ chức thực hiện cưỡng chế;"
-      },
-      {
-        "rank": 8,
-        "score": 0.5715,
-        "chunk_id": "187043_000397_8ddf331d0235",
-        "doc_id": "187043",
-        "so_ky_hieu": "108/2025/QH15",
-        "title": "Luật Quản lý thuế số 108/2025/QH15",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 37\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm n\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người nộp thuế\"}, \"tiêu_đề\": \"QUYỀN, NGHĨA VỤ; NHIỆM VỤ, QUYỀN HẠN CỦA BÊN LIÊN QUAN TRONG QUẢN LÝ THUẾ\"}}",
-        "text": "Được bồi thường thiệt hại theo quy định của pháp luật về trách nhiệm bồi thường của Nhà nước nếu bị cơ quan quản lý thuế, công chức quản lý thuế gây thiệt hại trái pháp luật;"
-      },
-      {
-        "rank": 9,
-        "score": 0.5701,
+        "score": 37.8988,
         "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000340_19c7a71aa16f",
         "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
         "so_ky_hieu": "252/2026/NĐ-CP",
@@ -362,52 +354,119 @@
         "text": "Đối với trường hợp bị thiệt hại vật chất, gây ảnh hưởng trực tiếp đến sản xuất, kinh doanh do gặp trường hợp bất khả kháng quy định tại điểm a khoản 7 Điều 14 Luật Quản lý thuế, thời gian gia hạn nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt là 02 năm kể từ ngày xảy ra sự kiện bất khả kháng;"
       },
       {
-        "rank": 10,
-        "score": 0.5699,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000915_9422361c7844",
+        "rank": 4,
+        "score": 35.2597,
+        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000055_00043803af95",
         "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
         "so_ky_hieu": "252/2026/NĐ-CP",
         "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng khác quy định tại khoản 21 Điều 4 Luật Quản lý thuế gồm: chiến tranh, bạo loạn, đình công phải ngừng, nghỉ sản xuất, kinh doanh hoặc rủi ro không thuộc nguyên nhân, trách nhiệm chủ quan của người nộp thuế."
+      },
+      {
+        "rank": 5,
+        "score": 34.8725,
+        "chunk_id": "185641_000466_80fc7c37704b",
+        "doc_id": "185641",
+        "so_ky_hieu": "130/2025/QH15",
+        "title": "Luật Hàng không dân dụng Việt Nam số 130/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 70\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp thu tiền, tài sản khác của người nộp thuế bị cưỡng chế do cơ quan, tổ chức, cá nhân khác đang nắm giữ\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Trường hợp bên thứ ba có khoản nợ đến hạn phải trả cho người nộp thuế bị cưỡng chế hoặc nắm giữ tiền của người nộp thuế bị cưỡng chế thì:\na.1) Thủ trưởng cơ quan quản lý thuế ban hành quyết định cưỡng chế bằng biện pháp thu tiền của người nộp thuế bị cưỡng chế do tổ chức, cá nhân khác đang nắm giữ;\na.2) Bên thứ ba đang nắm giữ tiền của người nộp thuế bị cưỡng chế thì phải thực hiện nộp thay số tiền thuế nợ cho người nộp thuế bị cưỡng chế trong thời hạn 15 ngày kể từ ngày nhận được quyết định cưỡng chế của cơ quan quản lý thuế;\na.3) Bên thứ ba có khoản nợ phải trả người nộp thuế bị cưỡng chế thì thực hiện nộp thay cho người nộp thuế bị cưỡng chế ngay trong ngày khoản nợ đến hạn thanh toán;\na.4) Số tiền bên thứ ba nộp vào ngân sách nhà nước thay cho người nộp thuế bị cưỡng chế được xác định là số tiền đã thanh toán cho người nộp thuế bị cưỡng chế;"
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 77\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Miễn, giảm trách nhiệm bồi thường thiệt hại\"}, \"tiêu_đề\": \"TRÁCH NHIỆM BỒI THƯỜNG THIỆT HẠI ĐỐI VỚI\"}, \"nhãn\": \"Chương VI\", \"tiêu_đề\": \"TRÁCH NHIỆM DÂN SỰ\"}}",
+        "text": "Thiệt hại xảy ra ở ngoài phạm vi về không gian quy định trong hợp đồng bảo hiểm hoặc biện pháp bảo đảm, trừ trường hợp bất khả kháng hoặc trong tình huống khẩn cấp."
+      },
+      {
+        "rank": 6,
+        "score": 33.7266,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000524_ec413a34a863",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Trình tự, thủ tục, hồ sơ miễn tiền chậm nộp\"}, \"tiêu_đề\": \"Xử lý tiền thuế, khoản thu khác, tiền chậm nộp, tiền phạt\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"NỘP THUẾ, KHOẢN THU KHÁC; GIA HẠN NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; XỬ LÝ TIỀN THUẾ, TIỀN CHẬM NỘP, TIỀN PHẠT\"}}",
+        "text": "Đối với người nộp thuế gặp trường hợp bất khả kháng khác theo quy định tại khoản 1 Điều 3 Nghị định số 252/2026/NĐ-CP: số tiền chậm nộp được miễn là số tiền chậm nộp còn nợ tại thời điểm xảy ra tình trạng bất khả kháng khác và không vượt quá giá trị vật chất bị thiệt hại sau khi trừ các khoản được bồi thường, bảo hiểm theo quy định (nếu có)."
+      },
+      {
+        "rank": 7,
+        "score": 32.8835,
+        "chunk_id": "56014550-7f6e-11f1-bfbb-6fb8bcf67caf_000042_ccdf5a5ab98b",
+        "doc_id": "56014550-7f6e-11f1-bfbb-6fb8bcf67caf",
+        "so_ky_hieu": "73/2026/TT-BTC",
+        "title": "Thông tư số 73/2026/TT-BTC Quy định về hệ thống mẫu biểu sử dụng trong công tác quyết toán vốn đầu tư dự án",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Chi phí thiệt hại do các nguyên nhân bất khả kháng: ..........đồng."
+      },
+      {
+        "rank": 8,
+        "score": 32.7773,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000495_3a646c572182",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 38\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Trình tự, thủ tục và hồ sơ gia hạn nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt\"}, \"tiêu_đề\": \"Nộp thuế, gia hạn nộp thuế và các khoản thu khác thuộc ngân sách nhà nước\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"NỘP THUẾ, KHOẢN THU KHÁC; GIA HẠN NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; XỬ LÝ TIỀN THUẾ, TIỀN CHẬM NỘP, TIỀN PHẠT\"}}",
+        "text": "Đối với người nộp thuế gặp trường hợp bất khả kháng khác theo quy định tại khoản 1 Điều 3 Nghị định số 252/2026/NĐ-CP: số tiền được gia hạn là số tiền thuế, khoản thu khác, tiền chậm nộp, tiền phạt phải nộp tính đến thời điểm người nộp thuế gặp trường hợp bất khả kháng khác nhưng không vượt quá giá trị vật chất bị thiệt hại sau khi trừ các khoản được bồi thường, bảo hiểm theo quy định (nếu có);"
+      },
+      {
+        "rank": 9,
+        "score": 31.7075,
+        "chunk_id": "2ac52350-686e-11f1-b924-494b4f899991_000109_f0c8737ad5bd",
+        "doc_id": "2ac52350-686e-11f1-b924-494b4f899991",
+        "so_ky_hieu": "193/2026/NĐ-CP",
+        "title": "Nghị định số 193/2026/NĐ-CP Quy định về quyết toán vốn đầu tư dự án",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm tra chi phí đầu tư không tính vào giá trị tài sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Thẩm tra các chi phí thiệt hại do các nguyên nhân bất khả kháng được phép không tính vào giá trị tài sản theo các nội dung:"
+      },
+      {
+        "rank": 10,
+        "score": 31.5462,
+        "chunk_id": "182758_000241_24b8355546a8",
+        "doc_id": "182758",
+        "so_ky_hieu": "258/2025/NĐ-CP",
+        "title": "Nghị định số 258/2025/NĐ-CP Về quản lý công viên, cây xanh, mặt nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Đền bù, bồi thường thiệt hại liên quan đến cây xanh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"QUẢN LÝ CÂY XANH\"}}",
+        "text": "Đơn vị thực hiện dịch vụ về quản lý cây xanh, người gây thiệt hại không phải chịu trách nhiệm bồi thường thiệt hại trong trường hợp cây bị gãy, đổ do sự kiện bất khả kháng hoặc hoàn toàn do lỗi của bên bị thiệt hại."
       }
     ]
   },
   {
     "step": 5,
-    "action": "semantic_search",
-    "reasoning": "Tìm các đoạn văn bản giải thích cụ thể về các trường hợp bất khả kháng gây thiệt hại vật chất cho người nộp thuế",
-    "llm_ms": 1733,
-    "tool_ms": 189,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 5553,
+    "tool_ms": 20,
     "error": null,
     "args": {
       "sql": null,
-      "query": "thiệt hại vật chất bất khả kháng người nộp thuế",
-      "doc_ids": [
-        "187043",
-        "707293a0-7e95-11f1-92ba-458411ee268a",
-        "985c4b70-6b05-11f1-88b8-3501394313fe",
-        "f989a690-80e5-11f1-abb8-b75cd8c90162"
-      ]
+      "query": "thiệt hại vật chất bất khả kháng",
+      "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6795,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000055_00043803af95",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "score": 41.6454,
+        "chunk_id": "187043_000138_6f6023b03178",
+        "doc_id": "187043",
+        "so_ky_hieu": "108/2025/QH15",
+        "title": "Luật Quản lý thuế số 108/2025/QH15",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng khác quy định tại khoản 21 Điều 4 Luật Quản lý thuế gồm: chiến tranh, bạo loạn, đình công phải ngừng, nghỉ sản xuất, kinh doanh hoặc rủi ro không thuộc nguyên nhân, trách nhiệm chủ quan của người nộp thuế."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt; gia hạn nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt\"}, \"tiêu_đề\": \"NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; GIA HẠN NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; XỬ LÝ TIỀN THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT NỘP THỪA; XỬ LÝ CHẬM NỘP TIỀN THUẾ, KHOẢN THU KHÁC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"CÁC CHỨC NĂNG QUẢN LÝ THUẾ\"}}",
+        "text": "Bị thiệt hại vật chất, gây ảnh hưởng trực tiếp đến sản xuất, kinh doanh do gặp trường hợp bất khả kháng theo quy định của Luật này;"
       },
       {
         "rank": 2,
-        "score": 0.6655,
+        "score": 41.6017,
         "chunk_id": "187043_000039_311e7477fd59",
         "doc_id": "187043",
         "so_ky_hieu": "108/2025/QH15",
@@ -419,79 +478,7 @@
       },
       {
         "rank": 3,
-        "score": 0.6159,
-        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000029_94bd33577e9b",
-        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "“Thiệt hại về vật chất” là tổn thất vật chất thực tế xác định được của người nộp thuế theo quy định tại Điều 361 Bộ luật Dân sự và được xác định bằng tiền."
-      },
-      {
-        "rank": 4,
-        "score": 0.5865,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000474_215b1cab4b14",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 5\", \"điều\": {\"nhãn\": \"Điều 35\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xóa tiền thuế nợ\"}, \"tiêu_đề\": \"KHOANH TIỀN THUẾ NỢ, XÓA TIỀN THUẾ NỢ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"CÁC CHỨC NĂNG QUẢN LÝ THUẾ\"}}",
-        "text": "Người nộp thuế bị thiệt hại trực tiếp do thiên tai, thảm họa, dịch bệnh có phạm vi rộng đã được cơ quan nhà nước có thẩm quyền công bố hoặc xác nhận;"
-      },
-      {
-        "rank": 5,
-        "score": 0.5836,
-        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000494_46e8e7bb205a",
-        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 38\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trình tự, thủ tục và hồ sơ gia hạn nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt\"}, \"tiêu_đề\": \"Nộp thuế, gia hạn nộp thuế và các khoản thu khác thuộc ngân sách nhà nước\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"NỘP THUẾ, KHOẢN THU KHÁC; GIA HẠN NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; XỬ LÝ TIỀN THUẾ, TIỀN CHẬM NỘP, TIỀN PHẠT\"}}",
-        "text": "Đối với người nộp thuế gặp thiên tai, thảm họa, dịch bệnh, hỏa hoạn, tai nạn bất ngờ quy định khoản 21 Điều 4 Luật Quản lý thuế: số tiền được gia hạn là số tiền thuế, khoản thu khác, tiền chậm nộp, tiền phạt phải nộp tính đến thời điểm người nộp thuế gặp thiên tai, thảm họa, dịch bệnh, hỏa hoạn, tai nạn bất ngờ nhưng không vượt quá giá trị vật chất bị thiệt hại sau khi trừ các khoản được bồi thường, bảo hiểm theo quy định (nếu có);"
-      },
-      {
-        "rank": 6,
-        "score": 0.5801,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000920_4e6620a71fa2",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 70\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp thu tiền, tài sản khác của người nộp thuế bị cưỡng chế do cơ quan, tổ chức, cá nhân khác đang nắm giữ\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Khi nhận được văn bản yêu cầu xác minh thông tin của cơ quan quản lý thuế thì bên thứ ba không được chuyển trả tiền (bao gồm cả khoản nợ phải thanh toán cho người nộp thuế), tài sản khác cho người nộp thuế bị cưỡng chế kể từ thời điểm nhận được văn bản yêu cầu của cơ quan quản lý thuế cho đến khi thực hiện nộp tiền vào ngân sách nhà nước hoặc chuyển giao tài sản theo đề nghị của cơ quan quản lý thuế;"
-      },
-      {
-        "rank": 7,
-        "score": 0.5766,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000948_aaaab46a88f4",
-        "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
-        "so_ky_hieu": "252/2026/NĐ-CP",
-        "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 71\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp kê biên tài sản, bán đấu giá tài sản kê biên\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Người nộp thuế bị cưỡng chế phải chịu mọi chi phí cho các hoạt động cưỡng chế thuế và có trách nhiệm nộp toàn bộ chi phí cưỡng chế cho tổ chức thực hiện cưỡng chế;"
-      },
-      {
-        "rank": 8,
-        "score": 0.5715,
-        "chunk_id": "187043_000397_8ddf331d0235",
-        "doc_id": "187043",
-        "so_ky_hieu": "108/2025/QH15",
-        "title": "Luật Quản lý thuế số 108/2025/QH15",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 37\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm n\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của người nộp thuế\"}, \"tiêu_đề\": \"QUYỀN, NGHĨA VỤ; NHIỆM VỤ, QUYỀN HẠN CỦA BÊN LIÊN QUAN TRONG QUẢN LÝ THUẾ\"}}",
-        "text": "Được bồi thường thiệt hại theo quy định của pháp luật về trách nhiệm bồi thường của Nhà nước nếu bị cơ quan quản lý thuế, công chức quản lý thuế gây thiệt hại trái pháp luật;"
-      },
-      {
-        "rank": 9,
-        "score": 0.5701,
+        "score": 34.7834,
         "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000340_19c7a71aa16f",
         "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
         "so_ky_hieu": "252/2026/NĐ-CP",
@@ -502,16 +489,88 @@
         "text": "Đối với trường hợp bị thiệt hại vật chất, gây ảnh hưởng trực tiếp đến sản xuất, kinh doanh do gặp trường hợp bất khả kháng quy định tại điểm a khoản 7 Điều 14 Luật Quản lý thuế, thời gian gia hạn nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt là 02 năm kể từ ngày xảy ra sự kiện bất khả kháng;"
       },
       {
-        "rank": 10,
-        "score": 0.5699,
-        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000915_9422361c7844",
+        "rank": 4,
+        "score": 32.8835,
+        "chunk_id": "56014550-7f6e-11f1-bfbb-6fb8bcf67caf_000042_ccdf5a5ab98b",
+        "doc_id": "56014550-7f6e-11f1-bfbb-6fb8bcf67caf",
+        "so_ky_hieu": "73/2026/TT-BTC",
+        "title": "Thông tư số 73/2026/TT-BTC Quy định về hệ thống mẫu biểu sử dụng trong công tác quyết toán vốn đầu tư dự án",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Chi phí thiệt hại do các nguyên nhân bất khả kháng: ..........đồng."
+      },
+      {
+        "rank": 5,
+        "score": 32.0241,
+        "chunk_id": "707293a0-7e95-11f1-92ba-458411ee268a_000055_00043803af95",
         "doc_id": "707293a0-7e95-11f1-92ba-458411ee268a",
         "so_ky_hieu": "252/2026/NĐ-CP",
         "title": "Nghị định số 252/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người nộp thuế bị thiệt hại về vật chất do nguyên nhân bất khả kháng khác quy định tại khoản 21 Điều 4 Luật Quản lý thuế gồm: chiến tranh, bạo loạn, đình công phải ngừng, nghỉ sản xuất, kinh doanh hoặc rủi ro không thuộc nguyên nhân, trách nhiệm chủ quan của người nộp thuế."
+      },
+      {
+        "rank": 6,
+        "score": 31.7075,
+        "chunk_id": "2ac52350-686e-11f1-b924-494b4f899991_000109_f0c8737ad5bd",
+        "doc_id": "2ac52350-686e-11f1-b924-494b4f899991",
+        "so_ky_hieu": "193/2026/NĐ-CP",
+        "title": "Nghị định số 193/2026/NĐ-CP Quy định về quyết toán vốn đầu tư dự án",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm tra chi phí đầu tư không tính vào giá trị tài sản\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Thẩm tra các chi phí thiệt hại do các nguyên nhân bất khả kháng được phép không tính vào giá trị tài sản theo các nội dung:"
+      },
+      {
+        "rank": 7,
+        "score": 31.5462,
+        "chunk_id": "182758_000241_24b8355546a8",
+        "doc_id": "182758",
+        "so_ky_hieu": "258/2025/NĐ-CP",
+        "title": "Nghị định số 258/2025/NĐ-CP Về quản lý công viên, cây xanh, mặt nước",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 70\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cưỡng chế bằng biện pháp thu tiền, tài sản khác của người nộp thuế bị cưỡng chế do cơ quan, tổ chức, cá nhân khác đang nắm giữ\"}, \"tiêu_đề\": \"CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH HÀNH CHÍNH VỀ QUẢN LÝ THUẾ\"}}",
-        "text": "Trường hợp bên thứ ba có khoản nợ đến hạn phải trả cho người nộp thuế bị cưỡng chế hoặc nắm giữ tiền của người nộp thuế bị cưỡng chế thì:\na.1) Thủ trưởng cơ quan quản lý thuế ban hành quyết định cưỡng chế bằng biện pháp thu tiền của người nộp thuế bị cưỡng chế do tổ chức, cá nhân khác đang nắm giữ;\na.2) Bên thứ ba đang nắm giữ tiền của người nộp thuế bị cưỡng chế thì phải thực hiện nộp thay số tiền thuế nợ cho người nộp thuế bị cưỡng chế trong thời hạn 15 ngày kể từ ngày nhận được quyết định cưỡng chế của cơ quan quản lý thuế;\na.3) Bên thứ ba có khoản nợ phải trả người nộp thuế bị cưỡng chế thì thực hiện nộp thay cho người nộp thuế bị cưỡng chế ngay trong ngày khoản nợ đến hạn thanh toán;\na.4) Số tiền bên thứ ba nộp vào ngân sách nhà nước thay cho người nộp thuế bị cưỡng chế được xác định là số tiền đã thanh toán cho người nộp thuế bị cưỡng chế;"
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Đền bù, bồi thường thiệt hại liên quan đến cây xanh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"QUẢN LÝ CÂY XANH\"}}",
+        "text": "Đơn vị thực hiện dịch vụ về quản lý cây xanh, người gây thiệt hại không phải chịu trách nhiệm bồi thường thiệt hại trong trường hợp cây bị gãy, đổ do sự kiện bất khả kháng hoặc hoàn toàn do lỗi của bên bị thiệt hại."
+      },
+      {
+        "rank": 8,
+        "score": 31.3339,
+        "chunk_id": "185641_000466_80fc7c37704b",
+        "doc_id": "185641",
+        "so_ky_hieu": "130/2025/QH15",
+        "title": "Luật Hàng không dân dụng Việt Nam số 130/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 77\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Miễn, giảm trách nhiệm bồi thường thiệt hại\"}, \"tiêu_đề\": \"TRÁCH NHIỆM BỒI THƯỜNG THIỆT HẠI ĐỐI VỚI\"}, \"nhãn\": \"Chương VI\", \"tiêu_đề\": \"TRÁCH NHIỆM DÂN SỰ\"}}",
+        "text": "Thiệt hại xảy ra ở ngoài phạm vi về không gian quy định trong hợp đồng bảo hiểm hoặc biện pháp bảo đảm, trừ trường hợp bất khả kháng hoặc trong tình huống khẩn cấp."
+      },
+      {
+        "rank": 9,
+        "score": 30.9583,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000524_ec413a34a863",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Trình tự, thủ tục, hồ sơ miễn tiền chậm nộp\"}, \"tiêu_đề\": \"Xử lý tiền thuế, khoản thu khác, tiền chậm nộp, tiền phạt\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"NỘP THUẾ, KHOẢN THU KHÁC; GIA HẠN NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; XỬ LÝ TIỀN THUẾ, TIỀN CHẬM NỘP, TIỀN PHẠT\"}}",
+        "text": "Đối với người nộp thuế gặp trường hợp bất khả kháng khác theo quy định tại khoản 1 Điều 3 Nghị định số 252/2026/NĐ-CP: số tiền chậm nộp được miễn là số tiền chậm nộp còn nợ tại thời điểm xảy ra tình trạng bất khả kháng khác và không vượt quá giá trị vật chất bị thiệt hại sau khi trừ các khoản được bồi thường, bảo hiểm theo quy định (nếu có)."
+      },
+      {
+        "rank": 10,
+        "score": 30.0879,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000495_3a646c572182",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 38\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Trình tự, thủ tục và hồ sơ gia hạn nộp thuế, khoản thu khác, tiền chậm nộp, tiền phạt\"}, \"tiêu_đề\": \"Nộp thuế, gia hạn nộp thuế và các khoản thu khác thuộc ngân sách nhà nước\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"NỘP THUẾ, KHOẢN THU KHÁC; GIA HẠN NỘP THUẾ, KHOẢN THU KHÁC, TIỀN CHẬM NỘP, TIỀN PHẠT; XỬ LÝ TIỀN THUẾ, TIỀN CHẬM NỘP, TIỀN PHẠT\"}}",
+        "text": "Đối với người nộp thuế gặp trường hợp bất khả kháng khác theo quy định tại khoản 1 Điều 3 Nghị định số 252/2026/NĐ-CP: số tiền được gia hạn là số tiền thuế, khoản thu khác, tiền chậm nộp, tiền phạt phải nộp tính đến thời điểm người nộp thuế gặp trường hợp bất khả kháng khác nhưng không vượt quá giá trị vật chất bị thiệt hại sau khi trừ các khoản được bồi thường, bảo hiểm theo quy định (nếu có);"
       }
     ]
   },
@@ -520,7 +579,7 @@
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 3433,
-    "reasoning": "Đã tìm thấy căn cứ pháp lý rõ ràng từ Luật Quản lý thuế (108/2025/QH15) và Nghị định 252/2026/NĐ-CP liệt kê các trường hợp bất khả kháng và quy định về thiệt hại vật chất. Cần tổng hợp và trả lời theo đúng định dạng final."
+    "llm_ms": 11957,
+    "reasoning": "Đã tìm thấy các quy định về trường hợp thiệt hại vật chất do nguyên nhân bất khả kháng trong Luật Quản lý thuế (108/2025/QH15) và Nghị định số 252/2026/NĐ-CP. Cần tổng hợp nội dung chính xác từ các đoạn văn bản đã đọc."
   }
 ]

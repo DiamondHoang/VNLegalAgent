@@ -1,4 +1,4 @@
-"""Test hợp đồng (T010): mô hình Pydantic phải khớp các JSON Schema trong tài liệu và spec."""
+"""Test hợp đồng (T010): mô hình Pydantic phải khớp các JSON Schema trong tests/contract/schemas/."""
 
 import json
 from pathlib import Path
@@ -10,11 +10,8 @@ from pydantic import TypeAdapter, ValidationError
 
 from vnlegalagent.contracts import agents, records, trace
 
-REPO = Path(__file__).resolve().parents[3]
-SHARED_SCHEMA = json.loads(
-    (REPO / "docs/architecture_examples/contracts.schema.json").read_text(encoding="utf-8")
-)
-CONTRACTS = REPO / "specs/001-legal-qa-multiagent/contracts"
+CONTRACTS = Path(__file__).resolve().parent / "schemas"
+SHARED_SCHEMA = json.loads((CONTRACTS / "agents.schema.json").read_text(encoding="utf-8"))
 
 
 def _validator(name: str) -> Draft202012Validator:

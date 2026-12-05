@@ -2,118 +2,62 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản liên quan đến quy định thuê chuyên gia và nâng cấp cơ sở vật chất cho Trung tâm Khuyến công tại tỉnh Tây Ninh thông qua tìm kiếm theo tiêu đề hoặc số hiệu.",
-    "llm_ms": 1290,
-    "tool_ms": 23,
-    "error": null,
+    "reasoning": "Tìm các văn bản liên quan đến quy định thuê chuyên gia và nâng cấp cơ sở vật chất cho Trung tâm Khuyến công tại địa bàn khó khăn tại tỉnh Tây Ninh",
+    "llm_ms": 19119,
+    "tool_ms": 2,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%Trung tâm Khuyến công%' AND (title ILIKE '%Tây Ninh%' OR so_ky_hieu ILIKE '%Tây Ninh%') LIMIT 20",
-      "query": null,
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE loai_van_ban ILIKE '%Trung tâm Khuyến công%' AND (title ILIKE '%Tây Ninh%' OR so_ky_hieu ILIKE '%Tây Ninh%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20",
       "doc_ids": null
     },
-    "observation": [],
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Tây Ninh, chi thuê chuyên gia, chi nâng cấp cơ sở vật chất cho Trung tâm Khuyến công và hỗ trợ thành lập doanh nghiệp sản xuất công nghiệp nông thôn ở địa bàn khó khăn được quy định thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
+    "action": "sql_query",
+    "reasoning": "Câu lệnh trước bị lỗi do nhiều mệnh đề SELECT. Sửa lại thành một câu SELECT duy nhất lọc theo từ khóa 'Trung tâm Khuyến công' và 'Tây Ninh' với trạng thái hiệu lực cần thiết.",
+    "llm_ms": 4214,
+    "tool_ms": 223,
+    "error": null,
+    "args": {
+      "sql": "SELECT * FROM documents WHERE (title ILIKE '%Trung tâm Khuyến công%' OR so_ky_hieu ILIKE '%Trung tâm Khuyến công%') AND (title ILIKE '%Tây Ninh%' OR so_ky_hieu ILIKE '%Tây Ninh%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
     "action": "semantic_search",
-    "reasoning": "Bước 1 tìm theo tiêu đề/so_ky_hieu không kết quả, cần tìm nội dung từ khóa chung chung về Trung tâm Khuyến công Tây Ninh.",
-    "llm_ms": 944,
-    "tool_ms": 356,
+    "reasoning": "Tìm kiếm ngữ nghĩa nội dung văn bản liên quan đến chủ đề và địa bàn để bù đắp cho kết quả sql_query rỗng",
+    "llm_ms": 53849,
+    "tool_ms": 4267,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Trung tâm Khuyến công hỗ trợ thành lập doanh nghiệp nông thôn Tây Ninh chi thuê chuyên gia nâng cấp cơ sở vật chất",
+      "query": "Trung tâm Khuyến công hỗ trợ thành lập doanh nghiệp nông thôn Tây Ninh",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.5853,
-        "chunk_id": "184818_000012_4c9605ff62bc",
-        "doc_id": "184818",
-        "so_ky_hieu": "31/2025/NQ-HĐND",
-        "title": "Nghị quyết số 31/2025/NQ-HĐND Ban hành quy định nội dung chi, mức chi thực hiện chính sách hỗ trợ phát triển làng nghề, ngành nghề nông thôn trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "Tổ chức, cá nhân trong nước và nước ngoài trực tiếp đầu tư phát triển sản xuất, kinh doanh, dịch vụ ngành nghề nông thôn trên địa bàn tỉnh Tây Ninh (sau đây gọi chung là cơ sở ngành nghề nông thôn) bao gồm: Doanh nghiệp nhỏ và vừa, hợp tác xã, tổ hợp tác, hộ kinh doanh hoạt động theo quy định của pháp luật."
-      },
-      {
-        "rank": 2,
-        "score": 0.5834,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000014_ca429ea32e22",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Chi tổ chức các lớp đào tạo, tập huấn nâng cao năng lực quản lý, năng lực áp dụng sản xuất sạch hơn trong công nghiệp, đào tạo, bồi dưỡng nghiệp vụ chuyên môn cho giảng viên và cán bộ khuyến công áp dụng theo Nghị quyết số 24/2026/NQ-HĐND ngày 17 tháng 6 năm 2026 của HĐND tỉnh quy định mức chi cụ thể cho công tác đào tạo, bồi dưỡng công chức, viên chức trên địa bàn tỉnh Tây Ninh."
-      },
-      {
-        "rank": 3,
-        "score": 0.5829,
-        "chunk_id": "180178_000023_adbe3b289e59",
-        "doc_id": "180178",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định nội dung, mức chi tổ chức tuyển dụng, tiếp nhận vào làm công chức, viên chức; xét thăng hạng chức danh nghề nghiệp viên chức trên địa bàn tỉnh Nghệ An",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Mức chi cho hoạt động khuyến công\"}}",
-        "text": "Nâng cấp cơ sở vật chất, trang thiết bị, phương tiện làm việc cho Trung tâm Hỗ trợ và Tư vấn phát triển Công Thương: Mức chi theo dự toán được cấp có thẩm quyền phê duyệt."
-      },
-      {
-        "rank": 4,
-        "score": 0.5803,
-        "chunk_id": "187212_000005_24929e889a53",
-        "doc_id": "187212",
-        "so_ky_hieu": "20/2026/QĐ-UBND",
-        "title": "Quyết định số 20/2026/QĐ-UBND về việc triển khai thực hiện Nghị quyết số 31/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh ban hành Quy định nội dung chi, mức chi thực hiện chính sách hỗ trợ phát triển làng nghề, ngành nghề nông thôn trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung chi, mức chi\"}}",
-        "text": "Hỗ trợ kinh phí đầu tư xây dựng cơ sở hạ tầng cho các làng nghề: Thực hiện theo Điều 5 Quy định nội dung chi, mức chi thực hiện chính sách hỗ trợ phát triển làng nghề, ngành nghề nông thôn trên địa bàn tỉnh Tây Ninh ban hành kèm theo Nghị quyết số 31/2025/NQ-HĐND."
-      },
-      {
-        "rank": 5,
-        "score": 0.5763,
-        "chunk_id": "ef1a1f60-7694-11f1-b1cb-33139beed734_000015_4c5e1fdc1154",
-        "doc_id": "ef1a1f60-7694-11f1-b1cb-33139beed734",
-        "so_ky_hieu": "24/2026/NQ-HĐND",
-        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi cụ thể cho công tác đào tạo, bồi dưỡng công chức, viên chức trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Nội dung và mức chi cụ thể cho công tác đào tạo, bồi dưỡng công chức, viên chức ở trong nước\"}}",
-        "text": "Chi hỗ trợ cho các đối tượng là những người hoạt động không chuyên trách ở ấp, khu phố trong những ngày đi tập trung học tại cơ sở đào tạo các khoản: Chi phí đi lại từ nơi làm việc đến nơi học tập (một lượt đi và về; nghỉ lễ; nghỉ tết); chi hỗ trợ tiền thuê chỗ nghỉ: áp dụng mức chi theo quy định tại Nghị quyết số 05/2025/NQ-HĐND ngày 30 tháng 9 năm 2025 của Hội đồng nhân dân tỉnh quy định mức chi cụ thể về công tác phí, chi hội nghị đối với các cơ quan đơn vị trên địa bàn tỉnh Tây Ninh."
-      },
-      {
-        "rank": 6,
-        "score": 0.5763,
-        "chunk_id": "185125_000058_c9953c6e1b03",
-        "doc_id": "185125",
-        "so_ky_hieu": "61/2025/NQ-HĐND",
-        "title": "Nghị quyết số 61/2025/NQ-HĐND Ban hành Quy định nội dung chi, mức hỗ trợ cho các hoạt động khuyến nông trên địa bàn Thành phố Hồ Chí Minh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung chi khác\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
-        "text": "Thuê chuyên gia trong và ngoài nước phục vụ hoạt động khuyến nông, đánh giá hiệu quả hoạt động khuyến nông: áp dụng bằng mức chi tối đa được quy định tại Thông tư số 004/2025/TT-BNV quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu."
-      },
-      {
-        "rank": 7,
-        "score": 0.5753,
-        "chunk_id": "178766_000000_c80bb40ba304",
-        "doc_id": "178766",
-        "so_ky_hieu": "63/2025/QĐ-UBND",
-        "title": "Quyết định số 63/2025/QĐ-UBND quy định mức tiền cụ thể phải nộp để bổ sung diện tích đất chuyên trồng lúa bị mất hoặc tăng hiệu quả sử dụng đất trồng lúa khi Nhà nước cho chuyển đất chuyên trồng lúa sang sử dụng vào mục đích phi nông nghiệp trên địa bàn tỉnh Tây Ninh",
+        "score": 0.6592,
+        "chunk_id": "b54644a0-7692-11f1-a87f-65cae761af1f_000001_4d2fcff3a2a3",
+        "doc_id": "b54644a0-7692-11f1-a87f-65cae761af1f",
+        "so_ky_hieu": "19/2026/NQ-HĐND",
+        "title": "Nghị quyết số 19/2026/NQ-HĐND Quy định mức thu lệ phí đăng ký kinh doanh trên địa bàn tỉnh Tây Ninh",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": null,
         "hierarchy_path": "{}",
-        "text": "chuyên trồng lúa bị mất hoặc tăng hiệu quả sử dụng đất trồng lúa\nkhi Nhà nước cho chuyển đất chuyên trồng lúa sang sử dụng vào mục đích\nphi nông nghiệp trên địa bàn tỉnh Tây Ninh\n__________________\nCăn cứ Luật Tổ chức chính quyền địa phương ngày 16/6/2025;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật ngày 19 /02 /2025;\nCăn cứ Luật Đất đai ngày 18/01/2024 ;\nCăn cứ Luật sửa đổi, bổ sung một số điều của Luật Đất đai số 31/2024/QH15, Luật Nhà ở số 27/2023/QH15, Luật Kinh doanh bất động sản số 29/2023/QH15 và Luật Các tổ chức tín dụng số 32/2024/QH15 ngày 29/6/2024;\nCăn cứ Nghị định số 112 /20 24 /NĐ-CP ngày 11/9/ 20 24 của Chính phủ q uy định chi tiết về đất trồng lúa ;\nTheo đề nghị của Giám đốc Sở Tài chính tại Tờ trình số 198/TTr- STC ngày 05/6/2025.\nỦy ban nhân dân ban hành Quyết định quy định mức tiền cụ thể phải nộp để bổ sung diện tích đất chuyên trồng lúa bị mất hoặc tăng hiệu quả sử dụng đất trồng lúa khi Nhà nước cho chuyển đất chuyên trồng lúa sang sử dụng vào mục đích phi nông nghiệp trên địa bàn tỉnh Tây Ninh."
+        "text": "doanh trên địa bàn tỉnh Tây Ninh ."
       },
       {
-        "rank": 8,
-        "score": 0.575,
+        "rank": 2,
+        "score": 0.6201,
         "chunk_id": "184845_000000_b8301b35e716",
         "doc_id": "184845",
         "so_ky_hieu": "34/2025/NQ-HĐND",
@@ -124,8 +68,80 @@
         "text": "trên địa bàn tỉnh Tây Ninh\nCăn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Nghị định số 83/2018/NĐ-CP ngày 24 tháng 5 năm 2018 của Chính phủ về khuyến nông;\nCăn cứ Thông tư số 75/2019/TT-BTC ngày 04 tháng 11 năm 2019 của Bộ trưởng Bộ Tài chính quy định quản lý, sử dụng kinh phí sự nghiệp từ nguồn ngân sách nhà nước thực hiện hoạt động khuyến nông;\nCăn cứ Thông tư số 84/2021/TT-BTC ngày 04 tháng 10 năm 2021 của Bộ trưởng Bộ Tài chính sửa đổi, bổ sung Thông tư số 75/2019/TT-BTC ngày 04 tháng 11 năm 2019 của Bộ trưởng Bộ Tài chính quy định quản lý, sử dụng kinh phí sự nghiệp từ nguồn ngân sách nhà nước thực hiện hoạt động khuyến nông;\nXét Tờ trình số 2338/TTr-UBND ngày 26 tháng 11 năm 2025 của Ủy ban nhân dân tỉnh về việc ban hành Nghị quyết quy định nội dung chi, mức hỗ trợ cho các hoạt động khuyến nông trên địa bàn tỉnh Tây Ninh; Báo cáo thẩm tra số 618/BC-HĐND ngày 04 tháng 12 năm 2025 của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh và ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định nội dung chi, mức hỗ trợ cho các hoạt động khuyến nông trên địa bàn tỉnh Tây Ninh."
       },
       {
+        "rank": 3,
+        "score": 0.6199,
+        "chunk_id": "184814_000008_e007ec5f2a93",
+        "doc_id": "184814",
+        "so_ky_hieu": "30/2025/NQ-HĐND",
+        "title": "Nghị quyết số 30/2025/NQ-HĐND Quy định mức hỗ trợ sản xuất nông nghiệp để khôi phục sản xuất vùng bị thiệt hại do thiên tai, dịch hại thực vật trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đối tượng hỗ trợ\"}}",
+        "text": "Doanh nghiệp vừa và nhỏ trên địa bàn tỉnh Tây Ninh có hoạt động trồng trọt, lâm nghiệp, chăn nuôi, thủy sản bị thiệt hại do thiên tai, dịch hại thực vật."
+      },
+      {
+        "rank": 4,
+        "score": 0.6155,
+        "chunk_id": "1e211f50-9c2b-11f1-9386-8f5c2a961c86_000023_0e93302a9cf7",
+        "doc_id": "1e211f50-9c2b-11f1-9386-8f5c2a961c86",
+        "so_ky_hieu": "123/2026/QĐ-UBND",
+        "title": "Quyết định số 123/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động của Quỹ Hỗ trợ phát triển Hợp tác xã tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tên gọi, trụ sở Quỹ Hỗ trợ phát triển Hợp tác xã tỉnh Tây Ninh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Trụ sở Quỹ\nTrụ sở chính: Tầng 5 khối nhà cơ quan 4, số: 2 đường Song Hành, phường Long An, tỉnh Tây Ninh (Trụ sở 1 Liên minh Hợp tác xã tỉnh).\nCơ sở 2: Số 343, Cách mạng tháng 8, phường Tân Ninh, tỉnh Tây Ninh (Trụ sở 2 Liên minh Hợp tác xã tỉnh)."
+      },
+      {
+        "rank": 5,
+        "score": 0.6109,
+        "chunk_id": "184818_000012_4c9605ff62bc",
+        "doc_id": "184818",
+        "so_ky_hieu": "31/2025/NQ-HĐND",
+        "title": "Nghị quyết số 31/2025/NQ-HĐND Ban hành quy định nội dung chi, mức chi thực hiện chính sách hỗ trợ phát triển làng nghề, ngành nghề nông thôn trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Tổ chức, cá nhân trong nước và nước ngoài trực tiếp đầu tư phát triển sản xuất, kinh doanh, dịch vụ ngành nghề nông thôn trên địa bàn tỉnh Tây Ninh (sau đây gọi chung là cơ sở ngành nghề nông thôn) bao gồm: Doanh nghiệp nhỏ và vừa, hợp tác xã, tổ hợp tác, hộ kinh doanh hoạt động theo quy định của pháp luật."
+      },
+      {
+        "rank": 6,
+        "score": 0.6047,
+        "chunk_id": "1e211f50-9c2b-11f1-9386-8f5c2a961c86_000022_30bc9b3fedbd",
+        "doc_id": "1e211f50-9c2b-11f1-9386-8f5c2a961c86",
+        "so_ky_hieu": "123/2026/QĐ-UBND",
+        "title": "Quyết định số 123/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động của Quỹ Hỗ trợ phát triển Hợp tác xã tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tên gọi, trụ sở Quỹ Hỗ trợ phát triển Hợp tác xã tỉnh Tây Ninh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Tên gọi của Quỹ\nTên gọi tiếng Việt: Quỹ Hỗ trợ phát triển Hợp tác xã tỉnh Tây Ninh (Tên viết tắt: QHTPTHTXTN).\nTên gọi bằng tiếng Anh: TayNinh Coo perative Assistance Fund. Tên viết tắt: TNiCAF."
+      },
+      {
+        "rank": 7,
+        "score": 0.604,
+        "chunk_id": "187210_000000_8b9af13e59ae",
+        "doc_id": "187210",
+        "so_ky_hieu": "18/2026/QĐ-UBND",
+        "title": "Quyết định số 18/2026/QĐ-UBND về việc triển khai thực hiện Nghị quyết số 34/2025/NQ-HĐND ngày 10/12/2025 của HĐND tỉnh quy định nội dung chi, mức hỗ trợ cho các hoạt động khuyến nông trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Nghị định số 83/2018/NĐ-CP ngày 24 tháng 5 năm 2018 của Chính phủ về khuyến nông;\nCăn cứ Thông tư số 75/2019/TT-BTC ngày 04 tháng 11 năm 2019 của Bộ trưởng Bộ Tài chính quy định quản lý, sử dụng kinh phí sự nghiệp từ nguồn ngân sách nhà nước thực hiện hoạt động khuyến nông;\nCăn cứ Thông tư số 84/2021/TT-BTC ngày 04 tháng 10 năm 2021 của Bộ trưởng Bộ Tài chính sửa đổi, bổ sung Thông tư số 75/2019/TT-BTC ngày 04 tháng 11 năm 2019 của Bộ trưởng Bộ Tài chính quy định quản lý, sử dụng kinh phí sự nghiệp từ nguồn ngân sách nhà nước thực hiện hoạt động khuyến nông;\nCăn cứ Nghị quyết số 34/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh quy định nội dung chi, mức hỗ trợ cho các hoạt động khuyến nông trên địa bàn tỉnh Tây Ninh;\nTheo đề nghị của Giám đốc Sở Nông nghiệp và Môi trường;\nỦy ban nhân dân ban hành Quyết định về việc triển khai thực hiện Nghị quyết số 34/2025/NQ-HĐND ngày 10 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh quy định nội dung chi, mức hỗ trợ cho các hoạt động khuyến nông trên địa bàn tỉnh Tây Ninh."
+      },
+      {
+        "rank": 8,
+        "score": 0.6035,
+        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000003_61cffb03aba1",
+        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Doanh nghiệp nhỏ và vừa, tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã, hộ kinh doanh trực tiếp đầu tư, sản xuất công nghiệp - tiểu thủ công nghiệp tại các xã, phường, thuộc tỉnh Tây Ninh; các làng nghề được Ủy ban nhân dân cấp tỉnh công nhận (sau đây gọi chung là cơ sở công nghiệp nông thôn)."
+      },
+      {
         "rank": 9,
-        "score": 0.5741,
+        "score": 0.6013,
         "chunk_id": "184818_000023_7e68f261c081",
         "doc_id": "184818",
         "so_ky_hieu": "31/2025/NQ-HĐND",
@@ -137,7 +153,7 @@
       },
       {
         "rank": 10,
-        "score": 0.5735,
+        "score": 0.6004,
         "chunk_id": "185741_000000_311aa43c3000",
         "doc_id": "185741",
         "so_ky_hieu": "55/2025/QĐ-UBND",
@@ -150,47 +166,75 @@
     ]
   },
   {
-    "step": 3,
+    "step": 4,
     "action": "get_relationships",
-    "reasoning": "Tìm thấy văn bản gốc là Nghị quyết số 31/2025/NQ-HĐND về chính sách hỗ trợ nông thôn Tây Ninh. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không.",
-    "llm_ms": 929,
-    "tool_ms": 27,
+    "reasoning": "Tìm thấy văn bản liên quan đến khuyến nông và Trung tâm Khuyến công tại Tây Ninh (như 19/2026/NQ-HĐND, 34/2025/NQ-HĐND, 44/2026/NQ-HĐND). Cần kiểm tra xem các văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-07-10 không.",
+    "llm_ms": 18505,
+    "tool_ms": 228,
     "error": null,
     "args": {
       "sql": null,
       "query": null,
       "doc_ids": [
-        "184818"
+        "b54644a0-7692-11f1-a87f-65cae761af1f",
+        "184845",
+        "184814",
+        "184818",
+        "60184aa0-7697-11f1-9349-411dc78773bb"
       ],
       "doc_ids_used": [
-        "184818"
+        "b54644a0-7692-11f1-a87f-65cae761af1f",
+        "184845",
+        "184814",
+        "184818",
+        "60184aa0-7697-11f1-9349-411dc78773bb"
       ],
       "doc_ids_defaulted": false
     },
     "observation": [
       {
+        "document_id": "b54644a0-7692-11f1-a87f-65cae761af1f",
+        "so_ky_hieu": "19/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "184845",
+        "so_ky_hieu": "34/2025/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "184814",
+        "so_ky_hieu": "30/2025/NQ-HĐND",
+        "affected_by": []
+      },
+      {
         "document_id": "184818",
         "so_ky_hieu": "31/2025/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "60184aa0-7697-11f1-9349-411dc78773bb",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
         "affected_by": []
       }
     ]
   },
   {
-    "step": 4,
+    "step": 5,
     "action": "semantic_search",
-    "reasoning": "Tìm các văn bản quy định chi, mức thuê chuyên gia cho hoạt động khuyến công/khuyến nông tại Tây Ninh để trả lời câu hỏi về chi thuê chuyên gia và chi nâng cấp cơ sở vật chất.",
-    "llm_ms": 1183,
-    "tool_ms": 200,
+    "reasoning": "Tìm nội dung cụ thể về chi thuê chuyên gia và nâng cấp cơ sở vật chất cho Trung tâm Khuyến công tại Tây Ninh",
+    "llm_ms": 3707,
+    "tool_ms": 3743,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Trung tâm Khuyến công chi thuê chuyên gia nâng cấp cơ sở vật chất Tây Ninh",
+      "query": "chi thuê chuyên gia nâng cấp cơ sở vật chất Trung tâm Khuyến công Tây Ninh",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6141,
+        "score": 0.6229,
         "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000014_ca429ea32e22",
         "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
         "so_ky_hieu": "44/2026/NQ-HĐND",
@@ -202,19 +246,19 @@
       },
       {
         "rank": 2,
-        "score": 0.5873,
-        "chunk_id": "de62e0b0-7696-11f1-977f-f3d2cd6b7216_000012_f3a5a4c12b03",
-        "doc_id": "de62e0b0-7696-11f1-977f-f3d2cd6b7216",
-        "so_ky_hieu": "35/2026/NQ-HĐND",
-        "title": "Nghị quyết số 35/2026/NQ-HĐND Quy định kinh phí duy trì hoạt động và mức phụ cấp kiêm nhiệm cho Chủ nhiệm Nhà văn hóa - Khu thể thao ấp, Nhà văn hóa liên ấp, Nhà văn hóa dân tộc trên địa bàn tỉnh Tây Ninh",
+        "score": 0.598,
+        "chunk_id": "179672_000021_f5eee967cb98",
+        "doc_id": "179672",
+        "so_ky_hieu": "'03/2025/NQ-HĐND",
+        "title": "Nghị quyết số '03/2025/NQ-HĐND Quy định mức chi cụ thể cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Đắk Lắk",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
-        "text": "Nghị quyết này thay thế Nghị quyết số 24/2018/NQ-HĐND ngày 12 tháng 12 năm 2018 của Hội đồng nhân dân tỉnh Tây Ninh quy định mức hỗ trợ kiêm nhiệm cho người quản lý các thiết chế văn hóa, thể thao và kinh phí duy trì, tổ chức hoạt động của Trung tâm Văn hóa - Thể thao - Học tập cộng đồng xã, phường, thị trấn và Nhà văn hóa ấp, Nhà văn hóa liên ấp, Nhà văn hóa dân tộc trên địa bàn tỉnh Tây Ninh và Nghị quyết số 92/2024/NQ-HĐND ngày 06 tháng 12 năm 2024 của Hội đồng nhân dân tỉnh Tây Ninh sửa đổi, bổ sung khoản 2 Điều 1 của Nghị quyết số 24/2018/NQ-HĐND ngày 12 tháng 12 năm 2018 của Hội đồng nhân dân tỉnh Tây Ninh quy định mức hỗ trợ kiêm nhiệm cho người quản lý các thiết chế văn hóa, thể thao và kinh phí duy trì, tổ chức hoạt động của Trung tâm Văn hóa - Thể thao - Học tập cộng đồng xã, phường, thị trấn và Nhà văn hóa ấp, Nhà văn hóa liên ấp, Nhà văn hóa dân tộc trên địa bàn tỉnh Tây Ninh.\nNghị quyết này đã được Hội đồng nhân dân tỉnh khóa XI, kỳ họp thứ 3 (kỳ họp chuyên đề) thông qua ngày 17 tháng 6 năm 2026./."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 11\"}, \"tiêu_đề\": \"Mức chi cụ thể đối với hoạt động khuyến công địa phương\"}}",
+        "text": "Chi nâng cấp cơ sở vật chất, phương tiện làm việc cho Trung tâm Khuyến công và Xúc tiến Thương mại. Mức chi do cấp thẩm quyền quyết định, phê duyệt cho từng trường hợp cụ thể."
       },
       {
         "rank": 3,
-        "score": 0.5869,
+        "score": 0.5954,
         "chunk_id": "180178_000023_adbe3b289e59",
         "doc_id": "180178",
         "so_ky_hieu": "13/2025/NQ-HĐND",
@@ -226,31 +270,19 @@
       },
       {
         "rank": 4,
-        "score": 0.5805,
-        "chunk_id": "179672_000021_f5eee967cb98",
-        "doc_id": "179672",
-        "so_ky_hieu": "'03/2025/NQ-HĐND",
-        "title": "Nghị quyết số '03/2025/NQ-HĐND Quy định mức chi cụ thể cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Đắk Lắk",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "score": 0.5919,
+        "chunk_id": "180219_000042_e352f3a967fb",
+        "doc_id": "180219",
+        "so_ky_hieu": "11/2025/NQ-HĐND",
+        "title": "Nghị quyết số 11/2025/NQ-HĐND Ban hành Quy định mức chi cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 11\"}, \"tiêu_đề\": \"Mức chi cụ thể đối với hoạt động khuyến công địa phương\"}}",
-        "text": "Chi nâng cấp cơ sở vật chất, phương tiện làm việc cho Trung tâm Khuyến công và Xúc tiến Thương mại. Mức chi do cấp thẩm quyền quyết định, phê duyệt cho từng trường hợp cụ thể."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 11\"}, \"tiêu_đề\": \"Mức chi chung hoạt động khuyến công\"}}",
+        "text": "Chi nâng cấp cơ sở vật chất, phương tiện làm việc cho Trung tâm Khuyến công cấp tỉnh. Mức chi theo dự toán được cấp có thẩm quyền phê duyệt."
       },
       {
         "rank": 5,
-        "score": 0.5746,
-        "chunk_id": "ef1a1f60-7694-11f1-b1cb-33139beed734_000015_4c5e1fdc1154",
-        "doc_id": "ef1a1f60-7694-11f1-b1cb-33139beed734",
-        "so_ky_hieu": "24/2026/NQ-HĐND",
-        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi cụ thể cho công tác đào tạo, bồi dưỡng công chức, viên chức trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Nội dung và mức chi cụ thể cho công tác đào tạo, bồi dưỡng công chức, viên chức ở trong nước\"}}",
-        "text": "Chi hỗ trợ cho các đối tượng là những người hoạt động không chuyên trách ở ấp, khu phố trong những ngày đi tập trung học tại cơ sở đào tạo các khoản: Chi phí đi lại từ nơi làm việc đến nơi học tập (một lượt đi và về; nghỉ lễ; nghỉ tết); chi hỗ trợ tiền thuê chỗ nghỉ: áp dụng mức chi theo quy định tại Nghị quyết số 05/2025/NQ-HĐND ngày 30 tháng 9 năm 2025 của Hội đồng nhân dân tỉnh quy định mức chi cụ thể về công tác phí, chi hội nghị đối với các cơ quan đơn vị trên địa bàn tỉnh Tây Ninh."
-      },
-      {
-        "rank": 6,
-        "score": 0.5732,
+        "score": 0.5912,
         "chunk_id": "0802d540-896d-11f1-bdc4-997ce9db3d6d_000018_ccbacabf560f",
         "doc_id": "0802d540-896d-11f1-bdc4-997ce9db3d6d",
         "so_ky_hieu": "59/2026/NQ-HĐND",
@@ -261,8 +293,20 @@
         "text": "Thù lao huy động chuyên gia, nhà khoa học, nhà hoạt động thực tiễn tham gia triển khai các nhiệm vụ của Hội đồng phối hợp phổ biến, giáo dục pháp luật: Áp dụng theo quy định tại Thông tư số 7/2026/TT-BNV ngày 05 tháng 5 năm 2026 của Bộ Nội vụ quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu.\nDanh sách chuyên gia, nhà khoa học, nhà hoạt động thực tiễn được chi trả thù lao huy động do người có thẩm quyền quy định tại Điều 5 Quyết định số 26/2025/QĐ-TTg ngày 04 tháng 8 năm 2025 của Thủ tướng Chính phủ quy định về thành phần và nhiệm vụ, quyền hạn của Hội đồng phối hợp phổ biến, giáo dục pháp luật."
       },
       {
+        "rank": 6,
+        "score": 0.5904,
+        "chunk_id": "de62e0b0-7696-11f1-977f-f3d2cd6b7216_000012_f3a5a4c12b03",
+        "doc_id": "de62e0b0-7696-11f1-977f-f3d2cd6b7216",
+        "so_ky_hieu": "35/2026/NQ-HĐND",
+        "title": "Nghị quyết số 35/2026/NQ-HĐND Quy định kinh phí duy trì hoạt động và mức phụ cấp kiêm nhiệm cho Chủ nhiệm Nhà văn hóa - Khu thể thao ấp, Nhà văn hóa liên ấp, Nhà văn hóa dân tộc trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Nghị quyết này thay thế Nghị quyết số 24/2018/NQ-HĐND ngày 12 tháng 12 năm 2018 của Hội đồng nhân dân tỉnh Tây Ninh quy định mức hỗ trợ kiêm nhiệm cho người quản lý các thiết chế văn hóa, thể thao và kinh phí duy trì, tổ chức hoạt động của Trung tâm Văn hóa - Thể thao - Học tập cộng đồng xã, phường, thị trấn và Nhà văn hóa ấp, Nhà văn hóa liên ấp, Nhà văn hóa dân tộc trên địa bàn tỉnh Tây Ninh và Nghị quyết số 92/2024/NQ-HĐND ngày 06 tháng 12 năm 2024 của Hội đồng nhân dân tỉnh Tây Ninh sửa đổi, bổ sung khoản 2 Điều 1 của Nghị quyết số 24/2018/NQ-HĐND ngày 12 tháng 12 năm 2018 của Hội đồng nhân dân tỉnh Tây Ninh quy định mức hỗ trợ kiêm nhiệm cho người quản lý các thiết chế văn hóa, thể thao và kinh phí duy trì, tổ chức hoạt động của Trung tâm Văn hóa - Thể thao - Học tập cộng đồng xã, phường, thị trấn và Nhà văn hóa ấp, Nhà văn hóa liên ấp, Nhà văn hóa dân tộc trên địa bàn tỉnh Tây Ninh.\nNghị quyết này đã được Hội đồng nhân dân tỉnh khóa XI, kỳ họp thứ 3 (kỳ họp chuyên đề) thông qua ngày 17 tháng 6 năm 2026./."
+      },
+      {
         "rank": 7,
-        "score": 0.5726,
+        "score": 0.5896,
         "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000017_97dfac7e491a",
         "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
         "so_ky_hieu": "44/2026/NQ-HĐND",
@@ -274,7 +318,31 @@
       },
       {
         "rank": 8,
-        "score": 0.5721,
+        "score": 0.5893,
+        "chunk_id": "180219_000041_28ff0a13ee18",
+        "doc_id": "180219",
+        "so_ky_hieu": "11/2025/NQ-HĐND",
+        "title": "Nghị quyết số 11/2025/NQ-HĐND Ban hành Quy định mức chi cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Mức chi chung hoạt động khuyến công\"}}",
+        "text": "Chi thuê chuyên gia áp dụng theo Thông tư số 004/2025/TT-BNV ngày 07 tháng 5 năm 2025 của Bộ trưởng Bộ Nội vụ quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu."
+      },
+      {
+        "rank": 9,
+        "score": 0.5892,
+        "chunk_id": "b0c44cb0-7697-11f1-8bbd-352535796c3e_000003_2299dcd0828c",
+        "doc_id": "b0c44cb0-7697-11f1-8bbd-352535796c3e",
+        "so_ky_hieu": "50/2026/NQ-HĐND",
+        "title": "Nghị quyết số 50/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 13/2025/NQ-HĐND ngày 30 tháng 9 năm 2025 của Hội đồng nhân dân tỉnh Tây Ninh về chế độ hỗ trợ đối với cán bộ, công chức, viên chức và người lao động có thay đổi địa điểm làm việc do sắp xếp đơn vị hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 13/2025/NQ-HĐND ngày 30 tháng 9 năm 2025 của Hội đồng nhân dân tỉnh Tây Ninh về chế độ hỗ trợ đối với cán bộ, công chức, viên chức và người lao động có thay đổi địa điểm làm việc do sắp xếp đơn vị hành chính, như sau:\"}}",
+        "text": "Hỗ trợ mức khoán 5.000.000 đồng/người/tháng đối với đối tượng quy định tại điểm a, b, c khoản 2 Điều 1."
+      },
+      {
+        "rank": 10,
+        "score": 0.5878,
         "chunk_id": "179672_000020_96ee2d8237cd",
         "doc_id": "179672",
         "so_ky_hieu": "'03/2025/NQ-HĐND",
@@ -283,89 +351,25 @@
         "chunk_type": "khoản",
         "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Mức chi cụ thể đối với hoạt động khuyến công địa phương\"}}",
         "text": "Chi thuê chuyên gia áp dụng theo Thông tư số 004/2025/TT-BNV ngày 07 tháng 5 năm 2025 của Bộ trưởng Bộ Nội vụ quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu."
-      },
-      {
-        "rank": 9,
-        "score": 0.5716,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000012_a2a4d5846d2b",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Chi tổ chức trao đổi, học tập kinh nghiệm về công tác khuyến công, khuyến khích phát triển công nghiệp, quản lý cụm công nghiệp, sản xuất sạch hơn với các tổ chức, cá nhân nước ngoài thông qua hội nghị, hội thảo, diễn đàn tại Việt Nam áp dụng theo Nghị quyết số 20/2026/NQ-HĐND ngày 17 tháng 6 năm 2026 của HĐND tỉnh về việc quy định các mức chi tiếp khách nước ngoài, tổ chức các hội nghị quốc tế tại Việt Nam và các mức chi tiếp khách trong nước đối với các cơ quan, đơn vị trên địa bàn tỉnh Tây Ninh."
-      },
-      {
-        "rank": 10,
-        "score": 0.5685,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000001_ef2a64b8a1e1",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "ngày 27 tháng 6 năm 2026 của Ban Kinh tế - Ngân sách; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh."
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "action": "get_relationships",
-    "reasoning": "Cần kiểm tra xem văn bản 44/2026/NQ-HĐND (chứa nội dung chi thuê chuyên gia, nâng cấp cơ sở vật chất cho khuyến công) có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không",
-    "llm_ms": 1076,
-    "tool_ms": 31,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": null,
-      "doc_ids": [
-        "60184aa0-7697-11f1-9349-411dc78773bb"
-      ],
-      "doc_ids_used": [
-        "60184aa0-7697-11f1-9349-411dc78773bb"
-      ],
-      "doc_ids_defaulted": false
-    },
-    "observation": [
-      {
-        "document_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "affected_by": []
       }
     ]
   },
   {
     "step": 6,
     "action": "semantic_search",
-    "reasoning": "Tìm thêm nội dung cụ thể về chi thuê chuyên gia và nâng cấp cơ sở vật chất cho Trung tâm Khuyến công theo Nghị quyết 44/2026/NQ-HĐND",
-    "llm_ms": 1379,
-    "tool_ms": 164,
+    "reasoning": "Tìm nội dung cụ thể về chi thuê chuyên gia và nâng cấp cơ sở vật chất cho Trung tâm Khuyến công tại Tây Ninh từ kết quả Bước 5 (chunks 60184aa0_000014 và 179672_000021).",
+    "llm_ms": 5565,
+    "tool_ms": 1416,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Trung tâm Khuyến công chi thuê chuyên gia nâng cấp cơ sở vật chất Tây Ninh Nghị quyết 44/2026",
-      "doc_ids": [
-        "60184aa0-7697-11f1-9349-411dc78773bb"
-      ]
+      "query": "chi thuê chuyên gia nâng cấp cơ sở vật chất Trung tâm Khuyến công Tây Ninh",
+      "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.694,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000001_ef2a64b8a1e1",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "ngày 27 tháng 6 năm 2026 của Ban Kinh tế - Ngân sách; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh."
-      },
-      {
-        "rank": 2,
-        "score": 0.6865,
+        "score": 0.6229,
         "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000014_ca429ea32e22",
         "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
         "so_ky_hieu": "44/2026/NQ-HĐND",
@@ -376,68 +380,68 @@
         "text": "Chi tổ chức các lớp đào tạo, tập huấn nâng cao năng lực quản lý, năng lực áp dụng sản xuất sạch hơn trong công nghiệp, đào tạo, bồi dưỡng nghiệp vụ chuyên môn cho giảng viên và cán bộ khuyến công áp dụng theo Nghị quyết số 24/2026/NQ-HĐND ngày 17 tháng 6 năm 2026 của HĐND tỉnh quy định mức chi cụ thể cho công tác đào tạo, bồi dưỡng công chức, viên chức trên địa bàn tỉnh Tây Ninh."
       },
       {
-        "rank": 3,
-        "score": 0.6825,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000002_a4da1a3fe98e",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
+        "rank": 2,
+        "score": 0.598,
+        "chunk_id": "179672_000021_f5eee967cb98",
+        "doc_id": "179672",
+        "so_ky_hieu": "'03/2025/NQ-HĐND",
+        "title": "Nghị quyết số '03/2025/NQ-HĐND Quy định mức chi cụ thể cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Đắk Lắk",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
-        "text": "Nghị quyết này quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 11\"}, \"tiêu_đề\": \"Mức chi cụ thể đối với hoạt động khuyến công địa phương\"}}",
+        "text": "Chi nâng cấp cơ sở vật chất, phương tiện làm việc cho Trung tâm Khuyến công và Xúc tiến Thương mại. Mức chi do cấp thẩm quyền quyết định, phê duyệt cho từng trường hợp cụ thể."
+      },
+      {
+        "rank": 3,
+        "score": 0.5954,
+        "chunk_id": "180178_000023_adbe3b289e59",
+        "doc_id": "180178",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định nội dung, mức chi tổ chức tuyển dụng, tiếp nhận vào làm công chức, viên chức; xét thăng hạng chức danh nghề nghiệp viên chức trên địa bàn tỉnh Nghệ An",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Mức chi cho hoạt động khuyến công\"}}",
+        "text": "Nâng cấp cơ sở vật chất, trang thiết bị, phương tiện làm việc cho Trung tâm Hỗ trợ và Tư vấn phát triển Công Thương: Mức chi theo dự toán được cấp có thẩm quyền phê duyệt."
       },
       {
         "rank": 4,
-        "score": 0.6702,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000018_b39e49d1367b",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "score": 0.5919,
+        "chunk_id": "180219_000042_e352f3a967fb",
+        "doc_id": "180219",
+        "so_ky_hieu": "11/2025/NQ-HĐND",
+        "title": "Nghị quyết số 11/2025/NQ-HĐND Ban hành Quy định mức chi cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 11\"}, \"tiêu_đề\": \"Mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Chi nâng cấp cơ sở vật chất, phương tiện làm việc cho Trung tâm Khuyến công cấp tỉnh. Mức chi cụ thể theo dự toán được cấp có thẩm quyền phê duyệt."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 11\"}, \"tiêu_đề\": \"Mức chi chung hoạt động khuyến công\"}}",
+        "text": "Chi nâng cấp cơ sở vật chất, phương tiện làm việc cho Trung tâm Khuyến công cấp tỉnh. Mức chi theo dự toán được cấp có thẩm quyền phê duyệt."
       },
       {
         "rank": 5,
-        "score": 0.6586,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000012_a2a4d5846d2b",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
+        "score": 0.5912,
+        "chunk_id": "0802d540-896d-11f1-bdc4-997ce9db3d6d_000018_ccbacabf560f",
+        "doc_id": "0802d540-896d-11f1-bdc4-997ce9db3d6d",
+        "so_ky_hieu": "59/2026/NQ-HĐND",
+        "title": "Nghị quyết số 59/2026/NQ-HĐND Quy định mức chi cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Tây Ninh",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Chi tổ chức trao đổi, học tập kinh nghiệm về công tác khuyến công, khuyến khích phát triển công nghiệp, quản lý cụm công nghiệp, sản xuất sạch hơn với các tổ chức, cá nhân nước ngoài thông qua hội nghị, hội thảo, diễn đàn tại Việt Nam áp dụng theo Nghị quyết số 20/2026/NQ-HĐND ngày 17 tháng 6 năm 2026 của HĐND tỉnh về việc quy định các mức chi tiếp khách nước ngoài, tổ chức các hội nghị quốc tế tại Việt Nam và các mức chi tiếp khách trong nước đối với các cơ quan, đơn vị trên địa bàn tỉnh Tây Ninh."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 8\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức chi cho công tác phổ biến, giáo dục pháp luật, chuẩn tiếp cận pháp luật và hòa giải ở cơ sở trên địa bàn tỉnh Tây Ninh\"}}",
+        "text": "Thù lao huy động chuyên gia, nhà khoa học, nhà hoạt động thực tiễn tham gia triển khai các nhiệm vụ của Hội đồng phối hợp phổ biến, giáo dục pháp luật: Áp dụng theo quy định tại Thông tư số 7/2026/TT-BNV ngày 05 tháng 5 năm 2026 của Bộ Nội vụ quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu.\nDanh sách chuyên gia, nhà khoa học, nhà hoạt động thực tiễn được chi trả thù lao huy động do người có thẩm quyền quy định tại Điều 5 Quyết định số 26/2025/QĐ-TTg ngày 04 tháng 8 năm 2025 của Thủ tướng Chính phủ quy định về thành phần và nhiệm vụ, quyền hạn của Hội đồng phối hợp phổ biến, giáo dục pháp luật."
       },
       {
         "rank": 6,
-        "score": 0.6578,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000010_e4f79b301495",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
+        "score": 0.5904,
+        "chunk_id": "de62e0b0-7696-11f1-977f-f3d2cd6b7216_000012_f3a5a4c12b03",
+        "doc_id": "de62e0b0-7696-11f1-977f-f3d2cd6b7216",
+        "so_ky_hieu": "35/2026/NQ-HĐND",
+        "title": "Nghị quyết số 35/2026/NQ-HĐND Quy định kinh phí duy trì hoạt động và mức phụ cấp kiêm nhiệm cho Chủ nhiệm Nhà văn hóa - Khu thể thao ấp, Nhà văn hóa liên ấp, Nhà văn hóa dân tộc trên địa bàn tỉnh Tây Ninh",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Chi tổ chức hội nghị, hội thảo, tập huấn và diễn đàn áp dụng theo Nghị quyết số 05/2025/NQ-HĐND ngày 30 tháng 9 năm 2025 của Hội đồng nhân dân tỉnh về việc quy định mức chi cụ thể về công tác phí, chi hội nghị đối với cơ quan, đơn vị trên địa bàn tỉnh Tây Ninh."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Nghị quyết này thay thế Nghị quyết số 24/2018/NQ-HĐND ngày 12 tháng 12 năm 2018 của Hội đồng nhân dân tỉnh Tây Ninh quy định mức hỗ trợ kiêm nhiệm cho người quản lý các thiết chế văn hóa, thể thao và kinh phí duy trì, tổ chức hoạt động của Trung tâm Văn hóa - Thể thao - Học tập cộng đồng xã, phường, thị trấn và Nhà văn hóa ấp, Nhà văn hóa liên ấp, Nhà văn hóa dân tộc trên địa bàn tỉnh Tây Ninh và Nghị quyết số 92/2024/NQ-HĐND ngày 06 tháng 12 năm 2024 của Hội đồng nhân dân tỉnh Tây Ninh sửa đổi, bổ sung khoản 2 Điều 1 của Nghị quyết số 24/2018/NQ-HĐND ngày 12 tháng 12 năm 2018 của Hội đồng nhân dân tỉnh Tây Ninh quy định mức hỗ trợ kiêm nhiệm cho người quản lý các thiết chế văn hóa, thể thao và kinh phí duy trì, tổ chức hoạt động của Trung tâm Văn hóa - Thể thao - Học tập cộng đồng xã, phường, thị trấn và Nhà văn hóa ấp, Nhà văn hóa liên ấp, Nhà văn hóa dân tộc trên địa bàn tỉnh Tây Ninh.\nNghị quyết này đã được Hội đồng nhân dân tỉnh khóa XI, kỳ họp thứ 3 (kỳ họp chuyên đề) thông qua ngày 17 tháng 6 năm 2026./."
       },
       {
         "rank": 7,
-        "score": 0.6565,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000000_eb9600edac69",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công;\nCăn cứ Nghị định số 235/2025/NĐ-CP ngày 27 tháng 8 năm 2025 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công;\nCăn cứ Nghị định số 73/2026/NĐ-CP ngày 10 tháng 3 năm 2026 của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Ngân sách nhà nước;\nCăn cứ Thông tư số 46/2012/TT-BCT ngày 28 tháng 12 năm 2012 của Bộ trưởng Bộ Công Thương quy định chi tiết một số nội dung của Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công;\nCăn cứ Thông tư số 20/2017/TT-BCT ngày 29 tháng 9 năm 2017 của Bộ trưởng Bộ Công Thương về việc sửa đổi, bổ sung một số điều của Thông tư số 46/2012/TT-BCT ngày 28 tháng 12 năm 2012 của Bộ trưởng Bộ Công Thương quy định chi tiết một số nội dung của Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công;\nCăn cứ Thông tư số 28/2018/TT-BTC ngày 28 tháng 3 năm 2018 của Bộ trưởng Bộ Tài chính hướng dẫn lập, quản lý, sử dụng kinh phí khuyến công;\nCăn cứ Thông tư số 64/2024/TT-BTC ngày 28 tháng 8 năm 2024 của Bộ trưởng Bộ Tài chính sửa đổi, bổ sung một số điều của Thông tư số 28/2018/TT-BTC ngày 28 tháng 3 năm 2018 của Bộ trưởng Bộ Tài chính hướng dẫn lập, quản lý, sử dụng kinh phí khuyến công;\nXét Tờ trình số 2872 /TTr-UB…"
-      },
-      {
-        "rank": 8,
-        "score": 0.6511,
+        "score": 0.5896,
         "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000017_97dfac7e491a",
         "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
         "so_ky_hieu": "44/2026/NQ-HĐND",
@@ -448,37 +452,49 @@
         "text": "Chi thuê chuyên gia áp dụng theo Thông tư số 04/2025/TT-BNV ngày 07 tháng 5 năm 2025 của Bộ Nội vụ về việc quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá trị gói thầu."
       },
       {
-        "rank": 9,
-        "score": 0.6122,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000009_9b07fdee2edd",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "rank": 8,
+        "score": 0.5893,
+        "chunk_id": "180219_000041_28ff0a13ee18",
+        "doc_id": "180219",
+        "so_ky_hieu": "11/2025/NQ-HĐND",
+        "title": "Nghị quyết số 11/2025/NQ-HĐND Ban hành Quy định mức chi cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Chi tổ chức đào tạo nghề, truyền nghề áp dụng theo Thông tư số 152/2016/TT-BTC ngày 17 tháng 10 năm 2016 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 3 tháng (bao gồm hỗ trợ tiền ăn, tiền đi lại trong thời gian học nghề cho học viên là thợ giỏi và nghệ nhân tiểu thủ công nghiệp học nâng cao để trở thành giáo viên dạy nghề) và Thông tư số 40/2019/TT-BTC ngày 28 tháng 6 năm 2019 của Bộ trưởng Bộ Tài chính về việc sửa đổi, bổ sung một số Điều của Thông tư số 152/2016/TT-BTC."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Mức chi chung hoạt động khuyến công\"}}",
+        "text": "Chi thuê chuyên gia áp dụng theo Thông tư số 004/2025/TT-BNV ngày 07 tháng 5 năm 2025 của Bộ trưởng Bộ Nội vụ quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu."
+      },
+      {
+        "rank": 9,
+        "score": 0.5892,
+        "chunk_id": "b0c44cb0-7697-11f1-8bbd-352535796c3e_000003_2299dcd0828c",
+        "doc_id": "b0c44cb0-7697-11f1-8bbd-352535796c3e",
+        "so_ky_hieu": "50/2026/NQ-HĐND",
+        "title": "Nghị quyết số 50/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 13/2025/NQ-HĐND ngày 30 tháng 9 năm 2025 của Hội đồng nhân dân tỉnh Tây Ninh về chế độ hỗ trợ đối với cán bộ, công chức, viên chức và người lao động có thay đổi địa điểm làm việc do sắp xếp đơn vị hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 13/2025/NQ-HĐND ngày 30 tháng 9 năm 2025 của Hội đồng nhân dân tỉnh Tây Ninh về chế độ hỗ trợ đối với cán bộ, công chức, viên chức và người lao động có thay đổi địa điểm làm việc do sắp xếp đơn vị hành chính, như sau:\"}}",
+        "text": "Hỗ trợ mức khoán 5.000.000 đồng/người/tháng đối với đối tượng quy định tại điểm a, b, c khoản 2 Điều 1."
       },
       {
         "rank": 10,
-        "score": 0.6117,
-        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000051_6b40ccce65af",
-        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
-        "so_ky_hieu": "44/2026/NQ-HĐND",
-        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
+        "score": 0.5878,
+        "chunk_id": "179672_000020_96ee2d8237cd",
+        "doc_id": "179672",
+        "so_ky_hieu": "'03/2025/NQ-HĐND",
+        "title": "Nghị quyết số '03/2025/NQ-HĐND Quy định mức chi cụ thể cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Đắk Lắk",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 34\"}, \"tiêu_đề\": \"Mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Mức kinh phí ưu tiên hỗ trợ cho các chương trình, đề án, nhiệm vụ quy định tại khoản 1 Điều 6 của Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về Khuyến công và khoản 6 Điều 1 Nghị định số 235/2025/NĐ-CP ngày 27 tháng 8 năm 2025 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 45/2012/NĐ-CP do Sở Công Thương trình Ủy ban nhân dân tỉnh phê duyệt, đảm bảo thu hút được các tổ chức, cá nhân đầu tư phát triển công nghiệp - tiểu thủ công nghiệp, áp dụng sản xuất sạch hơn vào các địa bàn và ngành nghề cần ưu tiên nhưng không quá 1,5 lần mức hỗ trợ quy định trên đây."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Mức chi cụ thể đối với hoạt động khuyến công địa phương\"}}",
+        "text": "Chi thuê chuyên gia áp dụng theo Thông tư số 004/2025/TT-BNV ngày 07 tháng 5 năm 2025 của Bộ trưởng Bộ Nội vụ quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu."
       }
     ]
   },
   {
     "step": 7,
     "action": "get_relationships",
-    "reasoning": "Cần kiểm tra xem Nghị quyết 44/2026 có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không trước khi trích dẫn nội dung chi thuê chuyên gia, nâng cấp cơ sở vật chất",
-    "llm_ms": 1433,
-    "tool_ms": 45,
+    "reasoning": "Cần kiểm tra xem Nghị quyết 44/2026/NQ-HĐND có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không, và xác định rõ nội dung chi thuê chuyên gia, chi nâng cấp cơ sở vật chất theo quy định hiện hành.",
+    "llm_ms": 58650,
+    "tool_ms": 27,
     "error": null,
     "args": {
       "sql": null,
@@ -504,7 +520,7 @@
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 3289,
-    "reasoning": "Đã tìm thấy Nghị quyết số 44/2026/NQ-HĐND quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh. Cần tổng hợp các khoản chi liên quan đến thuê chuyên gia và nâng cấp cơ sở vật chất cho Trung tâm Khuyến công."
+    "llm_ms": 11663,
+    "reasoning": "Đã tìm thấy văn bản quy định chi cho hoạt động khuyến công tại tỉnh Tây Ninh qua Nghị quyết số 44/2026/NQ-HĐND. Kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ trước ngày 2026-07-10 (ngày xét hiệu lực). Cần trích dẫn cụ thể điều khoản về chi thuê chuyên gia và nâng cấp cơ sở vật chất."
   }
 ]

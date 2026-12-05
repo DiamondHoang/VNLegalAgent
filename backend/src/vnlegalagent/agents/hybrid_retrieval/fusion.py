@@ -14,6 +14,12 @@ giác thông thường ("dense mạnh hơn nên cho nó nặng hơn"), và lý d
 hai kênh hỏng ở hai chỗ khác nhau: dìm kênh từ vựng là dìm đúng những câu mà
 chỉ nó tìm ra được — 149 câu trong bộ đề.
 
+**Đo trên 1000 câu gold, MRR@10**, kênh từ vựng là BM25 store có tên văn bản::
+
+    1:1 k=20   0,378      1:2 k=20   0,381      1:0,25 k=60   0,333
+
+`hybrid_search` (runtime, e2e, baseline) dùng chung đúng cấu hình này: BM25 store, 1:1, k=20, depth 200.
+
 **Một dè dặt phải nói ra.** Bộ đề chỉ có 4 câu trích số hiệu văn bản, tức
 loại truy vấn mà BM25 mạnh nhất gần như vắng mặt. 1:1 vì vậy được khớp với
 một phân bố thiếu hẳn phần sở trường của kênh từ vựng; nếu người dùng thật

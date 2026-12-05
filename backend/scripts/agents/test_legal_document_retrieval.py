@@ -3,7 +3,7 @@
 Tập sinh từ văn bản thật trong kho, mỗi câu chỉ chọn văn bản có `so_ky_hieu` duy nhất nên đáp án tra lại được.
 Sáu nhóm x 14: A số ký hiệu, B tiêu đề (exact/folded/similar), C Điều, D từ khóa.
 
-Chạy:  cd backend && uv run python scripts/agents/test_legal_document_retrieval.py
+Chạy:  cd backend && ../.venv/Scripts/python.exe scripts/agents/test_legal_document_retrieval.py
 Cấu hình từ .env (không có tham số dòng lệnh):
   LEGAL_DOCUMENT_RETRIEVAL_MODE   deterministic | ladder | agent
       deterministic  regex đoán kiểu truy vấn rồi chạy thẳng `retrieve_documents` (mốc so sánh, không LLM)
@@ -194,16 +194,17 @@ async def run_ladder(store, q: str) -> dict:
             "calls": [_call("find_documents", {"title": q}, len(r.documents), notes)]}  # fmt: skip
 
 
-def make_agent_runner(settings: Settings):
-    """Agent gọi công cụ: LLM tự chọn trong 5 tool, có tra sẵn tiêu đề bằng nguyên văn câu hỏi. Model NVIDIA theo .env."""
-    from langchain_openai import ChatOpenAI
+def make_agent_runner(settings: Settings, limiter=None):
+    """Agent gọi công cụ: LLM tự chọn trong 5 tool, có tra sẵn tiêu đề bằng nguyên văn câu hỏi. Model NVIDIA theo .env.
 
+    `limiter`: bộ hạn mức RPM dùng chung với các bước LLM khác (e2e truyền của runtime); None thì tạo riêng.
+    """
     from vnlegalagent.agents.legal_document_retrieval.agent import LegalDocumentRetrievalAgent
+    from vnlegalagent.infrastructure.llm import build_rate_limiter
+    from vnlegalagent.infrastructure.llm.rate_limited_chat import build_agent_chat
 
-    model = ChatOpenAI(
-        model=settings.nvidia_model, api_key=settings.llm_api_key,
-        base_url=settings.nvidia_base_url, temperature=0, max_tokens=settings.nvidia_max_output_tokens,
-        max_retries=settings.nvidia_agent_max_retries, timeout=settings.nvidia_agent_timeout_seconds,
+    model = build_agent_chat(
+        settings, limiter or build_rate_limiter(settings.limits, settings),
         callbacks=[_trace_handler()],
         extra_body=(
             {"chat_template_kwargs": {"enable_thinking": False}} if settings.nvidia_reasoning_effort == "off"

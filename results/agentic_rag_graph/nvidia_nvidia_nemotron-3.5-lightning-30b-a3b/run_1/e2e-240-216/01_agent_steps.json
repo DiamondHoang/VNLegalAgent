@@ -2,12 +2,12 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm văn bản gốc theo số hiệu Nghị quyết 23/2026/NQ-CP",
-    "llm_ms": 1117,
-    "tool_ms": 5,
+    "reasoning": "Tìm văn bản gốc là Nghị quyết 23/2026/NQ-CP để xác định các phụ lục quy định việc cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và điều kiện kinh doanh đối với cơ sở giáo dục thường xuyên, dịch vụ tư vấn du học và giáo dục nghề nghiệp.",
+    "llm_ms": 1694,
+    "tool_ms": 64,
     "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%23/2026/NQ-CP%' LIMIT 1",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%Nghị quyết 23/2026/NQ-CP%' OR so_ky_hieu ILIKE '%23/2026/NQ-CP%' LIMIT 1;",
       "query": null,
       "doc_ids": null
     },
@@ -17,7 +17,8 @@
         "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
         "so_ky_hieu": "23/2026/NQ-CP",
         "ngay_co_hieu_luc": "2026-04-29",
-        "ngay_het_hieu_luc": "2027-03-01"
+        "ngay_het_hieu_luc": "2027-03-01",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
       }
     ],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-04-29.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Nghị quyết 23/2026/NQ-CP, việc cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và điều kiện kinh doanh đối với cơ sở giáo dục thường xuyên, dịch vụ tư vấn du học và giáo dục nghề nghiệp được quy định tại những phụ lục nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
@@ -25,9 +26,9 @@
   {
     "step": 2,
     "action": "get_relationships",
-    "reasoning": "Cần kiểm tra xem Nghị quyết 23/2026/NQ-CP có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-04-29 (ngày có hiệu lực) theo các văn bản liên quan.",
-    "llm_ms": 959,
-    "tool_ms": 30,
+    "reasoning": "Cần kiểm tra xem Nghị quyết 23/2026/NQ-CP có bị sửa đổi, thay thế hoặc bãi bỏ trước ngày 2026-04-29 hay không.",
+    "llm_ms": 3331,
+    "tool_ms": 144,
     "error": null,
     "args": {
       "sql": null,
@@ -51,69 +52,43 @@
   {
     "step": 3,
     "action": "semantic_search",
-    "reasoning": "",
-    "llm_ms": 1257,
-    "tool_ms": 102,
+    "reasoning": "Cần tìm nội dung các phụ lục được quy định trong Nghị quyết 23/2026/NQ-CP",
+    "llm_ms": 178909,
+    "tool_ms": 1118,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Nghị quyết 23/2026 NQ-CP phụ lục điều khoản cắt giảm đơn giản hóa thủ tục hành chính giáo dục đào tạo dịch vụ tư vấn du học giáo dục nghề nghiệp",
-      "doc_ids": [
-        "0eca66b0-84a2-11f1-bd3d-d19773eea279"
-      ]
+      "query": "phụ lục Nghị quyết 23/2026/NQ-CP về cắt giảm phân cấp thủ tục hành chính giáo dục",
+      "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.7368,
-        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000008_5e2d2e932767",
-        "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
-        "so_ky_hieu": "23/2026/NQ-CP",
-        "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
+        "score": 0.6886,
+        "chunk_id": "85020bb0-7d9c-11f1-acf3-bbe8089ae6af_000027_3633d3d571ce",
+        "doc_id": "85020bb0-7d9c-11f1-acf3-bbe8089ae6af",
+        "so_ky_hieu": "22/2026/NQ-CP",
+        "title": "Nghị quyết số 22/2026/NQ-CP Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm, đơn giản hóa điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Công an",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo\"}}",
-        "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với dịch vụ tư vấn du học theo quy định tại Phụ lục VI ban hành kèm theo Nghị quyết này."
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục I\n(Kèm theo Nghị quyết số 22/2026/NQ-CP\nngày 29 tháng 4 năm 2026 của Chính phủ)"
       },
       {
         "rank": 2,
-        "score": 0.7042,
-        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000021_675930a3ac21",
-        "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
-        "so_ky_hieu": "23/2026/NQ-CP",
-        "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
+        "score": 0.6872,
+        "chunk_id": "f744e5d0-7f68-11f1-b891-fd5b30971458_000094_80e3c8d74d4e",
+        "doc_id": "f744e5d0-7f68-11f1-b891-fd5b30971458",
+        "so_ky_hieu": "31/2026/NQ-CP",
+        "title": "Nghị quyết số 31/2026/NQ-CP Về các cơ chế, chính sách đặc thù nhằm đẩy nhanh tiến độ xử lý, khai thác nhà, đất dôi dư sau khi sắp xếp, tinh gọn tổ chức bộ máy của hệ thống chính trị, sắp xếp đơn vị hành chính",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
-        "text": "Các quy định về cắt giảm, đơn giản hóa thủ tục hành chính, điều kiện kinh doanh dịch vụ tư vấn du học quy định tại Điều 3 và Phụ lục VI ban hành kèm theo Nghị quyết này:"
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục\n(Kèm theo Nghị quyết số 31/2026/NQ-CP ngày 24 tháng 6 năm 2026 của Chính phủ)"
       },
       {
         "rank": 3,
-        "score": 0.7038,
-        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000009_07b373131906",
-        "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
-        "so_ky_hieu": "23/2026/NQ-CP",
-        "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo\"}}",
-        "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với hoạt động giáo dục nghề nghiệp quy định tại Phụ lục VII ban hành kèm theo Nghị quyết này."
-      },
-      {
-        "rank": 4,
-        "score": 0.6967,
-        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000007_3bcc26a999e1",
-        "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
-        "so_ky_hieu": "23/2026/NQ-CP",
-        "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo\"}}",
-        "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với hoạt động của cơ sở giáo dục thường xuyên, cơ sở giáo dục khác theo quy định tại Phụ lục V ban hành kèm theo Nghị quyết này."
-      },
-      {
-        "rank": 5,
-        "score": 0.6872,
+        "score": 0.6855,
         "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000004_66eec06ccebd",
         "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
         "so_ky_hieu": "23/2026/NQ-CP",
@@ -124,32 +99,44 @@
         "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với hoạt động của cơ sở giáo dục phổ thông theo quy định tại Phụ lục II ban hành kèm theo Nghị quyết này."
       },
       {
-        "rank": 6,
-        "score": 0.6801,
-        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000006_7423c81ab93a",
+        "rank": 4,
+        "score": 0.6789,
+        "chunk_id": "fa874660-6ddf-11f1-be17-b3c4e7a48cd9_000167_1eb03276e596",
+        "doc_id": "fa874660-6ddf-11f1-be17-b3c4e7a48cd9",
+        "so_ky_hieu": "66.13/2026/NQ-CP",
+        "title": "Nghị quyết số 66.13/2026/NQ-CP Quy định về công bố, đăng ký sản phẩm thực phẩm",
+        "tinh_trang_hieu_luc": "Ngưng hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục\n(Kèm theo Nghị quyết số 66.13 /2026/NQ-CP\nngày 26 tháng 01 năm 2026 của Chính phủ)"
+      },
+      {
+        "rank": 5,
+        "score": 0.6782,
+        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000007_3bcc26a999e1",
         "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
         "so_ky_hieu": "23/2026/NQ-CP",
         "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo\"}}",
-        "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với hoạt động của cơ sở giáo dục có vốn đầu tư nước ngoài, văn phòng đại diện giáo dục nước ngoài tại Việt Nam, phân hiệu của cơ sở giáo dục có vốn đầu tư nước ngoài theo quy định tại Phụ lục IV ban hành kèm theo Nghị quyết này."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo\"}}",
+        "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với hoạt động của cơ sở giáo dục thường xuyên, cơ sở giáo dục khác theo quy định tại Phụ lục V ban hành kèm theo Nghị quyết này."
+      },
+      {
+        "rank": 6,
+        "score": 0.6656,
+        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000008_5e2d2e932767",
+        "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
+        "so_ky_hieu": "23/2026/NQ-CP",
+        "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo\"}}",
+        "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với dịch vụ tư vấn du học theo quy định tại Phụ lục VI ban hành kèm theo Nghị quyết này."
       },
       {
         "rank": 7,
-        "score": 0.6785,
-        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000005_93a1e51ab8ed",
-        "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
-        "so_ky_hieu": "23/2026/NQ-CP",
-        "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo\"}}",
-        "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với hoạt động của cơ sở giáo dục đại học theo quy định tại Phụ lục III ban hành kèm theo Nghị quyết này."
-      },
-      {
-        "rank": 8,
-        "score": 0.671,
+        "score": 0.6643,
         "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000003_756f32b08f21",
         "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
         "so_ky_hieu": "23/2026/NQ-CP",
@@ -160,37 +147,184 @@
         "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với hoạt động của cơ sở giáo dục mầm non theo quy định tại Phụ lục I ban hành kèm theo Nghị quyết này."
       },
       {
-        "rank": 9,
-        "score": 0.6409,
-        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000001_09b62bc37f38",
+        "rank": 8,
+        "score": 0.6643,
+        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000005_93a1e51ab8ed",
         "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
         "so_ky_hieu": "23/2026/NQ-CP",
         "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
-        "text": "Nghị quyết này quy định việc cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh trong các văn bản quy phạm pháp luật do Chính phủ ban hành thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo\"}}",
+        "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với hoạt động của cơ sở giáo dục đại học theo quy định tại Phụ lục III ban hành kèm theo Nghị quyết này."
       },
       {
-        "rank": 10,
-        "score": 0.6055,
-        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000000_61701117b2ca",
-        "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
-        "so_ky_hieu": "23/2026/NQ-CP",
-        "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
+        "rank": 9,
+        "score": 0.6631,
+        "chunk_id": "7c61efd0-5e6f-11f1-9238-47ade1790244_000023_15edeb37d177",
+        "doc_id": "7c61efd0-5e6f-11f1-9238-47ade1790244",
+        "so_ky_hieu": "24/2026/NQ-CP",
+        "title": "Nghị quyết 24/2026/NQ-CP Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính, điều kiện kinh doanh lĩnh vực quốc phòng, nội vụ, tài chính, xây dựng, ngoại giao, tư pháp, ngân hàng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": null,
         "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức Chính phủ số 63/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nTheo đề nghị của Bộ trưởng Bộ Giáo dục và Đào tạo;\nChính phủ ban hành Nghị quyết về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo."
+        "text": "Phụ lục I\nDANH MỤC CÁC PHỤ LỤC KÈM THEO NGHỊ QUYẾT\n(Kèm theo Nghị quyết số 24/2026/NQ-CP\nngày 29 tháng 4 năm 2026 của Chính phủ)"
+      },
+      {
+        "rank": 10,
+        "score": 0.6613,
+        "chunk_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279_000009_07b373131906",
+        "doc_id": "0eca66b0-84a2-11f1-bd3d-d19773eea279",
+        "so_ky_hieu": "23/2026/NQ-CP",
+        "title": "Nghị quyết số 23/2026/NQ-CP Về cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Giáo dục và Đào tạo\"}}",
+        "text": "Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính và cắt giảm điều kiện kinh doanh đối với hoạt động giáo dục nghề nghiệp quy định tại Phụ lục VII ban hành kèm theo Nghị quyết này."
       }
     ]
   },
   {
     "step": 4,
+    "action": "keyword_search",
+    "reasoning": "Tìm các nội dung ghi rõ tên phụ lục (II, III, V, VI, VII) trong cùng Nghị quyết 23/2026/NQ-CP để xác định chính xác từng phụ lục áp dụng cho từng lĩnh vực giáo dục.",
+    "llm_ms": 54320,
+    "tool_ms": 230,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "phụ lục II Phụ lục III Phụ lục V Phụ lục VI Phụ lục VII Nghị quyết 23/2026/NQ-CP",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 47.7718,
+        "chunk_id": "185276_000001_b6bf26831fde",
+        "doc_id": "185276",
+        "so_ky_hieu": "39/2025/NQ-HĐND",
+        "title": "Nghị quyết số 39/2025/NQ-HĐND Ban hành Quy định Bảng giá đất lần đầu trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Ban hành kèm theo Nghị quyết này Quy định Bảng giá đất lần đầu trên địa bàn tỉnh Vĩnh Long.\"}}",
+        "text": "(Kèm theo các Phụ lục I, Phụ lục II, Phụ lục III, Phụ lục IV, Phụ lục V, Phụ lục VI, Phụ lục VII)"
+      },
+      {
+        "rank": 2,
+        "score": 45.0475,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000003_00deb279d753",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Ban hành định k hung giá rừng trên địa bàn tỉnh Thái Nguyên\"}}",
+        "text": "(Chi tiết theo các Phụ lục I, II, III, IV, V, VI, VII, VIII, IX, X kèm theo)"
+      },
+      {
+        "rank": 3,
+        "score": 38.2454,
+        "chunk_id": "185312_000004_b59278a5c706",
+        "doc_id": "185312",
+        "so_ky_hieu": "77/2025/NQ-HĐND",
+        "title": "Nghị quyết số 77/2025/NQ-HĐND Quy định về nội dung và mức chi cho các cuộc thi, liên hoan, cuộc vận động sáng tác trên lĩnh vực văn học, nghệ thuật chuyên nghiệp tổ chức trên địa bàn Thành phố Hồ Chí Minh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Nội dung chi và mức chi\"}}",
+        "text": "Nội dung chi và mức chi giải thưởng dành cho cuộc thi, liên hoan, cuộc vận động sáng tác theo Phụ lục I, II, III, IV, V, VI, VII, VIII, IX."
+      },
+      {
+        "rank": 4,
+        "score": 37.6826,
+        "chunk_id": "186479_000069_a4b85b085a5d",
+        "doc_id": "186479",
+        "so_ky_hieu": "64/2025/TT-NHNN",
+        "title": "Thông tư số 64/2025/TT-NHNN sửa đổi, bổ sung một số điều của Thông tư số 19/2025/TT-NHNN của Thống đốc Ngân hàng Nhà nước Việt Nam quy định về mạng lưới hoạt động của tổ chức tài chính vi mô",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung nội dung phần căn cứ, phụ lục kèm theo Thông tư số 19/2025/TT-NHNN\"}}",
+        "text": "Bổ sung các Phụ lục II, III, IV, V, VI, VII ban hành kèm theo Thông tư này."
+      },
+      {
+        "rank": 5,
+        "score": 37.1521,
+        "chunk_id": "418ab680-6e1e-11f1-9104-a1cc5bcfbef9_000006_0df0b32eeba6",
+        "doc_id": "418ab680-6e1e-11f1-9104-a1cc5bcfbef9",
+        "so_ky_hieu": "21/2026/QH16",
+        "title": "Nghị quyết số 21/2026/QH16 Bổ sung dự toán thu ngân sách nhà nước năm 2024 và phê chuẩn quyết toán ngân sách nhà nước năm 2024",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phê chuẩn quyết toán ngân sách nhà nước năm 2024\"}}",
+        "text": "Tổng mức vay của ngân sách nhà nước để bù đắp bội chi và trả nợ gốc là 611.200 tỷ đồng (sáu trăm mười một nghìn, hai trăm tỷ đồng).\n(Kèm theo các Phụ lục l, II, III, IV, V, VI, VII, VIII, IX, X, XI, XII)"
+      },
+      {
+        "rank": 6,
+        "score": 36.9302,
+        "chunk_id": "182542_000039_672ecc221493",
+        "doc_id": "182542",
+        "so_ky_hieu": "26/2025/TT-BXD",
+        "title": "Thông tư số 26/2025/TT-BXD Sửa đổi, bổ sung một số điều của Thông tư số 37/2023/TT-BGTVT ngày 13 tháng 12 năm 2023 của Bộ trưởng Bộ Giao thông vận tải về quản lý hoạt động vận tải đường bộ qua biên giới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Phụ lục ban hành kèm theo Thông tư\"}}",
+        "text": "Thay thế Phụ lục II, Phụ lục III, Phụ lục VII, Phụ lục VIII, Phụ lục IX, Phụ lục X, Phụ lục XI, Phụ lục XII, Phụ lục XIII, Phụ lục XVIII ban hành kèm theo Thông tư số 37/2023/TT-BGTVT ngày 13 tháng 12 năm 2023 của Bộ trưởng Bộ Giao thông vận tải tương ứng bằng Phụ lục I, Phụ lục II, Phụ lục III, Phụ lục IV, Phụ lục V, Phụ lục VI, Phụ lục VII, Phụ lục VIII, Phụ lục IX, Phụ lục X ban hành kèm theo Thông tư này."
+      },
+      {
+        "rank": 7,
+        "score": 35.8515,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000001_338062c0811a",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}}",
+        "text": "Phạm vi điều chỉnh\nQuyết định này quy định khung giá rừng để định giá rừng đối với rừng đặc dụng, rừng phòng hộ và rừng sản xuất thuộc sở hữu toàn dân trên địa bàn tỉnh Thái Nguyên (các xã thuộc tỉnh Thái Nguyên tại Phụ lục I, II, III, IV, V, VI, VII, XII, IX, X Điều 2 Quyết định này)."
+      },
+      {
+        "rank": 8,
+        "score": 35.848,
+        "chunk_id": "201502c0-62d5-11f1-8ba3-1b06b67acaa2_000018_bff6e116bdf4",
+        "doc_id": "201502c0-62d5-11f1-8ba3-1b06b67acaa2",
+        "so_ky_hieu": "74/2026/QĐ-UBND",
+        "title": "Quyết định 74/2026/QĐ-UBND Ban hành Quy định phân cấp quản lý, khai thác công trình thủy lợi trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp khai thác công trình thủy lợi\"}, \"tiêu_đề\": \"PHÂN CẤP QUẢN LÝ, KHAI THÁC CÔNG TRÌNH THỦY LỢI\"}}",
+        "text": "Đơn vị sự nghiệp công lập thuộc xã, Tổ chức thủy lợi cơ sở khai thác các công trình thủy lợi trên địa bàn do Ủy ban nhân dân cấp xã giao.\n(Chi tiết có Phụ lục I, II, III, IV, V, VI, VII ban hành kèm theo Quy định này)"
+      },
+      {
+        "rank": 9,
+        "score": 35.2577,
+        "chunk_id": "5d19a810-6569-11f1-8f3f-d7244cf04422_000952_c2ff2d3ae631",
+        "doc_id": "5d19a810-6569-11f1-8f3f-d7244cf04422",
+        "so_ky_hieu": "114/2026/QĐ-UBND",
+        "title": "Quyết định số 114/2026/QĐ-UBND Ban hành Định mức kinh tế kỹ thuật về khuyến nông trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "I.\nII.\nIII.\nIV.\nV.\nVI.\nVII.\nI.\nI.\nII.\nIII.\nIV.\nV.\nVI.\nVII. ĐỊNH MỨC KINH TẾ KỸ THUẬT KHAI THÁC/CHẾ BIẾN\n1. LƯỚI RÊ HỖN HỢP - Mã sản phẩm: TS3711\nQuy mô: Áp dụng cho 01 tàu\na) Định mức lao động"
+      },
+      {
+        "rank": 10,
+        "score": 34.6343,
+        "chunk_id": "178927_000024_acabcf0c93dd",
+        "doc_id": "178927",
+        "so_ky_hieu": "07/2025/TT-BKHCN",
+        "title": "Thông tư số 07/2025/TT-BKHCN Quy định về phân cấp, phân định thẩm quyền khi tổ chức chính quyền địa phương 02 cấp trong lĩnh vực tiêu chuẩn, đo lường, chất lượng thuộc phạm vi quản lý nhà nước của Bộ Khoa học và Công nghệ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Cấp Giấy xác nhận đủ điều kiện tư vấn, đánh giá Hệ thống quản lý chất lượng theo Tiêu chuẩn quốc gia TCVN ISO 9001 đối với cơ quan, tổ chức thuộc hệ thống hành chính nhà nước cho tổ chức tư vấn, chuyên gia tư vấn độc lập, tổ chức chứng nhận; cấp bổ sung thẻ chuyên gia tư vấn, thẻ chuyên gia đánh giá cho tổ chức tư vấn, tổ chức chứng nhận; cấp Giấy xác nhận đủ điều kiện đào tạo về tư vấn, đánh giá Hệ thống quản lý chất lượng theo tiêu chuẩn quốc gia TCVN ISO 9001 cho chuyên gia tư vấn, đánh giá thực hiện tư vấn, đánh giá tại cơ quan, tổ chức thuộc hệ thống hành chính nhà nước\"}, \"tiêu_đề\": \"PHÂN CẤP TRONG LĨNH VỰC TIÊU CHUẨN ĐO LƯỜNG CHẤT LƯỢNG\"}}",
+        "text": "Trình tự, thủ tục thực hiện quy định tại khoản 1 Điều này theo phần B Mục II, III, IV, V, VI, VII Phụ lục ban hành kèm theo Thông tư này."
+      }
+    ]
+  },
+  {
+    "step": 5,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 4877,
-    "reasoning": "Đã tìm thấy đầy đủ các phụ lục được quy định trong Nghị quyết 23/2026/NQ-CP: Phụ lục I (mầm non), Phụ lục II (phổ thông), Phụ lục III (đại học), Phụ lục IV (cơ sở có vốn đầu tư nước ngoài), Phụ lục V (cơ sở giáo dục thường xuyên/khác), Phụ lục VI (dịch vụ tư vấn du học), Phụ lục VII (giáo dục nghề nghiệp). Cần trả lời câu hỏi chính xác."
+    "llm_ms": 12125,
+    "reasoning": "Tìm thấy 7 phụ lục (I đến VII) trong nội dung chunks của Nghị quyết 23/2026/NQ-CP, phù hợp với yêu cầu. Cần tổng hợp kết quả và trả lời theo định dạng final."
   }
 ]

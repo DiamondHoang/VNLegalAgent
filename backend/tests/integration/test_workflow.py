@@ -67,7 +67,7 @@ def _world(**over: Any) -> dict[str, Any]:
     chunks = [make_chunk("c1", "D1", TEXT), make_chunk("c2", "D3", "Nội dung khác")]
     world: dict[str, Any] = {
         "documents": FakeDocumentStore(docs, chunks),
-        "semantic": FakeSemanticStore([cand("c1", "D1", 1, 0.9)], [cand("c1", "D1", 1, 5.0)]),
+        "semantic": FakeSemanticStore([cand("c1", "D1", 1, 0.9)]),
         "relationships": FakeRelationshipStore({}),
     }
     return world | over
@@ -142,7 +142,7 @@ async def test_document_route_finds_unique_document_then_scoped_retrieval() -> N
         action=DocumentRetrievalAction.FIND_DOCUMENTS, so_ky_hieu="05/2021"
     )
     store = FakeDocumentStore([make_doc("D3", "05/2021")], [make_chunk("c1", "D3", TEXT)])
-    sem = FakeSemanticStore([cand("c1", "D3", 1, 0.9)], [])
+    sem = FakeSemanticStore([cand("c1", "D3", 1, 0.9)])
     llm = ScriptedLlm(_plan("LEGAL_DOCUMENT_RETRIEVAL"), extraction, GOOD_DRAFT)
     detail = await run_query(
         _deps(llm, runs, documents=store, semantic=sem), "Nghị định 05/2021 quy định thử việc?"
@@ -174,7 +174,7 @@ async def test_incomplete_date_in_question_does_not_stop_the_run() -> None:
 async def test_no_evidence_is_failed_with_no_grounded_answer_and_skips_answer_llm() -> None:
     runs = MemoryRunStore()
     llm = ScriptedLlm(_plan("HYBRID_RETRIEVAL"), _RewrittenQuery(query="câu tìm kiếm viết lại"))
-    deps = _deps(llm, runs, semantic=FakeSemanticStore([], []))
+    deps = _deps(llm, runs, semantic=FakeSemanticStore([]))
     detail = await run_query(deps, "câu hỏi không có nguồn")
     assert detail.status == "failed" and detail.confidence is None
     assert detail.answer is not None and detail.answer.answer is None
@@ -200,7 +200,7 @@ async def test_infrastructure_failure_is_failed_with_blocking_diagnostic_never_a
             raise ConnectionError("qdrant down")
 
     runs = MemoryRunStore()
-    deps = _deps(ScriptedLlm(_plan("HYBRID_RETRIEVAL")), runs, semantic=Down([], []))
+    deps = _deps(ScriptedLlm(_plan("HYBRID_RETRIEVAL")), runs, semantic=Down([]))
     detail = await run_query(deps, "q")
     assert detail.status == "failed" and detail.answer is None
     assert any(d.blocking and d.code == "ConnectionError" for d in detail.diagnostics)
@@ -293,7 +293,7 @@ def _chain_world(c_start: str = "2026-01-01") -> dict[str, Any]:
     tree = RelationshipTree(document_id="A", affected_by=[node("B", [node("C", [])])])
     return {
         "documents": FakeDocumentStore(docs, chunks),
-        "semantic": FakeSemanticStore([cand("cA", "A", 1, 0.9)], []),
+        "semantic": FakeSemanticStore([cand("cA", "A", 1, 0.9)]),
         "relationships": FakeRelationshipStore({"A": tree}),
     }
 

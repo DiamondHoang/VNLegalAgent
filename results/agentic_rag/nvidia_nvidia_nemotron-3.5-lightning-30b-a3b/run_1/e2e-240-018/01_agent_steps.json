@@ -2,34 +2,50 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản về từ chối cấp ý kiến pháp lý của Bộ Tư pháp để xác định quy định về thời gian thông báo.",
-    "llm_ms": 2543,
-    "tool_ms": 19,
-    "error": null,
+    "reasoning": "Tìm các văn bản về từ chối cấp ý kiến pháp lý của Bộ Tư pháp để xác định thời gian thông báo.",
+    "llm_ms": 11012,
+    "tool_ms": 6,
+    "error": "ValueError: UndefinedColumnError: column \"content\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%ý kiến pháp lý%' AND (title ILIKE '%từ chối%' OR title ILIKE '%thông báo%') ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%ý kiến pháp lý%' AND (title ILIKE '%từ chối%' OR content ILIKE '%từ chối%') ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
-    "observation": [],
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-10-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Bộ Tư pháp phải thông báo bằng văn bản về việc từ chối cấp ý kiến pháp lý trong bao lâu kể từ khi nhận hồ sơ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
+    "action": "sql_query",
+    "reasoning": "Cột content không tồn tại trong bảng documents, nội dung nằm ở document_chunks.content_text. Cần sửa câu truy vấn JOIN bảng document_chunks để tìm văn bản ý kiến pháp lý từ chối.",
+    "llm_ms": 17857,
+    "tool_ms": 39,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.loai_van_ban ILIKE '%ý kiến pháp lý%' AND (d.title ILIKE '%từ chối%' OR c.content_text ILIKE '%từ chối%') ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
     "action": "semantic_search",
-    "reasoning": "Bước 1 tìm theo tiêu đề nhưng không kết quả. Cần tìm nội dung về 'từ chối ý kiến pháp lý' và 'thông báo' trong nội dung văn bản.",
-    "llm_ms": 768,
-    "tool_ms": 338,
+    "reasoning": "",
+    "llm_ms": 17164,
+    "tool_ms": 648,
     "error": null,
     "args": {
       "sql": null,
-      "query": "từ chối ý kiến pháp lý thông báo",
+      "query": "Bộ Tư pháp từ chối cấp ý kiến pháp lý thông báo văn bản",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6509,
+        "score": 0.6377,
         "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000024_033f6187f199",
         "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
         "so_ky_hieu": "324/2026/NĐ-CP",
@@ -41,7 +57,7 @@
       },
       {
         "rank": 2,
-        "score": 0.6459,
+        "score": 0.6364,
         "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000019_a9bb85afefb5",
         "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
         "so_ky_hieu": "324/2026/NĐ-CP",
@@ -53,67 +69,31 @@
       },
       {
         "rank": 3,
-        "score": 0.5999,
-        "chunk_id": "185667_000305_ccb965aa2cd3",
-        "doc_id": "185667",
-        "so_ky_hieu": "357/2025/NĐ-CP",
-        "title": "Nghị định số 357/2025/NĐ-CP về xây dựng và quản lý hệ thống thông tin, cơ sở dữ liệu về nhà ở và thị trường bất động sản",
+        "score": 0.5312,
+        "chunk_id": "ed476ba0-9798-11f1-b209-f72b607e0b30_000053_e27a71ad6d6a",
+        "doc_id": "ed476ba0-9798-11f1-b209-f72b607e0b30",
+        "so_ky_hieu": "95/2026/TT-BQP",
+        "title": "THÔNG TƯ SỐ 95/2026/TT-BQP QUY ĐỊNH TIẾP CÔNG DÂN TRONG BỘ QUỐC PHÒNG",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 39\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trách nhiệm và quyền hạn của các tổ chức, cá nhân\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
-        "text": "Từ chối yêu cầu chia sẻ, cung cấp thông tin, dữ liệu trái với quy định của Nghị định này và các quy định của pháp luật khác có liên quan;"
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thanh tra Bộ Quốc phòng\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Chủ trì, phối hợp với các cơ quan liên quan báo cáo, tham mưu, đề xuất với Bộ trưởng Bộ Quốc phòng ban hành văn bản từ chối tiếp công dân đối với các trường hợp công dân khiếu nại, tố cáo, kiến nghị, phản ánh các vụ việc đã được giải quyết đúng quy định của pháp luật nhưng vẫn cố tình khiếu nại, tố cáo, kiến nghị, phản ánh phức tạp, kéo dài."
       },
       {
         "rank": 4,
-        "score": 0.5959,
-        "chunk_id": "183715_000151_1762070944e4",
-        "doc_id": "183715",
-        "so_ky_hieu": "38/2025/TT-NHNN",
-        "title": "Thông tư số 38/2025/TT-NHNN Ban hành Quy chế kiểm soát nội bộ, kiểm toán nội bộ\nNgân hàng Nhà nước Việt Nam",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trách nhiệm, quyền hạn của đơn vị được kiểm toán\"}, \"tiêu_đề\": \"KIỂM TOÁN NỘI BỘ\"}}",
-        "text": "Từ chối cung cấp thông tin, tài liệu không liên quan đến nội dung kiểm toán;"
+        "score": 0.5306,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000025_87a02a4eba51",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Sửa đổi, bổ sung Điều 11 như sau:\n“ Điều 11. Đề nghị cấp ý kiến pháp lý\nSau khi văn bản được xem xét cấp ý kiến pháp lý đã được ký, phê duyệt hoặc phê chuẩn, cơ quan, tổ chức có nhu cầu gửi 01 bộ hồ sơ đề nghị cấp ý kiến pháp lý theo quy định tại Điều 12 Nghị định này đến Bộ Tư pháp. Hồ sơ được gửi bằng bản điện tử hoặc bản giấy. Trường hợp hồ sơ yêu cầu cấp ý kiến pháp lý có nội dung thuộc phạm vi bí mật nhà nước hoặc hệ thống thông tin chưa đáp ứng việc gửi, tiếp nhận bản điện tử hoặc trong thời gian hệ thống thông tin gặp sự cố thì hồ sơ được gửi bằng bản giấy.”."
       },
       {
         "rank": 5,
-        "score": 0.593,
-        "chunk_id": "82f93220-a124-11f1-93c2-436189f63616_000098_4321ec36ed79",
-        "doc_id": "82f93220-a124-11f1-93c2-436189f63616",
-        "so_ky_hieu": "119/2026/QĐ-UBND",
-        "title": "QUYẾT ĐỊNH SỐ 119/2026/QĐ-UBND QUY ĐỊNH TIÊU CHÍ, ĐIỀU KIỆN VÀ TỔ CHỨC THỰC HIỆN CHÍNH SÁCH KHUYẾN KHÍCH, HỖ TRỢ CÁ NHÂN, TỔ CHỨC BẢO VỆ VÀ PHÁT HUY GIÁ TRỊ KHU VỰC CÓ GIÁ TRỊ VĂN HÓA, LỊCH SỬ; CÔNG TRÌNH KIẾN TRÚC CÓ GIÁ TRỊ TRÊN ĐỊA BÀN THÀNH PHỐ HÀ NỘI",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Từ chối tiếp nhận hồ sơ đề xuất hỗ trợ\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC XÂY DỰNG DANH MỤC, THẨM ĐỊNH, PHÊ DUYỆT VÀ TỔ CHỨC THỰC HIỆN HỖ TRỢ\"}}",
-        "text": "Thông tin, tài liệu cung cấp không trung thực, có dấu hiệu gian lận."
-      },
-      {
-        "rank": 6,
-        "score": 0.589,
-        "chunk_id": "179987_000267_c4893bcd9df5",
-        "doc_id": "179987",
-        "so_ky_hieu": "70/2025/QH15",
-        "title": "Luật Sửa đổi, bổ sung một số điều của Luật Tiêu chuẩn và Quy chuẩn kỹ thuật số 70/2025/QH15",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 52\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của tổ chức đánh giá sự phù hợp\"}}",
-        "text": "Từ chối cung cấp thông tin, số liệu, kết quả đánh giá sự phù hợp cho bên thứ ba, trừ trường hợp được cơ quan nhà nước có thẩm quyền yêu cầu theo quy định của pháp luật;"
-      },
-      {
-        "rank": 7,
-        "score": 0.5856,
-        "chunk_id": "182763_000050_afdb598f8c07",
-        "doc_id": "182763",
-        "so_ky_hieu": "217/2025/NĐ-CP",
-        "title": "Nghị định số 217/2025/NĐ-CP Về hoạt động kiểm tra chuyên ngành",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quyền, nghĩa vụ của đối tượng kiểm tra\"}, \"tiêu_đề\": \"THẨM QUYỀN KIỂM TRA CHUYÊN NGÀNH; NHIỆM VỤ,\"}}",
-        "text": "Từ chối cung cấp thông tin, tài liệu, sản phẩm, hàng hóa, dịch vụ không liên quan đến nội dung kiểm tra chuyên ngành;"
-      },
-      {
-        "rank": 8,
-        "score": 0.5831,
+        "score": 0.5267,
         "chunk_id": "82f93220-a124-11f1-93c2-436189f63616_000099_ae4096b0dc62",
         "doc_id": "82f93220-a124-11f1-93c2-436189f63616",
         "so_ky_hieu": "119/2026/QĐ-UBND",
@@ -124,37 +104,73 @@
         "text": "Trường hợp từ chối, cơ quan tiếp nhận phải thông báo bằng văn bản (hoặc qua hệ thống dịch vụ công) nêu rõ lý do để tổ chức, cá nhân biết và hoàn thiện khi đủ điều kiện."
       },
       {
-        "rank": 9,
-        "score": 0.581,
-        "chunk_id": "1e211f50-9c2b-11f1-9386-8f5c2a961c86_000048_3656171c5008",
-        "doc_id": "1e211f50-9c2b-11f1-9386-8f5c2a961c86",
-        "so_ky_hieu": "123/2026/QĐ-UBND",
-        "title": "Quyết định số 123/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động của Quỹ Hỗ trợ phát triển Hợp tác xã tỉnh Tây Ninh",
+        "rank": 6,
+        "score": 0.5189,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000078_0dc66a463efb",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Trường hợp phát hiện nội dung hồ sơ đề nghị cấp ý kiến pháp lý chưa phù hợp với quy định của pháp luật tại thời điểm nộp hồ sơ, Bộ Tư pháp có Công văn đề nghị cơ quan, tổ chức yêu cầu cấp ý kiến pháp lý chỉnh lý hoặc làm rõ nội dung hồ sơ trong thời hạn 05 ngày làm việc, kể từ ngày nhận đủ hồ sơ yêu cầu cấp ý kiến pháp lý.\nTrường hợp hồ sơ yêu cầu cấp ý kiến pháp lý có nội dung phức tạp, thời hạn Bộ Tư pháp có Công văn yêu cầu chỉnh lý hoặc làm rõ nội dung hồ sơ có thể kéo dài nhưng không quá 10 ngày làm việc kể từ ngày nhận đủ hồ sơ yêu cầu cấp ý kiến pháp lý."
+      },
+      {
+        "rank": 7,
+        "score": 0.5164,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000063_1c41ffa6b575",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Văn bản của Chính phủ hoặc Thủ tướng Chính phủ phân công Bộ Tư pháp cấp ý kiến pháp lý;"
+      },
+      {
+        "rank": 8,
+        "score": 0.5153,
+        "chunk_id": "179389_000020_4cafe888966d",
+        "doc_id": "179389",
+        "so_ky_hieu": "190/2025/NĐ-CP",
+        "title": "Nghị định số 190/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 118/2021/NĐ-CP ngày 23 tháng 12 năm 2021 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Xử lý vi phạm hành chính được sửa đổi, bổ sung theo Nghị định số 68/2025/NĐ-CP ngày 18 tháng 3 năm 2025 của Chính phủ và Nghị định số 120/2021/NĐ-CP ngày 24 tháng 12 năm 2021 của Chính phủ quy định chế độ áp dụng biện pháp xử lý hành chính giáo dục tại xã, phường, thị trấn",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Trách nhiệm và quyền hạn của Quỹ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Được từ chối mọi yêu cầu của cá nhân hay tổ chức về việc cung cấp thông tin và các nguồn lực của Quỹ nếu yêu cầu đó trái với quy định của pháp luật và trái với Điều lệ này."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 118/2021/NĐ-CP ngày 23 tháng 12 năm 2021 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Xử lý vi phạm hành chính được sửa đổi, bổ sung theo Nghị định số 68/2025/NĐ-CP ngày 18 tháng 3 năm 2025 của Chính phủ\"}}",
+        "text": "Trường hợp cá nhân, đại diện tổ chức bị xử phạt từ chối nhận, thì người có thẩm quyền lập biên bản về việc không nhận quyết định, có chữ ký xác nhận của đại diện chính quyền cấp xã tại nơi giao hoặc của người chứng kiến xác nhận việc cá nhân, tổ chức không nhận quyết định."
+      },
+      {
+        "rank": 9,
+        "score": 0.5145,
+        "chunk_id": "82f93220-a124-11f1-93c2-436189f63616_000098_4321ec36ed79",
+        "doc_id": "82f93220-a124-11f1-93c2-436189f63616",
+        "so_ky_hieu": "119/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 119/2026/QĐ-UBND QUY ĐỊNH TIÊU CHÍ, ĐIỀU KIỆN VÀ TỔ CHỨC THỰC HIỆN CHÍNH SÁCH KHUYẾN KHÍCH, HỖ TRỢ CÁ NHÂN, TỔ CHỨC BẢO VỆ VÀ PHÁT HUY GIÁ TRỊ KHU VỰC CÓ GIÁ TRỊ VĂN HÓA, LỊCH SỬ; CÔNG TRÌNH KIẾN TRÚC CÓ GIÁ TRỊ TRÊN ĐỊA BÀN THÀNH PHỐ HÀ NỘI",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Từ chối tiếp nhận hồ sơ đề xuất hỗ trợ\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC XÂY DỰNG DANH MỤC, THẨM ĐỊNH, PHÊ DUYỆT VÀ TỔ CHỨC THỰC HIỆN HỖ TRỢ\"}}",
+        "text": "Thông tin, tài liệu cung cấp không trung thực, có dấu hiệu gian lận."
       },
       {
         "rank": 10,
-        "score": 0.5745,
-        "chunk_id": "184664_000067_7e01a6ef64a5",
-        "doc_id": "184664",
-        "so_ky_hieu": "152/2025/QĐ-UBND",
-        "title": "Quyết định số 152/2025/QĐ-UBND Ban hành Quy chế quản lý, vận hành, sử dụng Hệ thống thông tin báo cáo tỉnh Đồng Tháp",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Phân quyền tài khoản\"}, \"tiêu_đề\": \"QUẢN LÝ, VẬN HÀNH VÀ SỬ DỤNG HỆ THỐNG THÔNG TIN BÁO CÁO\"}}",
-        "text": "Phê duyệt và từ chối phê duyệt số liệu báo cáo từ các đơn vị gửi;"
+        "score": 0.5139,
+        "chunk_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd_000076_a8d08b9eb2d2",
+        "doc_id": "400a41e0-9d4e-11f1-a814-6d6dfb3980dd",
+        "so_ky_hieu": "324/2026/NĐ-CP",
+        "title": "Nghị định số 324/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 51/2015/NĐ-CP ngày 26 tháng 5 năm 2015 của Chính phủ về cấp ý kiến pháp lý\"}}",
+        "text": "Hồ sơ được gửi bằng bản điện tử hoặc bản giấy. Trường hợp hồ sơ có nội dung thuộc phạm vi bí mật nhà nước hoặc hệ thống thông tin chưa đáp ứng việc gửi, tiếp nhận bản điện tử hoặc trong thời gian hệ thống thông tin gặp sự cố thì hồ sơ được gửi bằng bản giấy.”."
       }
     ]
   },
   {
-    "step": 3,
+    "step": 4,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 1544,
-    "reasoning": "Tìm thấy Nghị định 324/2026/NĐ-CP quy định thời hạn 05 ngày làm việc kể từ ngày nhận hồ sơ để thông báo từ chối. Ngày 2026-10-01 sau 5 ngày làm việc vẫn trong hiệu lực (chưa hết)."
+    "llm_ms": 19906,
+    "reasoning": "Tìm thấy Nghị định 324/2026/NĐ-CP sửa đổi Điều 8 quy định về từ chối cấp ý kiến pháp lý. Câu trả lời chính xác từ đoạn text: 'trong thời hạn 05 ngày làm việc kể từ ngày nhận hồ sơ, Bộ Tư pháp thông báo bằng văn bản về việc từ chối cấp ý kiến pháp lý'. Tình trạng hiệu lực tại 2026-10-01 là 'Chưa có hiệu lực'."
   }
 ]

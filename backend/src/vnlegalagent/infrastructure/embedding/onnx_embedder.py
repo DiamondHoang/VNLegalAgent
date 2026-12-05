@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
+from numpy.typing import NDArray
 from tokenizers import Tokenizer
 
 DEFAULT_MAX_LENGTH = 512
@@ -19,7 +20,7 @@ def load_session_and_tokenizer(
     return session, tokenizer
 
 
-def encode_batch(tokenizer: Tokenizer, texts: list[str]) -> dict[str, np.ndarray]:
+def encode_batch(tokenizer: Tokenizer, texts: list[str]) -> dict[str, NDArray[np.int64]]:
     enc = tokenizer.encode_batch(texts)
     width = max(len(e.ids) for e in enc)
     pad = tokenizer.token_to_id("<pad>") or 0

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol
 
 from pydantic import BaseModel, Field
 
+from vnlegalagent.agents.hybrid_retrieval.parent_context import ClauseReader, parent_contexts
+from vnlegalagent.agents.hybrid_retrieval.rerank import build_rerank_text
 from vnlegalagent.contracts.agents import (
     SemanticCandidate,
     SemanticCandidates,
@@ -15,23 +18,37 @@ from vnlegalagent.ports.reranker import Reranker
 from vnlegalagent.ports.semantic_store import SemanticStore
 
 
+class LexicalSearch(Protocol):
+    """Phần của `Bm25LexicalStore` mà `hybrid_search` cần."""
+
+    def available(self) -> bool: ...
+
+    async def search(
+        self, query: str, *, doc_ids: list[str] | None = ..., top_k: int = ...
+    ) -> SemanticCandidates: ...
+
+
 @dataclass(frozen=True)
 class HybridConfig:
-    """Phương án truy xuất; các giá trị thử nghiệm nằm trong `config/options.yaml` (T066)."""
+    """Phương án truy xuất; giá trị mặc định là cấu hình đã chốt."""
 
-    candidate_depth: int = 50
-    rrf_k: int = 60
+    # Cấu hình đã chốt: dense(200) + BM25(200) -> RRF 1:1, k=20 -> cross-encoder 200.
+    # Quét 1000 câu gold, MRR@10, kênh BM25 store có tên văn bản:
+    # 1:1 k=20 đạt 0,378; 1:0,25 k=60 đạt 0,333.
+    candidate_depth: int = 200  # số ứng viên mỗi kênh trước khi hợp nhất (không phải top_k)
+    rrf_k: int = 20  # hằng số làm trơn của RRF (không phải số chunk)
     dense_weight: float = 1.0
-    sparse_weight: float = 0.25  # BM25 thật; 0,25 cho MRR@10 cao nhất trong bảng so sánh
+    lexical_weight: float = 1.0  # trọng số kênh từ khóa (BM25 store)
     use_rerank: bool = True
-    rerank_pool: int = (
-        10  # số ứng viên đầu sau RRF được cross-encoder chấm lại (10 cho MRR@10 cao nhất)
-    )
+    rerank_pool: int = 200  # số ứng viên đầu sau RRF được cross-encoder chấm lại
 
 
 class HybridResult(BaseModel):
     candidates: SemanticCandidates
     missing_chunk_ids: list[str] = Field(default_factory=list)  # con trỏ không hydrate được
+    # Hạng sau RRF, TRƯỚC rerank (cùng độ dài `top_k`): để test tách lỗi truy hồi khỏi lỗi rerank.
+    # `exclude=True`: không đưa vào payload trả cho agent/LLM.
+    pre_rerank: SemanticCandidates | None = Field(default=None, exclude=True)
 
 
 def _rrf(
@@ -65,7 +82,9 @@ async def hybrid_search(
     documents: DocumentStore,
     reranker: Reranker | None,
     config: HybridConfig,
+    lexical: LexicalSearch | None = None,
 ) -> HybridResult:
+    """`lexical` là kênh BM25 (`Bm25LexicalStore`, có tên văn bản). `None` chỉ dùng trong test: chạy dense một kênh."""
     if request.doc_ids is not None and not request.doc_ids:
         return HybridResult(
             candidates=SemanticCandidates(matches=[])
@@ -75,11 +94,18 @@ async def hybrid_search(
     dense = await store.dense_search(vector, doc_ids=request.doc_ids, limit=config.candidate_depth)
     if request.min_score is not None:  # ngưỡng cosine chỉ áp cho nhánh dense, không áp vào RRF
         dense = [c for c in dense if c.score >= request.min_score]
-    sparse = await store.sparse_search(
-        request.query, doc_ids=request.doc_ids, limit=config.candidate_depth
-    )
-    fused = _rrf([(config.dense_weight, dense), (config.sparse_weight, sparse)], config.rrf_k)
+    keyword: list[SemanticCandidate] = []
+    if lexical is not None:
+        if not lexical.available():  # thiếu chỉ mục thì báo lỗi, không lặng lẽ chạy một kênh
+            raise RuntimeError("Chưa có chỉ mục BM25: chạy `python scripts/load_all.py`")
+        keyword = (
+            await lexical.search(
+                request.query, doc_ids=request.doc_ids, top_k=config.candidate_depth
+            )
+        ).matches
+    fused = _rrf([(config.dense_weight, dense), (config.lexical_weight, keyword)], config.rrf_k)
 
+    rrf_order = fused
     missing: list[str] = []
     if config.use_rerank and reranker is not None and fused:
         pool = fused[: config.rerank_pool]
@@ -89,8 +115,28 @@ async def hybrid_search(
         missing = [c.chunk_id for c, _ in pool if c.chunk_id not in chunks]
         pool = [(c, s) for c, s in pool if c.chunk_id in chunks]
         if pool:
+            found = [chunks[c.chunk_id] for c, _ in pool]
+            titles = {
+                d.id: d.title
+                for d in await documents.get_documents_by_ids(sorted({c.doc_id for c in found}))
+                if d.title
+            }
+            contexts = (
+                await parent_contexts(found, documents)
+                if isinstance(documents, ClauseReader)
+                else {}
+            )
+            # Chuỗi đã đo: <tên văn bản> › <nguyên văn>⟦điều: …⟧ (xem rerank.py).
             scores = await reranker.rerank(
-                request.query, [chunks[c.chunk_id].content_text for c, _ in pool]
+                request.query,
+                [
+                    build_rerank_text(
+                        chunks[c.chunk_id],
+                        doc_title=titles.get(c.doc_id),
+                        parent_context=contexts.get(c.chunk_id),
+                    )
+                    for c, _ in pool
+                ],
             )
             head = sorted(
                 ((c, sc) for (c, _), sc in zip(pool, scores, strict=True)), key=lambda r: -r[1]
@@ -101,4 +147,5 @@ async def hybrid_search(
     return HybridResult(
         candidates=SemanticCandidates(matches=_renumber(fused[: request.top_k])),
         missing_chunk_ids=missing,
+        pre_rerank=SemanticCandidates(matches=_renumber(rrf_order[: request.top_k])),
     )

@@ -1,32 +1,37 @@
 [
   {
     "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về lưu giữ chất thải rắn y tế tại thành phố Hải Phòng, ưu tiên tìm theo từ khóa 'Hải Phòng' và 'chất thải rắn y tế'.",
+    "llm_ms": 116537,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE title ILIKE '%Hải Phòng%' AND (title ILIKE '%chất thải rắn%' OR title ILIKE '%thải rắn y tế%') ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Hải Phòng, khu vực lưu giữ chất thải rắn y tế nguy hại và khu vực lưu giữ chất thải rắn tái chế, chất thải rắn y tế thông thường phải đáp ứng yêu cầu gì?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
     "action": "semantic_search",
-    "reasoning": "Tìm các văn bản quy định về khu vực lưu giữ chất thải rắn y tế tại thành phố Hải Phòng",
-    "llm_ms": 1000,
-    "tool_ms": 271,
+    "reasoning": "Tìm các văn bản liên quan đến nội dung yêu cầu qua ngữ nghĩa",
+    "llm_ms": 117012,
+    "tool_ms": 359,
     "error": null,
     "args": {
       "sql": null,
-      "query": "chất thải rắn y tế nguy hại khu vực lưu giữ Hải Phòng",
+      "query": "Hải Phòng chất thải rắn y tế nguy hại khu vực lưu giữ",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.613,
-        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000080_03c3c465fc1e",
-        "doc_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Ngãi",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Thu gom, lưu giữ, vận chuyển và xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Phạm vi, phương thức thu gom, vận chuyển chất thải rắn y tế nguy hại\nPhạm vi thu gom, vận chuyển chất thải rắn y tế nguy hại: tại các cơ sở y tế trên địa bàn tỉnh Quảng Ngãi.\nPhương thức thu gom, vận chuyển chất thải rắn y tế nguy hại: Các cơ sở có chức năng xử lý chất thải rắn y tế nguy hại được Bộ Nông nghiệp và Môi trường cấp phép và cơ sở y tế xử lý chất thải rắn y tế nguy hại tại chỗ sử dụng phương tiện, thiết bị vận chuyển chất thải rắn y tế nguy hại chuyên dụng đáp ứng các quy định của pháp luật về bảo vệ môi trường để thu gom, vận chuyển chất thải rắn y tế nguy hại từ các khu vực phát sinh về khu vực lưu giữ chất thải rắn y tế của cơ sở để xử lý."
-      },
-      {
-        "rank": 2,
-        "score": 0.5983,
+        "score": 0.6306,
         "chunk_id": "185441_000016_0dcbc87a364d",
         "doc_id": "185441",
         "so_ky_hieu": "243/2025/QĐ-UBND",
@@ -37,80 +42,20 @@
         "text": "Cơ sở thu gom, vận chuyển, xử lý chất thải rắn y tế có chức năng hoạt động trên địa bàn thành phố Hải Phòng."
       },
       {
-        "rank": 3,
-        "score": 0.5958,
-        "chunk_id": "187340_000041_c89a0454a0e8",
-        "doc_id": "187340",
-        "so_ky_hieu": "28/2026/QĐ-UBND",
-        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành quy định về thu gom, vận chuyển, xử lý chất thải y tế nguy hại và chất thải rắn y tế thông thường trên địa bàn tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm k\"}}, \"tiêu_đề\": \"Quy định về xử lý chất thải y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ THÔNG THƯỜNG VÀ CHẤT THẢI Y TẾ NGUY HẠI\"}}",
-        "text": "Cụm 11 - Bệnh viện Đa khoa khu vực Triệu Hải: Xử lý chất thải y tế nguy hại phát sinh của Bệnh viện Đa khoa khu vực Triệu Hải; Trung tâm Y tế khu vực Triệu Phong; Trung tâm Y tế khu vực Hải Lăng; Trung tâm Y tế khu vực Thạch Hãn; Trung tâm Y tế khu vực Triệu Phong (Cơ sở 2); các Trạm Y tế; phòng khám và cơ sở y tế khác trên địa bàn các xã, phường: Quảng Trị, Hải Lăng, Diên Sanh, Mỹ Thủy, Nam Hải Lăng, Vĩnh Định, Triệu Phong, Ái Từ, Triệu Bình, Triệu Cơ và Nam Cửa Việt."
-      },
-      {
-        "rank": 4,
-        "score": 0.5937,
-        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000025_5cddfcc23a47",
-        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quy định chung và nguyên tắc thu gom, vận chuyển và xử lý chất thải rắn y tế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Thiết lập và tổ chức thực hiện cụm lưu giữ chất thải y tế nguy hại tập trung tại các Bệnh viện để thu gom, lưu giữ chất thải y tế nguy hại từ các cơ sở y tế trên địa bàn tỉnh (Chi tiết danh sách các cụm lưu giữ chất thải y tế nguy hại tập trung có trong phụ lục kèm theo)."
-      },
-      {
-        "rank": 5,
-        "score": 0.5921,
-        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000046_6aa543afe607",
-        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Vận chuyển, chuyển giao, xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Khu vực lưu giữ chất thải y tế tại các cụm lưu giữ chất thải y tế nguy hại tập trung phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm a khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT. Khu vực lưu giữ chất thải y tế tại các cơ sở y tế phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm b khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT."
-      },
-      {
-        "rank": 6,
-        "score": 0.5912,
-        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000200_58ba0214db48",
+        "rank": 2,
+        "score": 0.6281,
+        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000080_03c3c465fc1e",
         "doc_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea",
         "so_ky_hieu": "99/2026/QĐ-UBND",
         "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Ngãi",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "<table><tr><td data-col=\"0\">TT</td><td data-col=\"1\">Tên cơ sở</td><td data-col=\"2\">Địa chỉ</td></tr><tr><td data-col=\"0\">1</td><td data-col=\"1\">Khu xử lý chất thải rắn y tế nguy hại tập trung tỉnh Quảng Ngãi</td><td data-col=\"2\">Thôn An Định, xã Phước Giang, tỉnh Quảng Ngãi</td></tr><tr><td data-col=\"0\">2</td><td data-col=\"1\">Khu liên hiệp xử lý chất thải EME Dung Quất (là cơ sở thuộc Công ty Cổ phần Cơ Điện Môi trường Lilama)</td><td data-col=\"2\">Xã Bình Sơn, tỉnh Quảng Ngãi</td></tr><tr><td data-col=\"0\">3</td><td data-col=\"1\">Bệnh viện Đa khoa khu vực Ngọc Hồi</td><td data-col=\"2\">Xã Bờ Y, tỉnh Quảng Ngãi</td></tr><tr><td data-col=\"0\">4</td><td data-col=\"1\">Các cơ sở có chức năng thu gom, vận chuyển và xử lý chất thải rắn y tế nguy hại khác được cấp có thẩm quyền hoặc Bộ Nông nghiệp và Môi trường cấp phép theo quy định</td><td data-col=\"2\">Trong và ngoài địa bàn tỉnh Quảng Ngãi</td></tr></table>"
-      },
-      {
-        "rank": 7,
-        "score": 0.5906,
-        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000040_79c1f501522b",
-        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thu gom chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Chất thải nguy hại không lây nhiễm được thu gom, lưu giữ riêng tại khu lưu giữ chất thải trong cơ sở y tế."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Thu gom, lưu giữ, vận chuyển và xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN Y TẾ\"}}",
+        "text": "Phạm vi, phương thức thu gom, vận chuyển chất thải rắn y tế nguy hại\nPhạm vi thu gom, vận chuyển chất thải rắn y tế nguy hại: tại các cơ sở y tế trên địa bàn tỉnh Quảng Ngãi.\nPhương thức thu gom, vận chuyển chất thải rắn y tế nguy hại: Các cơ sở có chức năng xử lý chất thải rắn y tế nguy hại được Bộ Nông nghiệp và Môi trường cấp phép và cơ sở y tế xử lý chất thải rắn y tế nguy hại tại chỗ sử dụng phương tiện, thiết bị vận chuyển chất thải rắn y tế nguy hại chuyên dụng đáp ứng các quy định của pháp luật về bảo vệ môi trường để thu gom, vận chuyển chất thải rắn y tế nguy hại từ các khu vực phát sinh về khu vực lưu giữ chất thải rắn y tế của cơ sở để xử lý."
       },
       {
-        "rank": 8,
-        "score": 0.5897,
-        "chunk_id": "185441_000051_43bdcbae1178",
-        "doc_id": "185441",
-        "so_ky_hieu": "243/2025/QĐ-UBND",
-        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Đối với chất thải rắn y tế nguy hại: khu vực lưu giữ chất thải đáp ứng yêu cầu quy định tại khoản 1 và khoản 2 Điều 8 Thông tư số 20/2021/TT-BYT."
-      },
-      {
-        "rank": 9,
-        "score": 0.5888,
+        "rank": 3,
+        "score": 0.6119,
         "chunk_id": "185441_000005_ca86e16fb53a",
         "doc_id": "185441",
         "so_ky_hieu": "243/2025/QĐ-UBND",
@@ -121,26 +66,97 @@
         "text": "Quyết định số 22/2024/QĐ-UBND ngày 04 tháng 10 năm 2024 của Ủy ban nhân dân thành phố Hải Phòng ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng."
       },
       {
-        "rank": 10,
-        "score": 0.5876,
-        "chunk_id": "185441_000047_28f6e23e7eb2",
+        "rank": 4,
+        "score": 0.6116,
+        "chunk_id": "187340_000041_c89a0454a0e8",
+        "doc_id": "187340",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành quy định về thu gom, vận chuyển, xử lý chất thải y tế nguy hại và chất thải rắn y tế thông thường trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm k\"}}, \"tiêu_đề\": \"Quy định về xử lý chất thải y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ THÔNG THƯỜNG VÀ CHẤT THẢI Y TẾ NGUY HẠI\"}}",
+        "text": "Cụm 11 - Bệnh viện Đa khoa khu vực Triệu Hải: Xử lý chất thải y tế nguy hại phát sinh của Bệnh viện Đa khoa khu vực Triệu Hải; Trung tâm Y tế khu vực Triệu Phong; Trung tâm Y tế khu vực Hải Lăng; Trung tâm Y tế khu vực Thạch Hãn; Trung tâm Y tế khu vực Triệu Phong (Cơ sở 2); các Trạm Y tế; phòng khám và cơ sở y tế khác trên địa bàn các xã, phường: Quảng Trị, Hải Lăng, Diên Sanh, Mỹ Thủy, Nam Hải Lăng, Vĩnh Định, Triệu Phong, Ái Từ, Triệu Bình, Triệu Cơ và Nam Cửa Việt."
+      },
+      {
+        "rank": 5,
+        "score": 0.6096,
+        "chunk_id": "185441_000011_f56bc11c0d5a",
         "doc_id": "185441",
         "so_ky_hieu": "243/2025/QĐ-UBND",
         "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "QUY ĐỊNH\nThu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng (Kèm theo Quyết định số 243/2025/QĐ-UBND)"
+      },
+      {
+        "rank": 6,
+        "score": 0.6037,
+        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000025_5cddfcc23a47",
+        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
+        "so_ky_hieu": "99/2026/QĐ-UBND",
+        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quy định chung và nguyên tắc thu gom, vận chuyển và xử lý chất thải rắn y tế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thiết lập và tổ chức thực hiện cụm lưu giữ chất thải y tế nguy hại tập trung tại các Bệnh viện để thu gom, lưu giữ chất thải y tế nguy hại từ các cơ sở y tế trên địa bàn tỉnh (Chi tiết danh sách các cụm lưu giữ chất thải y tế nguy hại tập trung có trong phụ lục kèm theo)."
+      },
+      {
+        "rank": 7,
+        "score": 0.6019,
+        "chunk_id": "185441_000017_eb0992284453",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Cơ quan, đơn vị thực hiện chức năng quản lý nhà nước và các cơ quan, tổ chức, cá nhân trong nước và nước ngoài có hoạt động liên quan đến thu gom, vận chuyển, xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng."
+      },
+      {
+        "rank": 8,
+        "score": 0.6015,
+        "chunk_id": "184398_000002_6077e335bf5a",
+        "doc_id": "184398",
+        "so_ky_hieu": "229/2025/QĐ-UBND",
+        "title": "Quyết định số 229/2025/QĐ-UBND Ban hành Quy định về quản lý chất thải rắn trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Ủy ban nhân dân thành phố ban hành Quy định về quản lý chất thải rắn trên địa bàn thành phố Hải Phòng."
+      },
+      {
+        "rank": 9,
+        "score": 0.6015,
+        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000040_79c1f501522b",
+        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
+        "so_ky_hieu": "99/2026/QĐ-UBND",
+        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Thiết bị đóng gói chất thải rắn y tế nguy hại khi vận chuyển: bao bì, dụng cụ, thiết bị lưu chứa chất thải rắn y tế nguy hại phải bảo đảm lưu chứa an toàn, không bị bục, vỡ hoặc phát tán chất thải trong quá trình vận chuyển. Bao bì, dụng cụ, thiết bị lưu chứa chất thải rắn y tế nguy hại phải đảm bảo độ bền, kháng thủng, chịu được hóa chất, chịu được rung lắc khi di chuyển; phải có nhãn bên ngoài bao bì, dụng cụ, thiết bị lưu chứa chất thải rắn y tế nguy hại ghi đầy đủ các thông tin cơ bản sau: Loại chất thải y tế, nơi phát sinh, ngày đóng gói, khối lượng, số lượng chất thải, dấu hiệu cảnh báo theo TCVN 6707:2009, điểm đến của chất thải."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thu gom chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ\"}}",
+        "text": "Chất thải nguy hại không lây nhiễm được thu gom, lưu giữ riêng tại khu lưu giữ chất thải trong cơ sở y tế."
+      },
+      {
+        "rank": 10,
+        "score": 0.6013,
+        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000046_6aa543afe607",
+        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
+        "so_ky_hieu": "99/2026/QĐ-UBND",
+        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Vận chuyển, chuyển giao, xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ\"}}",
+        "text": "Khu vực lưu giữ chất thải y tế tại các cụm lưu giữ chất thải y tế nguy hại tập trung phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm a khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT. Khu vực lưu giữ chất thải y tế tại các cơ sở y tế phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm b khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT."
       }
-    ],
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Hải Phòng, khu vực lưu giữ chất thải rắn y tế nguy hại và khu vực lưu giữ chất thải rắn tái chế, chất thải rắn y tế thông thường phải đáp ứng yêu cầu gì?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+    ]
   },
   {
-    "step": 2,
+    "step": 3,
     "action": "get_relationships",
-    "reasoning": "Tìm thấy văn bản 243/2025/QĐ-UBND về Hải Phòng cần kiểm tra xem đã được sửa đổi/bãi bỏ trước ngày 2026-01-01 hay chưa",
-    "llm_ms": 883,
-    "tool_ms": 40,
+    "reasoning": "Tìm thấy văn bản 243/2025/QĐ-UBND (Hải Phòng) là văn bản gốc cần kiểm tra xem đã được sửa đổi/bãi bỏ trước ngày 2026-01-01 chưa",
+    "llm_ms": 114487,
+    "tool_ms": 36,
     "error": null,
     "args": {
       "sql": null,
@@ -162,57 +178,240 @@
     ]
   },
   {
-    "step": 3,
+    "step": 4,
     "action": "semantic_search",
-    "reasoning": "Tìm các văn bản quy định về yêu cầu cho khu vực lưu giữ chất thải rắn y tế tại thành phố Hải Phòng, đặc biệt là chất thải rắn y tế thông thường",
-    "llm_ms": 843,
-    "tool_ms": 212,
+    "reasoning": "Tìm nội dung chi tiết về yêu cầu cho khu vực lưu giữ chất thải rắn y tế nguy hại và chất thải rắn y tế thông thường tại thành phố Hải Phòng theo Quyết định 243/2025/QĐ-UBND",
+    "llm_ms": 18469,
+    "tool_ms": 303,
     "error": null,
     "args": {
       "sql": null,
-      "query": "chất thải rắn y tế thông thường khu vực lưu giữ Hải Phòng yêu cầu kỹ thuật",
+      "query": "Hải Phòng chất thải rắn y tế nguy hại khu vực lưu giữ yêu cầu kỹ thuật Quyết định 243/2025",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6433,
-        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000072_e48d394052c7",
-        "doc_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Ngãi",
+        "score": 0.769,
+        "chunk_id": "185441_000011_f56bc11c0d5a",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thu gom, lưu giữ, vận chuyển, xử lý chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Chất thải rắn y tế thông thường từ hoạt động chuyên môn y tế được vận chuyển bởi các cơ sở có chức năng vận chuyển theo quy định của pháp luật. Phương tiện, thiết bị vận chuyển chất thải rắn y tế thông thường từ hoạt động chuyên môn y tế phải đáp ứng các yêu cầu kỹ thuật về bảo vệ môi trường tại khoản Điều 34 Thông tư số 02/2022/TT-BTNMT."
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "QUY ĐỊNH\nThu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng (Kèm theo Quyết định số 243/2025/QĐ-UBND)"
       },
       {
         "rank": 2,
-        "score": 0.6316,
-        "chunk_id": "185441_000047_28f6e23e7eb2",
+        "score": 0.7132,
+        "chunk_id": "184398_000011_17660d549324",
+        "doc_id": "184398",
+        "so_ky_hieu": "229/2025/QĐ-UBND",
+        "title": "Quyết định số 229/2025/QĐ-UBND Ban hành Quy định về quản lý chất thải rắn trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "QUY ĐỊNH\nVề quản lý chất thải rắn trên địa bàn thành phố Hải Phòng (Kèm theo Quyết định số 229/2025/QĐ-UBND)"
+      },
+      {
+        "rank": 3,
+        "score": 0.7115,
+        "chunk_id": "185441_000005_ca86e16fb53a",
         "doc_id": "185441",
         "so_ky_hieu": "243/2025/QĐ-UBND",
         "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Thiết bị đóng gói chất thải rắn y tế nguy hại khi vận chuyển: bao bì, dụng cụ, thiết bị lưu chứa chất thải rắn y tế nguy hại phải bảo đảm lưu chứa an toàn, không bị bục, vỡ hoặc phát tán chất thải trong quá trình vận chuyển. Bao bì, dụng cụ, thiết bị lưu chứa chất thải rắn y tế nguy hại phải đảm bảo độ bền, kháng thủng, chịu được hóa chất, chịu được rung lắc khi di chuyển; phải có nhãn bên ngoài bao bì, dụng cụ, thiết bị lưu chứa chất thải rắn y tế nguy hại ghi đầy đủ các thông tin cơ bản sau: Loại chất thải y tế, nơi phát sinh, ngày đóng gói, khối lượng, số lượng chất thải, dấu hiệu cảnh báo theo TCVN 6707:2009, điểm đến của chất thải."
-      },
-      {
-        "rank": 3,
-        "score": 0.6266,
-        "chunk_id": "187340_000016_3e338dd5d2e9",
-        "doc_id": "187340",
-        "so_ky_hieu": "28/2026/QĐ-UBND",
-        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành quy định về thu gom, vận chuyển, xử lý chất thải y tế nguy hại và chất thải rắn y tế thông thường trên địa bàn tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy định về xử lý chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ THÔNG THƯỜNG VÀ CHẤT THẢI Y TẾ NGUY HẠI\"}}",
-        "text": "Chất thải rắn y tế thông thường không sử dụng để tái chế phải được chuyển giao cho đơn vị có chức năng theo quy định tại khoản 1 Điều 82 Luật số 72/2020/QH14 để vận chuyển, xử lý theo đúng quy định."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 22/2024/QĐ-UBND ngày 04 tháng 10 năm 2024 của Ủy ban nhân dân thành phố Hải Phòng ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng."
       },
       {
         "rank": 4,
-        "score": 0.6245,
+        "score": 0.6942,
+        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000046_6aa543afe607",
+        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
+        "so_ky_hieu": "99/2026/QĐ-UBND",
+        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Vận chuyển, chuyển giao, xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ\"}}",
+        "text": "Khu vực lưu giữ chất thải y tế tại các cụm lưu giữ chất thải y tế nguy hại tập trung phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm a khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT. Khu vực lưu giữ chất thải y tế tại các cơ sở y tế phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm b khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT."
+      },
+      {
+        "rank": 5,
+        "score": 0.6917,
+        "chunk_id": "185441_000051_43bdcbae1178",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
+        "text": "Đối với chất thải rắn y tế nguy hại: khu vực lưu giữ chất thải đáp ứng yêu cầu quy định tại khoản 1 và khoản 2 Điều 8 Thông tư số 20/2021/TT-BYT."
+      },
+      {
+        "rank": 6,
+        "score": 0.6809,
+        "chunk_id": "184988_000003_a45556160549",
+        "doc_id": "184988",
+        "so_ky_hieu": "236/2025/QĐ-UBND",
+        "title": "Quyết định số 236/2025/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật của dịch vụ thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định đặc điểm kinh tế - kỹ thuật của dịch vụ thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt trên địa bàn thành phố Hải Phòng được quy định tại khoản 4 Điều 21 và Mục 37 Phụ lục số 02 Luật Giá số 16/2023/QH15 ngày 19 tháng 6 năm 2023."
+      },
+      {
+        "rank": 7,
+        "score": 0.678,
+        "chunk_id": "184426_000005_54d6945e0184",
+        "doc_id": "184426",
+        "so_ky_hieu": "229/2025/QĐ-UBND",
+        "title": "Quyết định số 229/2025/QĐ-UBND Ban hành Quy định về quản lý chất thải rắn trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 60/2023/QĐ-UBND ngày 25 tháng 12 năm 2023 của Ủy ban nhân dân thành phố Hải Phòng ban hành Quy định về quản lý chất thải rắn trên địa bàn thành phố Hải Phòng."
+      },
+      {
+        "rank": 8,
+        "score": 0.6753,
+        "chunk_id": "184398_000005_7cfc78d26753",
+        "doc_id": "184398",
+        "so_ky_hieu": "229/2025/QĐ-UBND",
+        "title": "Quyết định số 229/2025/QĐ-UBND Ban hành Quy định về quản lý chất thải rắn trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 60/2023/QĐ-UBND ngày 25 tháng 12 năm 2023 của Ủy ban nhân dân thành phố Hải Phòng ban hành Quy định về quản lý chất thải rắn trên địa bàn thành phố Hải Phòng."
+      },
+      {
+        "rank": 9,
+        "score": 0.6671,
+        "chunk_id": "0ffd7030-9600-11f1-9e0c-7df569231d03_000004_319ddbf68b10",
+        "doc_id": "0ffd7030-9600-11f1-9e0c-7df569231d03",
+        "so_ky_hieu": "74/2026/QĐ-UBND",
+        "title": "Quyết định số 74/2026/QĐ-UBND Ban hành Quy định quản lý chất thải trên địa bàn tỉnh An Giang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 06/2024/QĐ-UBND ngày 07 tháng 02 năm 2024 của Ủy ban nhân dân tỉnh Kiên Giang quy định về quản lý chất thải rắn y tế nguy hại trên địa bàn tỉnh Kiên Giang."
+      },
+      {
+        "rank": 10,
+        "score": 0.6664,
+        "chunk_id": "185441_000006_7c1dd954a81c",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 32/2023/QĐ-UBND ngày 04 tháng 10 năm 2023 của Ủy ban nhân dân tỉnh Hải Dương ban hành Quy định về thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Hải Dương."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung chi tiết về yêu cầu kỹ thuật cho khu vực lưu giữ chất thải rắn y tế nguy hại và chất thải rắn y tế thông thường theo Quyết định 243/2025/QĐ-UBND tại Hải Phòng",
+    "llm_ms": 113931,
+    "tool_ms": 447,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Hải Phòng chất thải rắn y tế nguy hại chất thải rắn y tế thông thường khu vực lưu giữ yêu cầu kỹ thuật Điều 8 Thông tư 20/2021/TT-BYT",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.8038,
+        "chunk_id": "185441_000051_43bdcbae1178",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
+        "text": "Đối với chất thải rắn y tế nguy hại: khu vực lưu giữ chất thải đáp ứng yêu cầu quy định tại khoản 1 và khoản 2 Điều 8 Thông tư số 20/2021/TT-BYT."
+      },
+      {
+        "rank": 2,
+        "score": 0.7895,
+        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000046_6aa543afe607",
+        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
+        "so_ky_hieu": "99/2026/QĐ-UBND",
+        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Vận chuyển, chuyển giao, xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ\"}}",
+        "text": "Khu vực lưu giữ chất thải y tế tại các cụm lưu giữ chất thải y tế nguy hại tập trung phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm a khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT. Khu vực lưu giữ chất thải y tế tại các cơ sở y tế phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm b khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT."
+      },
+      {
+        "rank": 3,
+        "score": 0.7851,
+        "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000035_dab610938c47",
+        "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định bảo vệ môi trường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân định, phân loại chất thải rắn y tế thông thường và chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI PHÁT SINH TỪ HOẠT ĐỘNG Y TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc phân loại chất thải rắn y tế thông thường áp dụng theo quy định tại khoản 1, 2, 5 Điều 6 Thông tư số 20/2021/TT-BYT ."
+      },
+      {
+        "rank": 4,
+        "score": 0.7831,
+        "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000034_551587f8c957",
+        "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định bảo vệ môi trường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân định, phân loại chất thải rắn y tế thông thường và chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI PHÁT SINH TỪ HOẠT ĐỘNG Y TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc phân loại chất thải rắn y tế nguy hại áp dụng theo quy định tại khoản 1, 2, 3, 4 Điều 6 Thông tư số 20/2021/TT-BYT ."
+      },
+      {
+        "rank": 5,
+        "score": 0.7804,
+        "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000038_28f6d7cd9504",
+        "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định bảo vệ môi trường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thu gom, lưu giữ chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI PHÁT SINH TỪ HOẠT ĐỘNG Y TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Danh mục chất thải rắn thông thường được phép thu gom phục vụ mục đích tái chế thực hiện theo quy định tại Phụ lục số 01 ban hành kèm theo Thông tư số 20/2021/TT-BYT ."
+      },
+      {
+        "rank": 6,
+        "score": 0.7776,
+        "chunk_id": "185441_000030_0777e5de5250",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thu gom, vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại\"}}",
+        "text": "Việc thu gom, lưu giữ chất thải rắn y tế phát sinh trong khuôn viên cơ sở y tế được thực hiện theo quy định tại Điều 7, Điều 8 Thông tư số 20/2021/TT-BYT."
+      },
+      {
+        "rank": 7,
+        "score": 0.7742,
+        "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000033_6421d8326443",
+        "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định bảo vệ môi trường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phân định, phân loại chất thải rắn y tế thông thường và chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI PHÁT SINH TỪ HOẠT ĐỘNG Y TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc phân định chất thải rắn y tế thông thường áp dụng theo quy định tại khoản 4 Điều 4 Thông tư số 20/2021/TT-BYT ."
+      },
+      {
+        "rank": 8,
+        "score": 0.7708,
         "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000037_e261f8be5f55",
         "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
         "so_ky_hieu": "96/2026/QĐ-UBND",
@@ -223,355 +422,172 @@
         "text": "Chất thải rắn y tế thông thường phải thực hiện kiểm soát theo quy định tại Mẫu số 01 Phụ lục III ban hành kèm theo Thông tư số 02/2022/TT-BTNMT quy định chi tiết thi hành một số điều của Luật Bảo vệ môi trường."
       },
       {
-        "rank": 5,
-        "score": 0.624,
-        "chunk_id": "185441_000043_039020f4a057",
-        "doc_id": "185441",
-        "so_ky_hieu": "243/2025/QĐ-UBND",
-        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Trạm y tế của xã, phường, đặc khu, phòng khám đa khoa, chuyên khoa được tự vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác đến Trung tâm y tế khu vực phải đảm bảo các yêu cầu sau:"
-      },
-      {
-        "rank": 6,
-        "score": 0.6235,
-        "chunk_id": "184988_000005_150efa7f12c9",
-        "doc_id": "184988",
-        "so_ky_hieu": "236/2025/QĐ-UBND",
-        "title": "Quyết định số 236/2025/QĐ-UBND Quy định đặc điểm kinh tế - kỹ thuật của dịch vụ thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Đặc điểm kinh tế - kỹ thuật\"}}",
-        "text": "Đặc điểm kinh tế - kỹ thuật của dịch vụ thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt trên địa bàn thành phố Hải Phòng bao gồm tên gọi chi tiết, chủng loại cụ thể của dịch vụ được quy định tại Phụ lục ban hành kèm theo Quyết định này."
-      },
-      {
-        "rank": 7,
-        "score": 0.6233,
-        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000046_6aa543afe607",
-        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Vận chuyển, chuyển giao, xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Khu vực lưu giữ chất thải y tế tại các cụm lưu giữ chất thải y tế nguy hại tập trung phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm a khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT. Khu vực lưu giữ chất thải y tế tại các cơ sở y tế phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm b khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT."
-      },
-      {
-        "rank": 8,
-        "score": 0.623,
-        "chunk_id": "185441_000052_2d2ca2d30d50",
-        "doc_id": "185441",
-        "so_ky_hieu": "243/2025/QĐ-UBND",
-        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Đối với chất thải rắn có khả năng tái sử dụng, tái chế và chất thải rắn y tế thông thường khác: khu vực lưu giữ chất thải đáp ứng yêu cầu theo quy định tại Điều 33 Thông tư số 02/2022/TT-BTNMT."
-      },
-      {
         "rank": 9,
-        "score": 0.6226,
-        "chunk_id": "185441_000045_b614f0b27d31",
+        "score": 0.77,
+        "chunk_id": "185441_000039_c2eba6968bdf",
         "doc_id": "185441",
         "so_ky_hieu": "243/2025/QĐ-UBND",
         "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Chất thải được lưu chứa trong thiết bị lưu giữ chất thải hoặc lưu chứa trực tiếp trên các phương tiện vận chuyển. Thiết bị lưu giữ chất thải được lắp cố định hoặc có thể tháo rời trên phương tiện vận chuyển."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Thu gom, vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại\"}}",
+        "text": "Chuyển giao chất thải rắn y tế nguy hại: Theo mẫu tại Phụ lục 06 Thông tư số 20/2021/TT-BYT để theo dõi lượng chất thải bàn giao trong tháng làm cơ sở đề xuất chứng từ chất thải nguy hại hàng tháng."
       },
       {
         "rank": 10,
-        "score": 0.6215,
-        "chunk_id": "185441_000050_ef1057048013",
-        "doc_id": "185441",
-        "so_ky_hieu": "243/2025/QĐ-UBND",
-        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Trung tâm y tế khu vực bố trí khu vực lưu giữ như sau:"
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "action": "keyword_search",
-    "reasoning": "Tìm nội dung cụ thể về yêu cầu kỹ thuật cho khu vực lưu giữ chất thải rắn y tế thông thường tại thành phố Hải Phòng",
-    "llm_ms": 827,
-    "tool_ms": 81,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "chất thải rắn y tế thông thường khu vực lưu giữ kỹ thuật Hải Phòng",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 51.5627,
-        "chunk_id": "185441_000040_b329d30c920f",
-        "doc_id": "185441",
-        "so_ky_hieu": "243/2025/QĐ-UBND",
-        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Trung tâm y tế khu vực tiếp nhận, lưu giữ chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại của các trạm y tế của xã, phường, đặc khu, các phòng khám đa khoa, chuyên khoa trên địa bàn."
-      },
-      {
-        "rank": 2,
-        "score": 50.8644,
-        "chunk_id": "185441_000026_576c5221ee0e",
-        "doc_id": "185441",
-        "so_ky_hieu": "243/2025/QĐ-UBND",
-        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nguyên tắc chung về thu gom, vận chuyển, xử lý chất thải rắn y tế\"}}",
-        "text": "Chất thải rắn y tế nguy hại phải được thu gom riêng biệt với chất thải rắn y tế thông thường trước khi đưa vào khu vực lưu giữ tại cơ sở phát sinh. Trường hợp chất thải rắn y tế thông thường lẫn vào chất thải rắn y tế lây nhiễm thì hỗn hợp chất thải đó phải quản lý như chất thải rắn y tế lây nhiễm."
-      },
-      {
-        "rank": 3,
-        "score": 50.7712,
-        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000069_4f58866c5bb1",
-        "doc_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Ngãi",
+        "score": 0.7695,
+        "chunk_id": "90ffb030-9f97-11f1-b648-0b33065e79dc_000036_f8f302cbbafe",
+        "doc_id": "90ffb030-9f97-11f1-b648-0b33065e79dc",
+        "so_ky_hieu": "85/2026/QĐ-UBND",
+        "title": "Quyết định số 85/2026/QĐ-UBND Ban hành quy định về quản lý chất thải trên địa bàn thành phố Cần Thơ",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thu gom, lưu giữ, vận chuyển, xử lý chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Chất thải rắn y tế thông thường từ hoạt động chuyên môn y tế được quản lý như đối với chất thải rắn công nghiệp thông thường, được chủ nguồn thải chất thải thu gom riêng về khu vực lưu giữ đáp ứng yêu cầu kỹ thuật về bảo vệ môi trường tại Điều 33 Thông tư số 02/2022/TT-BTNMT, Điều 16 Thông tư số 09/2026/TT-BNNMT."
-      },
-      {
-        "rank": 4,
-        "score": 50.2403,
-        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000022_4dcc16d2f0e7",
-        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quy định chung và nguyên tắc thu gom, vận chuyển và xử lý chất thải rắn y tế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Chất thải rắn y tế nguy hại phải được phân loại, thu gom riêng với chất thải rắn thông thường trước khi đưa vào khu vực lưu giữ."
-      },
-      {
-        "rank": 5,
-        "score": 50.0468,
-        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000024_9a38bb2775a4",
-        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quy định chung và nguyên tắc thu gom, vận chuyển và xử lý chất thải rắn y tế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Chất thải rắn y tế thông thường phải được phân loại, thu gom riêng biệt với chất thải rắn y tế nguy hại và được quản lý như đối với chất thải rắn công nghiệp thông thường trước khi đưa vào khu vực lưu giữ theo quy định."
-      },
-      {
-        "rank": 6,
-        "score": 47.4696,
-        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000046_6aa543afe607",
-        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Vận chuyển, chuyển giao, xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Khu vực lưu giữ chất thải y tế tại các cụm lưu giữ chất thải y tế nguy hại tập trung phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm a khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT. Khu vực lưu giữ chất thải y tế tại các cơ sở y tế phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm b khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT."
-      },
-      {
-        "rank": 7,
-        "score": 46.6279,
-        "chunk_id": "185441_000052_2d2ca2d30d50",
-        "doc_id": "185441",
-        "so_ky_hieu": "243/2025/QĐ-UBND",
-        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Đối với chất thải rắn có khả năng tái sử dụng, tái chế và chất thải rắn y tế thông thường khác: khu vực lưu giữ chất thải đáp ứng yêu cầu theo quy định tại Điều 33 Thông tư số 02/2022/TT-BTNMT."
-      },
-      {
-        "rank": 8,
-        "score": 46.4484,
-        "chunk_id": "185605_000008_f149795414f8",
-        "doc_id": "185605",
-        "so_ky_hieu": "94/2025/QĐ-UBND",
-        "title": "Quyết định số 94/2025/QĐ-UBND Ban hành quy định về thu gom, vận chuyển và xử lý chất thải y tế nguy hại trên địa bàn tỉnh Đồng Nai",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc quản lý chất thải y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Chất thải y tế nguy hại phải được phân loại, thu gom riêng biệt với các loại chất thải rắn thông thường và chất thải rắn sinh hoạt trước khi đưa vào khu vực lưu giữ tại cơ sở phát sinh theo quy định của pháp luật về quản lý chất thải y tế. Trường hợp chất thải y tế nguy hại được tự xử lý, thu hồi năng lượng tại cơ sở thì căn cứ vào công nghệ, kỹ thuật hiện có, chủ nguồn thải chất thải y tế nguy hại được lựa chọn phân loại hoặc không phân loại chất thải y tế nguy hại."
-      },
-      {
-        "rank": 9,
-        "score": 45.8008,
-        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000067_27cb1ba83fce",
-        "doc_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Ngãi",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thu gom, lưu giữ, vận chuyển, xử lý chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Thu gom, lưu giữ chất thải rắn y tế thông thường"
-      },
-      {
-        "rank": 10,
-        "score": 45.2611,
-        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000068_97f95d759928",
-        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Trách nhiệm của cụm lưu giữ chất thải y tế nguy hại tập trung\"}, \"tiêu_đề\": \"TRÁCH NHIỆM CỦA CƠ SỞ Y TẾ VÀ CƠ SỞ XỬ LÝ\"}}",
-        "text": "Bố trí khu vực lưu giữ chất thải y tế tại cụm lưu giữ chất thải y tế nguy hại tập trung phải đáp ứng các yêu cầu kỹ thuật theo quy định tại Mục A Phụ lục 03 của Thông tư số 20/2021/TT-BYT."
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "action": "keyword_search",
-    "reasoning": "Tìm nội dung chi tiết về yêu cầu kỹ thuật cho khu vực lưu giữ chất thải rắn y tế thông thường tại thành phố Hải Phòng dựa trên Thông tư số 02/2022/TT-BTNMT",
-    "llm_ms": 1301,
-    "tool_ms": 77,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "chất thải rắn y tế thông thường khu vực lưu giữ kỹ thuật Điều 33 Thông tư số 02/2022/TT-BTNMT Hải Phòng",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 79.6616,
-        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000069_4f58866c5bb1",
-        "doc_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Ngãi",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thu gom, lưu giữ, vận chuyển, xử lý chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Chất thải rắn y tế thông thường từ hoạt động chuyên môn y tế được quản lý như đối với chất thải rắn công nghiệp thông thường, được chủ nguồn thải chất thải thu gom riêng về khu vực lưu giữ đáp ứng yêu cầu kỹ thuật về bảo vệ môi trường tại Điều 33 Thông tư số 02/2022/TT-BTNMT, Điều 16 Thông tư số 09/2026/TT-BNNMT."
-      },
-      {
-        "rank": 2,
-        "score": 77.3852,
-        "chunk_id": "185441_000052_2d2ca2d30d50",
-        "doc_id": "185441",
-        "so_ky_hieu": "243/2025/QĐ-UBND",
-        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
-        "text": "Đối với chất thải rắn có khả năng tái sử dụng, tái chế và chất thải rắn y tế thông thường khác: khu vực lưu giữ chất thải đáp ứng yêu cầu theo quy định tại Điều 33 Thông tư số 02/2022/TT-BTNMT."
-      },
-      {
-        "rank": 3,
-        "score": 69.639,
-        "chunk_id": "a1f64d80-880a-11f1-9b25-77c2132ac1c0_000038_8fbb3710dadd",
-        "doc_id": "a1f64d80-880a-11f1-9b25-77c2132ac1c0",
-        "so_ky_hieu": "100/2026/QĐ-UBND",
-        "title": "Quyết định số 100/2026/QĐ-UBND Ban hành Quy định quản lý thu gom, vận chuyển, xử lý chất thải rắn xây dựng, bùn thải; tuyến đường, thời gian vận chuyển chất thải và lộ trình bố trí quỹ đất xây dựng hệ thống thu gom xử lý nước thải đô thị trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Lưu giữ chất thải\"}, \"tiêu_đề\": \"QUẢN LÝ THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN XÂY DỰNG, BÙN THẢI TỪ BỂ PHỐT, HẦM CẦU, BÙN THẢI TỪ HỆ THỐNG THOÁT NƯỚC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
-        "text": "Đối với chất thải rắn xây dựng là chất thải thông thường: thiết bị, khu vực lưu giữ chất thải rắn xây dựng phải đảm bảo quy định tại Điều 33 Thông tư số 02/2022/TT-BTNMT được sửa đổi, bổ sung tại khoản 1 Điều 16 Thông tư số 09/2026/TT-BNNMT."
-      },
-      {
-        "rank": 4,
-        "score": 68.9724,
-        "chunk_id": "187255_000026_ab925356dced",
-        "doc_id": "187255",
-        "so_ky_hieu": "24/2026/QĐ-UBND",
-        "title": "Quyết định số 24/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Quản lý chất thải rắn công nghiệp thông thường\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ QUẢN LÝ CHẤT THẢI\"}}",
-        "text": "Thiết bị, dụng cụ lưu chứa, kho hoặc khu vực lưu giữ chất thải rắn công nghiệp thông thường phải đáp ứng yêu cầu kỹ thuật về bảo vệ môi trường đối với việc lưu giữ chất thải rắn công nghiệp thông thường theo quy định tại Điều 33 Thông tư số 02/2022/TT-BTNMT quy định chi tiết thi hành một số điều của Luật Bảo vệ môi trường được sửa đổi, bổ sung bởi Thông tư số 09/2026/TT-BNNMT."
-      },
-      {
-        "rank": 5,
-        "score": 66.4791,
-        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000068_6087ccb33a17",
-        "doc_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Ngãi",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thu gom, lưu giữ, vận chuyển, xử lý chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Chất thải rắn y tế thông thường từ sinh hoạt thường ngày được chủ nguồn thải chất thải thu gom riêng về khu vực điểm tập kết, trạm trung chuyển chất thải rắn sinh hoạt đáp ứng yêu cầu kỹ thuật về bảo vệ môi trường tại Điều 26 Thông tư số 02/2022/TT-BTNMT, khoản 5 Điều 26 Thông tư số 09/2026/TT-BNNMT."
-      },
-      {
-        "rank": 6,
-        "score": 65.805,
-        "chunk_id": "32e576c0-7174-11f1-95ce-518ebe71fcbe_000150_221943275792",
-        "doc_id": "32e576c0-7174-11f1-95ce-518ebe71fcbe",
-        "so_ky_hieu": "44/2026/QĐ-UBND",
-        "title": "Quyết định số 44/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải rắn trên địa bàn tỉnh Điện Biên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm của chủ nguồn chất thải rắn công nghiệp thông thường\"}, \"tiêu_đề\": \"CHẤT THẢI RẮN CÔNG NGHIỆP THÔNG THƯỜNG\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN CÔNG NGHIỆP THÔNG THƯỜNG; CHẤT THẢI RẮN NGUY HẠI\"}}",
-        "text": "Bố trí thiết bị, dụng cụ, khu vực lưu giữ chất thải rắn công nghiệp thông thường đảm bảo đúng theo quy định tại Điều 33 Thông tư số 02/2022/TT-BTNMT được sửa đổi, bổ sung bởi khoản 1 Điều 16 Thông tư số 09/2026/TT-BNNMT."
-      },
-      {
-        "rank": 7,
-        "score": 64.7478,
-        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000078_d7604a715233",
-        "doc_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Ngãi",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thu gom, lưu giữ, vận chuyển và xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Cơ sở thu gom chất thải rắn y tế nguy hại được cấp có thẩm quyền hoặc Bộ Nông nghiệp và Môi trường cấp phép có trách nhiệm đưa phương tiện vận chuyển chuyên dụng đến thu gom đưa về khu vực lưu giữ chất thải rắn y tế nguy hại của cơ sở đáp ứng yêu cầu kỹ thuật tại Điều 36 Thông tư số 02/2022/TT-BTNMT; Điều 18 và Điều 25 Thông tư 09/2026/TT-BNNMT."
-      },
-      {
-        "rank": 8,
-        "score": 63.092,
-        "chunk_id": "a1f64d80-880a-11f1-9b25-77c2132ac1c0_000039_3d430f079d8c",
-        "doc_id": "a1f64d80-880a-11f1-9b25-77c2132ac1c0",
-        "so_ky_hieu": "100/2026/QĐ-UBND",
-        "title": "Quyết định số 100/2026/QĐ-UBND Ban hành Quy định quản lý thu gom, vận chuyển, xử lý chất thải rắn xây dựng, bùn thải; tuyến đường, thời gian vận chuyển chất thải và lộ trình bố trí quỹ đất xây dựng hệ thống thu gom xử lý nước thải đô thị trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Lưu giữ chất thải\"}, \"tiêu_đề\": \"QUẢN LÝ THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN XÂY DỰNG, BÙN THẢI TỪ BỂ PHỐT, HẦM CẦU, BÙN THẢI TỪ HỆ THỐNG THOÁT NƯỚC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
-        "text": "Đối với chất thải rắn xây dựng là chất thải nguy hại hoặc chất thải rắn xây dựng có thành phần nguy hại chưa được phân định: thiết bị, khu vực lưu giữ phải đảm bảo yêu cầu kỹ thuật quy định tại Điều 36 Thông tư số 02/2022/TT-BTNMT được sửa đổi, bổ sung tại Điều 18 Thông tư số 09/2026/TT-BNNMT."
-      },
-      {
-        "rank": 9,
-        "score": 62.6094,
-        "chunk_id": "e03e8620-7112-11f1-8875-f1903c2a12b1_000028_d57053172756",
-        "doc_id": "e03e8620-7112-11f1-8875-f1903c2a12b1",
-        "so_ky_hieu": "78/2026/QĐ-UBND",
-        "title": "Quyết định số 78/2026/QĐ-UBND Ban hành Quy định thu gom và chuyển giao chất thải từ hoạt động cải tạo, phá dỡ công trình xây dựng của hộ gia đình, cá nhân tại đô thị trên địa bàn tỉnh Tây Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Trách nhiệm của cơ sở thực hiện dịch vụ thu gom, vận chuyển CTXD\"}, \"tiêu_đề\": \"TRÁCH NHIỆM CỦA CÁC BÊN LIÊN QUAN ĐẾN THU GOM\"}}",
-        "text": "Bảo đảm các phương tiện vận chuyển, thiết bị lưu chứa, trạm trung chuyển (nếu có), khu vực lưu giữ tạm thời chất thải rắn công nghiệp thông thường phải đáp ứng yêu cầu kỹ thuật theo quy định tại Điều 34 Thông tư số 02/2022/TT-BTNMT được bổ sung, sửa đổi bởi Thông tư số 09/2026/TT-BNNMT."
-      },
-      {
-        "rank": 10,
-        "score": 58.822,
-        "chunk_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea_000071_a87b5ec97dc7",
-        "doc_id": "53cae230-85a1-11f1-9a94-f1ea2b83e7ea",
-        "so_ky_hieu": "99/2026/QĐ-UBND",
-        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định về quản lý chất thải trên địa bàn tỉnh Quảng Ngãi",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thu gom, lưu giữ, vận chuyển, xử lý chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI RẮN Y TẾ\"}}",
-        "text": "Chất thải rắn y tế thông thường từ sinh hoạt thường ngày được vận chuyển bởi các cơ sở có chức năng vận chuyển theo quy định của pháp luật. Phương tiện vận chuyển chất thải rắn y tế thông thường từ sinh hoạt thường ngày phải đáp ứng các yêu cầu kỹ thuật về bảo vệ môi trường tại Điều 27 Thông tư số 02/2022/TT-BTNMT."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quy định về quản lý chất thải y tế\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ QUẢN LÝ CHẤT THẢI\"}}",
+        "text": "Chất thải rắn y tế nguy hại được thu gom theo quy định tại khoản 1 và khoản 2 Điều 7 Thông tư số 20/2021/TT-BYT ngày 26 tháng 11 năm 2021 của Bộ trưởng Bộ Y tế quy định về quản lý chất thải y tế trong phạm vi khuôn viên cơ sở y tế."
       }
     ]
   },
   {
     "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung chi tiết về yêu cầu kỹ thuật cho khu vực lưu giữ chất thải rắn y tế nguy hại và chất thải rắn y tế thông thường tại thành phố Hải Phòng theo Quyết định 243/2025/QĐ-UBND, kèm theo Thông tư 20/2021/TT-BYT.",
+    "llm_ms": 118314,
+    "tool_ms": 487,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Hải Phòng chất thải rắn y tế nguy hại chất thải rắn y tế thông thường khu vực lưu giữ yêu cầu kỹ thuật Điều 8 Thông tư 20/2021/TT-BYT Quyết định 243/2025",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7957,
+        "chunk_id": "185441_000051_43bdcbae1178",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Yêu cầu đối với việc vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại về Trung tâm y tế khu vực\"}}",
+        "text": "Đối với chất thải rắn y tế nguy hại: khu vực lưu giữ chất thải đáp ứng yêu cầu quy định tại khoản 1 và khoản 2 Điều 8 Thông tư số 20/2021/TT-BYT."
+      },
+      {
+        "rank": 2,
+        "score": 0.7791,
+        "chunk_id": "185441_000011_f56bc11c0d5a",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "QUY ĐỊNH\nThu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng (Kèm theo Quyết định số 243/2025/QĐ-UBND)"
+      },
+      {
+        "rank": 3,
+        "score": 0.7752,
+        "chunk_id": "185441_000005_ca86e16fb53a",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 22/2024/QĐ-UBND ngày 04 tháng 10 năm 2024 của Ủy ban nhân dân thành phố Hải Phòng ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng."
+      },
+      {
+        "rank": 4,
+        "score": 0.7749,
+        "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000035_dab610938c47",
+        "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định bảo vệ môi trường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân định, phân loại chất thải rắn y tế thông thường và chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI PHÁT SINH TỪ HOẠT ĐỘNG Y TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc phân loại chất thải rắn y tế thông thường áp dụng theo quy định tại khoản 1, 2, 5 Điều 6 Thông tư số 20/2021/TT-BYT ."
+      },
+      {
+        "rank": 5,
+        "score": 0.774,
+        "chunk_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c_000046_6aa543afe607",
+        "doc_id": "fa96e470-84a1-11f1-b5f9-671e78ef150c",
+        "so_ky_hieu": "99/2026/QĐ-UBND",
+        "title": "Quyết định số 99/2026/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Vận chuyển, chuyển giao, xử lý chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUY ĐỊNH THU GOM, VẬN CHUYỂN, XỬ LÝ CHẤT THẢI RẮN Y TẾ\"}}",
+        "text": "Khu vực lưu giữ chất thải y tế tại các cụm lưu giữ chất thải y tế nguy hại tập trung phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm a khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT. Khu vực lưu giữ chất thải y tế tại các cơ sở y tế phải đáp ứng các yêu cầu kỹ thuật theo quy định tại điểm b khoản 1 Điều 8 Thông tư số 20/2021/TT-BYT."
+      },
+      {
+        "rank": 6,
+        "score": 0.7729,
+        "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000034_551587f8c957",
+        "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định bảo vệ môi trường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân định, phân loại chất thải rắn y tế thông thường và chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI PHÁT SINH TỪ HOẠT ĐỘNG Y TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc phân loại chất thải rắn y tế nguy hại áp dụng theo quy định tại khoản 1, 2, 3, 4 Điều 6 Thông tư số 20/2021/TT-BYT ."
+      },
+      {
+        "rank": 7,
+        "score": 0.7647,
+        "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000033_6421d8326443",
+        "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định bảo vệ môi trường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phân định, phân loại chất thải rắn y tế thông thường và chất thải rắn y tế nguy hại\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI PHÁT SINH TỪ HOẠT ĐỘNG Y TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc phân định chất thải rắn y tế thông thường áp dụng theo quy định tại khoản 4 Điều 4 Thông tư số 20/2021/TT-BYT ."
+      },
+      {
+        "rank": 8,
+        "score": 0.7645,
+        "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000038_28f6d7cd9504",
+        "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định bảo vệ môi trường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thu gom, lưu giữ chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI PHÁT SINH TỪ HOẠT ĐỘNG Y TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Danh mục chất thải rắn thông thường được phép thu gom phục vụ mục đích tái chế thực hiện theo quy định tại Phụ lục số 01 ban hành kèm theo Thông tư số 20/2021/TT-BYT ."
+      },
+      {
+        "rank": 9,
+        "score": 0.7638,
+        "chunk_id": "f3054f00-9890-11f1-940d-6517ccfb034e_000037_e261f8be5f55",
+        "doc_id": "f3054f00-9890-11f1-940d-6517ccfb034e",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định bảo vệ môi trường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thu gom, lưu giữ chất thải rắn y tế thông thường\"}, \"tiêu_đề\": \"QUẢN LÝ CHẤT THẢI PHÁT SINH TỪ HOẠT ĐỘNG Y TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chất thải rắn y tế thông thường phải thực hiện kiểm soát theo quy định tại Mẫu số 01 Phụ lục III ban hành kèm theo Thông tư số 02/2022/TT-BTNMT quy định chi tiết thi hành một số điều của Luật Bảo vệ môi trường."
+      },
+      {
+        "rank": 10,
+        "score": 0.7638,
+        "chunk_id": "185441_000030_0777e5de5250",
+        "doc_id": "185441",
+        "so_ky_hieu": "243/2025/QĐ-UBND",
+        "title": "Quyết định số 243/2025/QĐ-UBND Ban hành Quy định thu gom, vận chuyển và xử lý chất thải rắn y tế trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thu gom, vận chuyển chất thải rắn có khả năng tái sử dụng, tái chế; chất thải rắn y tế thông thường khác và chất thải rắn y tế nguy hại\"}}",
+        "text": "Việc thu gom, lưu giữ chất thải rắn y tế phát sinh trong khuôn viên cơ sở y tế được thực hiện theo quy định tại Điều 7, Điều 8 Thông tư số 20/2021/TT-BYT."
+      }
+    ]
+  },
+  {
+    "step": 7,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 5695,
-    "reasoning": "Đã tìm thấy văn bản 243/2025/QĐ-UBND (Hải Phòng) và các nội dung liên quan đến yêu cầu kỹ thuật cho chất thải rắn y tế thông thường tại Khu vực lưu giữ. Cần tổng hợp đáp án dựa trên các chunk đã đọc."
+    "llm_ms": 117694,
+    "reasoning": "Đã tìm thấy nội dung chính trong Quyết định 243/2025/QĐ-UBND về Hải Phòng. Cần tổng hợp yêu cầu cho chất thải rắn y tế nguy hại và chất thải rắn y tế thông thường tại hai khu vực lưu giữ (nguy hại và tái chế) dựa trên Điều 7, Điều 8 và Điều 7 khoản 7."
   }
 ]

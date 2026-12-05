@@ -2,201 +2,185 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản liên quan đến bảo vệ dữ liệu cá nhân và dữ liệu cốt lõi trong hệ thống pháp luật Việt Nam",
-    "llm_ms": 1693,
-    "tool_ms": 8,
-    "error": "ValueError: PostgresSyntaxError: syntax error at or near \"WHERE\" [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
-    "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%%%Nghị định%%' OR loai_van_ban ILIKE '%%%Thông tư%%' OR loai_van_ban ILIKE '%%%Kế hoạch%%' OR loai_van_ban ILIKE '%%%Quyết định%%' WHERE title ILIKE '%%dữ liệu cá nhân%%' OR title ILIKE '%%bảo vệ dữ liệu%%' OR title ILIKE '%%dữ liệu cốt lõi%%' OR so_ky_hieu ILIKE '%%dữ liệu cá nhân%%' OR so_ky_hieu ILIKE '%%bảo vệ dữ liệu%%' LIMIT 20",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": {
-      "error": "ValueError: PostgresSyntaxError: syntax error at or near \"WHERE\" [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-11-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Dữ liệu cốt lõi hoặc dữ liệu quan trọng mà là dữ liệu cá nhân thì việc bảo vệ phải thực hiện theo luật nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
-  },
-  {
-    "step": 2,
-    "action": "sql_query",
-    "reasoning": "Câu lệnh trước có lỗi cú pháp do dùng ILIKE trên cột ngày và thiếu JOIN với document_chunks. Cần sửa câu lệnh để tìm văn bản về bảo vệ dữ liệu cá nhân trong nội dung chunk.",
-    "llm_ms": 1602,
-    "tool_ms": 80,
+    "reasoning": "Tìm các văn bản liên quan đến bảo vệ dữ liệu cá nhân và dữ liệu cốt lõi trong hệ thống pháp luật Việt Nam.",
+    "llm_ms": 2036,
+    "tool_ms": 29,
     "error": null,
     "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE c.content_text ILIKE '%dữ liệu cá nhân%' AND (d.loai_van_ban ILIKE '%Nghị định%' OR d.loai_van_ban ILIKE '%Thông tư%' OR d.loai_van_ban ILIKE '%Kế hoạch%' OR d.loai_van_ban ILIKE '%Quyết định%') LIMIT 20",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%bảo vệ%' OR title ILIKE '%dữ liệu cá nhân%' OR title ILIKE '%dữ liệu cốt lõi%' OR so_ky_hieu ILIKE '%bảo vệ%' OR so_ky_hieu ILIKE '%dữ liệu cá nhân%' OR so_ky_hieu ILIKE '%dữ liệu cốt lõi%' LIMIT 20",
       "query": null,
       "doc_ids": null
     },
     "observation": [
       {
-        "id": "53512d80-9638-11f1-9cfa-1dcaf6efc840",
-        "title": "Quyết định số 111/2026/QĐ-UBND Quy định về quản lý an toàn trong sử dụng điện trên địa bàn tỉnh Tuyên Quang",
-        "so_ky_hieu": "111/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "187038",
+        "title": "LUẬT BẢO VỆ BÍ MẬT NHÀ NƯỚC SỐ 117/2025/QH15",
+        "so_ky_hieu": "117/2025/QH15",
+        "ngay_co_hieu_luc": "2026-03-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "53512d80-9638-11f1-9cfa-1dcaf6efc840",
-        "title": "Quyết định số 111/2026/QĐ-UBND Quy định về quản lý an toàn trong sử dụng điện trên địa bàn tỉnh Tuyên Quang",
-        "so_ky_hieu": "111/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "041bc220-5b2d-11f1-b5ce-791da9a91ea9",
+        "title": "THÔNG TƯ LIÊN TỊCH 09/2025/TTLT-VKSNDTC-TANDTC-KTNN-TTCP-BCA-BTP-BTC-BCT-BXD-BYT-BNNMT-BVHTTDL-BDTTG HƯỚNG DẪN THI HÀNH NGHỊ QUYẾT SỐ 205/2025/QH15 NGÀY 24 THÁNG 6 NĂM 2025 CỦA QUỐC HỘI VỀ VIỆC THÍ ĐIỂM VIỆN KIỂM SÁT NHÂN DÂN KHỞI KIỆN VỤ ÁN DÂN SỰ ĐỂ BẢO VỆ QUYỀN DÂN SỰ CỦA CÁC CHỦ THỂ LÀ NHÓM DỄ BỊ TỔN THƯƠNG HOẶC BẢO VỆ LỢI ÍCH CÔNG",
+        "so_ky_hieu": "09/2025/TTLT-VKSNDTC-TANDTC-KTNN-TTCP-BCA-BTP-BTC-BCT-BXD-BYT-BNNMT-BVHTTDL-BDTTG",
+        "ngay_co_hieu_luc": "2026-01-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "3c5a8af0-8421-11f1-aa9e-0d2a6bb7a056",
-        "title": "Thông tư liên tịch số 12/2026/TTLT-BCA-BQP-TANDTC-VKSNDTC Quy định về phối hợp trong việc số hóa hồ sơ, ký số và kết nối, chia sẻ dữ liệu trong hoạt động thi hành án hình sự",
-        "so_ky_hieu": "12/2026/TTLT-BCA-BQP-TANDTC-VKSNDTC",
+        "id": "82541",
+        "title": "Quyết định số 65/2009/QĐ-UBND  Về việc ban hành Quy định tổ chức và hoạt động\ncủa Hội đồng Bảo vệ an ninh trật tự, Đội Dân phòng, Tổ\nDân phòng, Tổ tuần tra nhân dân trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "65/2009/QĐ-UBND ",
+        "ngay_co_hieu_luc": null,
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+      },
+      {
+        "id": "60233980-8b03-11f1-a5f3-ad4ead3c13c0",
+        "title": "Nghị quyết số 66.10/2025/NQ-CP Về sử dụng chung công trình hạ tầng kỹ thuật, cơ sở hạ tầng viễn thông của cơ quan, tổ chức, doanh nghiệp để thực hiện nhiệm vụ quốc phòng, bảo vệ an ninh quốc gia, bảo đảm trật tự, an toàn xã hội",
+        "so_ky_hieu": "66.10/2025/NQ-CP",
+        "ngay_co_hieu_luc": "2025-12-15",
+        "ngay_het_hieu_luc": "2027-02-28",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "7f98b8b0-6963-11f1-8640-7d036b219229",
+        "title": "Nghị quyết số 19/2026/QH16 Về việc ban hành một số quy định về thuế bảo vệ môi trường, thuế giá trị gia tăng, thuế tiêu thụ đặc biệt đối với xăng, dầu và nhiên liệu bay",
+        "so_ky_hieu": "19/2026/QH16",
+        "ngay_co_hieu_luc": "2026-04-16",
+        "ngay_het_hieu_luc": "2026-06-30",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+      },
+      {
+        "id": "ef51a450-80bf-11f1-b76e-7b4564eab36e",
+        "title": "Nghị quyết số 34/2026/NQ-CP Về việc kéo dài thời hạn áp dụng thuế nhập khẩu ưu đãi, thuế bảo vệ môi trường, thuế giá trị gia tăng đối với mặt hàng xăng, dầu, nguyên liệu sản xuất xăng, dầu và nhiên liệu bay",
+        "so_ky_hieu": "34/2026/NQ-CP",
         "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": "2026-09-30",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "82b9c770-9558-11f1-8a96-23e4688468bd",
+        "title": "Nghị quyết số 78/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự và chế độ, chính sách đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "78/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "6079e420-84a4-11f1-8279-ff2dcd554dc3",
-        "title": "Thông tư liên tịch số 11/2026/TTLT-BCA-TANDTC-VKSNDTC-BQP-BTP Quy định về việc phối hợp tra cứu xác minh, trao đổi, cung cấp thông tin lý lịch tư pháp, thông tin liên quan đến người phạm tội",
-        "so_ky_hieu": "11/2026/TTLT-BCA-TANDTC-VKSNDTC-BQP-BTP",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "89543cc0-8679-11f1-aa6d-8d7febf4a46d",
+        "title": "Nghị quyết số 26/2026/NQ-HĐND Quy định một số chế độ, chính sách đối với công tác bảo vệ, chăm sóc sức khỏe cán bộ trên địa bàn tỉnh",
+        "so_ky_hieu": "26/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-27",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "43010370-8633-11f1-89a5-ddda3a5fa97d",
+        "title": "Nghị quyết số 67/2026/NQ-HĐND Quy định tiêu chí thành lập và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, mức bồi dưỡng và một số chế độ, chính sách cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thái Nguyên",
+        "so_ky_hieu": "67/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "7f9893c0-9628-11f1-a6a6-b7b8e00ccbbe",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng và các khoản chi khác bảo đảm hoạt động cho lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-17",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "e9029a40-85b6-11f1-98fc-f910fe7e426f",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định một số nội dung chi, mức chi đối với phong trào toàn dân tham gia bảo vệ chủ quyền lãnh thổ, an ninh biên giới quốc gia trên địa bàn tỉnh Quảng Trị",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2027-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "aade7670-8c7e-11f1-90fa-d19f09cb3c9a",
+        "title": "Nghị quyết số 45/2026/NQ-HĐND Quy định tỷ lệ để lại tiền phí bảo vệ môi trường đối với nước thải sinh hoạt cho tổ chức cung cấp nước sạch trên địa bàn tỉnh Lâm Đồng",
+        "so_ky_hieu": "45/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "27df7520-95f8-11f1-b412-0f70b454bd2e",
+        "title": "Nghị quyết số 27/2026/NQ-HĐND Quy định tiêu chí thành lập, tiêu chí số lượng thành viên tổ bảo vệ an ninh, trật tự; mức hỗ trợ, bồi dưỡng, trợ cấp đối với người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh ninh bình",
+        "so_ky_hieu": "27/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "2fe04f00-9ba3-11f1-a58c-df15cf9c34cc",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định về trách nhiệm đóng góp kinh phí của tổ chức, cá nhân khai thác khoáng sản để đầu tư nâng cấp, duy tu, xây dựng các công trình hạ tầng kỹ thuật, công trình bảo vệ môi trường trên địa bàn tỉnh Bắc Ninh",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": "2031-08-01",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "8dc5f230-80fc-11f1-8b29-d5a0276f462a",
+        "title": "Nghị quyết số 26/2026/NQ-HĐND Ban hành Quy chế bảo vệ bí mật nhà nước của Hội đồng nhân dân tỉnh Quảng Ninh",
+        "so_ky_hieu": "26/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-19",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "a2eeb6b0-7684-11f1-b96c-67afcfecc91b",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định mức thu, đơn vị tính phí bảo vệ môi trường đối với khai thác khoáng sản trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "8190dd20-8edc-11f1-bed3-4525d2a61d68",
+        "title": "Nghị quyết số 07/2026/NQ-HĐND quy định chính sách bảo vệ, chăm sóc sức khỏe cán bộ trên địa bàn tỉnh Đồng Tháp",
+        "so_ky_hieu": "07/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "2de9c470-80ef-11f1-8712-c1e219d89d04",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định về trách nhiệm đóng góp kinh phí của tổ chức, cá nhân khai thác khoáng sản để đầu tư, nâng cấp, duy tu, xây dựng các công trình hạ tầng kỹ thuật, công trình bảo vệ môi trường trên địa bàn tỉnh Quảng Ninh",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2027-01-01",
+        "ngay_het_hieu_luc": "2031-12-31",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "07f3a410-857d-11f1-889d-69fb433b8c34",
+        "title": "Nghị quyết số 06/2026/NQ-HĐND Quy định nguyên tắc, phạm vi, định mức hỗ trợ và việc sử dụng kinh phí hỗ trợ bảo vệ đất trồng lúa trên địa bàn thành phố Đồng Nai",
+        "so_ky_hieu": "06/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-09",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "13cabbd0-99e5-11f1-b790-edd7b9461f03",
-        "title": "Quyết định số 48/2026/QĐ-UBND Ban hành Quy chế bảo vệ dữ liệu cá nhân trong hoạt động của các cơ quan nhà nước trên địa bàn tỉnh Phú Thọ",
-        "so_ky_hieu": "48/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-25",
+        "id": "3b449a80-7912-11f1-9356-d3f7fe76e872",
+        "title": "Nghị quyết số 57/2026/NQ-HĐND Quy định chính sách hỗ trợ trực đêm cho lực lượng cứu hộ, cứu nạn, quản lý an ninh trật tự, bảo vệ cảnh quan, vệ sinh môi trường, kiểm tra, phối hợp giữa các cơ quan tại các bãi biển trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "57/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       }
-    ]
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-11-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Dữ liệu cốt lõi hoặc dữ liệu quan trọng mà là dữ liệu cá nhân thì việc bảo vệ phải thực hiện theo luật nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
-    "step": 3,
+    "step": 2,
     "action": "semantic_search",
     "reasoning": "",
-    "llm_ms": 609,
-    "tool_ms": 305,
+    "llm_ms": 115379,
+    "tool_ms": 473,
     "error": null,
     "args": {
       "sql": null,
@@ -327,281 +311,148 @@
     ]
   },
   {
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 65571,
+    "tool_ms": 145,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 điều 3 nguyên tắc bảo vệ",
+      "doc_ids": [
+        "179252"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 45.9646,
+        "chunk_id": "179252_000076_5731bbc8166a",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sự đồng ý của chủ thể dữ liệu cá nhân\"}, \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN TRONG QUÁ TRÌNH XỬ LÝ DỮ LIỆU CÁ NHÂN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN\"}}",
+        "text": "Sự đồng ý của chủ thể dữ liệu cá nhân phải bảo đảm các nguyên tắc sau đây:"
+      },
+      {
+        "rank": 2,
+        "score": 43.9612,
+        "chunk_id": "179252_000037_3dac6d8e0ab3",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quyền và nghĩa vụ của chủ thể dữ liệu cá nhân\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Chủ thể dữ liệu cá nhân khi thực hiện quyền và nghĩa vụ của mình phải tuân thủ đầy đủ các nguyên tắc sau đây:"
+      },
+      {
+        "rank": 3,
+        "score": 43.2128,
+        "chunk_id": "179252_000096_65f9cd88c90c",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xóa, hủy, khử nhận dạng dữ liệu cá nhân\"}, \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN TRONG QUÁ TRÌNH XỬ LÝ DỮ LIỆU CÁ NHÂN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN\"}}",
+        "text": "Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể xảy ra đối với mình. Yêu cầu của chủ thể dữ liệu cá nhân trong trường hợp này phải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;"
+      },
+      {
+        "rank": 4,
+        "score": 42.1847,
+        "chunk_id": "179252_000269_f4d3a05ba34c",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 37\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Trách nhiệm của bên kiểm soát dữ liệu cá nhân, bên xử lý dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân\"}, \"tiêu_đề\": \"TRÁCH NHIỆM CỦA CƠ QUAN, TỔ CHỨC, CÁ NHÂN VỀ BẢO VỆ DỮ LIỆU CÁ NHÂN\"}}",
+        "text": "Quyết định mục đích và phương tiện xử lý dữ liệu cá nhân tại các văn bản, thỏa thuận với chủ thể dữ liệu cá nhân, bảo đảm đúng nguyên tắc và nội dung theo quy định của Luật này;"
+      },
+      {
+        "rank": 5,
+        "score": 41.5909,
+        "chunk_id": "179252_000081_5934932b5bcd",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sự đồng ý của chủ thể dữ liệu cá nhân\"}, \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN TRONG QUÁ TRÌNH XỬ LÝ DỮ LIỆU CÁ NHÂN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN\"}}",
+        "text": "Chính phủ quy định chi tiết khoản 3 Điều này."
+      },
+      {
+        "rank": 6,
+        "score": 40.7465,
+        "chunk_id": "179252_000290_133fda6a2110",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 38\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Chính phủ quy định chi tiết khoản 2 và khoản 3 Điều này."
+      },
+      {
+        "rank": 7,
+        "score": 40.5091,
+        "chunk_id": "179252_000044_7da7789e41c7",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Áp dụng pháp luật về bảo vệ dữ liệu cá nhân\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Trường hợp luật, nghị quyết của Quốc hội ban hành trước ngày Luật này có hiệu lực thi hành có quy định cụ thể về bảo vệ dữ liệu cá nhân mà không trái với nguyên tắc bảo vệ dữ liệu cá nhân theo quy định của Luật này thì áp dụng quy định của luật, nghị quyết đó."
+      },
+      {
+        "rank": 8,
+        "score": 38.5418,
+        "chunk_id": "179252_000234_07ca67f9ee75",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Bảo vệ dữ liệu cá nhân trong xử lý dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo, điện toán đám mây\"}, \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN TRONG MỘT SỐ HOẠT ĐỘNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN\"}}",
+        "text": "Chính phủ quy định chi tiết Điều này."
+      },
+      {
+        "rank": 9,
+        "score": 38.5418,
+        "chunk_id": "179252_000211_17eb3f49462c",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Bảo vệ dữ liệu cá nhân trong hoạt động tài chính, ngân hàng, hoạt động thông tin tín dụng\"}, \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN TRONG MỘT SỐ HOẠT ĐỘNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN\"}}",
+        "text": "Chính phủ quy định chi tiết Điều này."
+      },
+      {
+        "rank": 10,
+        "score": 38.5418,
+        "chunk_id": "179252_000173_7bd979608358",
+        "doc_id": "179252",
+        "so_ky_hieu": "91/2025/QH15",
+        "title": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Cập nhật hồ sơ đánh giá tác động xử lý dữ liệu cá nhân và hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới\"}, \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN TRONG QUÁ TRÌNH XỬ LÝ DỮ LIỆU CÁ NHÂN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"BẢO VỆ DỮ LIỆU CÁ NHÂN\"}}",
+        "text": "Chính phủ quy định chi tiết Điều này."
+      }
+    ]
+  },
+  {
     "step": 4,
-    "action": "keyword_search",
-    "reasoning": "",
-    "llm_ms": 770,
-    "tool_ms": 67,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "bảo vệ dữ liệu cá nhân dữ liệu cốt lõi pháp lý",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 45.3995,
-        "chunk_id": "179108_000155_96aac8557068",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Bảo vệ dữ liệu\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Việc bảo vệ dữ liệu cốt lõi, dữ liệu quan trọng là dữ liệu cá nhân thực hiện theo quy định của Luật Dữ liệu và Nghị định này. Trường hợp chuyển, xử lý dữ liệu cốt lõi, dữ liệu quan trọng xuyên biên giới và quản lý, bảo vệ dữ liệu cốt lõi, dữ liệu quan trọng là dữ liệu cá nhân thực hiện theo quy định của Điều 12 và khoản 11 Điều 17 Nghị định này; không phải đánh giá tác động theo pháp luật về bảo vệ dữ liệu cá nhân."
-      },
-      {
-        "rank": 2,
-        "score": 40.0635,
-        "chunk_id": "187276_000378_2cf574c19b8a",
-        "doc_id": "187276",
-        "so_ky_hieu": "356/2025/NĐ-CP",
-        "title": "Nghị định số 356/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành \nLuật Bảo vệ dữ liệu cá nhân",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hiệu lực và trách nhiệm thi hành\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
-        "text": "Sửa đổi khoản 2 Điều 16 của Nghị định số 165/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu như sau:\n“2. Việc bảo vệ dữ liệu cốt lõi, dữ liệu quan trọng là dữ liệu cá nhân thực hiện theo quy định của Luật Bảo vệ dữ liệu cá nhân và văn bản quy định chi tiết thi hành.\nTrường hợp chuyển, xử lý dữ liệu cốt lõi, dữ liệu quan trọng xuyên biên giới là dữ liệu cá nhân, chủ quản dữ liệu cốt lõi, dữ liệu quan trọng thực hiện hồ sơ đánh giá tác động xử lý dữ liệu cá nhân, đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới theo quy định của pháp luật về bảo vệ dữ liệu cá nhân; không phải thực hiện đánh giá rủi ro, đánh giá tác động chuyên, xử lý dữ liệu xuyên biên giới theo quy định của Nghị định này.”"
-      },
-      {
-        "rank": 3,
-        "score": 39.1821,
-        "chunk_id": "0fa4e440-867b-11f1-ab84-b7d7a3ad0163_000066_1d0ed6c0ed9e",
-        "doc_id": "0fa4e440-867b-11f1-ab84-b7d7a3ad0163",
-        "so_ky_hieu": "148/2025/QH15",
-        "title": "LUẬT CHUYỂN ĐỔI SỐ SỐ 148/2025/QH15",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Yêu cầu tối thiểu đối với hệ thống số\"}, \"tiêu_đề\": \"NGUYÊN TẮC, CHÍNH SÁCH VỀ CHUYỂN ĐỔI SỐ\"}}",
-        "text": "Dữ liệu được xử lý bởi hệ thống số phải được lưu trữ, sao lưu, bảo vệ và phục hồi theo phương án bảo đảm tính toàn vẹn, tính sẵn sàng và khả năng chống chịu sự cố; tuân thủ quy định về bảo vệ dữ liệu cá nhân và dữ liệu quan trọng, dữ liệu cốt lõi theo pháp luật về bảo vệ dữ liệu cá nhân, pháp luật về dữ liệu."
-      },
-      {
-        "rank": 4,
-        "score": 38.9243,
-        "chunk_id": "179108_000159_cfc6586106f7",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Bảo vệ dữ liệu\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Bên tiếp nhận dữ liệu cốt lõi, dữ liệu quan trọng phải thực hiện nghĩa vụ bảo vệ dữ liệu, xử lý dữ liệu cốt lõi, dữ liệu quan trọng theo đúng mục đích, phương thức, phạm vi đã thỏa thuận."
-      },
-      {
-        "rank": 5,
-        "score": 35.3679,
-        "chunk_id": "179108_000193_a8fa66bda09b",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quản lý nhân sự và đào tạo, bồi dưỡng nhân sự bảo vệ dữ liệu\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Nghiên cứu và đề xuất các quyết định liên quan đến bảo vệ dữ liệu cốt lõi, dữ liệu quan trọng;"
-      },
-      {
-        "rank": 6,
-        "score": 35.2407,
-        "chunk_id": "179108_000188_c1a6a798ce26",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quản lý nhân sự và đào tạo, bồi dưỡng nhân sự bảo vệ dữ liệu\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Chủ sở hữu dữ liệu, chủ quản dữ liệu cốt lõi, dữ liệu quan trọng phải xác định người chịu trách nhiệm về bảo vệ dữ liệu và bộ phận bảo vệ an toàn dữ liệu."
-      },
-      {
-        "rank": 7,
-        "score": 34.0572,
-        "chunk_id": "179108_000166_bae32ec222fc",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quản lý bảo vệ dữ liệu trong quá trình xử lý\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Chủ quản dữ liệu thực hiện các biện pháp bảo vệ dữ liệu trong quá trình thu thập, tạo lập dữ liệu. Đối với dữ liệu cốt lõi, dữ liệu quan trọng chủ quản dữ liệu cần thực hiện các nội dung sau:"
-      },
-      {
-        "rank": 8,
-        "score": 33.6176,
-        "chunk_id": "179196_000006_66d4d39c0acb",
-        "doc_id": "179196",
-        "so_ky_hieu": "20/2025/QĐ-TTg",
-        "title": "Quyết định số 20/2025/QĐ-TTg Ban hành danh mục dữ liệu quan trọng, dữ liệu cốt lõi",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
-        "text": "Hướng dẫn cơ quan, tổ chức, cá nhân thực hiện phân loại dữ liệu quan trọng, dữ liệu cốt lõi thuộc lĩnh vực, địa bàn quản lý;"
-      },
-      {
-        "rank": 9,
-        "score": 33.584,
-        "chunk_id": "179109_000145_ce06f4c2db6d",
-        "doc_id": "179109",
-        "so_ky_hieu": "169/2025/NĐ-CP",
-        "title": "Nghị định số 169/2025/NĐ-CP Quy định hoạt động khoa học, công nghệ, đổi mới sáng tạo \nvà sản phẩm, dịch vụ về dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Nội dung hoạt động trung gian dữ liệu\"}, \"tiêu_đề\": \"SẢN PHẨM, DỊCH VỤ TRUNG GIAN DỮ LIỆU\"}}",
-        "text": "Dịch vụ hỗ trợ, kiểm soát các thuộc tính của dữ liệu bảo đảm quyền riêng tư, dữ liệu nhạy cảm, dữ liệu cá nhân, đánh giá rủi ro đối với hoạt động chuyển, xử lý dữ liệu cốt lõi, dữ liệu quan trọng theo quy định của pháp luật trong hoạt động trung gian dữ liệu."
-      },
-      {
-        "rank": 10,
-        "score": 31.9922,
-        "chunk_id": "179108_000180_853bd82b6422",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Quản lý bảo vệ dữ liệu trong quá trình xử lý\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Trường hợp chủ quản dữ liệu ủy thác cho tổ chức, cá nhân khác thực hiện hoạt động xử lý dữ liệu thì phải làm rõ trách nhiệm, nghĩa vụ bảo mật dữ liệu của bên ủy thác và bên được ủy thác thông qua hợp đồng, thỏa thuận ủy thác. Trường hợp ủy thác xử lý dữ liệu quan trọng, dữ liệu cốt lõi thì bên ủy thác phải xác minh năng lực, trình độ bảo vệ dữ liệu của bên được ủy thác."
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "action": "keyword_search",
-    "reasoning": "",
-    "llm_ms": 3575,
-    "tool_ms": 25,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "bảo vệ dữ liệu cá nhân dữ liệu cốt lõi pháp lý",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 45.3995,
-        "chunk_id": "179108_000155_96aac8557068",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Bảo vệ dữ liệu\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Việc bảo vệ dữ liệu cốt lõi, dữ liệu quan trọng là dữ liệu cá nhân thực hiện theo quy định của Luật Dữ liệu và Nghị định này. Trường hợp chuyển, xử lý dữ liệu cốt lõi, dữ liệu quan trọng xuyên biên giới và quản lý, bảo vệ dữ liệu cốt lõi, dữ liệu quan trọng là dữ liệu cá nhân thực hiện theo quy định của Điều 12 và khoản 11 Điều 17 Nghị định này; không phải đánh giá tác động theo pháp luật về bảo vệ dữ liệu cá nhân."
-      },
-      {
-        "rank": 2,
-        "score": 40.0635,
-        "chunk_id": "187276_000378_2cf574c19b8a",
-        "doc_id": "187276",
-        "so_ky_hieu": "356/2025/NĐ-CP",
-        "title": "Nghị định số 356/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành \nLuật Bảo vệ dữ liệu cá nhân",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hiệu lực và trách nhiệm thi hành\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
-        "text": "Sửa đổi khoản 2 Điều 16 của Nghị định số 165/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu như sau:\n“2. Việc bảo vệ dữ liệu cốt lõi, dữ liệu quan trọng là dữ liệu cá nhân thực hiện theo quy định của Luật Bảo vệ dữ liệu cá nhân và văn bản quy định chi tiết thi hành.\nTrường hợp chuyển, xử lý dữ liệu cốt lõi, dữ liệu quan trọng xuyên biên giới là dữ liệu cá nhân, chủ quản dữ liệu cốt lõi, dữ liệu quan trọng thực hiện hồ sơ đánh giá tác động xử lý dữ liệu cá nhân, đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới theo quy định của pháp luật về bảo vệ dữ liệu cá nhân; không phải thực hiện đánh giá rủi ro, đánh giá tác động chuyên, xử lý dữ liệu xuyên biên giới theo quy định của Nghị định này.”"
-      },
-      {
-        "rank": 3,
-        "score": 39.1821,
-        "chunk_id": "0fa4e440-867b-11f1-ab84-b7d7a3ad0163_000066_1d0ed6c0ed9e",
-        "doc_id": "0fa4e440-867b-11f1-ab84-b7d7a3ad0163",
-        "so_ky_hieu": "148/2025/QH15",
-        "title": "LUẬT CHUYỂN ĐỔI SỐ SỐ 148/2025/QH15",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Yêu cầu tối thiểu đối với hệ thống số\"}, \"tiêu_đề\": \"NGUYÊN TẮC, CHÍNH SÁCH VỀ CHUYỂN ĐỔI SỐ\"}}",
-        "text": "Dữ liệu được xử lý bởi hệ thống số phải được lưu trữ, sao lưu, bảo vệ và phục hồi theo phương án bảo đảm tính toàn vẹn, tính sẵn sàng và khả năng chống chịu sự cố; tuân thủ quy định về bảo vệ dữ liệu cá nhân và dữ liệu quan trọng, dữ liệu cốt lõi theo pháp luật về bảo vệ dữ liệu cá nhân, pháp luật về dữ liệu."
-      },
-      {
-        "rank": 4,
-        "score": 38.9243,
-        "chunk_id": "179108_000159_cfc6586106f7",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Bảo vệ dữ liệu\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Bên tiếp nhận dữ liệu cốt lõi, dữ liệu quan trọng phải thực hiện nghĩa vụ bảo vệ dữ liệu, xử lý dữ liệu cốt lõi, dữ liệu quan trọng theo đúng mục đích, phương thức, phạm vi đã thỏa thuận."
-      },
-      {
-        "rank": 5,
-        "score": 35.3679,
-        "chunk_id": "179108_000193_a8fa66bda09b",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quản lý nhân sự và đào tạo, bồi dưỡng nhân sự bảo vệ dữ liệu\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Nghiên cứu và đề xuất các quyết định liên quan đến bảo vệ dữ liệu cốt lõi, dữ liệu quan trọng;"
-      },
-      {
-        "rank": 6,
-        "score": 35.2407,
-        "chunk_id": "179108_000188_c1a6a798ce26",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quản lý nhân sự và đào tạo, bồi dưỡng nhân sự bảo vệ dữ liệu\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Chủ sở hữu dữ liệu, chủ quản dữ liệu cốt lõi, dữ liệu quan trọng phải xác định người chịu trách nhiệm về bảo vệ dữ liệu và bộ phận bảo vệ an toàn dữ liệu."
-      },
-      {
-        "rank": 7,
-        "score": 34.0572,
-        "chunk_id": "179108_000166_bae32ec222fc",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quản lý bảo vệ dữ liệu trong quá trình xử lý\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Chủ quản dữ liệu thực hiện các biện pháp bảo vệ dữ liệu trong quá trình thu thập, tạo lập dữ liệu. Đối với dữ liệu cốt lõi, dữ liệu quan trọng chủ quản dữ liệu cần thực hiện các nội dung sau:"
-      },
-      {
-        "rank": 8,
-        "score": 33.6176,
-        "chunk_id": "179196_000006_66d4d39c0acb",
-        "doc_id": "179196",
-        "so_ky_hieu": "20/2025/QĐ-TTg",
-        "title": "Quyết định số 20/2025/QĐ-TTg Ban hành danh mục dữ liệu quan trọng, dữ liệu cốt lõi",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
-        "text": "Hướng dẫn cơ quan, tổ chức, cá nhân thực hiện phân loại dữ liệu quan trọng, dữ liệu cốt lõi thuộc lĩnh vực, địa bàn quản lý;"
-      },
-      {
-        "rank": 9,
-        "score": 33.584,
-        "chunk_id": "179109_000145_ce06f4c2db6d",
-        "doc_id": "179109",
-        "so_ky_hieu": "169/2025/NĐ-CP",
-        "title": "Nghị định số 169/2025/NĐ-CP Quy định hoạt động khoa học, công nghệ, đổi mới sáng tạo \nvà sản phẩm, dịch vụ về dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Nội dung hoạt động trung gian dữ liệu\"}, \"tiêu_đề\": \"SẢN PHẨM, DỊCH VỤ TRUNG GIAN DỮ LIỆU\"}}",
-        "text": "Dịch vụ hỗ trợ, kiểm soát các thuộc tính của dữ liệu bảo đảm quyền riêng tư, dữ liệu nhạy cảm, dữ liệu cá nhân, đánh giá rủi ro đối với hoạt động chuyển, xử lý dữ liệu cốt lõi, dữ liệu quan trọng theo quy định của pháp luật trong hoạt động trung gian dữ liệu."
-      },
-      {
-        "rank": 10,
-        "score": 31.9922,
-        "chunk_id": "179108_000180_853bd82b6422",
-        "doc_id": "179108",
-        "so_ky_hieu": "165/2025/NĐ-CP",
-        "title": "Nghị định số 165/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Dữ liệu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Quản lý bảo vệ dữ liệu trong quá trình xử lý\"}, \"tiêu_đề\": \"QUẢN TRỊ, QUẢN LÝ, BẢO VỆ DỮ LIỆU\"}}",
-        "text": "Trường hợp chủ quản dữ liệu ủy thác cho tổ chức, cá nhân khác thực hiện hoạt động xử lý dữ liệu thì phải làm rõ trách nhiệm, nghĩa vụ bảo mật dữ liệu của bên ủy thác và bên được ủy thác thông qua hợp đồng, thỏa thuận ủy thác. Trường hợp ủy thác xử lý dữ liệu quan trọng, dữ liệu cốt lõi thì bên ủy thác phải xác minh năng lực, trình độ bảo vệ dữ liệu của bên được ủy thác."
-      }
-    ]
-  },
-  {
-    "step": 6,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 4268,
-    "reasoning": "Đã tìm thấy các văn bản pháp lý liên quan đến việc bảo vệ dữ liệu cá nhân và dữ liệu cốt lõi. Câu trả lời dựa trên kết quả tìm kiếm từ các văn bản chính: Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, Nghị định số 165/2025/NĐ-CP và Nghị định số 356/2025/NĐ-CP."
+    "llm_ms": 192568,
+    "reasoning": "Đã tìm thấy Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (còn hiệu lực tại 2025-11-10) là căn cứ pháp lý chính cho việc bảo vệ dữ liệu cá nhân. Các nguyên tắc tại Điều 3 Luật này quy định bắt buộc, thường xuyên, liên tục các nguyên tắc chung về bảo vệ dữ liệu cá nhân."
   }
 ]

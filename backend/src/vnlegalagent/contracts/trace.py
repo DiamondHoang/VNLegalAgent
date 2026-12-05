@@ -1,7 +1,4 @@
-"""Sự kiện trace của một lượt chạy (luồng SSE và nội dung được lưu).
-
-Nguồn chuẩn: `specs/001-legal-qa-multiagent/contracts/trace-events.schema.json`.
-"""
+"""Sự kiện trace của một lượt chạy (luồng SSE và nội dung được lưu)."""
 
 from __future__ import annotations
 

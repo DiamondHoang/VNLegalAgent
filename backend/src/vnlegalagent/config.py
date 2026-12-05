@@ -77,7 +77,6 @@ class Settings(BaseSettings):
     nvidia_max_output_tokens: int | None = None
     nvidia_requests_per_minute: int | None = None
     nvidia_agent_timeout_seconds: float | None = None  # agent gọi tool (LangChain)
-    nvidia_agent_max_retries: int | None = None
 
     postgres_host: str
     postgres_port: int
@@ -111,7 +110,10 @@ class Settings(BaseSettings):
     )
     legal_document_retrieval_mode: Literal["deterministic", "ladder", "agent"] = "agent"
     hybrid_retrieval_rerank: bool = True  # chỉ có tác dụng khi máy có GPU CUDA (xem rerank_enabled)
-    hybrid_retrieval_rerank_top_k: int = 200
+    hybrid_retrieval_rerank_top_k: int = (
+        200  # số ứng viên sau RRF đưa vào cross-encoder (rerank_pool)
+    )
+    hybrid_top_k: int = Field(default=20, ge=1)  # số chunk cuối cùng trả ra / đưa vào prompt
     legal_relationship_retrieval_max_depth: int = Field(default=3, gt=0)
     legal_relationship_retrieval_test_depths: tuple[PositiveInt, ...] = (1, 2, 3, 5)
 
@@ -135,7 +137,6 @@ class Settings(BaseSettings):
             "retry_jitter_seconds",
             "requests_per_minute",
             "agent_timeout_seconds",
-            "agent_max_retries",
         ]
         missing = [
             f"NVIDIA_{n.upper()}" for n in need if getattr(self, f"nvidia_{n}") in (None, "")

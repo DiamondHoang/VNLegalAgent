@@ -1,6 +1,6 @@
 """Test agent 5: Legal Evidence Analysis Agent (hợp nhất bằng chứng + trích xuất thay đổi; bước trích xuất dùng LLM).
 
-Chạy:  cd backend && uv run python scripts/agents/test_legal_evidence_analysis.py
+Chạy:  cd backend && ../.venv/Scripts/python.exe scripts/agents/test_legal_evidence_analysis.py
 Cấu hình từ .env: khóa/model NVIDIA_*,
 TEST_CONCURRENCY, TEST_LIMIT.
 Không cần DB: mỗi ca đã mang sẵn đầu vào (`request` dạng EvidenceFusionRequest) và đáp án (`gold`).

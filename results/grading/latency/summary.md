@@ -1,8 +1,8 @@
 | Hệ thống | n | Trung bình (giây/câu) | Trung vị | P95 | Nhỏ nhất | Lớn nhất |
 |---|---|---|---|---|---|---|
-| bm25__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 3.6 | 2.8 | 7.9 | 1.0 | 29.3 |
-| naive_rag__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 4.9 | 3.6 | 8.6 | 1.5 | 82.8 |
-| hybrid_rag__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 5.2 | 3.7 | 12.0 | 1.3 | 63.5 |
-| agentic_rag__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 10.8 | 9.0 | 21.5 | 3.8 | 103.8 |
-| agentic_rag_graph__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 14.6 | 11.1 | 34.4 | 3.9 | 109.4 |
-| e2e__e2e_240__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 28.1 | 19.1 | 78.1 | 3.9 | 240.4 |
+| bm25__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 12.0 | 11.5 | 20.9 | 3.1 | 38.2 |
+| naive_rag__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 16.1 | 14.8 | 25.9 | 3.1 | 129.7 |
+| hybrid_rag__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 18.0 | 17.4 | 29.7 | 4.9 | 57.9 |
+| agentic_rag__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 132.6 | 97.0 | 328.2 | 14.3 | 417.1 |
+| agentic_rag_graph__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 224.9 | 195.1 | 497.2 | 17.3 | 729.6 |
+| e2e__e2e_240__nvidia_nvidia_nemotron-3.5-lightning-30b-a3b__run_1 | 240 | 104.3 | 71.0 | 327.8 | 7.2 | 743.8 |

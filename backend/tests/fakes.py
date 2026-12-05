@@ -120,8 +120,8 @@ class FakeEmbedder:
 
 
 class FakeSemanticStore:
-    def __init__(self, dense: list[SemanticCandidate], sparse: list[SemanticCandidate]) -> None:
-        self._dense, self._sparse = dense, sparse
+    def __init__(self, dense: list[SemanticCandidate]) -> None:
+        self._dense = dense
         self.limits: list[int] = []
 
     def _filter(
@@ -135,11 +135,6 @@ class FakeSemanticStore:
         self, vector: list[float], *, doc_ids: list[str] | None, limit: int
     ) -> list[SemanticCandidate]:
         return self._filter(self._dense, doc_ids, limit)
-
-    async def sparse_search(
-        self, query: str, *, doc_ids: list[str] | None, limit: int
-    ) -> list[SemanticCandidate]:
-        return self._filter(self._sparse, doc_ids, limit)
 
 
 class FakeReranker:
@@ -255,7 +250,7 @@ def build_deps(llm: Any, runs: Any, **over: Any) -> Any:
         "documents": FakeDocumentStore(
             [make_doc("D1", "145/2020/NĐ-CP")], [make_chunk("c1", "D1", text)]
         ),
-        "semantic": FakeSemanticStore([cand("c1", "D1", 1, 0.9)], [cand("c1", "D1", 1, 5.0)]),
+        "semantic": FakeSemanticStore([cand("c1", "D1", 1, 0.9)]),
         "relationships": FakeRelationshipStore({}),
     } | over
     return Deps(

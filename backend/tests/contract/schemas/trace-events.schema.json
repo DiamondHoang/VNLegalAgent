@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vn-legal-agent.local/contracts/trace-events.schema.json",
+  "title": "TraceEvent",
+  "description": "Một sự kiện trong chuỗi trace của một lượt chạy. Timeline dựng agent/tool hoàn toàn từ chuỗi sự kiện này; chuỗi này cũng là nội dung được lưu.",
+  "type": "object",
+  "required": ["seq", "run_id", "ts", "type"],
+  "properties": {
+    "seq": { "type": "integer", "minimum": 1, "description": "Tăng dần theo run_id, thứ tự phát lại" },
+    "run_id": { "type": "string", "format": "uuid" },
+    "ts": { "type": "string", "format": "date-time" },
+    "type": {
+      "type": "string",
+      "enum": ["run_started", "step_started", "tool_started", "tool_finished", "step_finished", "warning", "slow_warning", "run_finished"]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "type": { "const": "run_started" },
+        "query": { "type": "string" },
+        "as_of_date": { "type": "string", "format": "date" },
+        "date_source": { "enum": ["user", "default_today"] },
+        "limits": { "type": "object", "additionalProperties": true }
+      },
+      "required": ["type", "query", "as_of_date", "date_source", "limits"]
+    },
+    {
+      "properties": {
+        "type": { "const": "step_started" },
+        "step_id": { "type": "string" },
+        "agent": { "$ref": "#/$defs/agent" },
+        "kind": { "enum": ["llm", "deterministic"] },
+        "input_summary": { "type": "object", "additionalProperties": true }
+      },
+      "required": ["type", "step_id", "agent", "kind"]
+    },
+    {
+      "properties": {
+        "type": { "const": "tool_started" },
+        "step_id": { "type": "string" },
+        "call_id": { "type": "string" },
+        "order": { "type": "integer", "minimum": 1 },
+        "tool": { "type": "string" },
+        "args_summary": { "type": "object", "additionalProperties": true }
+      },
+      "required": ["type", "step_id", "call_id", "order", "tool"]
+    },
+    {
+      "properties": {
+        "type": { "const": "tool_finished" },
+        "step_id": { "type": "string" },
+        "call_id": { "type": "string" },
+        "status": { "enum": ["succeeded", "failed", "rejected"] },
+        "result_summary": { "type": "object", "additionalProperties": true },
+        "source_ids": { "type": "array", "items": { "type": "string" } },
+        "error": {
+          "type": ["object", "null"],
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" },
+            "retryable": { "type": "boolean" }
+          },
+          "required": ["code", "message", "retryable"]
+        },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "has_full_payload": { "type": "boolean" }
+      },
+      "required": ["type", "step_id", "call_id", "status", "duration_ms"]
+    },
+    {
+      "properties": {
+        "type": { "const": "step_finished" },
+        "step_id": { "type": "string" },
+        "status": { "enum": ["succeeded", "failed", "skipped", "budget_exhausted"] },
+        "output_summary": { "type": "object", "additionalProperties": true },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["type", "step_id", "status", "duration_ms"]
+    },
+    {
+      "properties": {
+        "type": { "const": "warning" },
+        "step_id": { "type": ["string", "null"] },
+        "code": { "type": "string" },
+        "detail": { "type": "string" },
+        "blocking": { "type": "boolean" }
+      },
+      "required": ["type", "code", "detail", "blocking"]
+    },
+    {
+      "properties": {
+        "type": { "const": "slow_warning" },
+        "elapsed_ms": { "type": "integer", "minimum": 90000 },
+        "running_step_id": { "type": ["string", "null"] }
+      },
+      "required": ["type", "elapsed_ms"]
+    },
+    {
+      "properties": {
+        "type": { "const": "run_finished" },
+        "status": { "enum": ["succeeded", "failed", "budget_exhausted"] },
+        "duration_ms": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["type", "status", "duration_ms"]
+    }
+  ],
+  "$defs": {
+    "agent": {
+      "enum": [
+        "query_planning",
+        "legal_document_retrieval",
+        "hybrid_retrieval",
+        "legal_relationship_retrieval",
+        "legal_evidence_analysis",
+        "temporal_validity_engine",
+        "grounded_answer"
+      ]
+    }
+  }
+}

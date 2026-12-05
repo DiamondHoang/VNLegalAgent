@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Protocol
 
 from vnlegalagent.agents.hybrid_retrieval import HybridConfig
 from vnlegalagent.agents.query_planning.planner import SystemClock
-from vnlegalagent.config import Settings
+from vnlegalagent.config import REPO_ROOT, Settings
 from vnlegalagent.health import HealthProbe
 from vnlegalagent.orchestration.deps import Deps
 from vnlegalagent.ports import RunStore
@@ -58,10 +59,25 @@ class ProductionRuntime:
             if settings.rerank_enabled and reranker_file.exists()
             else None
         )
+        from vnlegalagent.infrastructure.lexical import Bm25LexicalStore
+
+        bm25_dir = settings.bm25_index_dir or Path("data/bm25")
+        self._lexical = Bm25LexicalStore(
+            str(bm25_dir if bm25_dir.is_absolute() else REPO_ROOT / bm25_dir)
+        )
+        if not self._lexical.available():
+            raise ValueError(
+                f"Chưa có chỉ mục BM25 ở {bm25_dir}: chạy `python scripts/load_all.py`"
+            )
         self._limiter = build_rate_limiter(settings.limits, settings)
         self._pool: Any = None
         self._pg: Any = None
         self.runs: RunStore = None  # type: ignore[assignment]  # gán trong open()
+
+    @property
+    def limiter(self) -> Any:
+        """Bộ hạn mức RPM dùng chung cho mọi lần gọi LLM (kể cả agent gọi tool)."""
+        return self._limiter
 
     async def open(self) -> None:
         from vnlegalagent.infrastructure.postgres import PostgresStore, create_pool, migrate
@@ -84,9 +100,13 @@ class ProductionRuntime:
             llm=build_llm_client(self._settings, self._limiter),
             runs=self._pg,
             limits=self._settings.limits,
-            hybrid=HybridConfig(use_rerank=self._reranker is not None),
+            hybrid=HybridConfig(
+                use_rerank=self._reranker is not None,
+                rerank_pool=self._settings.hybrid_retrieval_rerank_top_k,
+            ),
             clock=SystemClock(),
             now=lambda: datetime.now(UTC),
+            lexical=self._lexical,
         )
 
     def probes(self) -> Mapping[str, HealthProbe]:

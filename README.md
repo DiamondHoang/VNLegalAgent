@@ -9,8 +9,8 @@ Hệ thống dùng 7 agent để lập kế hoạch, tìm văn bản, truy xuấ
 | Thành phần | Vai trò |
 |---|---|
 | PostgreSQL | Metadata văn bản và nội dung chunk dùng làm nguồn trích dẫn |
-| Qdrant | Tìm kiếm vector với hai phiên bản embedding V1/V2 |
-| BM25 | Chỉ mục từ khóa cục bộ, kết hợp với vector trong Hybrid Retrieval |
+| Qdrant | Chỉ tìm kiếm vector dày (dense) với hai phiên bản embedding V1/V2; không còn vector thưa |
+| BM25 | Chỉ mục từ khóa cục bộ trong tiến trình (ma trận thưa CSR, không nằm trong Qdrant), kết hợp với vector trong Hybrid Retrieval |
 | Neo4j | Quan hệ sửa đổi, bổ sung, bãi bỏ và các liên kết giữa văn bản |
 | NVIDIA API | LLM phục vụ lập kế hoạch, gọi công cụ, phân tích và trả lời |
 | ONNX Runtime | Chạy embedding và reranker cục bộ |
@@ -19,12 +19,12 @@ Hệ thống dùng 7 agent để lập kế hoạch, tìm văn bản, truy xuấ
 
 | Hệ thống | Answer Correctness | Citation Accuracy | Validity Accuracy | Hit@5 | Context Recall | Thời gian TB (giây/câu) |
 |---|---|---|---|---|---|---|
-| BM25 + LLM | 0,571 | 0,146 | 0,679 | 0,558 | 0,528 | 3,6 |
-| Naive RAG (dense) | 0,638 | 0,163 | 0,704 | 0,696 | 0,711 | 4,9 |
-| Hybrid RAG (BM25 + dense, không rerank) | 0,676 | 0,179 | 0,721 | 0,679 | 0,703 | 5,2 |
-| Agentic RAG (SQL + vector, không đồ thị) | 0,621 | 0,212 | 0,679 | 0,521 | 0,625 | 10,8 |
-| Agentic RAG + đồ thị (SQL + vector + Neo4j) | 0,612 | 0,212 | 0,604 | 0,521 | 0,614 | 14,6 |
-| **VNLegalAgent (Multi-agent, top 20, không rerank)** | **0,757** | **0,475** | **0,929** | **0,721** | **0,829** | 28,1 |
+| BM25 + LLM | 0,669 | 0,192 | 0,812 | 0,771 | 0,729 | 12,0 |
+| Naive RAG (dense) | 0,661 | 0,163 | 0,758 | 0,700 | 0,715 | 16,1 |
+| Hybrid RAG (BM25 + dense, không rerank) | 0,698 | 0,138 | 0,792 | 0,800 | 0,805 | 18,0 |
+| Agentic RAG (SQL + vector, không đồ thị) | 0,632 | 0,229 | 0,717 | 0,562 | 0,682 | 132,6 |
+| Agentic RAG + đồ thị (SQL + vector + Neo4j) | 0,630 | 0,229 | 0,654 | 0,521 | 0,634 | 224,9 |
+| **VNLegalAgent (Multi-agent, top 20, không rerank)** | **0,784** | **0,512** | **0,958** | **0,750** | **0,866** | 104,3 |
 
 Định nghĩa metric, thời gian trung vị/P95, nhóm 42 câu có thay đổi nguồn và các hạn chế (nhãn do một người gán, chưa có chuyên gia pháp lý duyệt) xem [thiết kế so sánh baseline](docs/baseline-comparison.md). Cách chạy lại ở mục [Test từng agent và các baseline](#test-từng-agent-và-các-baseline).
 
@@ -127,8 +127,8 @@ Copy-Item .env.example .env
 | Nhóm | Biến (mặc định) | Ý nghĩa |
 |---|---|---|
 | Kết nối DB | `POSTGRES_HOST` (`localhost`), `POSTGRES_PORT` (`5432`), `POSTGRES_USER` (`vnla`), `POSTGRES_DB` (`vnla_full`), `QDRANT_URL` (`http://localhost:6333`), `NEO4J_URI` (`bolt://localhost:7687`), `NEO4J_USER` (`neo4j`) | Khớp `docker-compose.yml`, thường không cần đổi |
-| LLM | `NVIDIA_MODEL`, `NVIDIA_BASE_URL`, `NVIDIA_REASONING_EFFORT` (`off`) | Mô hình, endpoint tương thích OpenAI và mức suy luận |
-| Tốc độ và retry | `NVIDIA_REQUESTS_PER_MINUTE` (`10`), `NVIDIA_TIMEOUT_SECONDS` (`120`), `NVIDIA_MAX_ATTEMPTS` (`5`), `NVIDIA_RETRY_INITIAL/MAX/JITTER_SECONDS` (`15`/`60`/`5`), `NVIDIA_MAX_OUTPUT_TOKENS` (`12288`), `NVIDIA_AGENT_TIMEOUT_SECONDS` (`5`), `NVIDIA_AGENT_MAX_RETRIES` (`4`) | Giới hạn request/phút, timeout, số lần thử và thời gian chờ giữa các lần thử lại, số token đầu ra tối đa |
+| LLM | `NVIDIA_MODEL` (`nvidia/nemotron-3.5-lightning-30b-a3b`), `NVIDIA_BASE_URL` (`https://integrate.api.nvidia.com/v1`), `NVIDIA_REASONING_EFFORT` (`off`) | Mô hình, endpoint tương thích OpenAI và mức suy luận |
+| Tốc độ và retry | `NVIDIA_REQUESTS_PER_MINUTE` (`30`), `NVIDIA_TIMEOUT_SECONDS` (`120`), `NVIDIA_MAX_ATTEMPTS` (`8`), `NVIDIA_RETRY_INITIAL/MAX/JITTER_SECONDS` (`30`/`120`/`10`), `NVIDIA_MAX_OUTPUT_TOKENS` (`12288`), `NVIDIA_AGENT_TIMEOUT_SECONDS` (`5`) | Giới hạn request/phút, timeout, số lần thử và thời gian chờ giữa các lần thử lại, số token đầu ra tối đa |
 | Mô hình cục bộ | `EMBEDDING_MODEL_DIR` (`data/models/bge-m3-smoke`), `RERANKER_MODEL_DIR` (`data/models/bge-reranker-v2-m3`), `BM25_INDEX_DIR` (`data/bm25`) | Đường dẫn tính từ gốc repo, trỏ vào dữ liệu đã tải |
 | Embedding | `EMBEDDING_VERSION` (`v2`) | Chọn bộ embedding (và collection Qdrant tương ứng) dùng khi chạy e2e và truy xuất: `v1` là `document_chunks_full`, `v2` là `document_chunks_full_v2`. Cả hai đã nạp sẵn, đổi giá trị này là đổi bộ embedding chạy |
 
@@ -141,7 +141,8 @@ Workflow e2e đọc các biến này. Script test riêng của 4 agent có nhi�
 | `QUERY_PLANNING_PROMPT` | `few_shot` | `zero_shot_description`, `zero_shot_rules`, `few_shot` |
 | `LEGAL_DOCUMENT_RETRIEVAL_MODE` | `agent` | `deterministic`, `ladder`, `agent` |
 | `HYBRID_RETRIEVAL_RERANK` | `true` | `true`, `false`. Chỉ có tác dụng khi có GPU CUDA, không có thì tự tắt |
-| `HYBRID_RETRIEVAL_RERANK_TOP_K` | `20` | Số ứng viên đưa vào reranker |
+| `HYBRID_RETRIEVAL_RERANK_TOP_K` | `200` | Số ứng viên sau RRF đưa vào reranker (cross-encoder) |
+| `HYBRID_TOP_K` | `20` | Số chunk cuối cùng Hybrid Retrieval trả ra, cũng là số đoạn đưa vào prompt |
 | `LEGAL_RELATIONSHIP_RETRIEVAL_MAX_DEPTH` | `5` | Độ sâu BFS tối đa trong Neo4j, không giới hạn số văn bản (độ sâu 5 cho recall 1.0) |
 | `LEGAL_RELATIONSHIP_RETRIEVAL_TEST_DEPTHS` | `[1,2,3,5]` | Các độ sâu script test so sánh; mốc đối chiếu là độ sâu lớn nhất |
 
@@ -151,7 +152,7 @@ Workflow e2e đọc các biến này. Script test riêng của 4 agent có nhi�
 |---|---|---|
 | `TEST_LIMIT` | tắt | Chỉ chạy N câu đầu; bỏ `#` để bật, ví dụ `TEST_LIMIT=5` |
 | `TEST_CONCURRENCY` | `3` | Test từng agent: số câu chạy song song |
-| `E2E_CONCURRENCY` | `1` | e2e: số câu song song (`1` là tuần tự); tăng dần nếu không gặp HTTP 429 |
+| `E2E_CONCURRENCY` | `2` | e2e: số câu song song (`1` là tuần tự); mọi lần gọi LLM dùng chung hạn mức `NVIDIA_REQUESTS_PER_MINUTE` |
 | `E2E_DATASET` | `dataset/e2e/e2e_240.jsonl` | Tập câu hỏi cho e2e và baseline |
 | `RAG_MODE` / `RAG_TOP_K` | `bm25` / `20` | `baseline_rag.py`: `bm25`, `dense` hoặc `hybrid`; số đoạn đưa vào prompt |
 | `AGENTIC_MAX_STEPS` / `AGENTIC_GRAPH` | `8` / `0` | `baseline_agentic_rag.py`: số bước tối đa; `1` thêm công cụ `get_relationships` (Neo4j) |
@@ -165,7 +166,7 @@ Các biến chạy thử và baseline đang để chú thích trong `.env.exampl
 Từ thư mục gốc, khởi động Docker rồi chạy:
 
 ```powershell
-docker compose up -d
+docker compose up -d --build
 docker compose logs -f loader
 ```
 
@@ -176,7 +177,7 @@ Service `loader` chạy một lần rồi thoát. Khi các bước đã hoàn t�
 | 1 | Neo4j: văn bản và cạnh quan hệ | `metadata.parquet`, `relationships.parquet` |
 | 2 | PostgreSQL + Qdrant `document_chunks_full` | Embedding V1 |
 | 3 | Qdrant `document_chunks_full_v2` | Embedding V2 |
-| 4 | Chỉ mục BM25 cục bộ | Nội dung từ PostgreSQL |
+| 4 | Chỉ mục BM25 cục bộ (`data/bm25`) | Nội dung từ PostgreSQL, không dùng Qdrant |
 
 Kiểm tra dịch vụ và hai collection:
 
@@ -208,7 +209,7 @@ Server cấu hình sẵn chỉ được nạp khi volume `pgadmindata` còn tr�
 Để chạy lại loader khi cần:
 
 ```powershell
-docker compose run --rm loader
+docker compose run --rm --build loader
 ```
 
 Hoặc chỉ dựng DB rồi nạp bằng Python trên máy:
@@ -217,6 +218,16 @@ Hoặc chỉ dựng DB rồi nạp bằng Python trên máy:
 docker compose up -d postgres qdrant neo4j
 .\.venv\Scripts\python.exe backend/scripts/load_all.py
 ```
+
+### Dựng lại chỉ mục BM25
+
+BM25 không còn là vector thưa trong Qdrant mà là chỉ mục cục bộ (`data/bm25/bm25_title.*`, ma trận thưa CSR đọc vào RAM khi chạy). Loader tự dựng nếu thiếu; muốn dựng lại riêng (đổi dữ liệu, đổi tham số, hoặc chỉ mục bị hỏng) thì cần PostgreSQL đã nạp:
+
+```powershell
+.\.venv\Scripts\python.exe backend/scripts/build_bm25_index.py --out data/bm25
+```
+
+Chuỗi được lập chỉ mục là `<tên văn bản> <nguyên văn điều khoản>`, tham số chấm điểm `k1 = 0,9`, `b = 1,0`. `BM25_INDEX_DIR` trong `.env` phải trỏ đúng thư mục này, không thì baseline BM25/Hybrid, agentic và e2e báo thiếu chỉ mục. Hai collection Qdrant chỉ chứa vector dày, nên đổi BM25 không cần nạp lại Qdrant (collection cũ nào còn cấu hình vector thưa `bm25` thì bị bỏ qua, vô hại).
 
 ## Chạy thử e2e
 

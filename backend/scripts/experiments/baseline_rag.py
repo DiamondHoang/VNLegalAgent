@@ -1,8 +1,8 @@
 """Baseline RAG một lượt: truy xuất top-k đoạn -> một lần gọi LLM trả lời. Ba chế độ truy xuất (RAG_MODE):
 
-  bm25    Qdrant sparse (BM25) .............. results/bm25/<model>/run_N        (hàng "BM25 + LLM")
+  bm25    BM25 store (chỉ mục bm25_title: tên văn bản + nguyên văn) ... results/bm25/<model>/run_N        (hàng "BM25 + LLM")
   dense   Qdrant dense (bge-m3, EMBEDDING_VERSION) ... results/naive_rag/<model>/run_N   (hàng "Naive RAG")
-  hybrid  BM25 + dense, RRF, không rerank ... results/hybrid_rag/<model>/run_N   (hàng "Hybrid RAG")
+  hybrid  BM25 store + dense, RRF 1:1 k=20 depth 200, không rerank ... results/hybrid_rag/<model>/run_N   (hàng "Hybrid RAG")
 
 Không có planner, tìm văn bản, đồ thị quan hệ, Evidence Agent, temporal engine, rerank. Cùng LLM, cùng kho, cùng prompt trả lời.
 Để so Validity Accuracy công bằng với Agentic RAG, prompt có thêm mục "Thông tin các văn bản" (doc_id, số hiệu, ngày ban hành, ngày có hiệu lực,
@@ -50,6 +50,7 @@ from vnlegalagent.config import REPO_ROOT, Settings  # noqa: E402
 from vnlegalagent.contracts.agents import SemanticRetrievalRequest  # noqa: E402
 from vnlegalagent.datasets.e2e import load_e2e_cases  # noqa: E402
 from vnlegalagent.infrastructure.embedding import OnnxEmbedder  # noqa: E402
+from vnlegalagent.infrastructure.lexical import Bm25LexicalStore  # noqa: E402
 from vnlegalagent.infrastructure.llm import build_llm_client, build_rate_limiter  # noqa: E402
 from vnlegalagent.infrastructure.postgres import PostgresStore, create_pool  # noqa: E402
 from vnlegalagent.infrastructure.qdrant import QdrantStore  # noqa: E402
@@ -134,21 +135,29 @@ def render_context(chunks: list[dict[str, Any]]) -> str:
 
 
 class Retriever:
-    def __init__(self, pg: PostgresStore, qdrant: QdrantStore, embedder: Any | None) -> None:
-        self.pg, self.qdrant, self.embedder = pg, qdrant, embedder
+    def __init__(
+        self,
+        pg: PostgresStore,
+        qdrant: QdrantStore,
+        embedder: Any | None,
+        lexical: Bm25LexicalStore,
+    ) -> None:
+        self.pg, self.qdrant, self.embedder, self.lexical = pg, qdrant, embedder, lexical
+        # Cùng cấu hình đã chốt với e2e (RRF 1:1, k=20, depth 200, kênh BM25 có tên văn bản), chỉ tắt rerank.
         self.hybrid_cfg = dataclasses.replace(
-            HybridConfig(use_rerank=False), candidate_depth=max(50, TOP_K)
+            HybridConfig(use_rerank=False),
+            candidate_depth=max(HybridConfig().candidate_depth, TOP_K),
         )
 
     async def search(self, query: str) -> list[Any]:
         if MODE == "bm25":
-            return await self.qdrant.sparse_search(query, doc_ids=None, limit=TOP_K)
+            return (await self.lexical.search(query, top_k=TOP_K)).matches
         if MODE == "dense":
             (vector,) = await self.embedder.embed([query])
             return await self.qdrant.dense_search(vector, doc_ids=None, limit=TOP_K)
         res = await hybrid_search(
             SemanticRetrievalRequest(query=query, top_k=TOP_K), embedder=self.embedder, store=self.qdrant,
-            documents=self.pg, reranker=None, config=self.hybrid_cfg,
+            documents=self.pg, reranker=None, config=self.hybrid_cfg, lexical=self.lexical,
         )  # fmt: skip
         return res.candidates.matches
 
@@ -247,6 +256,8 @@ async def main() -> None:
     log = log_factory(log_path)
     config = {
         "system": RESULT_DIR, "retrieval": MODE, "top_k": TOP_K, "rerank": False, "doc_metadata_in_prompt": True,
+        "hybrid": {**dataclasses.asdict(HybridConfig(use_rerank=False)),
+                   "lexical_channel": "bm25_title (Bm25LexicalStore)"},  # tham số RRF thực tế (chế độ hybrid)
         "llm_provider": "nvidia", "llm_model": settings.llm_model,
         "reasoning_effort": settings.llm_reasoning_effort,
         "embedding_version": settings.embedding_version if MODE != "bm25" else None,
@@ -264,8 +275,15 @@ async def main() -> None:
     pool = await create_pool(settings.postgres_dsn)
     qclient = AsyncQdrantClient(url=settings.qdrant_url, check_compatibility=False)
     embedder = OnnxEmbedder(settings.embedding_model_dir) if MODE != "bm25" else None
+    bm25_dir = Path(settings.bm25_index_dir or "data/bm25")
+    lexical = Bm25LexicalStore(str(bm25_dir if bm25_dir.is_absolute() else REPO_ROOT / bm25_dir))
+    if not lexical.available():
+        raise SystemExit(f"Chưa có chỉ mục BM25 ở {bm25_dir}: chạy `python scripts/load_all.py`")
     retr = Retriever(
-        PostgresStore(pool), QdrantStore(qclient, collection=settings.qdrant_collection), embedder
+        PostgresStore(pool),
+        QdrantStore(qclient, collection=settings.qdrant_collection),
+        embedder,
+        lexical,
     )
     sem = asyncio.Semaphore(settings.e2e_concurrency)
 

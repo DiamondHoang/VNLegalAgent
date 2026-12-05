@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vn-legal-agent.local/contracts/selection-decision.schema.json",
+  "title": "SelectionDecision",
+  "description": "Quyết định chọn phương án cho một agent hoặc cho cả hệ thống (FR-036..FR-043). Chạy trên toàn bộ dataset (không còn chia dev/test).",
+  "type": "object",
+  "required": ["decision_id", "subject", "candidates", "rule", "chosen_option_id", "reason", "frozen_config_hash", "benchmark_round", "created_at"],
+  "properties": {
+    "decision_id": { "type": "string" },
+    "subject": { "type": "string", "description": "Agent_id hoặc \"system\"" },
+    "benchmark_round": { "type": "integer", "minimum": 1, "description": "Tăng khi chạy lại sau khi đã đóng băng" },
+    "candidates": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["option_id", "config_ref", "metrics", "run_id", "excluded"],
+        "properties": {
+          "option_id": { "type": "string" },
+          "config_ref": { "type": "string", "description": "Tên cấu hình hoặc băm tệp cấu hình" },
+          "run_id": { "type": "string", "description": "Lượt chạy chứa bằng chứng" },
+          "metrics": { "type": "object", "additionalProperties": { "type": ["number", "null"] } },
+          "tokens_per_case": { "type": ["number", "null"] },
+          "latency_p95_ms": { "type": ["number", "null"] },
+          "excluded": { "type": "boolean", "description": "Vi phạm ràng buộc (ngân sách, 90 giây)" },
+          "excluded_reason": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "required": ["primary_metric", "tie_cases", "tie_continuous"],
+      "properties": {
+        "primary_metric": { "type": "string" },
+        "tie_cases": { "const": 3 },
+        "tie_continuous": { "const": 0.03 },
+        "tiebreakers": { "type": ["array", "null"], "items": { "enum": ["tokens", "latency"] } }
+      }
+    },
+    "outcome": { "enum": ["clear_winner", "tie_broken_by_cost", "no_clear_winner", null] },
+    "chosen_option_id": { "type": "string" },
+    "reason": { "type": "string", "minLength": 1 },
+    "frozen_config_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "created_at": { "type": "string", "format": "date-time" }
+  }
+}

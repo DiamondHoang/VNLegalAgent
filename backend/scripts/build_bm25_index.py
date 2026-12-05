@@ -26,7 +26,7 @@ token có df thấp là một cấu hình khác, chưa đo trên bản này.
     bm25_title.ids.json    chỉ số dòng -> chunk_id
     bm25_title.meta.json   số liệu để đối chiếu
 
-Trỏ ``VNLEGAL_BM25_DIR`` vào thư mục đó là hệ tự bật kênh thứ hai.
+Trỏ ``BM25_INDEX_DIR`` (``.env``) vào thư mục đó là hệ dùng được kênh từ khóa; Qdrant chỉ giữ vector dày.
 """
 
 from __future__ import annotations
@@ -165,8 +165,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--out",
-        default=os.environ.get("VNLEGAL_BM25_DIR", os.path.join(ROOT, "data", "bm25")),
-        help="Thư mục ghi chỉ mục (mặc định: $VNLEGAL_BM25_DIR hoặc data/bm25)",
+        default=os.environ.get("BM25_INDEX_DIR", os.path.join(ROOT, "data", "bm25")),
+        help="Thư mục ghi chỉ mục (mặc định: $BM25_INDEX_DIR hoặc data/bm25)",
     )
     parser.add_argument("--name", default=DEFAULT_INDEX_NAME)
     args = parser.parse_args()

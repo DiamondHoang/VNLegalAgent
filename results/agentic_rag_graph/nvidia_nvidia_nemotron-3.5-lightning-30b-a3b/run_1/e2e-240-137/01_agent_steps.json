@@ -2,79 +2,34 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm văn bản có số hiệu '293/2025/NĐ-CP' để lấy doc_id và nội dung điều 5 khoản 1",
-    "llm_ms": 1327,
-    "tool_ms": 6,
+    "reasoning": "Tìm văn bản Nghị định 346/2025/NĐ-CP theo số hiệu để xác định nội dung pháp lý.",
+    "llm_ms": 1924,
+    "tool_ms": 173,
     "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu = '293/2025/NĐ-CP' LIMIT 1",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%346/2025/N%C2%ADDP%' LIMIT 1",
       "query": null,
       "doc_ids": null
     },
-    "observation": [
-      {
-        "id": "183939",
-        "title": "Nghị định số 293/2025/NĐ-CP Quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động",
-        "so_ky_hieu": "293/2025/NĐ-CP",
-        "ngay_co_hieu_luc": "2026-01-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      }
-    ],
+    "observation": [],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải, Khoản 1, Điều 5 quy định cụ thể nội dung gì về “Các trường hợp miễn phí”?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
     "action": "semantic_search",
-    "reasoning": "Tìm nội dung văn bản liên quan đến Nghị định 346/2025 về phí bảo vệ môi trường",
-    "llm_ms": 876,
-    "tool_ms": 296,
+    "reasoning": "Tìm chunk liên quan đến nội dung quy định miễn phí theo từ khóa và ngữ nghĩa vì sql_query không tìm thấy văn bản chính xác.",
+    "llm_ms": 24755,
+    "tool_ms": 990,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Nghị định 346/2025/NĐ-CP Khoản 1 Điều 5 các trường hợp miễn phí bảo vệ môi trường",
+      "query": "Nghị định 346/2025/NĐ-CP Khoản 1 Điều 5 miễn phí",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.7675,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000089_2fe18c966bf1",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Miễn phí bảo vệ môi trường đối với nước thải trong các trường hợp sau:"
-      },
-      {
-        "rank": 2,
-        "score": 0.7673,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000012_871e7fc1c857",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Miễn phí bảo vệ môi trường đối với nước thải trong các trường hợp sau:"
-      },
-      {
-        "rank": 3,
-        "score": 0.7399,
-        "chunk_id": "183455_000123_0d2c732cd860",
-        "doc_id": "183455",
-        "so_ky_hieu": "09/2025/NQ-HĐND",
-        "title": "Nghị quyết số 09/2025/NQ-HĐND Quy định các loại phí và lệ phí trên địa bàn tỉnh Gia Lai thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phí bảo vệ môi trường đối với khai thác khoáng sản\"}, \"tiêu_đề\": \"CÁC LOẠI PHÍ\"}}",
-        "text": "Các trường hợp được miễn phí: Theo quy định tại Điều 5 Nghị định số 27/2023/NĐ-CP."
-      },
-      {
-        "rank": 4,
-        "score": 0.7284,
+        "score": 0.7916,
         "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000017_2824349a5610",
         "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
         "so_ky_hieu": "20/2026/NQ-HĐND",
@@ -85,169 +40,131 @@
         "text": "Miễn phí thực hiện theo quy định tại Điều 5 Nghị định số 346/2025/NĐ-CP ."
       },
       {
-        "rank": 5,
-        "score": 0.7262,
-        "chunk_id": "180121_000092_6b1a137030b7",
-        "doc_id": "180121",
-        "so_ky_hieu": "'06/2025/NQ-HĐND",
-        "title": "Nghị quyết số '06/2025/NQ-HĐND QUy định mức thu, miễn, giảm, thu, nộp, quản lý và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của HĐND tỉnh trên địa bàn tỉnh Ninh Bình",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "rank": 2,
+        "score": 0.6712,
+        "chunk_id": "183737_000036_adb289d10523",
+        "doc_id": "183737",
+        "so_ky_hieu": "31/2025/NQ-HĐND",
+        "title": "Nghị quyết số 31/2025/NQ-HĐND Ban hành quy định mức thu, miễn, giảm, thu nộp, quản lý và sử dụng một số loại phí thuộc lĩnh vực đất đai trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phí bảo vệ môi trường đối với nước thải sinh hoạt\"}, \"tiêu_đề\": \"CÁC LOẠI PHÍ\"}}",
-        "text": "Miễn phí đối với các trường hợp quy định tại Điều 5 Nghị định số 53/2020/NĐ-CP. Trường hợp Nghị định số 53/2020/NĐ-CP được sửa đổi, thay thế thì thực hiện theo quy định của Nghị định sửa đổi, thay thế."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phí thẩm định hồ sơ cấp giấy chứng nhận quyền sử dụng đất\"}}",
+        "text": "Trường hợp miễn phí"
+      },
+      {
+        "rank": 3,
+        "score": 0.651,
+        "chunk_id": "ad52fbe0-8028-11f1-9022-f9dcb58dc1e8_000014_0d44cb474f3d",
+        "doc_id": "ad52fbe0-8028-11f1-9022-f9dcb58dc1e8",
+        "so_ky_hieu": "12/2026/NQ-HĐND",
+        "title": "Nghị quyết số 12/2026/NQ-HĐND Quy định mức thu, chế độ thu, nộp, quản lý và sử dụng một số loại phí thuộc lĩnh vực văn hóa, thể thao và du lịch trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng được miễn, giảm phí\"}}",
+        "text": "Đối tượng miễn phí"
+      },
+      {
+        "rank": 4,
+        "score": 0.65,
+        "chunk_id": "ec678fb0-84d0-11f1-a8e6-21ad02d78ad6_000021_96780264dcac",
+        "doc_id": "ec678fb0-84d0-11f1-a8e6-21ad02d78ad6",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Quy định mức thu, miễn, giảm, chế độ thu nộp, quản lý và sử dụng các khoản phí thuộc lĩnh vực văn hoá, thể thao và du lịch trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng được miễn, giảm phí\"}}",
+        "text": "Đối tượng được miễn phí"
+      },
+      {
+        "rank": 5,
+        "score": 0.6471,
+        "chunk_id": "183878_000013_79b9f68828be",
+        "doc_id": "183878",
+        "so_ky_hieu": "36/2025/NQ-HĐND",
+        "title": "Nghị quyết số 36/2025/NQ-HĐND Quy định về chính sách học phí, hỗ trợ học phí trên địa bàn thành phố Huế từ năm học 2025 - 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Chính sách miễn, hỗ trợ học phí, hỗ trợ chi phí học tập và quy trình thủ tục, phương thức chi trả\"}}",
+        "text": "Thực hiện theo quy định tại Nghị định số 238/2025/NĐ-CP quy định về chính sách học phí, miễn, giảm, hỗ trợ học phí, hỗ trợ chi phí học tập và giá dịch vụ trong lĩnh vực giáo dục, đào tạo."
       },
       {
         "rank": 6,
-        "score": 0.695,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000016_aabf25b78b53",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "score": 0.6448,
+        "chunk_id": "94641190-74fd-11f1-a4b5-4dbac5fe8c8a_000020_2d04f7924fe6",
+        "doc_id": "94641190-74fd-11f1-a4b5-4dbac5fe8c8a",
+        "so_ky_hieu": "35/2026/NQ-HĐND",
+        "title": "Nghị quyết số 35/2026/NQ-HĐND Quy định mức thu, chế độ thu, nộp, quản lý và sử dụng phí sử dụng tạm thời lòng đường, hè phố trên địa bàn tỉnh Thái Nguyên",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Nước trao đổi nhiệt theo quy định của pháp luật về bảo vệ môi trường."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thu, nộp, quản lý và sử dụng phí\"}}",
+        "text": "Trường hợp miễn phí"
       },
       {
         "rank": 7,
-        "score": 0.6943,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000093_47f39f179383",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "score": 0.6346,
+        "chunk_id": "665c8890-80f1-11f1-99fb-17ea84b728d3_000040_994287d92b4b",
+        "doc_id": "665c8890-80f1-11f1-99fb-17ea84b728d3",
+        "so_ky_hieu": "18/2026/NQ-HĐND",
+        "title": "Nghị quyết số 18/2026/NQ-HĐND Quy định một số loại phí, lệ phí trong lĩnh vực tư pháp thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh Quảng Ninh",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Nước trao đổi nhiệt theo quy định của pháp luật về bảo vệ môi trường."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức thu, chế độ thu, nộp lệ phí hộ tịch\"}}",
+        "text": "Đối tượng được miễn lệ phí"
       },
       {
         "rank": 8,
-        "score": 0.6892,
-        "chunk_id": "8c54b170-896c-11f1-91ec-9b2bbc1dd135_000008_d17bcec926cd",
-        "doc_id": "8c54b170-896c-11f1-91ec-9b2bbc1dd135",
-        "so_ky_hieu": "53/2026/NQ-HĐND",
-        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định mức thu, chế độ thu, nộp, quản lý và sử dụng phí, lệ phí; tỷ lệ (%) trích để lại từ nguồn thu phí thuộc lĩnh vực nông nghiệp và môi trường trên địa bàn tỉnh Tây Ninh",
+        "score": 0.634,
+        "chunk_id": "c7d78890-482f-11f1-b62e-556e20401e97_000008_98f367aca255",
+        "doc_id": "c7d78890-482f-11f1-b62e-556e20401e97",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết 04/2026/NQ-HĐND Quy định chế độ ưu đãi miễn tiền thuê đất theo quy định tại khoản 7 Điều 5 Nghị định số 230/2025/NĐ-CP của Chính phủ đối với dự án xã hội hóa không thuộc danh mục ngành, nghề ưu đãi đầu tư và đầu tư tại địa bàn không ưu đãi đầu tư trên địa bàn tỉnh Gia Lai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Các trường hợp được miễn, giảm thu phí, lệ phí\"}}",
-        "text": "Phí bảo vệ môi trường đối với khai thác khoáng sản: miễn thu phí theo quy định tại Điều 5 Nghị định số 27/2023/NĐ-CP ngày 31 tháng 5 năm 2023 của Chính phủ quy định phí bảo vệ môi trường đối với khai thác khoáng sản."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Miễn tiền thuê đất\"}}",
+        "text": "Thời điểm miễn tiền thuê đất theo quy định tại điểm a khoản 7 Điều 5 Nghị định số 230/2025/NĐ-CP."
       },
       {
         "rank": 9,
-        "score": 0.6791,
-        "chunk_id": "186587_000003_cb7458ecf435",
-        "doc_id": "186587",
-        "so_ky_hieu": "25/2025/NQ-HĐND",
-        "title": "Nghị quyết số 25/2025/NQ-HĐND Quy định một số mức chi sự nghiệp bảo vệ môi trường trên địa bàn thành phố và phân định cụ thể các nhiệm vụ chi về bảo vệ môi trường cho các cấp ngân sách",
+        "score": 0.6322,
+        "chunk_id": "184787_000073_5b83bb36ae9b",
+        "doc_id": "184787",
+        "so_ky_hieu": "26/2025/NQ-HĐND",
+        "title": "Nghị quyết số 26/2025/NQ-HĐND Quy định nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương năm 2026 trên địa bàn tỉnh Tuyên Quang",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Phạm vi điều chỉnh\nNghị quyết này quy định chi tiết Điều 152 Nghị định số 08/2022/NĐ-CP ngày 10/01/2022 của Chính phủ quy định chi tiết một số điều của Luật Bảo vệ môi trường (được sửa đổi, bổ sung bởi Nghị định số 05/2025/NĐ-CP); khoản 2 Điều 4 và khoản 2 Điều 5 Thông tư số 02/2017/TT-BTC ngày 06/01/2017 của Bộ trưởng Bộ Tài chính hướng dẫn quản lý kinh phí sự nghiệp bảo vệ môi trường (được sửa đổi, bổ sung bởi Thông tư số 31/2023/TT-BTC và Thông tư số 94/2024/TT-BTC) về một số mức chi sự nghiệp bảo vệ môi trường trên địa bàn thành phố và phân định cụ thể các nhiệm vụ chi về bảo vệ môi trường của ngân sách thành phố, ngân sách cấp xã."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Tiêu chí, định mức phân bổ chi sự nghiệp giáo dục\"}, \"tiêu_đề\": \"TIÊU CHÍ, ĐỊNH MỨC PHÂN BỔ DỰ TOÁN CHI THƯỜNG XUYÊN\"}}",
+        "text": "Hỗ trợ kinh phí miễn giảm học phí và hỗ trợ chi phí học tập theo Nghị định số 238/2025/NĐ-CP ngày 03 tháng 9 năm 2025 của Chính phủ quy định về chính sách học phí, miễn, giảm, hỗ trợ học phí, hỗ trợ chi phí học tập và giá dịch vụ trong lĩnh vực giáo dục, đào tạo."
       },
       {
         "rank": 10,
-        "score": 0.678,
-        "chunk_id": "186364_000001_f15c23067ac9",
-        "doc_id": "186364",
-        "so_ky_hieu": "53/2025/TT-BNNMT",
-        "title": "Thông tư số 53/2025/TT-BNNMT Ban hành Quy chuẩn kỹ thuật quốc gia về công trình, thiết bị xử lý nước thải tại chỗ",
+        "score": 0.6314,
+        "chunk_id": "183907_000012_4bb018a9c3d8",
+        "doc_id": "183907",
+        "so_ky_hieu": "10/2025/NQ-HĐND",
+        "title": "Nghị quyết số 10/2025/NQ-HĐND Quy định mức thu, chế độ thu, nộp lệ phí cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất trên địa bàn tỉnh Đồng Tháp",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "số điều của Luật Bảo vệ môi trường; Nghị định số 05/2025/NĐ-CP ngày 06 tháng 01 năm 2025 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 08/2022/NĐ-CP ngày 10 tháng 01 năm 2022 của Chính phủ quy định chi tiết một số điều của Luật Bảo vệ môi trường;"
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng miễn, giảm thu lệ phí\"}}",
+        "text": "Đối tượng miễn thu lệ phí"
       }
     ]
   },
   {
     "step": 3,
-    "action": "get_relationships",
-    "reasoning": "Đã tìm thấy văn bản Nghị định 346/2025/NĐ-CP (doc_id: 4d20c820-5a7a-11f1-b8c2-e155d2a479da) chứa Khoản 1 Điều 5 về các trường hợp miễn phí. Cần kiểm tra xem văn bản này có bị sửa đổi, thay thế hay bãi bỏ trước ngày 2026-01-01 hay không.",
-    "llm_ms": 1220,
-    "tool_ms": 32,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": null,
-      "doc_ids": [
-        "4d20c820-5a7a-11f1-b8c2-e155d2a479da"
-      ],
-      "doc_ids_used": [
-        "4d20c820-5a7a-11f1-b8c2-e155d2a479da"
-      ],
-      "doc_ids_defaulted": false
-    },
-    "observation": [
-      {
-        "document_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "affected_by": []
-      }
-    ]
-  },
-  {
-    "step": 4,
     "action": "semantic_search",
-    "reasoning": "Tìm các trường hợp miễn phí cụ thể được liệt kê trong Khoản 1 Điều 5 của Nghị định 346/2025/NĐ-CP để trả lời câu hỏi",
-    "llm_ms": 899,
-    "tool_ms": 247,
+    "reasoning": "Tìm các đoạn văn bản liên quan đến Nghị định 346/2025/NĐ-CP Khoản 1 Điều 5 về trường hợp miễn phí, kết quả có đoạn trích dẫn nội dung này.",
+    "llm_ms": 116875,
+    "tool_ms": 868,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Nghị định 346/2025/NĐ-CP Điều 5 Khoản 1 các trường hợp miễn phí nước thải",
+      "query": "Nghị định 346/2025/NĐ-CP Khoản 1 Điều 5 miễn phí",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.7622,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000012_871e7fc1c857",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Miễn phí bảo vệ môi trường đối với nước thải trong các trường hợp sau:"
-      },
-      {
-        "rank": 2,
-        "score": 0.7608,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000089_2fe18c966bf1",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Miễn phí bảo vệ môi trường đối với nước thải trong các trường hợp sau:"
-      },
-      {
-        "rank": 3,
-        "score": 0.7389,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000092_1029df9be804",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Nước thải sinh hoạt của tổ chức, hộ gia đình, cá nhân ở địa bàn cấp xã có điều kiện kinh tế - xã hội đặc biệt khó khăn theo quy định của pháp luật đầu tư; nước thải sinh hoạt của tổ chức (trừ cơ sở phát sinh tổng lượng nước thải trung bình từ 20 m³/ngày (tương ứng với 7.300 m³/năm) trở lên), hộ gia đình, cá nhân ở địa bàn chưa có hệ thống cung cấp nước sạch hoặc tự khai thác nước để sử dụng."
-      },
-      {
-        "rank": 4,
-        "score": 0.7385,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000015_307f418dab4d",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Nước thải sinh hoạt của tổ chức, hộ gia đình, cá nhân ở địa bàn cấp xã có điều kiện kinh tế - xã hội đặc biệt khó khăn theo quy định của pháp luật đầu tư; nước thải sinh hoạt của tổ chức (trừ cơ sở phát sinh tổng lượng nước thải trung bình từ 20 m³/ngày (tương ứng với 7.300 m³/năm) trở lên), hộ gia đình, cá nhân ở địa bàn chưa có hệ thống cung cấp nước sạch hoặc tự khai thác nước để sử dụng."
-      },
-      {
-        "rank": 5,
-        "score": 0.7325,
+        "score": 0.7916,
         "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000017_2824349a5610",
         "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
         "so_ky_hieu": "20/2026/NQ-HĐND",
@@ -258,73 +175,421 @@
         "text": "Miễn phí thực hiện theo quy định tại Điều 5 Nghị định số 346/2025/NĐ-CP ."
       },
       {
-        "rank": 6,
-        "score": 0.7289,
-        "chunk_id": "180121_000092_6b1a137030b7",
-        "doc_id": "180121",
-        "so_ky_hieu": "'06/2025/NQ-HĐND",
-        "title": "Nghị quyết số '06/2025/NQ-HĐND QUy định mức thu, miễn, giảm, thu, nộp, quản lý và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của HĐND tỉnh trên địa bàn tỉnh Ninh Bình",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "rank": 2,
+        "score": 0.6712,
+        "chunk_id": "183737_000036_adb289d10523",
+        "doc_id": "183737",
+        "so_ky_hieu": "31/2025/NQ-HĐND",
+        "title": "Nghị quyết số 31/2025/NQ-HĐND Ban hành quy định mức thu, miễn, giảm, thu nộp, quản lý và sử dụng một số loại phí thuộc lĩnh vực đất đai trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phí bảo vệ môi trường đối với nước thải sinh hoạt\"}, \"tiêu_đề\": \"CÁC LOẠI PHÍ\"}}",
-        "text": "Miễn phí đối với các trường hợp quy định tại Điều 5 Nghị định số 53/2020/NĐ-CP. Trường hợp Nghị định số 53/2020/NĐ-CP được sửa đổi, thay thế thì thực hiện theo quy định của Nghị định sửa đổi, thay thế."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phí thẩm định hồ sơ cấp giấy chứng nhận quyền sử dụng đất\"}}",
+        "text": "Trường hợp miễn phí"
+      },
+      {
+        "rank": 3,
+        "score": 0.651,
+        "chunk_id": "ad52fbe0-8028-11f1-9022-f9dcb58dc1e8_000014_0d44cb474f3d",
+        "doc_id": "ad52fbe0-8028-11f1-9022-f9dcb58dc1e8",
+        "so_ky_hieu": "12/2026/NQ-HĐND",
+        "title": "Nghị quyết số 12/2026/NQ-HĐND Quy định mức thu, chế độ thu, nộp, quản lý và sử dụng một số loại phí thuộc lĩnh vực văn hóa, thể thao và du lịch trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng được miễn, giảm phí\"}}",
+        "text": "Đối tượng miễn phí"
+      },
+      {
+        "rank": 4,
+        "score": 0.65,
+        "chunk_id": "ec678fb0-84d0-11f1-a8e6-21ad02d78ad6_000021_96780264dcac",
+        "doc_id": "ec678fb0-84d0-11f1-a8e6-21ad02d78ad6",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Quy định mức thu, miễn, giảm, chế độ thu nộp, quản lý và sử dụng các khoản phí thuộc lĩnh vực văn hoá, thể thao và du lịch trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng được miễn, giảm phí\"}}",
+        "text": "Đối tượng được miễn phí"
+      },
+      {
+        "rank": 5,
+        "score": 0.6471,
+        "chunk_id": "183878_000013_79b9f68828be",
+        "doc_id": "183878",
+        "so_ky_hieu": "36/2025/NQ-HĐND",
+        "title": "Nghị quyết số 36/2025/NQ-HĐND Quy định về chính sách học phí, hỗ trợ học phí trên địa bàn thành phố Huế từ năm học 2025 - 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Chính sách miễn, hỗ trợ học phí, hỗ trợ chi phí học tập và quy trình thủ tục, phương thức chi trả\"}}",
+        "text": "Thực hiện theo quy định tại Nghị định số 238/2025/NĐ-CP quy định về chính sách học phí, miễn, giảm, hỗ trợ học phí, hỗ trợ chi phí học tập và giá dịch vụ trong lĩnh vực giáo dục, đào tạo."
+      },
+      {
+        "rank": 6,
+        "score": 0.6448,
+        "chunk_id": "94641190-74fd-11f1-a4b5-4dbac5fe8c8a_000020_2d04f7924fe6",
+        "doc_id": "94641190-74fd-11f1-a4b5-4dbac5fe8c8a",
+        "so_ky_hieu": "35/2026/NQ-HĐND",
+        "title": "Nghị quyết số 35/2026/NQ-HĐND Quy định mức thu, chế độ thu, nộp, quản lý và sử dụng phí sử dụng tạm thời lòng đường, hè phố trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thu, nộp, quản lý và sử dụng phí\"}}",
+        "text": "Trường hợp miễn phí"
       },
       {
         "rank": 7,
-        "score": 0.7099,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000099_bb33d19d8f0b",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "score": 0.6346,
+        "chunk_id": "665c8890-80f1-11f1-99fb-17ea84b728d3_000040_994287d92b4b",
+        "doc_id": "665c8890-80f1-11f1-99fb-17ea84b728d3",
+        "so_ky_hieu": "18/2026/NQ-HĐND",
+        "title": "Nghị quyết số 18/2026/NQ-HĐND Quy định một số loại phí, lệ phí trong lĩnh vực tư pháp thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh Quảng Ninh",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Nước thải từ hoạt động nuôi trồng thủy sản, hải sản."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức thu, chế độ thu, nộp lệ phí hộ tịch\"}}",
+        "text": "Đối tượng được miễn lệ phí"
       },
       {
         "rank": 8,
-        "score": 0.7092,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000022_0c077004d221",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "score": 0.634,
+        "chunk_id": "c7d78890-482f-11f1-b62e-556e20401e97_000008_98f367aca255",
+        "doc_id": "c7d78890-482f-11f1-b62e-556e20401e97",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết 04/2026/NQ-HĐND Quy định chế độ ưu đãi miễn tiền thuê đất theo quy định tại khoản 7 Điều 5 Nghị định số 230/2025/NĐ-CP của Chính phủ đối với dự án xã hội hóa không thuộc danh mục ngành, nghề ưu đãi đầu tư và đầu tư tại địa bàn không ưu đãi đầu tư trên địa bàn tỉnh Gia Lai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Nước thải từ hoạt động nuôi trồng thủy sản, hải sản."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Miễn tiền thuê đất\"}}",
+        "text": "Thời điểm miễn tiền thuê đất theo quy định tại điểm a khoản 7 Điều 5 Nghị định số 230/2025/NĐ-CP."
       },
       {
         "rank": 9,
-        "score": 0.701,
-        "chunk_id": "9ca67250-596c-11f1-853c-73c00677ae94_000003_20d93fcb16a8",
-        "doc_id": "9ca67250-596c-11f1-853c-73c00677ae94",
-        "so_ky_hieu": "07/2026/NQ-HĐND",
-        "title": "Nghị quyết số 07/2026/NQ-HĐND Quy định cụ thể mức phí và tỷ lệ để lại tiền phí bảo vệ môi trường đối với nước thải sinh hoạt trên địa bàn tỉnh Phú Thọ",
+        "score": 0.6322,
+        "chunk_id": "184787_000073_5b83bb36ae9b",
+        "doc_id": "184787",
+        "so_ky_hieu": "26/2025/NQ-HĐND",
+        "title": "Nghị quyết số 26/2025/NQ-HĐND Quy định nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương năm 2026 trên địa bàn tỉnh Tuyên Quang",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}}",
-        "text": "Tổ chức cung cấp nước sạch theo quy định tại khoản 2 Điều 3 Nghị định số 346/2025/NĐ-CP."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Tiêu chí, định mức phân bổ chi sự nghiệp giáo dục\"}, \"tiêu_đề\": \"TIÊU CHÍ, ĐỊNH MỨC PHÂN BỔ DỰ TOÁN CHI THƯỜNG XUYÊN\"}}",
+        "text": "Hỗ trợ kinh phí miễn giảm học phí và hỗ trợ chi phí học tập theo Nghị định số 238/2025/NĐ-CP ngày 03 tháng 9 năm 2025 của Chính phủ quy định về chính sách học phí, miễn, giảm, hỗ trợ học phí, hỗ trợ chi phí học tập và giá dịch vụ trong lĩnh vực giáo dục, đào tạo."
       },
       {
         "rank": 10,
-        "score": 0.6948,
-        "chunk_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da_000018_4f23fc847cd2",
-        "doc_id": "4d20c820-5a7a-11f1-b8c2-e155d2a479da",
-        "so_ky_hieu": "346/2025/NĐ-CP",
-        "title": "Nghị định 346/2025/NĐ-CP Quy định phí bảo vệ môi trường đối với nước thải",
+        "score": 0.6314,
+        "chunk_id": "183907_000012_4bb018a9c3d8",
+        "doc_id": "183907",
+        "so_ky_hieu": "10/2025/NQ-HĐND",
+        "title": "Nghị quyết số 10/2025/NQ-HĐND Quy định mức thu, chế độ thu, nộp lệ phí cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất trên địa bàn tỉnh Đồng Tháp",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Các trường hợp miễn phí\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Nước thải từ phương tiện đánh bắt thủy sản, hải sản."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng miễn, giảm thu lệ phí\"}}",
+        "text": "Đối tượng miễn thu lệ phí"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy chunk f2104e80... trích dẫn Điều 5 Nghị định 346/2025/NĐ-CP về miễn phí. Cần kiểm tra xem văn bản gốc có bị sửa đổi/bãi bỏ trước ngày 2026-01-01 hay không.",
+    "llm_ms": 52332,
+    "tool_ms": 46,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "f2104e80-949c-11f1-97a0-2555f957d83c"
+      ],
+      "doc_ids_used": [
+        "f2104e80-949c-11f1-97a0-2555f957d83c"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "affected_by": []
       }
     ]
   },
   {
     "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung cụ thể của Điều 5 Khoản 1 Nghị định 346/2025/NĐ-CP về các trường hợp miễn phí",
+    "llm_ms": 3356,
+    "tool_ms": 1027,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 346/2025/NĐ-CP Điều 5 Khoản 1 miễn phí",
+      "doc_ids": [
+        "f2104e80-949c-11f1-97a0-2555f957d83c"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7945,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000017_2824349a5610",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "Miễn phí thực hiện theo quy định tại Điều 5 Nghị định số 346/2025/NĐ-CP ."
+      },
+      {
+        "rank": 2,
+        "score": 0.5737,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000016_f767f7a7a83d",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "Đối tượng nộp phí: Tổ chức, hộ gia đình, cá nhân xả nước thải quy định tại khoản 2 Điều 2 Nghị định số 346/2025/NĐ-CP quy định phí bảo vệ môi trường đối với nước thải."
+      },
+      {
+        "rank": 3,
+        "score": 0.5736,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000020_4e14339993f3",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "Tổ chức thu phí: Tổ chức cung cấp nước sạch”."
+      },
+      {
+        "rank": 4,
+        "score": 0.5511,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000004_12b83206fc26",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi Điều 3 như sau:\"}}",
+        "text": "Đối tượng nộp phí: Tổ chức, cá nhân đề nghị thẩm định báo cáo đánh giá tác động môi trường."
+      },
+      {
+        "rank": 5,
+        "score": 0.549,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000021_788cb5211292",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Nghị quyết này có hiệu lực thi hành kể từ ngày 05 tháng 7 năm 2026."
+      },
+      {
+        "rank": 6,
+        "score": 0.548,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000015_bd20af8038ab",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "“Điều 15. Phí bảo vệ môi trường đối với nước thải sinh hoạt"
+      },
+      {
+        "rank": 7,
+        "score": 0.5416,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000003_6b8c5ddda1c8",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Sửa đổi Điều 3 như sau:\"}}",
+        "text": "“Điều 3. Phí thẩm định báo cáo đánh giá tác động môi trường"
+      },
+      {
+        "rank": 8,
+        "score": 0.5389,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000018_45c586e83725",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "Mức thu, quản lý sử dụng"
+      },
+      {
+        "rank": 9,
+        "score": 0.5371,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000000_77f08a70162f",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15 ;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15 ;\nCăn cứ Luật ngân sách nhà nước số 89/2025/QH15 ;\nCăn cứ Luật phí và lệ phí số 97/2015/QH13 ;\nCăn cứ Luật Bảo vệ môi trường số 72/2020/QH14 được sửa đổi, bổ sung bởi Luật số 146/2025/QH15 ;\nCăn cứ Nghị quyết số 66. 19/2026/NQ-CP về cắt giảm, phân quyền, đơn giản hóa điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Nông nghiệp và Môi trường;\nCăn cứ Nghị định số 08/2022/NĐ-CP quy định chi tiết một số điều của Luật Bảo vệ môi trường được sửa đổi, bổ sung bởi Nghị định số 05/2025/NĐ-CP và Nghị định số 48/2026/NĐ-CP ;\nCăn cứ Nghị định số 346/2025/NĐ-CP quy định phí bảo vệ môi trường đối với nước thải;\nCăn cứ Nghị định số 362/2025/NĐ-CP quy định chi tiết một điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Phí và lệ phí;\nCăn cứ Thông tư số 02/2022/TT-BTNMT quy định chi tiết thi hành một số điều của Luật Bảo vệ môi trường được sửa đổi, bổ sung bởi Thông tư số 07/2025/TT-BTNMT và Thông tư số 09/2026/TT-BNNMT ;\nCăn cứ Thông tư số 85/2019/TT-BTC hướng dẫn về phí và lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh, thành phố trực thuộc Trung ương được sửa đổi, bổ sung bởi Thông tư số 106/2021/TT-BTC ;\nTheo đề nghị của Uỷ ban nhân dân tỉnh tại Tờ trình số 132/TTr-UBND ngày 21 tháng 6 năm 2026 về dự thảo Nghị quyết sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản ph…"
+      },
+      {
+        "rank": 10,
+        "score": 0.5354,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000007_e033d97b0e7b",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi Điều 3 như sau:\"}}",
+        "text": "Quản lý, sử dụng: số tiền phí thu nộp toàn bộ vào ngân sách nhà nước. Nguồn chi phí cho hoạt động thẩm định do ngân sách nhà nước bố trí trong dự toán của tổ chức thu phí theo chế độ, định mức chi ngân sách nhà nước theo quy định của pháp luật."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 2963,
+    "tool_ms": 153,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 346/2025/NĐ-CP Điều 5 Khoản 1",
+      "doc_ids": [
+        "f2104e80-949c-11f1-97a0-2555f957d83c"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 21.2897,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000017_2824349a5610",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "Miễn phí thực hiện theo quy định tại Điều 5 Nghị định số 346/2025/NĐ-CP ."
+      },
+      {
+        "rank": 2,
+        "score": 17.4925,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000016_f767f7a7a83d",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "Đối tượng nộp phí: Tổ chức, hộ gia đình, cá nhân xả nước thải quy định tại khoản 2 Điều 2 Nghị định số 346/2025/NĐ-CP quy định phí bảo vệ môi trường đối với nước thải."
+      },
+      {
+        "rank": 3,
+        "score": 11.4112,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000000_77f08a70162f",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15 ;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15 ;\nCăn cứ Luật ngân sách nhà nước số 89/2025/QH15 ;\nCăn cứ Luật phí và lệ phí số 97/2015/QH13 ;\nCăn cứ Luật Bảo vệ môi trường số 72/2020/QH14 được sửa đổi, bổ sung bởi Luật số 146/2025/QH15 ;\nCăn cứ Nghị quyết số 66. 19/2026/NQ-CP về cắt giảm, phân quyền, đơn giản hóa điều kiện kinh doanh thuộc phạm vi quản lý của Bộ Nông nghiệp và Môi trường;\nCăn cứ Nghị định số 08/2022/NĐ-CP quy định chi tiết một số điều của Luật Bảo vệ môi trường được sửa đổi, bổ sung bởi Nghị định số 05/2025/NĐ-CP và Nghị định số 48/2026/NĐ-CP ;\nCăn cứ Nghị định số 346/2025/NĐ-CP quy định phí bảo vệ môi trường đối với nước thải;\nCăn cứ Nghị định số 362/2025/NĐ-CP quy định chi tiết một điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Phí và lệ phí;\nCăn cứ Thông tư số 02/2022/TT-BTNMT quy định chi tiết thi hành một số điều của Luật Bảo vệ môi trường được sửa đổi, bổ sung bởi Thông tư số 07/2025/TT-BTNMT và Thông tư số 09/2026/TT-BNNMT ;\nCăn cứ Thông tư số 85/2019/TT-BTC hướng dẫn về phí và lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh, thành phố trực thuộc Trung ương được sửa đổi, bổ sung bởi Thông tư số 106/2021/TT-BTC ;\nTheo đề nghị của Uỷ ban nhân dân tỉnh tại Tờ trình số 132/TTr-UBND ngày 21 tháng 6 năm 2026 về dự thảo Nghị quyết sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản ph…"
+      },
+      {
+        "rank": 4,
+        "score": 7.3919,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000024_785a6fa2aedf",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">Nơi nhận: - Uỷ ban Thường vụ Quốc hội; - Chính phủ; - Các Văn phòng: Quốc hội, Chính phủ; - Các Bộ: Tài chính, Nông nghiệp và Môi trường; - Cục Kiểm tra văn bản và Tổ chức thi hành PL- Bộ Tư pháp; - Thường trực Tỉnh ủy; - Ban Thường vụ Tỉnh uỷ; - Đoàn Đại biểu Quốc hội tỉnh; - Như Điều 5; - Uỷ ban Mặt trận Tổ quốc Việt Nam tỉnh; - Các VP: Tỉnh uỷ, Đoàn ĐBQH và HĐND tỉnh, UBND tỉnh; - Các sở, ban, ngành, đoàn thể thuộc tỉnh; - Thường trực Đảng uỷ, HĐND, UBND các xã, phường; - Báo và Phát thanh, truyền hình tỉnh; - Trung tâm Thông tin -Công báo tỉnh; - Lưu: VT.</td><td data-col=\"1\">CHỦ TỊCH Lê Quốc Chỉnh</td></tr></table>"
+      },
+      {
+        "rank": 5,
+        "score": 6.5512,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000006_d6f4dc1575b8",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">STT</td><td data-col=\"1\">Nội dung</td><td data-col=\"2\">Mức thu</td></tr><tr><td data-col=\"0\">1</td><td data-col=\"1\">Dự án đầu tư nhóm I thuộc thẩm quyền của Chủ tịch UBND tỉnh</td><td data-col=\"2\">14.600.000</td></tr><tr><td data-col=\"0\">2</td><td data-col=\"1\">Dự án đầu tư nhóm II thuộc thẩm quyền của Chủ tịch UBND tỉnh</td><td data-col=\"2\">12.000.000</td></tr><tr><td data-col=\"0\">3</td><td data-col=\"1\">Dự án đầu tư công đặc biệt theo quy định Luật đầu tư công thuộc thẩm quyền của Chủ tịch UBND tỉnh</td><td data-col=\"2\">2.800.000</td></tr></table>"
+      },
+      {
+        "rank": 6,
+        "score": 6.363,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000012_5ff6a43816bf",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">STT</td><td data-col=\"1\">Nội dung</td><td data-col=\"2\">Mức thu</td></tr><tr><td data-col=\"0\">1</td><td data-col=\"1\">Phí thẩm định cấp giấy phép môi trường</td><td data-col=\"2\"></td></tr><tr><td data-col=\"0\">a</td><td data-col=\"1\">Trường hợp thành lập Hội đồng thẩm định đối với: (1) Dự án đầu tư đã có quyết định phê duyệt kết quả thẩm định báo cáo đánh giá tác động môi trường, đồng thời không có thay đổi so với quyết định phê duyệt kết quả thẩm định báo cáo đánh giá tác động môi trường hoặc có thay đổi nhưng không thuộc trường hợp quy định tại điểm b khoản 4 Điều 37 Luật Bảo vệ môi trường và chưa đến mức phải thực hiện đánh giá tác động môi trường theo quy định; (2) Dự án đầu tư không thuộc đối tượng phải thực hiện đánh giá tác động môi trường.</td><td data-col=\"2\">10.400.000</td></tr><tr><td data-col=\"0\">b</td><td data-col=\"1\">Trường hợp thành lập đoàn kiểm tra đối với cơ sở, dự án đầu tư đã có quyết định phê duyệt kết quả thẩm định báo cáo đánh giá tác động môi trường nhưng có thay đổi so với quyết định phê duyệt kết quả thẩm định báo cáo đánh giá tác động môi trường theo quy định tại điểm b khoản 4 Điều 37 Luật Bảo vệ môi trường và chưa đến mức phải thực hiện đánh giá tác động môi trường theo quy định.</td><td data-col=\"2\">12.200.000</td></tr><tr><td data-col=\"0\">c</td><td data-col=\"1\">Trường hợp thành lập Hội đồng thẩm định cấp giấy phép môi trường đối với dự án đầu tư không thuộc đối tượng phải vận hành thử nghiệm công trình xử lý chất thải.</t…"
+      },
+      {
+        "rank": 7,
+        "score": 6.1341,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000019_4ec162468f51",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">STT</td><td data-col=\"1\">Nội dung</td><td data-col=\"2\">Mức thu</td><td data-col=\"3\">Tỷ lệ (%) để lại đơn vị thu</td><td data-col=\"4\">Tỷ lệ (%) nộp ngân sách nhà nước</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">Tổ chức, hộ gia đình, cá nhân sử dụng nguồn nước sạch từ tổ chức cung cấp nước sạch</td><td data-col=\"2\">10% giá bán của 01 m 3 nước sạch chưa bao gồm thuế giá trị gia tăng</td><td data-col=\"3\">6%</td><td data-col=\"4\">94%</td></tr></table>"
+      },
+      {
+        "rank": 8,
+        "score": 5.9662,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000009_2eae37c47a5e",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Sửa đổi Điều 7 như sau:\"}}",
+        "text": "“Điều 7. Phí thẩm định cấp, cấp điều chỉnh giấy phép môi trường môi trường"
+      },
+      {
+        "rank": 9,
+        "score": 5.8743,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000010_77a453ebed9d",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi Điều 7 như sau:\"}}",
+        "text": "Đối tượng nộp phí: Tổ chức, cá nhân đề nghị cấp, cấp điều chỉnh giấy phép môi trường."
+      },
+      {
+        "rank": 10,
+        "score": 5.8743,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000002_db463900d79a",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Hội đồng nhân dân ban hành Nghị quyết sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình."
+      }
+    ]
+  },
+  {
+    "step": 7,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 6049,
-    "reasoning": "Đã tìm thấy nội dung Khoản 1 Điều 5 Nghị định 346/2025/NĐ-CP về các trường hợp miễn phí bảo vệ môi trường đối với nước thải. Văn bản 346/2025/NĐ-CP còn hiệu lực tại ngày 2026-01-01, không bị sửa đổi/bãi bỏ. Cần tổng hợp các trường hợp miễn phí từ các chunk kết quả semantic_search."
+    "llm_ms": 5577,
+    "reasoning": "Đã tìm thấy nội dung Khoản 1 Điều 5 Nghị định 346/2025/NĐ-CP về các trường hợp miễn phí: 'Miễn phí thực hiện theo quy định tại Điều 5 Nghị định số 346/2025/NĐ-CP'. Văn bản gốc (20/2026/NQ-HĐND) không bị sửa đổi/bãi bỏ (affected_by rỗng)."
   }
 ]

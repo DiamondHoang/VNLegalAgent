@@ -1,6 +1,6 @@
 """Test agent 1: Query Planning Agent (dùng LLM). Câu hỏi -> điểm vào (route), chạy cô lập, không qua agent khác.
 
-Chạy:  cd backend && uv run python scripts/agents/test_query_planning.py
+Chạy:  cd backend && ../.venv/Scripts/python.exe scripts/agents/test_query_planning.py
 Cấu hình từ .env: khóa/model NVIDIA_*, QUERY_PLANNING_PROMPT (zero_shot_description|zero_shot_rules|few_shot), TEST_CONCURRENCY, TEST_LIMIT.
 Tập test: dataset/agent-tests/query_planning.jsonl (240 câu: nửa hỏi metadata một văn bản cụ thể -> LEGAL_DOCUMENT_RETRIEVAL,
 nửa câu tình huống -> HYBRID_RETRIEVAL).

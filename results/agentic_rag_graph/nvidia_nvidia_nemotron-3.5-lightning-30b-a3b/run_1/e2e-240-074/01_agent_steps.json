@@ -3,28 +3,28 @@
     "step": 1,
     "action": "sql_query",
     "reasoning": "Tìm các văn bản quy định về khoán kinh phí sử dụng nhà ở công vụ tại tỉnh Quảng Trị",
-    "llm_ms": 1681,
-    "tool_ms": 18,
-    "error": "ValueError: PostgresSyntaxError: syntax error at or near \"ILIQUE\" [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "llm_ms": 5228,
+    "tool_ms": 17,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%quy định%' AND (title ILIQUE '%khoán kinh phí%' OR title ILIKE '%nho%C3%A0 o c%C3%B4ng v%E1%BB%99%' OR so_ky_hieu ILIKE '%khoán kinh phí%' OR so_ky_hieu ILIKE '%nho%C3%A0 o c%C3%B4ng v%E1%BB%99%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%quảng trị%' AND (content_text ILIKE '%khoán kinh phí%' OR content_text ILIKE '%nhoán kinh phí%' OR content_text ILIKE '%nền kinh phí%') AND tinh_trang_hieu_luc != 'DA_BI_BAI_BO' LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
     "observation": {
-      "error": "ValueError: PostgresSyntaxError: syntax error at or near \"ILIQUE\" [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
     },
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Quảng Trị, cơ quan, người nào quyết định mức khoán kinh phí sử dụng nhà ở công vụ khi Nhà nước không bố trí được nhà ở công vụ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
     "action": "sql_query",
-    "reasoning": "Sửa lỗi cú pháp: dùng ILIKE cho cột title/so_ky_hieu (kiểu text) và dùng ::text cho các cột ngày nếu cần so sánh, bỏ từ khóa không liên quan.",
-    "llm_ms": 1411,
-    "tool_ms": 22,
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung khoán kinh phí.",
+    "llm_ms": 28173,
+    "tool_ms": 35,
     "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%quy định%' AND (title ILIKE '%khoán kinh phí%' OR title ILIKE '%nho%C3%A0 o c%C3%B4ng v%E1%BB%99%' OR so_ky_hieu ILIKE '%khoán kinh phí%' OR so_ky_hieu ILIKE '%nho%C3%A0 o c%C3%B4ng v%E1%BB%99%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20",
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.loai_van_ban ILIKE '%quảng trị%' AND (c.content_text ILIKE '%khoán kinh phí%' OR c.content_text ILIKE '%nhoán kinh phí%' OR c.content_text ILIKE '%nền kinh phí%') AND d.tinh_trang_hieu_luc != 'DA_BI_BAI_BO' LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
@@ -33,19 +33,19 @@
   {
     "step": 3,
     "action": "semantic_search",
-    "reasoning": "Bước 1 gặp lỗi cú pháp do dùng ILIQUE (sai chính tả), kết quả Bước 2 trả về rỗng. Sử dụng semantic_search với câu mô tả ngữ nghĩa sẽ tìm các chunk văn bản liên quan đến 'khoán kinh phí nhà ở công vụ' hiệu quả hơn so với tìm theo từ khóa chính xác.",
-    "llm_ms": 939,
-    "tool_ms": 354,
+    "reasoning": "",
+    "llm_ms": 20959,
+    "tool_ms": 394,
     "error": null,
     "args": {
       "sql": null,
-      "query": "khoán kinh phí nhà ở công vụ tỉnh Quảng Trị",
+      "query": "quảng trị khoán kinh phí nhà ở công vụ",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6416,
+        "score": 0.6266,
         "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000027_33a14b1e18c3",
         "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
         "so_ky_hieu": "51/2026/QĐ-CTUBND",
@@ -57,7 +57,7 @@
       },
       {
         "rank": 2,
-        "score": 0.6411,
+        "score": 0.6263,
         "chunk_id": "185632_000018_86c80817edbf",
         "doc_id": "185632",
         "so_ky_hieu": "02/2025/QĐ-CTUBND",
@@ -69,7 +69,7 @@
       },
       {
         "rank": 3,
-        "score": 0.6399,
+        "score": 0.6255,
         "chunk_id": "181700_000022_b010b69c2e37",
         "doc_id": "181700",
         "so_ky_hieu": "32/2025/QĐ-UBND",
@@ -81,55 +81,7 @@
       },
       {
         "rank": 4,
-        "score": 0.6382,
-        "chunk_id": "185117_000027_059c78e74e5e",
-        "doc_id": "185117",
-        "so_ky_hieu": "96/2025/QĐ-CTUBND",
-        "title": "Quyết định số 96/2025/QĐ-CTUBND Phân cấp thẩm quyền trong quản lý, sử dụng tài sản công trên địa bàn tỉnh Hà Tĩnh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Cơ quan chuyên môn, tổ chức hành chính khác, đơn vị sự nghiệp công lập thuộc Ủy ban nhân dân tỉnh (đơn vị dự toán cấp I) quyết định mức khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng khoán tại đơn vị mình và cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý."
-      },
-      {
-        "rank": 5,
-        "score": 0.6322,
-        "chunk_id": "186605_000033_9dffa728ae1a",
-        "doc_id": "186605",
-        "so_ky_hieu": "02/2026/QĐ-UBND",
-        "title": "Quyết định số 02/2026/QĐ-UBND Về phân cấp thẩm quyền quyết định trong việc quản lý, sử dụng tài sản công thuộc phạm vi quản lý của Thành phố Hồ Chí Minh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng tài sản công (theo khoản 1 Điều 45 Nghị định số 186/2025/NĐ-CP)\"}, \"tiêu_đề\": \"THẨM QUYỀN QUYẾT ĐỊNH QUẢN LÝ, SỬ DỤNG\"}}",
-        "text": "Đối với việc khoán kinh phí sử dụng nhà ở công vụ: Sở Xây dựng quyết định mức khoán cụ thể áp dụng đối với từng đối tượng có tiêu chuẩn sử dụng nhà ở công vụ mà Nhà nước không có nhà ở công vụ để bố trí."
-      },
-      {
-        "rank": 6,
-        "score": 0.6309,
-        "chunk_id": "183326_000024_95ef1f8cd36b",
-        "doc_id": "183326",
-        "so_ky_hieu": "141/2025/QĐ-CTUBND",
-        "title": "Quyết định số 141/2025/QĐ-CTUBND Quy định phân cấp thẩm quyền quyết định trong quản lý sử dụng, khai thác, xử lý tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Hưng Yên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Các đơn vị dự toán cấp I cấp tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ áp dụng đối với từng đối tượng khoán thuộc phạm vi quản lý tại đơn vị mình và đơn vị trực thuộc."
-      },
-      {
-        "rank": 7,
-        "score": 0.6301,
-        "chunk_id": "182462_000037_324cb4e2e50a",
-        "doc_id": "182462",
-        "so_ky_hieu": "'133/2025/QĐ-UBND",
-        "title": "Quyết định số '133/2025/QĐ-UBND về thẩm quyền quyết định quản lý, sử dụng tài sản công thuộc phạm vi quản lý của tỉnh Ninh Bình",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"QUY ĐỊNH QUẢN LÝ, SỬ DỤNG TÀI SẢN CÔNG\"}}",
-        "text": "Phân cấp cho cơ quan, tổ chức, đơn vị quy định tại khoản 1 Điều 2 Quyết định này, Ủy ban nhân dân xã, phường quyết định khoán kinh phí sử dụng nhà ở công vụ đối với từng đối tượng nhận khoán đến công tác thuộc phạm vi quản lý."
-      },
-      {
-        "rank": 8,
-        "score": 0.6282,
+        "score": 0.6229,
         "chunk_id": "182315_000033_82ff245ff881",
         "doc_id": "182315",
         "so_ky_hieu": "74/2025/QĐ-CTUBND",
@@ -140,37 +92,85 @@
         "text": "Chủ tịch Ủy ban nhân dân tỉnh quyết định khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng có tiêu chuẩn sử dụng nhà ở công vụ mà Nhà nước không có nhà ở công vụ để bố trí."
       },
       {
-        "rank": 9,
-        "score": 0.6281,
-        "chunk_id": "182788_000049_8adc99fa9c5e",
+        "rank": 5,
+        "score": 0.6228,
+        "chunk_id": "d04af160-706b-11f1-8025-0d92c6aac6c2_000022_9efb9c7a3557",
+        "doc_id": "d04af160-706b-11f1-8025-0d92c6aac6c2",
+        "so_ky_hieu": "24/2026/QĐ-CTUBND",
+        "title": "Quyết định số 24/2026/QĐ-CTUBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
+        "text": "Các cơ quan, tổ chức, đơn vị trực thuộc thành phố quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
+      },
+      {
+        "rank": 6,
+        "score": 0.6193,
+        "chunk_id": "183552_000015_90118db44e8c",
+        "doc_id": "183552",
+        "so_ky_hieu": "114/2025/QĐ-CTUBND",
+        "title": "Quyết định số 114/2025/QĐ-CTUBND Quy định về phân cấp quản lý tài sản công trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"PHÂN CẤP THẨM QUYỀN XỬ LÝ TÀI SẢN CÔNG\"}}",
+        "text": "Chủ tịch Ủy ban nhân dân thành phố quyết định mức khoán cụ thể áp dụng đối với:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6162,
+        "chunk_id": "182788_000048_f11603d482fc",
         "doc_id": "182788",
         "so_ky_hieu": "61/2025/QĐ-CTUBND",
         "title": "Quyết định số 61/2025/QĐ-CTUBND Ban hành Quy định về phân cấp thẩm quyền quyết định quản lý, sử dụng, khai thác và xử lý tài sản công thuộc phạm vi quản lý của thành phố Đà Nẵng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"GIAO, KHOÁN KINH PHÍ SỬ DỤNG TÀI SẢN CÔNG PHỤC VỤ HOẠT ĐỘNG CỦA CƠ QUAN, TỔ CHỨC, ĐƠN VỊ\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân phường, xã quyết định mức khoán cụ thể áp dụng đối với từng đối tượng khoán của cơ quan, đơn vị thuộc phạm vi quản lý trên cơ sở kết quả khảo sát giá, báo giá hoặc thẩm định giá, bảo đảm tiết kiệm, hiệu quả trong phạm vi dự toán ngân sách được giao của cơ quan, đơn vị."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"GIAO, KHOÁN KINH PHÍ SỬ DỤNG TÀI SẢN CÔNG PHỤC VỤ HOẠT ĐỘNG CỦA CƠ QUAN, TỔ CHỨC, ĐƠN VỊ\"}}",
+        "text": "Cơ quan chuyên môn và tổ chức hành chính khác thuộc Ủy ban nhân dân thành phố, đơn vị sự nghiệp công lập trực thuộc Ủy ban nhân dân thành phố quyết định mức khoán cụ thể áp dụng đối với từng đối tượng khoán của cơ quan, đơn vị mình và cơ quan, đơn vị thuộc phạm vi quản lý trên cơ sở kết quả khảo sát giá, báo giá hoặc thẩm định giá, bảo đảm tiết kiệm, hiệu quả trong phạm vi dự toán ngân sách được giao của cơ quan, đơn vị."
+      },
+      {
+        "rank": 8,
+        "score": 0.6139,
+        "chunk_id": "186605_000033_9dffa728ae1a",
+        "doc_id": "186605",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Về phân cấp thẩm quyền quyết định trong việc quản lý, sử dụng tài sản công thuộc phạm vi quản lý của Thành phố Hồ Chí Minh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng tài sản công (theo khoản 1 Điều 45 Nghị định số 186/2025/NĐ-CP)\"}, \"tiêu_đề\": \"THẨM QUYỀN QUYẾT ĐỊNH QUẢN LÝ, SỬ DỤNG\"}}",
+        "text": "Đối với việc khoán kinh phí sử dụng nhà ở công vụ: Sở Xây dựng quyết định mức khoán cụ thể áp dụng đối với từng đối tượng có tiêu chuẩn sử dụng nhà ở công vụ mà Nhà nước không có nhà ở công vụ để bố trí."
+      },
+      {
+        "rank": 9,
+        "score": 0.6127,
+        "chunk_id": "185117_000027_059c78e74e5e",
+        "doc_id": "185117",
+        "so_ky_hieu": "96/2025/QĐ-CTUBND",
+        "title": "Quyết định số 96/2025/QĐ-CTUBND Phân cấp thẩm quyền trong quản lý, sử dụng tài sản công trên địa bàn tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
+        "text": "Cơ quan chuyên môn, tổ chức hành chính khác, đơn vị sự nghiệp công lập thuộc Ủy ban nhân dân tỉnh (đơn vị dự toán cấp I) quyết định mức khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng khoán tại đơn vị mình và cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý."
       },
       {
         "rank": 10,
-        "score": 0.6275,
-        "chunk_id": "181700_000023_77aa44011eb1",
-        "doc_id": "181700",
-        "so_ky_hieu": "32/2025/QĐ-UBND",
-        "title": "Quyết định số 32/2025/QĐ-UBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công\ntại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Đồng Nai",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "score": 0.6062,
+        "chunk_id": "186605_000011_ab02f3ec7d8f",
+        "doc_id": "186605",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Về phân cấp thẩm quyền quyết định trong việc quản lý, sử dụng tài sản công thuộc phạm vi quản lý của Thành phố Hồ Chí Minh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng tài sản công (theo khoản 2 Điều 8, khoản 3 Điều 10 và Điều 11 Nghị định số 186/2025/NĐ-CP)\"}, \"tiêu_đề\": \"THẨM QUYỀN QUYẾT ĐỊNH QUẢN LÝ, SỬ DỤNG\"}}",
+        "text": "Đối với việc khoán kinh phí sử dụng nhà ở công vụ: Sở Xây dựng quyết định mức khoán cụ thể áp dụng đối với từng đối tượng có tiêu chuẩn sử dụng nhà ở công vụ mà Nhà nước không có nhà ở công vụ để bố trí."
       }
     ]
   },
   {
     "step": 4,
     "action": "get_relationships",
-    "reasoning": "Tìm thấy văn bản quan trọng là Quyết định số 51/2026/QĐ-CTUBND của tỉnh Quảng Trị (rank 1), có nội dung trực tiếp trả lời câu hỏi về cơ quan quyết định khoán kinh phí khi Nhà nước không bố trí nhà ở công vụ. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không.",
-    "llm_ms": 1287,
-    "tool_ms": 24,
+    "reasoning": "Tìm thấy văn bản quan trọng nhất là Quyết định số 51/2026/QĐ-CTUBND của tỉnh Quảng Trị (rank 1), đang có hiệu lực. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không.",
+    "llm_ms": 4533,
+    "tool_ms": 121,
     "error": null,
     "args": {
       "sql": null,
@@ -194,31 +194,19 @@
   {
     "step": 5,
     "action": "semantic_search",
-    "reasoning": "Tìm thêm các văn bản quy định về khoán kinh phí nhà ở công vụ tại tỉnh Quảng Trị để so sánh và xác định cơ sở pháp lý chính xác cho ngày 2026-07-10.",
-    "llm_ms": 901,
-    "tool_ms": 199,
+    "reasoning": "Tìm thêm văn bản quy định cụ thể cho tỉnh Quảng Trị năm 2026 để xác minh quyền lực và điều khoản hiện hành tại ngày 2026-07-10",
+    "llm_ms": 4564,
+    "tool_ms": 386,
     "error": null,
     "args": {
       "sql": null,
-      "query": "khoán kinh phí nhà ở công vụ Quảng Trị 2026",
+      "query": "quảng trị khoán kinh phí nhà ở công vụ 2026",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6273,
-        "chunk_id": "6049ee70-68a0-11f1-b066-6b62a9619696_000158_4f9444c8081d",
-        "doc_id": "6049ee70-68a0-11f1-b066-6b62a9619696",
-        "so_ky_hieu": "43/2026/QĐ-UBND",
-        "title": "Quyết định số 43/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ phát triển đất tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "PHỤ LỤC\n(Kèm theo Quyết định số: /2026/QĐ-UBND ngày tháng năm 2026 của UBND tỉnh Quảng Trị)"
-      },
-      {
-        "rank": 2,
-        "score": 0.5892,
+        "score": 0.5786,
         "chunk_id": "187256_000000_b419860bece4",
         "doc_id": "187256",
         "so_ky_hieu": "24/2026/NQ-HĐND",
@@ -229,157 +217,8 @@
         "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Bầu cử đại biểu Quốc hội và đại biểu Hội đồng nhân dân số 85/2015/QH13 được sửa đổi, bổ sung bởi Luật số 83/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Thông tư số 87/2025/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn việc lập dự toán, quản lý, sử dụng và quyết toán kinh phí bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031;\nXét Tờ trình số 384/TTr-UBND ngày 29 tháng 01 năm 2026 của Ủy ban nhân dân tỉnh về việc ban hành Nghị quyết quy định mức chi, thời gian hưởng hỗ trợ khi tham gia phục vụ công tác bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031 trên địa bàn tỉnh Quảng Trị; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định mức chi, thời gian hưởng hỗ trợ khi tham gia phục vụ công tác bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031 trên địa bàn tỉnh Quảng Trị."
       },
       {
-        "rank": 3,
-        "score": 0.5864,
-        "chunk_id": "95f574b0-80ea-11f1-ae8d-6909aaffcabe_000000_878fff37fa2d",
-        "doc_id": "95f574b0-80ea-11f1-ae8d-6909aaffcabe",
-        "so_ky_hieu": "54/2026/QĐ-UBND",
-        "title": "Quyết định số 54/2026/QĐ-UBND Quy định chi tiết một số điều của Luật Nhà ở trên địa bàn tỉnh Quảng Trị.",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Nhà ở số 27/2023/QH15;\nCăn cứ Nghị định số 95/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Nhà ở được sửa đổi, bổ sung bởi Nghị định số 54/2026/NĐ-CP;\nCăn cứ Nghị định số 100/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Nhà ở về phát triển và quản lý nhà ở xã hội được sửa đổi, bổ sung bởi Nghị định số 54/2026/NĐ-CP, Nghị định số 136/2026/NĐ-CP;\nTheo đề nghị của Sở Xây dựng tại Tờ trình số 4557/TTr-SXD ngày 10/6/2026;\nỦy ban nhân dân ban tỉnh hành Quyết định quy định chi tiết một số điều của Luật Nhà ở trên địa bàn tỉnh Quảng Trị."
-      },
-      {
-        "rank": 4,
-        "score": 0.585,
-        "chunk_id": "185730_000000_8c0ddab84e6e",
-        "doc_id": "185730",
-        "so_ky_hieu": "11/2025/NQ-HĐND",
-        "title": "Nghị quyết số 11/2025/NQ-HĐND Quy định phân cấp nguồn thu, nhiệm vụ chi và tỷ lệ phân chia các khoản thu giữa các cấp ngân sách địa phương trên địa bàn tỉnh Quảng Trị năm 2026",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15; được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nXét Tờ trình số 2246/TTr-UBND ngày 04 tháng 12 năm 2025 của Ủy ban nhân dân tỉnh về việc ban hành Nghị quyết quy định phân cấp nguồn thu, nhiệm vụ chi và tỷ lệ phân chia các khoản thu giữa các cấp ngân sách địa phương trên địa bàn tỉnh Quảng Trị năm 2026; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định phân cấp nguồn thu, nhiệm vụ chi và tỷ lệ phân chia các khoản thu giữa các cấp ngân sách địa phương trên địa bàn tỉnh Quảng Trị năm 2026."
-      },
-      {
-        "rank": 5,
-        "score": 0.5838,
-        "chunk_id": "187254_000019_07ce56e9815f",
-        "doc_id": "187254",
-        "so_ky_hieu": "23/2026/QĐ-UBND",
-        "title": "Quyết định số 23/2026/QĐ-UBND Quy định đơn giá bồi thường thiệt hại thực tế về nhà, nhà ở, công trình xây dựng gắn liền với đất; mức bồi thường chi phí di chuyển tài sản và mức bồi thường, hỗ trợ do phải di dời mồ mả trên địa bàn tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "PHỤ LỤC\n(Ban hành kèm theo Quyết định số 23/2026/QĐ-UBND\nngày 11 tháng 02 năm 2026 của UBND tỉnh Quảng Trị)"
-      },
-      {
-        "rank": 6,
-        "score": 0.5825,
-        "chunk_id": "185728_000000_a0cd3e4253b1",
-        "doc_id": "185728",
-        "so_ky_hieu": "09/2025/NQ-HĐND",
-        "title": "Nghị quyết số 09/2025/NQ-HĐND Về việc ban hành Quy định nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương tỉnh Quảng Trị giai đoạn 2026-2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Đầu tư công số 58/2024/QH15:\nCăn cứ Luật số 90/2025/QH15 về sửa đổi, bổ sung một số điều của Luật Đấu thầu, Luật Đầu tư theo phương thức đối tác công tư, Luật Hải quan, Luật Thuế giá trị gia tăng, Luật Thuế xuất khẩu, thuế nhập khẩu, Luật Đầu tư, Luật Đầu tư công, Luật Quản lý, sử dụng tài sản công;\nCăn cứ Nghị quyết số 70/2025/UBTVQH15 ngày 07 tháng 02 năm 2025 của Ủy ban Thường vụ Quốc hội quy định về nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách nhà nước giai đoạn 2026-2030;\nXét Tờ trình số 2226/TTr-UBND ngày 03 tháng 12 năm 2025 của Ủy ban nhân dân tỉnh về việc ban hành Quy định nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương tỉnh Quảng Trị giai đoạn 2026-2030; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của các đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết Quy định các nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương tỉnh Quảng Trị giai đoạn 2026-2030."
-      },
-      {
-        "rank": 7,
-        "score": 0.5807,
-        "chunk_id": "a86cbeb0-78ec-11f1-a861-e10c6184f750_000000_d8c52e7ac751",
-        "doc_id": "a86cbeb0-78ec-11f1-a861-e10c6184f750",
-        "so_ky_hieu": "02/2026/NQ-HĐND",
-        "title": "NGHỊ QUYẾT SỐ 02/2026/NQ-HĐND QUY ĐỊNH DANH MỤC NHIỆM VỤ, HOẠT ĐỘNG VÀ ĐỊNH MỨC KHOÁN CHI CHO TỪNG NHIỆM VỤ, HOẠT ĐỘNG XÂY DỰNG VĂN BẢN QUY PHẠM PHÁP LUẬT CẤP TỈNH TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Nghị quyết số 197/2025/QH15 của Quốc hội về một số cơ chế, chính sách đặc biệt tạo đột phá trong xây dựng và tổ chức thi hành pháp luật;\nCăn cứ Nghị định số 289/2025/NĐ-CP của Chính phủ hướng dẫn thi hành Nghị quyết số 197/2025/QH15 của Quốc hội về một số cơ chế, chính sách đặc biệt tạo đột phá trong xây dựng và tổ chức thi hành pháp luật;\nXét Tờ trình số 2206/TTr-UBND ngày 08 tháng 5 năm 2026 của Ủy ban nhân dân tỉnh về đề nghị ban hành Nghị quyết quy định danh mục nhiệm vụ, hoạt động và định mức khoán chi cho từng nhiệm vụ, hoạt động xây dựng văn bản quy phạm pháp luật cấp tỉnh trên địa bàn tỉnh Quảng Trị; Báo cáo thẩm tra của Ban Pháp chế Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định danh mục nhiệm vụ, hoạt động và định mức khoán chi cho từng nhiệm vụ, hoạt động xây dựng văn bản quy phạm pháp luật cấp tỉnh trên địa bàn tỉnh Quảng Trị."
-      },
-      {
-        "rank": 8,
-        "score": 0.5787,
-        "chunk_id": "95f574b0-80ea-11f1-ae8d-6909aaffcabe_000028_b90c0d8bb460",
-        "doc_id": "95f574b0-80ea-11f1-ae8d-6909aaffcabe",
-        "so_ky_hieu": "54/2026/QĐ-UBND",
-        "title": "Quyết định số 54/2026/QĐ-UBND Quy định chi tiết một số điều của Luật Nhà ở trên địa bàn tỉnh Quảng Trị.",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
-        "text": "Quyết định số 26/2024/QĐ-UBND ngày 04 tháng 11 năm 2024 của UBND tỉnh Quảng Trị (cũ) quy định chi tiết một số điều của Luật Nhà ở trên địa bàn tỉnh Quảng Trị (cũ);"
-      },
-      {
-        "rank": 9,
-        "score": 0.5782,
-        "chunk_id": "c10dda60-80e6-11f1-89c9-433ae334a4b9_000004_cba788ad6703",
-        "doc_id": "c10dda60-80e6-11f1-89c9-433ae334a4b9",
-        "so_ky_hieu": "52/2026/QĐ-UBND",
-        "title": "Quyết định số 52/2026/QĐ-UBND Quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Quảng Trị\"}}",
-        "text": "Hệ số điều chỉnh giá đất năm 2026 đối với các loại đất ban hành kèm theo Nghị quyết số 12/2025/NQ-HĐND quy định Bảng giá đất áp dụng từ ngày 01/01/2026 trên địa bàn tỉnh Quảng Trị được tính theo công thức sau:\nK = K tt x K qh x K ytk\nTrong đó:"
-      },
-      {
-        "rank": 10,
-        "score": 0.5755,
-        "chunk_id": "c10dda60-80e6-11f1-89c9-433ae334a4b9_000003_cc7f09ab5cb5",
-        "doc_id": "c10dda60-80e6-11f1-89c9-433ae334a4b9",
-        "so_ky_hieu": "52/2026/QĐ-UBND",
-        "title": "Quyết định số 52/2026/QĐ-UBND Quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Quảng Trị\"}}",
-        "text": "Hệ số điều chỉnh giá đất năm 2026 được quy định ký hiệu là K."
-      }
-    ]
-  },
-  {
-    "step": 6,
-    "action": "get_relationships",
-    "reasoning": "Cần kiểm tra xem văn bản 54/2026/QĐ-UBND (Quyết định quy định chi tiết Luật Nhà ở) có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không",
-    "llm_ms": 1020,
-    "tool_ms": 43,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": null,
-      "doc_ids": [
-        "95f574b0-80ea-11f1-ae8d-6909aaffcabe"
-      ],
-      "doc_ids_used": [
-        "95f574b0-80ea-11f1-ae8d-6909aaffcabe"
-      ],
-      "doc_ids_defaulted": false
-    },
-    "observation": [
-      {
-        "document_id": "95f574b0-80ea-11f1-ae8d-6909aaffcabe",
-        "so_ky_hieu": "54/2026/QĐ-UBND",
-        "affected_by": []
-      }
-    ]
-  },
-  {
-    "step": 7,
-    "action": "semantic_search",
-    "reasoning": "Tìm thêm các văn bản cụ thể về khoán kinh phí nhà ở công vụ tại tỉnh Quảng Trị năm 2026 để xác định cơ quan và người quyết định",
-    "llm_ms": 973,
-    "tool_ms": 143,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "khoán kinh phí nhà ở công vụ tỉnh Quảng Trị 2026",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.6387,
-        "chunk_id": "6049ee70-68a0-11f1-b066-6b62a9619696_000158_4f9444c8081d",
-        "doc_id": "6049ee70-68a0-11f1-b066-6b62a9619696",
-        "so_ky_hieu": "43/2026/QĐ-UBND",
-        "title": "Quyết định số 43/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ phát triển đất tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "PHỤ LỤC\n(Kèm theo Quyết định số: /2026/QĐ-UBND ngày tháng năm 2026 của UBND tỉnh Quảng Trị)"
-      },
-      {
         "rank": 2,
-        "score": 0.615,
+        "score": 0.5783,
         "chunk_id": "a86cbeb0-78ec-11f1-a861-e10c6184f750_000000_d8c52e7ac751",
         "doc_id": "a86cbeb0-78ec-11f1-a861-e10c6184f750",
         "so_ky_hieu": "02/2026/NQ-HĐND",
@@ -391,31 +230,43 @@
       },
       {
         "rank": 3,
-        "score": 0.6143,
-        "chunk_id": "187256_000000_b419860bece4",
+        "score": 0.578,
+        "chunk_id": "187256_000006_c64ccd77b6b5",
         "doc_id": "187256",
         "so_ky_hieu": "24/2026/NQ-HĐND",
         "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi, thời gian hưởng hỗ trợ khi tham gia phục vụ công tác bầu cử địa biểu Quốc hội khóa XVI và đại biểu HĐND các cấp nhiệm kỳ 2026 - 2031 trên địa bàn tỉnh quảng Trị.",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Bầu cử đại biểu Quốc hội và đại biểu Hội đồng nhân dân số 85/2015/QH13 được sửa đổi, bổ sung bởi Luật số 83/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Thông tư số 87/2025/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn việc lập dự toán, quản lý, sử dụng và quyết toán kinh phí bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031;\nXét Tờ trình số 384/TTr-UBND ngày 29 tháng 01 năm 2026 của Ủy ban nhân dân tỉnh về việc ban hành Nghị quyết quy định mức chi, thời gian hưởng hỗ trợ khi tham gia phục vụ công tác bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031 trên địa bàn tỉnh Quảng Trị; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định mức chi, thời gian hưởng hỗ trợ khi tham gia phục vụ công tác bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031 trên địa bàn tỉnh Quảng Trị."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nguyên tắc chung\"}}",
+        "text": "Việc lập dự toán, quản lý, cấp phát, thanh toán và quyết toán kinh phí bầu cử đại biểu Quốc hội và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026-2031 trên địa bàn tỉnh Quảng Trị được thực hiện theo Thông tư số 87/2025/TT-BTC ngày 29 tháng 8 năm 2025 của Bộ Tài chính hướng dẫn việc lập dự toán, quản lý, sử dụng và quyết toán kinh phí bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031, Nghị quyết này và các quy định pháp luật hiện hành của Nhà nước."
       },
       {
         "rank": 4,
-        "score": 0.613,
-        "chunk_id": "185730_000000_8c0ddab84e6e",
-        "doc_id": "185730",
-        "so_ky_hieu": "11/2025/NQ-HĐND",
-        "title": "Nghị quyết số 11/2025/NQ-HĐND Quy định phân cấp nguồn thu, nhiệm vụ chi và tỷ lệ phân chia các khoản thu giữa các cấp ngân sách địa phương trên địa bàn tỉnh Quảng Trị năm 2026",
+        "score": 0.5714,
+        "chunk_id": "6049ee70-68a0-11f1-b066-6b62a9619696_000158_4f9444c8081d",
+        "doc_id": "6049ee70-68a0-11f1-b066-6b62a9619696",
+        "so_ky_hieu": "43/2026/QĐ-UBND",
+        "title": "Quyết định số 43/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ phát triển đất tỉnh Quảng Trị",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": null,
         "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15; được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nXét Tờ trình số 2246/TTr-UBND ngày 04 tháng 12 năm 2025 của Ủy ban nhân dân tỉnh về việc ban hành Nghị quyết quy định phân cấp nguồn thu, nhiệm vụ chi và tỷ lệ phân chia các khoản thu giữa các cấp ngân sách địa phương trên địa bàn tỉnh Quảng Trị năm 2026; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định phân cấp nguồn thu, nhiệm vụ chi và tỷ lệ phân chia các khoản thu giữa các cấp ngân sách địa phương trên địa bàn tỉnh Quảng Trị năm 2026."
+        "text": "PHỤ LỤC\n(Kèm theo Quyết định số: /2026/QĐ-UBND ngày tháng năm 2026 của UBND tỉnh Quảng Trị)"
       },
       {
         "rank": 5,
-        "score": 0.6082,
+        "score": 0.5668,
+        "chunk_id": "80556ef0-8570-11f1-8b77-4f3fd10418c3_000001_3d4c04061a14",
+        "doc_id": "80556ef0-8570-11f1-8b77-4f3fd10418c3",
+        "so_ky_hieu": "71/2026/NQ-HĐND",
+        "title": "Nghị quyết số 71/2026/NQ-HĐND Sửa đổi khoản 1 Điều 3 Nghị quyết số 41/2026/NQ-HĐND ngày 30 tháng 5 năm 2026 của Hội đồng nhân dân tỉnh Quy định định mức khoán chi cho từng nhiệm vụ, hoạt động trong xây dựng Nghị quyết quy phạm pháp luật của Hội đồng nhân dân tỉnh; tổng mức chi trong xây dựng quyết định quy phạm pháp luật của Chủ tịch Ủy ban nhân dân tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi khoản 1 Điều 3 Nghị quyết số 41/2026/NQ-HĐND ngày 30 tháng 5 năm 2026 của Hội đồng nhân dân tỉnh Quy định định mức khoán chi cho từng nhiệm vụ, hoạt động trong xây dựng nghị quyết quy phạm pháp luật của Hội đồng nhân dân tỉnh; tổng mức chi trong xây dựng quyết định quy phạm pháp luật của Chủ tịch Ủy ban nhân dân tỉnh Quảng Ngãi\"}}",
+        "text": "Định mức khoán chi cho từng nhiệm vụ, hoạt động trong xây dựng mới hoặc ban hành nghị quyết để thay thế nghị quyết của Hội đồng nhân dân tỉnh\nĐơn vị tính: triệu đồng"
+      },
+      {
+        "rank": 6,
+        "score": 0.5621,
         "chunk_id": "185728_000000_a0cd3e4253b1",
         "doc_id": "185728",
         "so_ky_hieu": "09/2025/NQ-HĐND",
@@ -426,44 +277,8 @@
         "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Đầu tư công số 58/2024/QH15:\nCăn cứ Luật số 90/2025/QH15 về sửa đổi, bổ sung một số điều của Luật Đấu thầu, Luật Đầu tư theo phương thức đối tác công tư, Luật Hải quan, Luật Thuế giá trị gia tăng, Luật Thuế xuất khẩu, thuế nhập khẩu, Luật Đầu tư, Luật Đầu tư công, Luật Quản lý, sử dụng tài sản công;\nCăn cứ Nghị quyết số 70/2025/UBTVQH15 ngày 07 tháng 02 năm 2025 của Ủy ban Thường vụ Quốc hội quy định về nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách nhà nước giai đoạn 2026-2030;\nXét Tờ trình số 2226/TTr-UBND ngày 03 tháng 12 năm 2025 của Ủy ban nhân dân tỉnh về việc ban hành Quy định nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương tỉnh Quảng Trị giai đoạn 2026-2030; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của các đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết Quy định các nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương tỉnh Quảng Trị giai đoạn 2026-2030."
       },
       {
-        "rank": 6,
-        "score": 0.603,
-        "chunk_id": "95f574b0-80ea-11f1-ae8d-6909aaffcabe_000000_878fff37fa2d",
-        "doc_id": "95f574b0-80ea-11f1-ae8d-6909aaffcabe",
-        "so_ky_hieu": "54/2026/QĐ-UBND",
-        "title": "Quyết định số 54/2026/QĐ-UBND Quy định chi tiết một số điều của Luật Nhà ở trên địa bàn tỉnh Quảng Trị.",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Nhà ở số 27/2023/QH15;\nCăn cứ Nghị định số 95/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Nhà ở được sửa đổi, bổ sung bởi Nghị định số 54/2026/NĐ-CP;\nCăn cứ Nghị định số 100/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Nhà ở về phát triển và quản lý nhà ở xã hội được sửa đổi, bổ sung bởi Nghị định số 54/2026/NĐ-CP, Nghị định số 136/2026/NĐ-CP;\nTheo đề nghị của Sở Xây dựng tại Tờ trình số 4557/TTr-SXD ngày 10/6/2026;\nỦy ban nhân dân ban tỉnh hành Quyết định quy định chi tiết một số điều của Luật Nhà ở trên địa bàn tỉnh Quảng Trị."
-      },
-      {
         "rank": 7,
-        "score": 0.5996,
-        "chunk_id": "27f87e10-8fe7-11f1-b389-bd82f453d571_000000_22a1c34b2c30",
-        "doc_id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Quản lý, sử dụng tài sản công số 15/2017/QH14 được sửa đổi, bổ sung bởi Luật số 64/2020/QH14, Luật số 07/2022/QH15, Luật số 24/2023/QH15, Luật số 31/2024/QH15, Luật số 43/2024/QH15, Luật số 56/2024/QH15 và Luật số 90/2025/QH15;\nCăn cứ Nghị định số 72/2023/NĐ-CP của Chính phủ quy định tiêu chuẩn, định mức sử dụng xe ô tô được sửa đổi, bổ sung bởi Nghị định số 153/2025/NĐ-CP;\nTheo đề nghị của Giám đốc Sở Tài chính tại Tờ trình số 4894/TTr-STC ngày 18 tháng 6 năm 2026;\nỦy ban nhân dân ban hành Quyết định quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị."
-      },
-      {
-        "rank": 8,
-        "score": 0.5994,
-        "chunk_id": "185729_000000_b3ee84c95d9d",
-        "doc_id": "185729",
-        "so_ky_hieu": "10/2025/NQ-HĐND",
-        "title": "Nghị quyết số 10/2025/NQ-HĐND Quy định về nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương năm 2026",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15; được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Nghị quyết số 01/2021/UBTVQH15 ngày 01 tháng 9 năm 2021 của Ủy ban Thường vụ Quốc hội quy định các nguyên tắc, tiêu chí, định mức phân bổ dự toán chi thường xuyên ngân sách nhà nước áp dụng cho năm ngân sách 2022;\nCăn cứ Quyết định số 30/2021/QĐ-TTg ngày 10 tháng 10 năm 2021 của Thủ tướng Chính phủ về nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách nhà nước năm 2022;\nXét Tờ trình số 2250/TTr-UBND ngày 04 tháng 12 năm 2025 của Ủy ban nhân dân tỉnh về việc ban hành Nghị quyết quy định về nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương năm 2026; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định về nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách tỉnh Quảng Trị năm 2026."
-      },
-      {
-        "rank": 9,
-        "score": 0.5969,
+        "score": 0.561,
         "chunk_id": "182920_000000_c2c29df32491",
         "doc_id": "182920",
         "so_ky_hieu": "24/2025/QĐ-UBND",
@@ -474,16 +289,201 @@
         "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Xây dựng số 50/2014/QH13 được sửa đổi, bổ sung bởi Luật số 62/2020/QH14;\nCăn cứ Nghị định số 10/2021/NĐ-CP ngày 09/02/2021 của Chính phủ về quản lý chi phí đầu tư xây dựng;\nTheo đề nghị của Giám đốc Sở Xây dựng tại Tờ trình số 2089/TTr-SXD ngày 12/9/2025.\nỦy ban nhân dân tỉnh ban hành Quyết định phân cấp thẩm quyền công bố giá vật liệu xây dựng, thiết bị công trình; đơn giá nhân công xây dựng; giá ca máy và thiết bị thi công, giá thuê máy và thiết bị thi công xây dựng; chỉ số giá xây dựng trên địa bàn tỉnh Quảng Trị."
       },
       {
+        "rank": 8,
+        "score": 0.5593,
+        "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000027_33a14b1e18c3",
+        "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
+        "so_ky_hieu": "51/2026/QĐ-CTUBND",
+        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
+        "text": "Các cơ quan, tổ chức, đơn vị thuộc UBND tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ và trong phạm vi dự toán ngân sách được giao."
+      },
+      {
+        "rank": 9,
+        "score": 0.559,
+        "chunk_id": "c10dda60-80e6-11f1-89c9-433ae334a4b9_000003_cc7f09ab5cb5",
+        "doc_id": "c10dda60-80e6-11f1-89c9-433ae334a4b9",
+        "so_ky_hieu": "52/2026/QĐ-UBND",
+        "title": "Quyết định số 52/2026/QĐ-UBND Quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Quảng Trị\"}}",
+        "text": "Hệ số điều chỉnh giá đất năm 2026 được quy định ký hiệu là K."
+      },
+      {
         "rank": 10,
-        "score": 0.5953,
-        "chunk_id": "187254_000019_07ce56e9815f",
-        "doc_id": "187254",
-        "so_ky_hieu": "23/2026/QĐ-UBND",
-        "title": "Quyết định số 23/2026/QĐ-UBND Quy định đơn giá bồi thường thiệt hại thực tế về nhà, nhà ở, công trình xây dựng gắn liền với đất; mức bồi thường chi phí di chuyển tài sản và mức bồi thường, hỗ trợ do phải di dời mồ mả trên địa bàn tỉnh Quảng Trị",
+        "score": 0.5584,
+        "chunk_id": "27f87e10-8fe7-11f1-b389-bd82f453d571_000000_22a1c34b2c30",
+        "doc_id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
+        "so_ky_hieu": "66/2026/QĐ-UBND",
+        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": null,
         "hierarchy_path": "{}",
-        "text": "PHỤ LỤC\n(Ban hành kèm theo Quyết định số 23/2026/QĐ-UBND\nngày 11 tháng 02 năm 2026 của UBND tỉnh Quảng Trị)"
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Quản lý, sử dụng tài sản công số 15/2017/QH14 được sửa đổi, bổ sung bởi Luật số 64/2020/QH14, Luật số 07/2022/QH15, Luật số 24/2023/QH15, Luật số 31/2024/QH15, Luật số 43/2024/QH15, Luật số 56/2024/QH15 và Luật số 90/2025/QH15;\nCăn cứ Nghị định số 72/2023/NĐ-CP của Chính phủ quy định tiêu chuẩn, định mức sử dụng xe ô tô được sửa đổi, bổ sung bởi Nghị định số 153/2025/NĐ-CP;\nTheo đề nghị của Giám đốc Sở Tài chính tại Tờ trình số 4894/TTr-STC ngày 18 tháng 6 năm 2026;\nỦy ban nhân dân ban hành Quyết định quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 51/2026/QĐ-CTUBND (doc_id: 28d23c10) có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không",
+    "llm_ms": 57543,
+    "tool_ms": 146,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "28d23c10-7c3a-11f1-9600-bfabed8bdfdc"
+      ],
+      "doc_ids_used": [
+        "28d23c10-7c3a-11f1-9600-bfabed8bdfdc"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
+        "so_ky_hieu": "51/2026/QĐ-CTUBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm văn bản cụ thể tỉnh Quảng Trị năm 2026 về khoán kinh phí nhà ở công vụ để xác định cơ quan và người quyết định",
+    "llm_ms": 3405,
+    "tool_ms": 641,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "quảng trị khoán kinh phí nhà ở công vụ 2026",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.5786,
+        "chunk_id": "187256_000000_b419860bece4",
+        "doc_id": "187256",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi, thời gian hưởng hỗ trợ khi tham gia phục vụ công tác bầu cử địa biểu Quốc hội khóa XVI và đại biểu HĐND các cấp nhiệm kỳ 2026 - 2031 trên địa bàn tỉnh quảng Trị.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Bầu cử đại biểu Quốc hội và đại biểu Hội đồng nhân dân số 85/2015/QH13 được sửa đổi, bổ sung bởi Luật số 83/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Thông tư số 87/2025/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn việc lập dự toán, quản lý, sử dụng và quyết toán kinh phí bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031;\nXét Tờ trình số 384/TTr-UBND ngày 29 tháng 01 năm 2026 của Ủy ban nhân dân tỉnh về việc ban hành Nghị quyết quy định mức chi, thời gian hưởng hỗ trợ khi tham gia phục vụ công tác bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031 trên địa bàn tỉnh Quảng Trị; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định mức chi, thời gian hưởng hỗ trợ khi tham gia phục vụ công tác bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031 trên địa bàn tỉnh Quảng Trị."
+      },
+      {
+        "rank": 2,
+        "score": 0.5783,
+        "chunk_id": "a86cbeb0-78ec-11f1-a861-e10c6184f750_000000_d8c52e7ac751",
+        "doc_id": "a86cbeb0-78ec-11f1-a861-e10c6184f750",
+        "so_ky_hieu": "02/2026/NQ-HĐND",
+        "title": "NGHỊ QUYẾT SỐ 02/2026/NQ-HĐND QUY ĐỊNH DANH MỤC NHIỆM VỤ, HOẠT ĐỘNG VÀ ĐỊNH MỨC KHOÁN CHI CHO TỪNG NHIỆM VỤ, HOẠT ĐỘNG XÂY DỰNG VĂN BẢN QUY PHẠM PHÁP LUẬT CẤP TỈNH TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Nghị quyết số 197/2025/QH15 của Quốc hội về một số cơ chế, chính sách đặc biệt tạo đột phá trong xây dựng và tổ chức thi hành pháp luật;\nCăn cứ Nghị định số 289/2025/NĐ-CP của Chính phủ hướng dẫn thi hành Nghị quyết số 197/2025/QH15 của Quốc hội về một số cơ chế, chính sách đặc biệt tạo đột phá trong xây dựng và tổ chức thi hành pháp luật;\nXét Tờ trình số 2206/TTr-UBND ngày 08 tháng 5 năm 2026 của Ủy ban nhân dân tỉnh về đề nghị ban hành Nghị quyết quy định danh mục nhiệm vụ, hoạt động và định mức khoán chi cho từng nhiệm vụ, hoạt động xây dựng văn bản quy phạm pháp luật cấp tỉnh trên địa bàn tỉnh Quảng Trị; Báo cáo thẩm tra của Ban Pháp chế Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định danh mục nhiệm vụ, hoạt động và định mức khoán chi cho từng nhiệm vụ, hoạt động xây dựng văn bản quy phạm pháp luật cấp tỉnh trên địa bàn tỉnh Quảng Trị."
+      },
+      {
+        "rank": 3,
+        "score": 0.578,
+        "chunk_id": "187256_000006_c64ccd77b6b5",
+        "doc_id": "187256",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi, thời gian hưởng hỗ trợ khi tham gia phục vụ công tác bầu cử địa biểu Quốc hội khóa XVI và đại biểu HĐND các cấp nhiệm kỳ 2026 - 2031 trên địa bàn tỉnh quảng Trị.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nguyên tắc chung\"}}",
+        "text": "Việc lập dự toán, quản lý, cấp phát, thanh toán và quyết toán kinh phí bầu cử đại biểu Quốc hội và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026-2031 trên địa bàn tỉnh Quảng Trị được thực hiện theo Thông tư số 87/2025/TT-BTC ngày 29 tháng 8 năm 2025 của Bộ Tài chính hướng dẫn việc lập dự toán, quản lý, sử dụng và quyết toán kinh phí bầu cử đại biểu Quốc hội khóa XVI và đại biểu Hội đồng nhân dân các cấp nhiệm kỳ 2026 - 2031, Nghị quyết này và các quy định pháp luật hiện hành của Nhà nước."
+      },
+      {
+        "rank": 4,
+        "score": 0.5714,
+        "chunk_id": "6049ee70-68a0-11f1-b066-6b62a9619696_000158_4f9444c8081d",
+        "doc_id": "6049ee70-68a0-11f1-b066-6b62a9619696",
+        "so_ky_hieu": "43/2026/QĐ-UBND",
+        "title": "Quyết định số 43/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ phát triển đất tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Kèm theo Quyết định số: /2026/QĐ-UBND ngày tháng năm 2026 của UBND tỉnh Quảng Trị)"
+      },
+      {
+        "rank": 5,
+        "score": 0.5668,
+        "chunk_id": "80556ef0-8570-11f1-8b77-4f3fd10418c3_000001_3d4c04061a14",
+        "doc_id": "80556ef0-8570-11f1-8b77-4f3fd10418c3",
+        "so_ky_hieu": "71/2026/NQ-HĐND",
+        "title": "Nghị quyết số 71/2026/NQ-HĐND Sửa đổi khoản 1 Điều 3 Nghị quyết số 41/2026/NQ-HĐND ngày 30 tháng 5 năm 2026 của Hội đồng nhân dân tỉnh Quy định định mức khoán chi cho từng nhiệm vụ, hoạt động trong xây dựng Nghị quyết quy phạm pháp luật của Hội đồng nhân dân tỉnh; tổng mức chi trong xây dựng quyết định quy phạm pháp luật của Chủ tịch Ủy ban nhân dân tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi khoản 1 Điều 3 Nghị quyết số 41/2026/NQ-HĐND ngày 30 tháng 5 năm 2026 của Hội đồng nhân dân tỉnh Quy định định mức khoán chi cho từng nhiệm vụ, hoạt động trong xây dựng nghị quyết quy phạm pháp luật của Hội đồng nhân dân tỉnh; tổng mức chi trong xây dựng quyết định quy phạm pháp luật của Chủ tịch Ủy ban nhân dân tỉnh Quảng Ngãi\"}}",
+        "text": "Định mức khoán chi cho từng nhiệm vụ, hoạt động trong xây dựng mới hoặc ban hành nghị quyết để thay thế nghị quyết của Hội đồng nhân dân tỉnh\nĐơn vị tính: triệu đồng"
+      },
+      {
+        "rank": 6,
+        "score": 0.5621,
+        "chunk_id": "185728_000000_a0cd3e4253b1",
+        "doc_id": "185728",
+        "so_ky_hieu": "09/2025/NQ-HĐND",
+        "title": "Nghị quyết số 09/2025/NQ-HĐND Về việc ban hành Quy định nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương tỉnh Quảng Trị giai đoạn 2026-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Đầu tư công số 58/2024/QH15:\nCăn cứ Luật số 90/2025/QH15 về sửa đổi, bổ sung một số điều của Luật Đấu thầu, Luật Đầu tư theo phương thức đối tác công tư, Luật Hải quan, Luật Thuế giá trị gia tăng, Luật Thuế xuất khẩu, thuế nhập khẩu, Luật Đầu tư, Luật Đầu tư công, Luật Quản lý, sử dụng tài sản công;\nCăn cứ Nghị quyết số 70/2025/UBTVQH15 ngày 07 tháng 02 năm 2025 của Ủy ban Thường vụ Quốc hội quy định về nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách nhà nước giai đoạn 2026-2030;\nXét Tờ trình số 2226/TTr-UBND ngày 03 tháng 12 năm 2025 của Ủy ban nhân dân tỉnh về việc ban hành Quy định nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương tỉnh Quảng Trị giai đoạn 2026-2030; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân tỉnh; ý kiến thảo luận của các đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết Quy định các nguyên tắc, tiêu chí và định mức phân bổ vốn đầu tư công nguồn ngân sách địa phương tỉnh Quảng Trị giai đoạn 2026-2030."
+      },
+      {
+        "rank": 7,
+        "score": 0.561,
+        "chunk_id": "182920_000000_c2c29df32491",
+        "doc_id": "182920",
+        "so_ky_hieu": "24/2025/QĐ-UBND",
+        "title": "Quyết định số 24/2025/QĐ-UBND V/v Phân cấp thẩm quyền công bố giá vật liệu xây dựng, thiết bị công trình; đơn giá nhân công xây dựng; giá ca máy và thiết bị thi công, giá thuê máy và thiết bị thi công xây dựng; chỉ số giá xây dựng trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Xây dựng số 50/2014/QH13 được sửa đổi, bổ sung bởi Luật số 62/2020/QH14;\nCăn cứ Nghị định số 10/2021/NĐ-CP ngày 09/02/2021 của Chính phủ về quản lý chi phí đầu tư xây dựng;\nTheo đề nghị của Giám đốc Sở Xây dựng tại Tờ trình số 2089/TTr-SXD ngày 12/9/2025.\nỦy ban nhân dân tỉnh ban hành Quyết định phân cấp thẩm quyền công bố giá vật liệu xây dựng, thiết bị công trình; đơn giá nhân công xây dựng; giá ca máy và thiết bị thi công, giá thuê máy và thiết bị thi công xây dựng; chỉ số giá xây dựng trên địa bàn tỉnh Quảng Trị."
+      },
+      {
+        "rank": 8,
+        "score": 0.5593,
+        "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000027_33a14b1e18c3",
+        "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
+        "so_ky_hieu": "51/2026/QĐ-CTUBND",
+        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
+        "text": "Các cơ quan, tổ chức, đơn vị thuộc UBND tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ và trong phạm vi dự toán ngân sách được giao."
+      },
+      {
+        "rank": 9,
+        "score": 0.559,
+        "chunk_id": "c10dda60-80e6-11f1-89c9-433ae334a4b9_000003_cc7f09ab5cb5",
+        "doc_id": "c10dda60-80e6-11f1-89c9-433ae334a4b9",
+        "so_ky_hieu": "52/2026/QĐ-UBND",
+        "title": "Quyết định số 52/2026/QĐ-UBND Quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hệ số điều chỉnh giá đất năm 2026 trên địa bàn tỉnh Quảng Trị\"}}",
+        "text": "Hệ số điều chỉnh giá đất năm 2026 được quy định ký hiệu là K."
+      },
+      {
+        "rank": 10,
+        "score": 0.5584,
+        "chunk_id": "27f87e10-8fe7-11f1-b389-bd82f453d571_000000_22a1c34b2c30",
+        "doc_id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
+        "so_ky_hieu": "66/2026/QĐ-UBND",
+        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Quản lý, sử dụng tài sản công số 15/2017/QH14 được sửa đổi, bổ sung bởi Luật số 64/2020/QH14, Luật số 07/2022/QH15, Luật số 24/2023/QH15, Luật số 31/2024/QH15, Luật số 43/2024/QH15, Luật số 56/2024/QH15 và Luật số 90/2025/QH15;\nCăn cứ Nghị định số 72/2023/NĐ-CP của Chính phủ quy định tiêu chuẩn, định mức sử dụng xe ô tô được sửa đổi, bổ sung bởi Nghị định số 153/2025/NĐ-CP;\nTheo đề nghị của Giám đốc Sở Tài chính tại Tờ trình số 4894/TTr-STC ngày 18 tháng 6 năm 2026;\nỦy ban nhân dân ban hành Quyết định quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị."
       }
     ]
   },
@@ -492,7 +492,7 @@
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 2854,
-    "reasoning": "Tìm thấy văn bản Quyết định số 54/2026/QĐ-UBND quy định chi tiết Luật Nhà ở tại tỉnh Quảng Trị (còn hiệu lực tại 2026-07-10) và kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ. Câu trả lời dựa trên nội dung văn bản này."
+    "llm_ms": 55603,
+    "reasoning": "Đã tìm thấy văn bản quy định thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ tại tỉnh Quảng Trị theo Nghị quyết số 51/2026/QĐ-CTUBND, còn hiệu lực tại ngày 2026-07-10."
   }
 ]

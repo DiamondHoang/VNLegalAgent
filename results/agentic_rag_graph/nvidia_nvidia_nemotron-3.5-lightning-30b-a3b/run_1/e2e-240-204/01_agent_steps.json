@@ -3,11 +3,11 @@
     "step": 1,
     "action": "sql_query",
     "reasoning": "Tìm văn bản gốc theo số hiệu Quyết định 86/2025/QĐ-CTUBND",
-    "llm_ms": 1181,
-    "tool_ms": 17,
+    "llm_ms": 47821,
+    "tool_ms": 51,
     "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '86/2025/QĐ-CTUBND' LIMIT 1",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '86/2025/QĐ-CTUBND' LIMIT 1",
       "query": null,
       "doc_ids": null
     },
@@ -17,7 +17,8 @@
         "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
         "ngay_co_hieu_luc": "2025-11-21",
-        "ngay_het_hieu_luc": "2026-05-13"
+        "ngay_het_hieu_luc": "2026-05-13",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
       }
     ],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-03-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Quyết định 86/2025/QĐ-CTUBND của UBND Tỉnh Quảng Ninh, khoản 2 Điều 5 quy định như thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
@@ -25,9 +26,9 @@
   {
     "step": 2,
     "action": "get_relationships",
-    "reasoning": "Văn bản đã tìm thấy (id 183795) cần kiểm tra xem khoản 2 Điều 5 có bị sửa đổi, thay thế hay bãi bỏ trước ngày 2026-03-10 hay không.",
-    "llm_ms": 761,
-    "tool_ms": 26,
+    "reasoning": "Văn bản đã tìm thấy (id 183795) có hiệu lực từ 2025-11-21 đến 2026-05-13, nhưng tình trạng hiện tại là 'Hết hiệu lực toàn bộ' tại ngày 2026-03-10. Cần kiểm tra xem khoản 2 Điều 5 có bị sửa đổi, bãi bỏ hay thay thế bởi văn bản khác trước ngày 2026-03-10 không.",
+    "llm_ms": 61363,
+    "tool_ms": 90,
     "error": null,
     "args": {
       "sql": null,
@@ -62,8 +63,8 @@
     "step": 3,
     "action": "semantic_search",
     "reasoning": "Tìm nội dung cụ thể của khoản 2 Điều 5 trong văn bản đã tìm thấy",
-    "llm_ms": 901,
-    "tool_ms": 96,
+    "llm_ms": 23035,
+    "tool_ms": 664,
     "error": null,
     "args": {
       "sql": null,
@@ -199,8 +200,8 @@
     "step": 4,
     "action": "keyword_search",
     "reasoning": "",
-    "llm_ms": 1118,
-    "tool_ms": 35,
+    "llm_ms": 114890,
+    "tool_ms": 472,
     "error": null,
     "args": {
       "sql": null,
@@ -212,7 +213,7 @@
     "observation": [
       {
         "rank": 1,
-        "score": 10.8665,
+        "score": 23.0269,
         "chunk_id": "183795_000013_e9f9dca4a6eb",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
@@ -224,19 +225,19 @@
       },
       {
         "rank": 2,
-        "score": 10.3626,
-        "chunk_id": "183795_000011_eeba2e635b9a",
+        "score": 16.9775,
+        "chunk_id": "183795_000016_5ad8d13d55cd",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
         "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
         "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Quyết định ký kết hợp đồng thực hiện nhiệm vụ của công chức đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ sau khi có ý kiến thống nhất của Chủ tịch UBND tỉnh."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
+        "text": "Thẩm định trình Chủ tịch UBND tỉnh cho ý kiến đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ của sở, UBND cấp xã."
       },
       {
         "rank": 3,
-        "score": 10.3626,
+        "score": 16.3488,
         "chunk_id": "183795_000023_5677b1fc8b70",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
@@ -248,19 +249,55 @@
       },
       {
         "rank": 4,
-        "score": 9.2812,
-        "chunk_id": "183795_000016_5ad8d13d55cd",
+        "score": 16.3488,
+        "chunk_id": "183795_000011_eeba2e635b9a",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
         "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
         "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Thẩm định trình Chủ tịch UBND tỉnh cho ý kiến đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ của sở, UBND cấp xã."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
+        "text": "Quyết định ký kết hợp đồng thực hiện nhiệm vụ của công chức đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ sau khi có ý kiến thống nhất của Chủ tịch UBND tỉnh."
       },
       {
         "rank": 5,
-        "score": 7.2416,
+        "score": 14.847,
+        "chunk_id": "183795_000017_f8aa49a5d13a",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho đơn vị sự nghiệp công lập\"}}",
+        "text": "Đối với đơn vị sự nghiệp công lập thuộc UBND tỉnh:"
+      },
+      {
+        "rank": 6,
+        "score": 14.763,
+        "chunk_id": "183795_000005_509b0bff4082",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Cán bộ, công chức trong các cơ quan hành chính Nhà nước."
+      },
+      {
+        "rank": 7,
+        "score": 14.763,
+        "chunk_id": "183795_000032_aa1d90a4304c",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "TM. ỦY BAN NHÂN DÂN\nCHỦ TỊCH\n(Đã ký)\nLê Hồng Vinh"
+      },
+      {
+        "rank": 8,
+        "score": 14.7386,
         "chunk_id": "183795_000029_ba8f5dfca9d2",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
@@ -271,20 +308,20 @@
         "text": "Quyết định này có hiệu lực thi hành từ ngày 21 tháng 11 năm 2025."
       },
       {
-        "rank": 6,
-        "score": 7.1508,
-        "chunk_id": "183795_000000_523ba0e154dd",
+        "rank": 9,
+        "score": 14.2006,
+        "chunk_id": "183795_000002_e414264c5742",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
         "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
         "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "C ăn cứ Luật Tổ chức chính quyền địa phương ngày 16/6/2025;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật ngày 19/02/2025; Luật sửa đổi, bổ sung một số điều của Luật Ban hành văn bản quy phạm pháp luật ngày 25/6/2025;\nCăn cứ Luật Cán bộ, công chức ngày 24/6/2025;\nCăn cứ Luật Viên chức ngày 15/11/2010; Luật sửa đổi, bổ sung một số điều của Luật Cán bộ, công chức và Luật Viên chức ngày 25/11/2019;\nCăn cứ Nghị định số 115/2020/NĐ-CP ngày 25/9/2020 của Chính phủ quy định về tuyển dụng, sử dụng và quản lý viên chức; Nghị định số 85/2023/NĐ-CP ngày 07/12/2023 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 115/2020/NĐ-CP ;\nCăn cứ Nghị định số 170/2025/NĐ-CP ngày 30/6/2025 của Chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức;\nCăn cứ Nghị định số 173/2025/NĐ-CP ngày 30/6/2025 của Chính phủ về hợp đồng thực hiện nhiệm vụ của công chức;\nTheo đề nghị của Giám đốc Sở Nội vụ tại Tờ trình số 748/TTr-SNV ngày 06/11/2025;\nChủ tịch Ủy ban nhân dân tỉnh ban hành Quyết định phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của Chủ tịch Ủy ban nhân dân tỉnh Nghệ An."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Các cơ quan chuyên môn và tổ chức hành chính thuộc UBND tỉnh (sau đây gọi chung là Sở)."
       },
       {
-        "rank": 7,
-        "score": 5.3549,
+        "rank": 10,
+        "score": 13.6191,
         "chunk_id": "183795_000007_4986bbaebc95",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
@@ -293,188 +330,51 @@
         "chunk_type": "khoản",
         "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
         "text": "Người lao động hợp đồng theo Nghị định số 173/2025/NĐ-CP ngày 30/6/2025 của Chính phủ về hợp đồng thực hiện nhiệm vụ của công chức."
-      },
-      {
-        "rank": 8,
-        "score": 3.1353,
-        "chunk_id": "183795_000021_75a23b7cd396",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
-        "text": "Quyết định chuyển xếp lương, nâng bậc lương trước thời hạn, nâng bậc lương thường xuyên, phụ cấp thâm niên vượt khung, phụ cấp thâm niên nghề, đối với công chức ngạch chuyên viên chính và tương đương trở xuống; quyết định xếp ngạch đối với công chức ngạch chuyên viên và tương đương trở xuống."
-      },
-      {
-        "rank": 9,
-        "score": 3.1353,
-        "chunk_id": "183795_000008_f2008333ae98",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Quyết định chuyển xếp lương, nâng bậc lương trước thời hạn, nâng bậc lương thường xuyên, phụ cấp thâm niên vượt khung, phụ cấp thâm niên nghề, đối với công chức ngạch chuyên viên chính và tương đương trở xuống; quyết định xếp ngạch đối với công chức ngạch chuyên viên và tương đương trở xuống."
-      },
-      {
-        "rank": 10,
-        "score": 3.0518,
-        "chunk_id": "183795_000025_ed99353ea3cd",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
-        "text": "Quyết định nghỉ hưu, thôi việc đối với công chức, thủ trưởng, phó thủ trưởng đơn vị sự nghiệp thuộc thẩm quyền quản lý theo quy định của pháp luật."
       }
     ]
   },
   {
     "step": 5,
-    "action": "keyword_search",
-    "reasoning": "",
-    "llm_ms": 971,
-    "tool_ms": 23,
+    "action": "get_relationships",
+    "reasoning": "Văn bản 86/2025/QĐ-CTUBND đã bị Bãi bỏ bởi văn bản 28/2026/QĐ-CTUBND có hiệu lực từ 2026-05-13, nhưng ngày xét là 2026-03-10 nên văn bản gốc vẫn có hiệu lực. Cần tìm nội dung Khoản 2 Điều 5 trong văn bản gốc.",
+    "llm_ms": 1680,
+    "tool_ms": 354,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Khoản 2 Điều 5 Quyết định 86/2025/QĐ-CTUBND",
+      "query": null,
       "doc_ids": [
         "183795"
-      ]
+      ],
+      "doc_ids_used": [
+        "183795"
+      ],
+      "doc_ids_defaulted": false
     },
     "observation": [
       {
-        "rank": 1,
-        "score": 10.8665,
-        "chunk_id": "183795_000013_e9f9dca4a6eb",
-        "doc_id": "183795",
+        "document_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Ngoài các nội dung được phân cấp tại khoản 1, 2, 3, 4, 5 Điều này, Sở Nội vụ được phân cấp thêm các nội dung sau:"
-      },
-      {
-        "rank": 2,
-        "score": 10.3626,
-        "chunk_id": "183795_000011_eeba2e635b9a",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Quyết định ký kết hợp đồng thực hiện nhiệm vụ của công chức đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ sau khi có ý kiến thống nhất của Chủ tịch UBND tỉnh."
-      },
-      {
-        "rank": 3,
-        "score": 10.3626,
-        "chunk_id": "183795_000023_5677b1fc8b70",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
-        "text": "Quyết định ký kết hợp đồng thực hiện nhiệm vụ của công chức đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ sau khi có ý kiến thống nhất của Chủ tịch UBND tỉnh."
-      },
-      {
-        "rank": 4,
-        "score": 9.2812,
-        "chunk_id": "183795_000016_5ad8d13d55cd",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Thẩm định trình Chủ tịch UBND tỉnh cho ý kiến đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ của sở, UBND cấp xã."
-      },
-      {
-        "rank": 5,
-        "score": 7.2416,
-        "chunk_id": "183795_000029_ba8f5dfca9d2",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
-        "text": "Quyết định này có hiệu lực thi hành từ ngày 21 tháng 11 năm 2025."
-      },
-      {
-        "rank": 6,
-        "score": 7.1508,
-        "chunk_id": "183795_000000_523ba0e154dd",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "C ăn cứ Luật Tổ chức chính quyền địa phương ngày 16/6/2025;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật ngày 19/02/2025; Luật sửa đổi, bổ sung một số điều của Luật Ban hành văn bản quy phạm pháp luật ngày 25/6/2025;\nCăn cứ Luật Cán bộ, công chức ngày 24/6/2025;\nCăn cứ Luật Viên chức ngày 15/11/2010; Luật sửa đổi, bổ sung một số điều của Luật Cán bộ, công chức và Luật Viên chức ngày 25/11/2019;\nCăn cứ Nghị định số 115/2020/NĐ-CP ngày 25/9/2020 của Chính phủ quy định về tuyển dụng, sử dụng và quản lý viên chức; Nghị định số 85/2023/NĐ-CP ngày 07/12/2023 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 115/2020/NĐ-CP ;\nCăn cứ Nghị định số 170/2025/NĐ-CP ngày 30/6/2025 của Chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức;\nCăn cứ Nghị định số 173/2025/NĐ-CP ngày 30/6/2025 của Chính phủ về hợp đồng thực hiện nhiệm vụ của công chức;\nTheo đề nghị của Giám đốc Sở Nội vụ tại Tờ trình số 748/TTr-SNV ngày 06/11/2025;\nChủ tịch Ủy ban nhân dân tỉnh ban hành Quyết định phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của Chủ tịch Ủy ban nhân dân tỉnh Nghệ An."
-      },
-      {
-        "rank": 7,
-        "score": 5.3549,
-        "chunk_id": "183795_000007_4986bbaebc95",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
-        "text": "Người lao động hợp đồng theo Nghị định số 173/2025/NĐ-CP ngày 30/6/2025 của Chính phủ về hợp đồng thực hiện nhiệm vụ của công chức."
-      },
-      {
-        "rank": 8,
-        "score": 3.1353,
-        "chunk_id": "183795_000021_75a23b7cd396",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
-        "text": "Quyết định chuyển xếp lương, nâng bậc lương trước thời hạn, nâng bậc lương thường xuyên, phụ cấp thâm niên vượt khung, phụ cấp thâm niên nghề, đối với công chức ngạch chuyên viên chính và tương đương trở xuống; quyết định xếp ngạch đối với công chức ngạch chuyên viên và tương đương trở xuống."
-      },
-      {
-        "rank": 9,
-        "score": 3.1353,
-        "chunk_id": "183795_000008_f2008333ae98",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Quyết định chuyển xếp lương, nâng bậc lương trước thời hạn, nâng bậc lương thường xuyên, phụ cấp thâm niên vượt khung, phụ cấp thâm niên nghề, đối với công chức ngạch chuyên viên chính và tương đương trở xuống; quyết định xếp ngạch đối với công chức ngạch chuyên viên và tương đương trở xuống."
-      },
-      {
-        "rank": 10,
-        "score": 3.0518,
-        "chunk_id": "183795_000025_ed99353ea3cd",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
-        "text": "Quyết định nghỉ hưu, thôi việc đối với công chức, thủ trưởng, phó thủ trưởng đơn vị sự nghiệp thuộc thẩm quyền quản lý theo quy định của pháp luật."
+        "affected_by": [
+          {
+            "document_id": "36d049d0-96f5-11f1-91f1-81c090f5248c",
+            "so_ky_hieu": "28/2026/QĐ-CTUBND",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-05-13",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
       }
     ]
   },
   {
     "step": 6,
-    "action": "keyword_search",
-    "reasoning": "",
-    "llm_ms": 4858,
-    "tool_ms": 20,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung cụ thể của Khoản 2 Điều 5 trong văn bản 86/2025/QĐ-CTUBND để trả lời câu hỏi",
+    "llm_ms": 1721,
+    "tool_ms": 641,
     "error": null,
     "args": {
       "sql": null,
@@ -486,79 +386,7 @@
     "observation": [
       {
         "rank": 1,
-        "score": 10.8665,
-        "chunk_id": "183795_000013_e9f9dca4a6eb",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Ngoài các nội dung được phân cấp tại khoản 1, 2, 3, 4, 5 Điều này, Sở Nội vụ được phân cấp thêm các nội dung sau:"
-      },
-      {
-        "rank": 2,
-        "score": 10.3626,
-        "chunk_id": "183795_000011_eeba2e635b9a",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Quyết định ký kết hợp đồng thực hiện nhiệm vụ của công chức đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ sau khi có ý kiến thống nhất của Chủ tịch UBND tỉnh."
-      },
-      {
-        "rank": 3,
-        "score": 10.3626,
-        "chunk_id": "183795_000023_5677b1fc8b70",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
-        "text": "Quyết định ký kết hợp đồng thực hiện nhiệm vụ của công chức đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ sau khi có ý kiến thống nhất của Chủ tịch UBND tỉnh."
-      },
-      {
-        "rank": 4,
-        "score": 9.2812,
-        "chunk_id": "183795_000016_5ad8d13d55cd",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Thẩm định trình Chủ tịch UBND tỉnh cho ý kiến đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ của sở, UBND cấp xã."
-      },
-      {
-        "rank": 5,
-        "score": 7.2416,
-        "chunk_id": "183795_000029_ba8f5dfca9d2",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
-        "text": "Quyết định này có hiệu lực thi hành từ ngày 21 tháng 11 năm 2025."
-      },
-      {
-        "rank": 6,
-        "score": 7.1508,
-        "chunk_id": "183795_000000_523ba0e154dd",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "C ăn cứ Luật Tổ chức chính quyền địa phương ngày 16/6/2025;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật ngày 19/02/2025; Luật sửa đổi, bổ sung một số điều của Luật Ban hành văn bản quy phạm pháp luật ngày 25/6/2025;\nCăn cứ Luật Cán bộ, công chức ngày 24/6/2025;\nCăn cứ Luật Viên chức ngày 15/11/2010; Luật sửa đổi, bổ sung một số điều của Luật Cán bộ, công chức và Luật Viên chức ngày 25/11/2019;\nCăn cứ Nghị định số 115/2020/NĐ-CP ngày 25/9/2020 của Chính phủ quy định về tuyển dụng, sử dụng và quản lý viên chức; Nghị định số 85/2023/NĐ-CP ngày 07/12/2023 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 115/2020/NĐ-CP ;\nCăn cứ Nghị định số 170/2025/NĐ-CP ngày 30/6/2025 của Chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức;\nCăn cứ Nghị định số 173/2025/NĐ-CP ngày 30/6/2025 của Chính phủ về hợp đồng thực hiện nhiệm vụ của công chức;\nTheo đề nghị của Giám đốc Sở Nội vụ tại Tờ trình số 748/TTr-SNV ngày 06/11/2025;\nChủ tịch Ủy ban nhân dân tỉnh ban hành Quyết định phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của Chủ tịch Ủy ban nhân dân tỉnh Nghệ An."
-      },
-      {
-        "rank": 7,
-        "score": 5.3549,
+        "score": 0.5306,
         "chunk_id": "183795_000007_4986bbaebc95",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
@@ -569,32 +397,92 @@
         "text": "Người lao động hợp đồng theo Nghị định số 173/2025/NĐ-CP ngày 30/6/2025 của Chính phủ về hợp đồng thực hiện nhiệm vụ của công chức."
       },
       {
-        "rank": 8,
-        "score": 3.1353,
-        "chunk_id": "183795_000021_75a23b7cd396",
+        "rank": 2,
+        "score": 0.5006,
+        "chunk_id": "183795_000023_5677b1fc8b70",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
         "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
         "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
-        "text": "Quyết định chuyển xếp lương, nâng bậc lương trước thời hạn, nâng bậc lương thường xuyên, phụ cấp thâm niên vượt khung, phụ cấp thâm niên nghề, đối với công chức ngạch chuyên viên chính và tương đương trở xuống; quyết định xếp ngạch đối với công chức ngạch chuyên viên và tương đương trở xuống."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
+        "text": "Quyết định ký kết hợp đồng thực hiện nhiệm vụ của công chức đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ sau khi có ý kiến thống nhất của Chủ tịch UBND tỉnh."
+      },
+      {
+        "rank": 3,
+        "score": 0.4832,
+        "chunk_id": "183795_000006_3e8dd9a11eb9",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Viên chức trong các đơn vị sự nghiệp công lập (trừ viên chức trong các đơn vị sự nghiệp công lập tự bảo đảm chi thường xuyên và chi đầu tư, đơn vị sự nghiệp công lập tự bảo đảm chi thường xuyên)."
+      },
+      {
+        "rank": 4,
+        "score": 0.4767,
+        "chunk_id": "183795_000011_eeba2e635b9a",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
+        "text": "Quyết định ký kết hợp đồng thực hiện nhiệm vụ của công chức đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ sau khi có ý kiến thống nhất của Chủ tịch UBND tỉnh."
+      },
+      {
+        "rank": 5,
+        "score": 0.4735,
+        "chunk_id": "183795_000016_5ad8d13d55cd",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
+        "text": "Thẩm định trình Chủ tịch UBND tỉnh cho ý kiến đối với hợp đồng thực hiện công việc tại khoản 1, khoản 3 Điều 4 Nghị định số 173/2025/NĐ-CP của Chính phủ của sở, UBND cấp xã."
+      },
+      {
+        "rank": 6,
+        "score": 0.4714,
+        "chunk_id": "183795_000029_ba8f5dfca9d2",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định này có hiệu lực thi hành từ ngày 21 tháng 11 năm 2025."
+      },
+      {
+        "rank": 7,
+        "score": 0.4685,
+        "chunk_id": "183795_000000_523ba0e154dd",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "C ăn cứ Luật Tổ chức chính quyền địa phương ngày 16/6/2025;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật ngày 19/02/2025; Luật sửa đổi, bổ sung một số điều của Luật Ban hành văn bản quy phạm pháp luật ngày 25/6/2025;\nCăn cứ Luật Cán bộ, công chức ngày 24/6/2025;\nCăn cứ Luật Viên chức ngày 15/11/2010; Luật sửa đổi, bổ sung một số điều của Luật Cán bộ, công chức và Luật Viên chức ngày 25/11/2019;\nCăn cứ Nghị định số 115/2020/NĐ-CP ngày 25/9/2020 của Chính phủ quy định về tuyển dụng, sử dụng và quản lý viên chức; Nghị định số 85/2023/NĐ-CP ngày 07/12/2023 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 115/2020/NĐ-CP ;\nCăn cứ Nghị định số 170/2025/NĐ-CP ngày 30/6/2025 của Chính phủ quy định về tuyển dụng, sử dụng và quản lý công chức;\nCăn cứ Nghị định số 173/2025/NĐ-CP ngày 30/6/2025 của Chính phủ về hợp đồng thực hiện nhiệm vụ của công chức;\nTheo đề nghị của Giám đốc Sở Nội vụ tại Tờ trình số 748/TTr-SNV ngày 06/11/2025;\nChủ tịch Ủy ban nhân dân tỉnh ban hành Quyết định phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của Chủ tịch Ủy ban nhân dân tỉnh Nghệ An."
+      },
+      {
+        "rank": 8,
+        "score": 0.4598,
+        "chunk_id": "183795_000012_e48702d29a45",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
+        "text": "Quyết định nghỉ hưu, thôi việc đối với công chức, thủ trưởng, phó thủ trưởng đơn vị sự nghiệp thuộc thẩm quyền quản lý theo quy định của pháp luật."
       },
       {
         "rank": 9,
-        "score": 3.1353,
-        "chunk_id": "183795_000008_f2008333ae98",
-        "doc_id": "183795",
-        "so_ky_hieu": "86/2025/QĐ-CTUBND",
-        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Sở\"}}",
-        "text": "Quyết định chuyển xếp lương, nâng bậc lương trước thời hạn, nâng bậc lương thường xuyên, phụ cấp thâm niên vượt khung, phụ cấp thâm niên nghề, đối với công chức ngạch chuyên viên chính và tương đương trở xuống; quyết định xếp ngạch đối với công chức ngạch chuyên viên và tương đương trở xuống."
-      },
-      {
-        "rank": 10,
-        "score": 3.0518,
+        "score": 0.4592,
         "chunk_id": "183795_000025_ed99353ea3cd",
         "doc_id": "183795",
         "so_ky_hieu": "86/2025/QĐ-CTUBND",
@@ -603,6 +491,18 @@
         "chunk_type": "khoản",
         "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
         "text": "Quyết định nghỉ hưu, thôi việc đối với công chức, thủ trưởng, phó thủ trưởng đơn vị sự nghiệp thuộc thẩm quyền quản lý theo quy định của pháp luật."
+      },
+      {
+        "rank": 10,
+        "score": 0.4575,
+        "chunk_id": "183795_000022_c7ebae873833",
+        "doc_id": "183795",
+        "so_ky_hieu": "86/2025/QĐ-CTUBND",
+        "title": "Quyết định số 86/2025/QĐ-CTUBND Phân cấp thẩm quyền trong công tác quản lý cán bộ, công chức, viên chức và người lao động thuộc thẩm quyền quản lý của chủ tịch ủy ban nhân dân tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền cho Chủ tịch UBND cấp xã\"}}",
+        "text": "Quyết định bổ nhiệm chức danh nghề nghiệp viên chức hạng I (trừ hạng I tương đương chuyên viên cao cấp) trở xuống (sau khi có kết quả trúng tuyển kỳ xét thăng hạng của cơ quan có thẩm quyền theo phân cấp)."
       }
     ]
   },
@@ -611,7 +511,7 @@
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 2588,
-    "reasoning": "Tìm thấy Khoản 2 Điều 5: Quyết định bổ nhiệm chức danh nghề nghiệp viên chức hạng I (trừ hạng I tương đương chuyên viên cao cấp) trở xuống (sau khi có kết quả trúng tuyển kỳ xét thăng hạng của cơ quan có thẩm quyền theo phân cấp). Văn bản 86/2025/QĐ-CTUBND đã hết hiệu lực toàn bộ vào ngày 2026-03-10 (trước ngày 2026-05-13 nhưng bị Bãi bỏ bởi 28/2026/QĐ-CTUBND). Cần báo hiệu lực tại ngày 2026-03-10."
+    "llm_ms": 112684,
+    "reasoning": "Tìm thấy Khoản 2 Điều 5 quy định về việc phân cấp thẩm quyền cho Chủ tịch UBND cấp xã. Văn bản 86/2025/QĐ-CTUBND đã hết hiệu lực toàn bộ vào ngày 2026-05-13, nhưng tại ngày 2026-03-10 vẫn còn hiệu lực. Văn bản 28/2026/QĐ-CTUBND bãi bỏ nó có hiệu lực từ 2026-05-13, chưa ảnh hưởng tại ngày 2026-03-10."
   }
 ]

@@ -2,294 +2,42 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm văn bản gốc theo tiêu đề 'Thông tư 11/2026/TT-BCA' để lấy doc_id và nội dung điều khoản.",
-    "llm_ms": 1209,
-    "tool_ms": 46,
+    "reasoning": "Tìm văn bản Thông tư 11/2026/TT-BCA theo tiêu đề hoặc số hiệu",
+    "llm_ms": 1118,
+    "tool_ms": 73,
     "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%Thông tư 11/2026/TT-BCA%' LIMIT 1;",
+      "sql": "SELECT * FROM documents WHERE title ILIKE '%Thông tư 11/2026/TT-BCA%' OR so_ky_hieu ILIKE '%11/2026/TT-BCA%' LIMIT 1",
       "query": null,
       "doc_ids": null
     },
-    "observation": [],
+    "observation": [
+      {
+        "id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "ngay_ban_hanh": "2026-01-28",
+        "loai_van_ban": "Thông tư",
+        "ngay_co_hieu_luc": "2026-01-28",
+        "ngay_het_hieu_luc": null,
+        "nganh": "An ninh quốc gia",
+        "linh_vuc": "An ninh quốc gia",
+        "co_quan_ban_hanh": "Bộ Công an",
+        "chuc_danh": "Bộ trưởng",
+        "nguoi_ky": "Đại tướng Lương Tam Quang",
+        "pham_vi": "Trung ương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      }
+    ],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-28.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Thông tư 11/2026/TT-BCA, mức chi cho thành viên hội đồng đánh giá luận văn thạc sĩ, mức chi cho phản biện độc lập luận án tiến sĩ và trường hợp nào không áp dụng mức chi?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
-    "action": "semantic_search",
-    "reasoning": "Tìm kiếm ngữ nghĩa để tìm văn bản Thông tư 11/2026/TT-BCA khi tìm bằng tiêu đề không kết quả.",
-    "llm_ms": 773,
-    "tool_ms": 194,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "Thông tư 11/2026/TT-BCA",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.7082,
-        "chunk_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7_000227_70c6426e0a4a",
-        "doc_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7",
-        "so_ky_hieu": "116/2026/TT-BCA",
-        "title": "Thông tư số 116/2026/TT-BCA Quy định chi tiết một số điều và biện pháp thi hành Luật Cư trú",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Mẫu CT11 ban hành kèm theo Thông tư số 116/2026/TT-BCA\nngày 29 tháng 6 năm 2026 của Bộ trưởng Bộ Công an"
-      },
-      {
-        "rank": 2,
-        "score": 0.6537,
-        "chunk_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7_000235_02d46da81641",
-        "doc_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7",
-        "so_ky_hieu": "116/2026/TT-BCA",
-        "title": "Thông tư số 116/2026/TT-BCA Quy định chi tiết một số điều và biện pháp thi hành Luật Cư trú",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Mẫu CT12 ban hành kèm theo Thông tư số 116/2026/TT-BCA\nngày 29 tháng 6 năm 2026 của Bộ trưởng Bộ Công an"
-      },
-      {
-        "rank": 3,
-        "score": 0.6369,
-        "chunk_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7_000219_9f1713fb65c6",
-        "doc_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7",
-        "so_ky_hieu": "116/2026/TT-BCA",
-        "title": "Thông tư số 116/2026/TT-BCA Quy định chi tiết một số điều và biện pháp thi hành Luật Cư trú",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Mẫu CT10 ban hành kèm theo Thông tư số 116/2026/TT-BCA\nngày 29 tháng 6 năm 2026 của Bộ trưởng Bộ Công an"
-      },
-      {
-        "rank": 4,
-        "score": 0.6359,
-        "chunk_id": "182546_000001_732dbb26cdba",
-        "doc_id": "182546",
-        "so_ky_hieu": "43/2025/NQ-HĐND",
-        "title": "Nghị quyết số 43/2025/NQ-HĐND Quy định phí thẩm định cấp giấy chứng nhận đủ điều kiện kinh doanh hoạt động thể thao của cơ sở thể thao, câu lạc bộ thể thao chuyên nghiệp trên địa bàn Thành phố Hồ Chí Minh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "sửa đổi bởi Thông tư số 106/2021/TT-BTC ;"
-      },
-      {
-        "rank": 5,
-        "score": 0.6322,
-        "chunk_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7_000242_857c108f1e83",
-        "doc_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7",
-        "so_ky_hieu": "116/2026/TT-BCA",
-        "title": "Thông tư số 116/2026/TT-BCA Quy định chi tiết một số điều và biện pháp thi hành Luật Cư trú",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Mẫu CT14 ban hành kèm theo Thông tư số 116/2026/TT-BCA\nngày 29 tháng 6 năm 2026 của Bộ trưởng Bộ Công an"
-      },
-      {
-        "rank": 6,
-        "score": 0.6313,
-        "chunk_id": "187166_000137_ddde2c8560f6",
-        "doc_id": "187166",
-        "so_ky_hieu": "11/2026/TT-BCT",
-        "title": "Thông tư số 11/2026/TT-BCT Quy định về truy xuất nguồn gốc thực phẩm thuộc phạm vi quản lý của Bộ Công Thương",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "MẪU BÁO CÁO TÌNH HÌNH TRIỂN KHAI HOẠT ĐỘNG TRUY XUẤT NGUỒN GỐC THỰC PHẨM (Kèm theo Thông tư số 11/2026/TT-BCT ngày 27 tháng 02 năm 2026\ncủa Bộ trưởng Bộ Công Thương)"
-      },
-      {
-        "rank": 7,
-        "score": 0.6292,
-        "chunk_id": "63a891b0-7c47-11f1-8eaf-41d23454bd62_000178_c0e0081e97e5",
-        "doc_id": "63a891b0-7c47-11f1-8eaf-41d23454bd62",
-        "so_ky_hieu": "103/2026/TT-BCA",
-        "title": "Thông tư số 103/2026/TT-BCA Quy định phân cấp, thẩm quyền, trình tự, thủ tục và một số nội dung thực hiện dự án đầu tư xây dựng công trình an ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Phụ lục\nCÁC MẪU VĂN BẢN KÈM THEO\n( Kèm theo Thông tư số ….…./2026/TT-BCA\nngày ….../….../2026 của Bộ trưởng Bộ Công an )"
-      },
-      {
-        "rank": 8,
-        "score": 0.6288,
-        "chunk_id": "4512c570-840f-11f1-909d-ffe73698ac27_000402_2c96ff44fded",
-        "doc_id": "4512c570-840f-11f1-909d-ffe73698ac27",
-        "so_ky_hieu": "34/2026/TT-NHNN",
-        "title": "Thông tư số 34/2026/TT-NHNN Hướng dẫn về quản lý ngoại hối đối với hoạt động đầu tư ra nước ngoài",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Phụ lục số 11\n(Ban hành kèm theo Thông tư số 34/2026/TT-NHNN ngày 30 tháng 6 năm 2026 của Thống đốc Ngân hàng nhà nước Việt Nam)"
-      },
-      {
-        "rank": 9,
-        "score": 0.6253,
-        "chunk_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7_000200_9bb0351ec977",
-        "doc_id": "a8024a50-83f3-11f1-9f42-03eb144ddbd7",
-        "so_ky_hieu": "116/2026/TT-BCA",
-        "title": "Thông tư số 116/2026/TT-BCA Quy định chi tiết một số điều và biện pháp thi hành Luật Cư trú",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Mẫu CT06 ban hành kèm theo Thông tư số 116/2026/TT-BCA\nngày 29 tháng 6 năm 2026 của Bộ trưởng Bộ Công an"
-      },
-      {
-        "rank": 10,
-        "score": 0.6183,
-        "chunk_id": "0c087320-48ef-11f1-bf75-31462f96104b_000114_4e2749a16b9a",
-        "doc_id": "0c087320-48ef-11f1-bf75-31462f96104b",
-        "so_ky_hieu": "22/2026/TT-BCT",
-        "title": "Thông tư 22/2026/TT-BCT quy định về hoạt động xây dựng, áp dụng tiêu chuẩn quốc gia và quy chuẩn kỹ thuật quốc gia của Bộ Công Thương",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Phụ lục\n(Ban hành kèm theo Thông tư số / 2026 /TT-BCT ngày tháng năm 2026\ncủa Bộ trưởng Bộ Công Thương)"
-      }
-    ]
-  },
-  {
-    "step": 3,
-    "action": "keyword_search",
-    "reasoning": "Tìm kiếm cụm từ khóa để xác định chính xác văn bản Thông tư 11/2026/TT-BCA liên quan đến mức chi cho hội đồng đánh giá luận văn, tránh nhầm lẫn với kết quả semantic_search về Thông tư 116/2026/TT-BCA.",
-    "llm_ms": 1311,
-    "tool_ms": 78,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "Thông tư 11/2026/TT-BCA chi thành viên hội đồng đánh giá luận văn",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 31.953,
-        "chunk_id": "aedb5870-7e9a-11f1-b2d0-bb67738b29ea_000094_81a24ddd667e",
-        "doc_id": "aedb5870-7e9a-11f1-b2d0-bb67738b29ea",
-        "so_ky_hieu": "53/2026/TT-BGDĐT",
-        "title": "Thông tư số 53/2026/TT-BGDĐT Ban hành Quy chế tuyển sinh và đào tạo sau đại học",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thực hiện luận văn thạc sĩ\"}, \"tiêu_đề\": \"TUYỂN SINH VÀ ĐÀO TẠO TRÌNH ĐỘ THẠC SĨ\"}}",
-        "text": "Thành viên hội đồng đã tham gia đánh giá luận văn không tham gia hội đồng thẩm định luận văn."
-      },
-      {
-        "rank": 2,
-        "score": 31.9326,
-        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000015_e17cba577075",
-        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
-        "so_ky_hieu": "11/2026/TT-BCA",
-        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chế độ chi thù lao chấm tốt nghiệp thạc sĩ, phản biện độc lập luận án tiến sĩ, đánh giá luận án tiến sĩ\"}}",
-        "text": "Mức chi cho thành viên hội đồng đánh giá 01 luận văn hoặc 01 đề án tốt nghiệp thạc sĩ: không quá 50% theo từng đối tượng quy định tại khoản 1 Điều 2 Thông tư này."
-      },
-      {
-        "rank": 3,
-        "score": 31.6722,
-        "chunk_id": "76f9a500-80ee-11f1-ad6c-178b8df732aa_000014_b2e4a48fcc82",
-        "doc_id": "76f9a500-80ee-11f1-ad6c-178b8df732aa",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
-        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định một số nội dung, mức chi quản lý hoạt động và thực hiện chương trình, nhiệm vụ, hoạt động hỗ trợ khoa học, công nghệ và đổi mới sáng tạo có sử dụng ngân sách nhà nước thuộc phạm vi quản lý của tỉnh Quảng Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Mức chi quản lý hoạt động khoa học, công nghệ và đổi mới sáng tạo\"}, \"tiêu_đề\": \"QUY ĐỊNH MỘT SỐ MỨC CHI QUẢN LÝ HOẠT ĐỘNG KHOA HỌC, CÔNG NGHỆ VÀ ĐỔI MỚI SÁNG TẠO\"}}",
-        "text": "Chi tiền thù lao Hội đồng tư vấn đánh giá tổ chức khoa học và công nghệ công lập, chương trình, chính sách, chiến lược.\nChi họp Hội đồng: Chi cho Chủ tịch Hội đồng, Phó Chủ tịch Hội đồng, thành viên Hội đồng, Thư ký khoa học, Thư ký hành chính: theo công lao động thực tế và mức chi lương của chuyên gia tư vấn quy định tại Thông tư số 7/2026/TT-BNV của Bộ trưởng Bộ Nội vụ quy định mức lương của chuyên gia tư vấn trong nước làm cơ sở cho việc xác định giá gói thầu.\nChi nhận xét đánh giá : Nhận xét đánh giá của thành viên Hội đồng: 1.000.000 đồng/người/phiếu nhận xét."
-      },
-      {
-        "rank": 4,
-        "score": 30.3274,
-        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000016_67b4a910d698",
-        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
-        "so_ky_hieu": "11/2026/TT-BCA",
-        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Chế độ chi thù lao chấm tốt nghiệp thạc sĩ, phản biện độc lập luận án tiến sĩ, đánh giá luận án tiến sĩ\"}}",
-        "text": "Mức chi cho phản biện độc lập hoặc thành viên hội đồng đánh giá 01 luận án tiến sĩ: tương đương mức chi theo từng đối tượng quy định tại khoản 1 Điều 2 Thông tư này."
-      },
-      {
-        "rank": 5,
-        "score": 29.5277,
-        "chunk_id": "186055_000113_ef273c0dfd8b",
-        "doc_id": "186055",
-        "so_ky_hieu": "30/2025/NQ-HĐND",
-        "title": "Nghị quyết số 30/2025/NQ-HĐND Phân định nhiệm vụ chi và mức chi về bảo vệ môi trường cho các cấp ngân sách trên địa bàn tỉnh Đồng Tháp",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 8\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"2. Mức chi sự nghiệp bảo vệ môi trường\"}, \"tiêu_đề\": \"MỨC CHI SỰ NGHIỆP BẢO VỆ MÔI TRƯỜNG\"}}",
-        "text": "Nghiệm thu dự án: Chủ tịch Hội đồng: 700.000 đồng/người/buổi; thành viên, thư ký Hội đồng: 400.000 đồng/người/buổi; nhận xét đánh giá của ủy viên phản biện: 500.000 đồng/bài viết; nhận xét đánh giá của ủy viên Hội đồng (nếu có): 400.000 đồng/bài viết; đại biểu được mời tham dự: 150.000 đồng/người/buổi.\nCác nội dung chi khác thực hiện theo quy định tại Thông tư số 02/2017/TT-BTC được sửa đổi, bổ sung bởi Thông tư số 31/2023/TT-BTC và Thông tư số 94/2024/TT-BTC."
-      },
-      {
-        "rank": 6,
-        "score": 29.3729,
-        "chunk_id": "aedb5870-7e9a-11f1-b2d0-bb67738b29ea_000240_c3c2c992444b",
-        "doc_id": "aedb5870-7e9a-11f1-b2d0-bb67738b29ea",
-        "so_ky_hieu": "53/2026/TT-BGDĐT",
-        "title": "Thông tư số 53/2026/TT-BGDĐT Ban hành Quy chế tuyển sinh và đào tạo sau đại học",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đánh giá lại luận án\"}, \"tiêu_đề\": \"TUYỂN SINH VÀ ĐÀO TẠO TRÌNH ĐỘ TIẾN SĨ\"}}",
-        "text": "Trường hợp luận án không được Hội đồng đánh giá luận án thông qua nhưng kiến nghị cho phép đánh giá lại, cơ sở đào tạo thành lập Hội đồng đánh giá luận án lần thứ hai và tổ chức đánh giá lại luận án trong thời hạn không quá 06 tháng kể từ ngày kết thúc buổi bảo vệ lần thứ nhất. Thành phần Hội đồng đánh giá luận án lần thứ hai có không quá 50% số thành viên đã tham gia Hội đồng đánh giá lần thứ nhất. Trường hợp số lượng thành viên Hội đồng là số lẻ thì số thành viên đã tham gia Hội đồng lần thứ nhất được làm tròn xuống số nguyên gần nhất. Các thành viên tiếp tục tham gia Hội đồng lần thứ hai không được giữ cùng chức danh đã đảm nhiệm tại Hội đồng lần thứ nhất đối với Chủ tịch, Thư ký hoặc phản biện."
-      },
-      {
-        "rank": 7,
-        "score": 29.3294,
-        "chunk_id": "76ed3680-5d8f-11f1-95ea-b74f8eb6e7af_000012_5930a08fcb70",
-        "doc_id": "76ed3680-5d8f-11f1-95ea-b74f8eb6e7af",
-        "so_ky_hieu": "62/2026/TT-BCA",
-        "title": "Thông tư 62/2026/TT-BCA Quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính thuộc phạm vi quản lý của Bộ Công an",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
-        "text": "Thông tư số 75/2024/TT-BCA ngày 15 tháng 11 năm 2024 của Bộ trưởng Bộ Công an quy định chi tiết thi hành một số điều của Luật\nQ\nuản lý, sử dụng vũ khí, vật liệu nổ và công cụ hỗ trợ được sửa đổi, bổ sung\nbởi\nThông tư số 02/2026/TT-BCA\n“"
-      },
-      {
-        "rank": 8,
-        "score": 28.9231,
-        "chunk_id": "aedb5870-7e9a-11f1-b2d0-bb67738b29ea_000090_1a14ba3f3919",
-        "doc_id": "aedb5870-7e9a-11f1-b2d0-bb67738b29ea",
-        "so_ky_hieu": "53/2026/TT-BGDĐT",
-        "title": "Thông tư số 53/2026/TT-BGDĐT Ban hành Quy chế tuyển sinh và đào tạo sau đại học",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thực hiện luận văn thạc sĩ\"}, \"tiêu_đề\": \"TUYỂN SINH VÀ ĐÀO TẠO TRÌNH ĐỘ THẠC SĨ\"}}",
-        "text": "Luận văn được hội đồng đánh giá thông qua hình thức bảo vệ hoặc chấm luận văn theo quy định của cơ sở đào tạo, bảo đảm khách quan, công bằng và minh bạch. Hội đồng đánh giá luận văn phải bảo đảm tính độc lập và trách nhiệm học thuật, có số lượng thành viên là số lẻ từ 03 người trở lên; các thành viên Hội đồng có trình độ tiến sĩ trở lên, là giảng viên ở trong và ngoài cơ sở đào tạo, nhà khoa học hoặc chuyên gia của các doanh nghiệp, có chuyên môn phù hợp. Trong thời gian tối đa 03 tháng kể từ thời điểm học viên nộp dự thảo luận văn, cơ sở đào tạo có trách nhiệm tổ chức đánh giá luận văn."
-      },
-      {
-        "rank": 9,
-        "score": 28.7879,
-        "chunk_id": "aedb5870-7e9a-11f1-b2d0-bb67738b29ea_000227_e6e92e6f1e7b",
-        "doc_id": "aedb5870-7e9a-11f1-b2d0-bb67738b29ea",
-        "so_ky_hieu": "53/2026/TT-BGDĐT",
-        "title": "Thông tư số 53/2026/TT-BGDĐT Ban hành Quy chế tuyển sinh và đào tạo sau đại học",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 23\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Bảo vệ luận án tại cơ sở đào tạo\"}, \"tiêu_đề\": \"TUYỂN SINH VÀ ĐÀO TẠO TRÌNH ĐỘ TIẾN SĨ\"}}",
-        "text": "Luận án được đánh giá đạt yêu cầu khi tối thiểu 80% thành viên Hội đồng thông qua;"
-      },
-      {
-        "rank": 10,
-        "score": 28.6768,
-        "chunk_id": "f57bd8b0-693a-11f1-af93-fb7c81732329_000071_d2ae68f985c0",
-        "doc_id": "f57bd8b0-693a-11f1-af93-fb7c81732329",
-        "so_ky_hieu": "25/2026/NQ-HĐND",
-        "title": "Nghị quyết số 25/2026/NQ-HĐND Về một số chính sách ưu đãi, hỗ trợ phát triển hạ tầng, tổ chức có hoạt động trong lĩnh vực khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số trên địa bàn thành phố Hà Nội (thực hiện điểm a khoản 2 Điều 18 Luật Thủ đô số 02/2026/QH16)",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hội đồng tư vấn\"}, \"tiêu_đề\": \"Chính sách ưu đãi, hỗ trợ phát triển hạ tầng khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số trên địa bàn Thành phố\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"CHÍNH SÁCH ƯU ĐÃI, HỖ TRỢ PHÁT TRIỂN HẠ TẦNG, TỔ CHỨC KHOA HỌC, CÔNG NGHỆ, ĐỔI MỚI SÁNG TẠO VÀ CHUYỂN ĐỔI SỐ TRÊN ĐỊA BÀN THÀNH PHỐ\"}}",
-        "text": "Các thành viên Hội đồng tiến hành đánh giá hồ sơ bằng Phiếu đánh giá. Ý kiến kết luận của Hội đồng được thông qua khi có trên ba phần tư (3/4) số thành viên có mặt nhất trí bằng hình thức biểu quyết trực tiếp hoặc bỏ phiếu kín và được thể hiện bằng biên bản họp Hội đồng."
-      }
-    ]
-  },
-  {
-    "step": 4,
     "action": "get_relationships",
-    "reasoning": "Tìm thấy Thông tư số 11/2026/TT-BCA (doc_id: 03ee7d40-8cd5-11f1-97eb-b16c6966d6ad) chứa nội dung về chế độ chi cho thành viên hội đồng đánh giá luận văn thạc sĩ và phản biện độc lập luận án tiến sĩ. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-01-28 hay không.",
-    "llm_ms": 1351,
-    "tool_ms": 46,
+    "reasoning": "Cần kiểm tra xem Thông tư 11/2026/TT-BCA có bị sửa đổi, thay thế hay bãi bỏ trước ngày 2026-01-28 không trước khi đọc nội dung điều khoản.",
+    "llm_ms": 50586,
+    "tool_ms": 19,
     "error": null,
     "args": {
       "sql": null,
@@ -311,33 +59,23 @@
     ]
   },
   {
-    "step": 5,
+    "step": 3,
     "action": "semantic_search",
-    "reasoning": "Tìm các nội dung chi tiết về mức chi cho thành viên hội đồng đánh giá luận văn thạc sĩ và phản biện độc lập luận án tiến sĩ trong văn bản Thông tư 11/2026/TT-BCA đã tìm thấy (doc_id: 03ee7d40-8cd5-11f1-97eb-b16c6966d6ad).",
-    "llm_ms": 1216,
-    "tool_ms": 753,
+    "reasoning": "Tìm nội dung chi tiết về mức chi trong văn bản Thông tư 11/2026/TT-BCA",
+    "llm_ms": 18528,
+    "tool_ms": 1044,
     "error": null,
     "args": {
       "sql": null,
-      "query": "mức chi thành viên hội đồng đánh giá luận văn thạc sĩ phản biện độc lập luận án tiến sĩ Thông tư 11/2026/TT-BCA",
-      "doc_ids": null
+      "query": "mức chi thành viên hội đồng đánh giá luận văn thạc sĩ phản biện độc lập luận án tiến sĩ",
+      "doc_ids": [
+        "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad"
+      ]
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.755,
-        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000016_67b4a910d698",
-        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
-        "so_ky_hieu": "11/2026/TT-BCA",
-        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Chế độ chi thù lao chấm tốt nghiệp thạc sĩ, phản biện độc lập luận án tiến sĩ, đánh giá luận án tiến sĩ\"}}",
-        "text": "Mức chi cho phản biện độc lập hoặc thành viên hội đồng đánh giá 01 luận án tiến sĩ: tương đương mức chi theo từng đối tượng quy định tại khoản 1 Điều 2 Thông tư này."
-      },
-      {
-        "rank": 2,
-        "score": 0.727,
+        "score": 0.7339,
         "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000015_e17cba577075",
         "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
         "so_ky_hieu": "11/2026/TT-BCA",
@@ -348,109 +86,121 @@
         "text": "Mức chi cho thành viên hội đồng đánh giá 01 luận văn hoặc 01 đề án tốt nghiệp thạc sĩ: không quá 50% theo từng đối tượng quy định tại khoản 1 Điều 2 Thông tư này."
       },
       {
+        "rank": 2,
+        "score": 0.731,
+        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000016_67b4a910d698",
+        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Chế độ chi thù lao chấm tốt nghiệp thạc sĩ, phản biện độc lập luận án tiến sĩ, đánh giá luận án tiến sĩ\"}}",
+        "text": "Mức chi cho phản biện độc lập hoặc thành viên hội đồng đánh giá 01 luận án tiến sĩ: tương đương mức chi theo từng đối tượng quy định tại khoản 1 Điều 2 Thông tư này."
+      },
+      {
         "rank": 3,
-        "score": 0.683,
-        "chunk_id": "b9a86890-8630-11f1-b11e-e74c1523c2bc_000007_65cb64df4875",
-        "doc_id": "b9a86890-8630-11f1-b11e-e74c1523c2bc",
-        "so_ky_hieu": "73/2026/NQ-HĐND",
-        "title": "Nghị quyết số 73/2026/NQ-HĐND Quy định một số mức chi tổ chức thực hiện công tác thi đua, khen thưởng trên địa bàn tỉnh Thái Nguyên",
+        "score": 0.6547,
+        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000032_01ccafcdee7c",
+        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Một số mức chi tổ chức thực hiện công tác thi đua, khen thưởng\"}}",
-        "text": "Các thành viên Hội đồng thẩm định, Thư ký Hội đồng và thành viên được phân công phản biện cấp tỉnh: 350.000 đồng/thành viên/công trình/tác phẩm. Riêng đối với chi tiền công thẩm định, nhận xét, phân loại, đánh giá, phản biện hồ sơ cụm công trình, cụm tác phẩm: 500.000 đồng/thành viên/cụm công trình/cụm tác phẩm;"
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chế độ chi cho hoạt động xét công nhận đạt tiêu chuẩn chức danh giảng dạy ngạch cao cấp ở học viện, trường đại học, cao đẳng Công an nhân dân\"}}",
+        "text": "Hội đồng chức danh giảng dạy Bộ Công an: 1.000.000 đồng/hồ sơ/01 lượt thành viên thẩm định."
       },
       {
         "rank": 4,
-        "score": 0.6753,
-        "chunk_id": "328ed700-962e-11f1-b65c-45d39ec375cb_000008_3e365c624e0b",
-        "doc_id": "328ed700-962e-11f1-b65c-45d39ec375cb",
-        "so_ky_hieu": "28/2026/NQ-HĐND",
-        "title": "Nghị quyết số 28/2026/NQ-HĐND Quy định mức chi tổ chức thực hiện công tác thi đua, khen thưởng trên địa bàn tỉnh Thanh Hóa",
+        "score": 0.6485,
+        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000031_973be5fc67fd",
+        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi tổ chức thực hiện công tác thi đua, khen thưởng\"}}",
-        "text": "Các thành viên Hội đồng thẩm định, thư ký Hội đồng và thành viên Hội đồng tỉnh được phân công phản biện: 560.000 đồng/thành viên/công trình/tác phẩm. Riêng đối với chi tiền công thẩm định, nhận xét, phân loại, đánh giá, phản biện hồ sơ cụm công trình, cụm tác phẩm: 800.000 đồng/thành viên/cụm công trình/cụm tác phẩm;"
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chế độ chi cho hoạt động xét công nhận đạt tiêu chuẩn chức danh giảng dạy ngạch cao cấp ở học viện, trường đại học, cao đẳng Công an nhân dân\"}}",
+        "text": "Hội đồng chức danh giảng dạy cấp trường: 600.000 đồng/hồ sơ/01 lượt thành viên thẩm định;"
       },
       {
         "rank": 5,
-        "score": 0.6743,
-        "chunk_id": "a7497f90-7feb-11f1-99e3-ed29b7e864c1_000007_294c9914bd14",
-        "doc_id": "a7497f90-7feb-11f1-99e3-ed29b7e864c1",
-        "so_ky_hieu": "18/2026/NQ-HĐND",
-        "title": "Nghị quyết số 18/2026/NQ-HĐND Quy định mức chi tổ chức thực hiện công tác thi đua, khen thưởng trên địa bàn tỉnh Hà Tĩnh",
+        "score": 0.6263,
+        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000017_26655ed0f54f",
+        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi tổ chức thực hiện công tác thi đua, khen thưởng\"}}",
-        "text": "Các thành viên Hội đồng thẩm định, thư ký Hội đồng và thành viên Hội đồng tỉnh được phân công phản biện: 560.000 đồng/thành viên/công trình/tác phẩm. Riêng đối với chi tiền công thẩm định, nhận xét, phân loại, đánh giá, phản biện hồ sơ cụm công trình, cụm tác phẩm: 800.000 đồng/thành viên/cụm công trình/cụm tác phẩm;"
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chế độ chi thù lao chấm tốt nghiệp thạc sĩ, phản biện độc lập luận án tiến sĩ, đánh giá luận án tiến sĩ\"}}",
+        "text": "Không áp dụng mức chi tại Điều này đối với người được mời chấm tốt nghiệp thạc sĩ, phản biện độc lập luận án tiến sĩ, đánh giá luận án tiến sĩ ở trường Công an nhân dân là đơn vị đang công tác."
       },
       {
         "rank": 6,
-        "score": 0.6736,
-        "chunk_id": "b9a86890-8630-11f1-b11e-e74c1523c2bc_000008_5165aa46e63b",
-        "doc_id": "b9a86890-8630-11f1-b11e-e74c1523c2bc",
-        "so_ky_hieu": "73/2026/NQ-HĐND",
-        "title": "Nghị quyết số 73/2026/NQ-HĐND Quy định một số mức chi tổ chức thực hiện công tác thi đua, khen thưởng trên địa bàn tỉnh Thái Nguyên",
+        "score": 0.625,
+        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000035_de9303eb4075",
+        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Một số mức chi tổ chức thực hiện công tác thi đua, khen thưởng\"}}",
-        "text": "Các thành viên Hội đồng thẩm định, Thư ký Hội đồng, thành viên được phân công phản biện cấp xã và Hội đồng cơ quan, đơn vị, tổ chức, đơn vị cấu thành (có con dấu): 175.000 đồng/thành viên/công trình/tác phẩm. Riêng đối với chi tiền công thẩm định, nhận xét, phân loại, đánh giá, phản biện hồ sơ cụm công trình, cụm tác phẩm: 250.000 đồng/thành viên/cụm công trình/cụm tác phẩm."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chế độ chi cho hoạt động xét công nhận đạt tiêu chuẩn chức danh giảng dạy ngạch cao cấp ở học viện, trường đại học, cao đẳng Công an nhân dân\"}}",
+        "text": "Hội đồng chức danh giảng dạy cấp Bộ Công an: 1.500.000 đồng/hồ sơ."
       },
       {
         "rank": 7,
-        "score": 0.6711,
-        "chunk_id": "e9e0f950-7681-11f1-834e-35301bd89dbc_000035_e67d59ac20c9",
-        "doc_id": "e9e0f950-7681-11f1-834e-35301bd89dbc",
-        "so_ky_hieu": "20/2026/NQ-HĐND",
-        "title": "Nghị quyết số 20/2026/NQ-HĐND Ban hành Quy định nội dung chi, mức chi xây dựng tiêu chuẩn cơ sở và quy chuẩn kỹ thuật địa phương trên địa bàn tỉnh Vĩnh Long",
+        "score": 0.6242,
+        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000034_6eec983a9a32",
+        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 14\"}, \"tiêu_đề\": \"Nội dung chi và mức chi xây dựng TCCS, QCĐP\"}}",
-        "text": "Chi nhận xét đánh giá phản biện hoặc thẩm tra hoặc thẩm định của thành viên Hội đồng thẩm tra, Hội đồng thẩm định đối với dự thảo TCCS, QCĐP: Mức chi 500.000 đồng/01 báo cáo phản biện hoặc báo cáo thẩm tra hoặc báo cáo thẩm định."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chế độ chi cho hoạt động xét công nhận đạt tiêu chuẩn chức danh giảng dạy ngạch cao cấp ở học viện, trường đại học, cao đẳng Công an nhân dân\"}}",
+        "text": "Hội đồng chức danh giảng dạy cấp trường: 1.000.000 đồng/hồ sơ;"
       },
       {
         "rank": 8,
-        "score": 0.6707,
-        "chunk_id": "0e2362b0-80fc-11f1-8649-0db31193a1f3_000008_5ae1477e6a98",
-        "doc_id": "0e2362b0-80fc-11f1-8649-0db31193a1f3",
-        "so_ky_hieu": "25/2026/NQ-HĐND",
-        "title": "Nghị quyết số 25/2026/NQ-HĐND Quy định về một số nội dung và mức chi tổ chức thực hiện công tác thi đua, khen thưởng trên địa bàn tỉnh Quảng Ninh",
+        "score": 0.6114,
+        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000008_0513ab880e9b",
+        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Một số nội dung và mức chi tổ chức thực hiện công tác thi đua, khen thưởng\"}}",
-        "text": "Các thành viên Hội đồng thẩm định, thư ký Hội đồng và thành viên được phân công phản biện của tỉnh: 700.000 đồng/thành viên/công trình/tác phẩm. Riêng chi tiền công thẩm định, nhận xét, phân loại, đánh giá, phản biện hồ sơ cụm công trình, cụm tác phẩm: 1.000.000 đồng/thành viên/cụm công trình/cụm tác phẩm."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Chế độ chi hoạt động mời giảng, báo cáo chuyên đề\"}}",
+        "text": "Phó Chủ tịch Hội đồng nhân dân, Phó Chủ tịch Uỷ ban nhân dân cấp tỉnh; lãnh đạo cấp Cục và tương đương; Phó Giáo sư: không quá 2.500.000 đồng/người/buổi;"
       },
       {
         "rank": 9,
-        "score": 0.6685,
-        "chunk_id": "0e2362b0-80fc-11f1-8649-0db31193a1f3_000009_085573679c9d",
-        "doc_id": "0e2362b0-80fc-11f1-8649-0db31193a1f3",
-        "so_ky_hieu": "25/2026/NQ-HĐND",
-        "title": "Nghị quyết số 25/2026/NQ-HĐND Quy định về một số nội dung và mức chi tổ chức thực hiện công tác thi đua, khen thưởng trên địa bàn tỉnh Quảng Ninh",
+        "score": 0.5999,
+        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000009_9da444e59b90",
+        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Một số nội dung và mức chi tổ chức thực hiện công tác thi đua, khen thưởng\"}}",
-        "text": "Các thành viên Hội đồng thẩm định, thư ký Hội đồng và thành viên được phân công phản biện của các sở, ban, ngành, địa phương và các cơ quan, tổ chức, đơn vị khác thuộc phạm vi quản lý của tỉnh: 560.000 đồng/thành viên/công trình/tác phẩm. Riêng chi tiền công thẩm định, nhận xét, phân loại, đánh giá, phản biện hồ sơ cụm công trình, cụm tác phẩm: 800.000 đồng/thành viên/cụm công trình/cụm tác phẩm."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Chế độ chi hoạt động mời giảng, báo cáo chuyên đề\"}}",
+        "text": "Cán bộ, công chức, viên chức, sĩ quan công tác tại các cơ quan, đơn vị ở trung ương và cấp tỉnh (ngoài các đối tượng quy định tại các điểm a, b, c, d khoản 1 Điều này); Tiến sĩ và chức danh ngạch cao cấp hoặc tương đương: không quá 2.000.000 đồng/người/buổi;"
       },
       {
         "rank": 10,
-        "score": 0.6684,
-        "chunk_id": "328ed700-962e-11f1-b65c-45d39ec375cb_000009_5a1b58296936",
-        "doc_id": "328ed700-962e-11f1-b65c-45d39ec375cb",
-        "so_ky_hieu": "28/2026/NQ-HĐND",
-        "title": "Nghị quyết số 28/2026/NQ-HĐND Quy định mức chi tổ chức thực hiện công tác thi đua, khen thưởng trên địa bàn tỉnh Thanh Hóa",
+        "score": 0.5978,
+        "chunk_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad_000005_e478eca7a942",
+        "doc_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức chi tổ chức thực hiện công tác thi đua, khen thưởng\"}}",
-        "text": "Các thành viên Hội đồng thẩm định, thư ký Hội đồng và thành viên được phân công phản biện Hội đồng các sở, ban, ngành; Ủy ban Mặt trận Tổ quốc Việt Nam tỉnh và các tổ chức chính trị - xã hội tỉnh; các đơn vị sự nghiệp công lập; Ủy ban nhân dân các phường, xã; các doanh nghiệp nhà nước: 450.000 đồng/thành viên/công trình/tác phẩm. Riêng đối với chi tiền công thẩm định, nhận xét, phân loại, đánh giá, phản biện hồ sơ cụm công trình, cụm tác phẩm: 640.000 đồng/thành viên/cụm công trình/cụm tác phẩm."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chế độ chi hoạt động mời giảng, báo cáo chuyên đề\"}}",
+        "text": "Ủy viên Bộ Chính trị: không quá 4.000.000 đồng/người/buổi;"
       }
     ]
   },
   {
-    "step": 6,
+    "step": 4,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 5403,
-    "reasoning": "Đã tìm thấy Thông tư 11/2026/TT-BCA (doc_id: 03ee7d40-8cd5-11f1-97eb-b16c6966d6ad) qua keyword_search và get_relationships. Kết quả trả lời: 1) Mức chi cho thành viên hội đồng đánh giá 01 luận văn/thạc sĩ: không quá 50% theo từng đối tượng quy định tại khoản 1 Điều 2. 2) Mức chi cho phản biện độc lập hoặc thành viên hội đồng đánh giá 01 luận án tiến sĩ: tương đương mức chi theo từng đối tượng quy định tại khoản 1 Điều 2. 3) Trường hợp nào không áp dụng mức chi: chưa tìm thấy quy định cụ thể về trường hợp exempt, nhưng dựa trên nội dung đọc được, chỉ rõ mức chi cho 2 đối tượng trên. Cần kiểm tra thêm xem có điều khoản exempt không hay không, nhưng dựa trên dữ liệu hiện tại sẽ đưa ra câu trả lời dựa trên các khoản đã tìm thấy."
+    "llm_ms": 57793,
+    "reasoning": "Đã tìm thấy đầy đủ nội dung từ Thông tư 11/2026/TT-BCA: mức chi thành viên hội đồng đánh giá luận văn thạc sĩ (khoản 1 Điều 2: không quá 50% theo từng đối tượng), mức chi phản biện độc lập luận án tiến sĩ (khoản 2 Điều 3: tương đương mức khoản 1 Điều 2), và trường hợp không áp dụng mức chi (người được mời chấm ở trường Công an nhân dân là đơn vị đang công tác). Cần trả lời cuối cùng."
   }
 ]

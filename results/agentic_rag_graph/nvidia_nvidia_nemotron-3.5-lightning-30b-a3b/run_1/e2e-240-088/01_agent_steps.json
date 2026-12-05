@@ -2,482 +2,170 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản về 'cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ' và 'chứng chỉ' để xác định nội dung và hiệu lực.",
-    "llm_ms": 1200,
-    "tool_ms": 11,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "reasoning": "Tìm các văn bản pháp lý về giao thông đường bộ và bồi dưỡng kiến thức pháp luật để xác định yêu cầu lưu trữ dữ liệu cấp chứng chỉ.",
+    "llm_ms": 3377,
+    "tool_ms": 21,
+    "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%cơ sở bồi dưỡng%' OR title ILIKE '%giao thông đường bộ%' OR content_text ILIKE '%cơ sở bồi dưỡng%' OR content_text ILIKE '%chứng chỉ%' LIMIT 20;",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%%quy định%%' AND (title ILIKE '%%giao thông đường bộ%%' OR title ILIKE '%%bồi dưỡng kiến thức pháp luật%%' OR so_ky_hieu ILIKE '%%giao thông%%') LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
-    "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
+    "observation": [],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-03-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ phải lưu trữ dữ liệu cấp chứng chỉ tối thiểu bao nhiêu năm?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
-    "action": "sql_query",
-    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về cơ sở bồi dưỡng, chứng chỉ giao thông.",
-    "llm_ms": 1308,
-    "tool_ms": 29,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 55841,
+    "tool_ms": 719,
     "error": null,
     "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.title ILIKE '%cơ sở bồi dưỡng%' OR d.title ILIKE '%giao thông đường bộ%' OR c.content_text ILIKE '%cơ sở bồi dưỡng%' OR c.content_text ILIKE '%chứng chỉ%' LIMIT 20;",
-      "query": null,
+      "sql": null,
+      "query": "quy định giao thông đường bộ bồi dưỡng kiến thức pháp luật",
       "doc_ids": null
     },
     "observation": [
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 1,
+        "score": 0.7716,
+        "chunk_id": "179201_000134_2f537163eabf",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hình thức, chương trình bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ CHO NGƯỜI ĐIỀU KHIỂN XE MÁY CHUYÊN DÙNG THAM GIA GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Người tham gia bồi dưỡng kiến thức pháp luật về giao thông đường bộ phải được bồi dưỡng tại cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ."
       },
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 2,
+        "score": 0.7693,
+        "chunk_id": "90a535b0-803e-11f1-a6e0-2dafb4ca1110_000429_76ce0f63f5ad",
+        "doc_id": "90a535b0-803e-11f1-a6e0-2dafb4ca1110",
+        "so_ky_hieu": "109/2026/TT-BCA",
+        "title": "Thông tư số 109/2026/TT-BCA Quy định về đào tạo, sát hạch, cấp giấy phép lái xe; bồi dưỡng kiến thức pháp luật về giao thông đường bộ cho người điều khiển xe máy chuyên dùng trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hình thức, nội dung, chương trình bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"BỒI DƯỠNG VÀ CẤP CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ CHO NGƯỜI ĐIỀU KHIỂN\"}}",
+        "text": "Hình thức bồi dưỡng\nViệc bồi dưỡng kiến thức pháp luật về giao thông đường bộ bằng hình thức tập trung."
       },
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 3,
+        "score": 0.767,
+        "chunk_id": "179201_000135_0021952ea840",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hình thức, chương trình bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ CHO NGƯỜI ĐIỀU KHIỂN XE MÁY CHUYÊN DÙNG THAM GIA GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Chương trình bồi dưỡng kiến thức pháp luật về giao thông đường bộ:"
       },
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 4,
+        "score": 0.7547,
+        "chunk_id": "179201_000293_a9a46ad52af9",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"TRÁCH NHIỆM CỦA CÁC CƠ QUAN, ĐƠN VỊ\"}}",
+        "text": "Tuyển sinh và bồi dưỡng kiến thức pháp luật về giao thông đường bộ theo chương trình quy định tại Thông tư này;"
       },
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 5,
+        "score": 0.7542,
+        "chunk_id": "179201_000139_7ab886b5cdfb",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tổ chức bồi dưỡng kiến thức pháp luật về giao thông đường bộ cho người điều khiển xe máy chuyên dùng tham gia giao thông đường bộ\"}, \"tiêu_đề\": \"BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ CHO NGƯỜI ĐIỀU KHIỂN XE MÁY CHUYÊN DÙNG THAM GIA GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ căn cứ Chương trình đào tạo quy định tại Điều 17 Thông tư này xây dựng tài liệu giảng dạy và nội dung chi tiết chương trình đào tạo."
       },
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 6,
+        "score": 0.7535,
+        "chunk_id": "90a535b0-803e-11f1-a6e0-2dafb4ca1110_000425_a8a85946c76c",
+        "doc_id": "90a535b0-803e-11f1-a6e0-2dafb4ca1110",
+        "so_ky_hieu": "109/2026/TT-BCA",
+        "title": "Thông tư số 109/2026/TT-BCA Quy định về đào tạo, sát hạch, cấp giấy phép lái xe; bồi dưỡng kiến thức pháp luật về giao thông đường bộ cho người điều khiển xe máy chuyên dùng trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 40\", \"tiêu_đề\": \"Hồ sơ dự học bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"BỒI DƯỠNG VÀ CẤP CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ CHO NGƯỜI ĐIỀU KHIỂN\"}}",
+        "text": "Cán bộ, chiến sĩ nộp hồ sơ sau đây tại cơ sở được phép bồi dưỡng kiến thức pháp luật về giao thông đường bộ, bao gồm:"
       },
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 7,
+        "score": 0.75,
+        "chunk_id": "179201_000145_65e2fa7ce780",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ của người học\"}, \"tiêu_đề\": \"BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ CHO NGƯỜI ĐIỀU KHIỂN XE MÁY CHUYÊN DÙNG THAM GIA GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Đơn đề nghị học bồi dưỡng kiến thức pháp luật về giao thông đường bộ theo mẫu quy định tại Phụ lục XIV ban hành kèm theo Thông tư này."
       },
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 8,
+        "score": 0.7471,
+        "chunk_id": "179201_000296_c8098cb818b0",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"TRÁCH NHIỆM CỦA CÁC CƠ QUAN, ĐƠN VỊ\"}}",
+        "text": "Thông báo phương án hoạt động bồi dưỡng kiến thức pháp luật về giao thông đường bộ theo mẫu quy định tại Phụ lục XXV ban hành kèm theo Thông tư này đến Sở Xây dựng trước khi tổ chức bồi dưỡng; trường hợp có thay đổi các thông tin tại phương án hoạt động bồi dưỡng kiến thức pháp luật về giao thông đường bộ, phải thông báo phương án hoạt động bồi dưỡng kiến thức pháp luật về giao thông đường bộ thay thế đến Sở Xây dựng; tổ chức bồi dưỡng kiến thức pháp luật về giao thông đường bộ đúng phương án hoạt động bồi dưỡng kiến thức pháp luật về giao thông đường bộ đã đăng ký."
       },
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 9,
+        "score": 0.747,
+        "chunk_id": "179201_000147_29b4370ea004",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Lưu trữ hồ sơ kết quả kiểm tra\"}, \"tiêu_đề\": \"BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ CHO NGƯỜI ĐIỀU KHIỂN XE MÁY CHUYÊN DÙNG THAM GIA GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ:"
       },
       {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
-      },
-      {
-        "id": "187310",
-        "title": "Quyết định số 29/2026/QĐ-UBND Ban hành Quy định thẩm quyền quyết định xử lý tài sản kết cấu hạ tầng giao thông đường bộ thuộc địa phương tỉnh Ninh Bình quản lý",
-        "so_ky_hieu": "29/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-03-15",
-        "ngay_het_hieu_luc": "2026-07-30",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
+        "rank": 10,
+        "score": 0.7457,
+        "chunk_id": "179201_000138_02256918d248",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tổ chức bồi dưỡng kiến thức pháp luật về giao thông đường bộ cho người điều khiển xe máy chuyên dùng tham gia giao thông đường bộ\"}, \"tiêu_đề\": \"BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ CHO NGƯỜI ĐIỀU KHIỂN XE MÁY CHUYÊN DÙNG THAM GIA GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Báo cáo mở lớp bồi dưỡng kiến thức pháp luật về giao thông đường bộ: cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ tiếp nhận hồ sơ của người tham gia bồi dưỡng đủ điều kiện theo quy định tại điểm b khoản 1, khoản 2 Điều 59 Luật Trật tự, an toàn giao thông đường bộ và thành phần hồ sơ theo quy định tại Điều 20 Thông tư này; lập báo cáo mở lớp bồi dưỡng kiến thức pháp luật về giao thông đường bộ theo mẫu quy định tại Phụ lục XII ban hành kèm theo Thông tư này gửi Sở Xây dựng bằng một trong các hình thức: trực tiếp, dịch vụ bưu chính, trên môi trường điện tử."
       }
     ]
   },
   {
     "step": 3,
-    "action": "semantic_search",
-    "reasoning": "Tìm các văn bản liên quan đến cơ sở bồi dưỡng, chứng chỉ giao thông đường bộ để tìm điều khoản về thời gian lưu trữ dữ liệu.",
-    "llm_ms": 833,
-    "tool_ms": 260,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "cơ sở bồi dưỡng kiến thức pháp luật giao thông đường bộ lưu trữ dữ liệu chứng chỉ",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.7427,
-        "chunk_id": "179201_000236_e3f6c89e7e0d",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Thời gian lưu trữ dữ liệu tại cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ: dữ liệu về bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 03 năm."
-      },
-      {
-        "rank": 2,
-        "score": 0.7393,
-        "chunk_id": "179201_000235_c35c4469e982",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Dữ liệu về bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 03 năm."
-      },
-      {
-        "rank": 3,
-        "score": 0.7375,
-        "chunk_id": "179201_000239_9f33834180f8",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Thời gian lưu trữ dữ liệu về bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ tối thiểu là 03 năm."
-      },
-      {
-        "rank": 4,
-        "score": 0.7194,
-        "chunk_id": "179201_000221_84da0e17ea5b",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Yêu cầu đối với Hệ thống thông tin về đào tạo lái xe, chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Có chức năng tiếp nhận, lưu trữ các thông tin tại điểm a, điểm b, điểm c khoản 5 Điều này do các Sở Xây dựng cung cấp;"
-      },
-      {
-        "rank": 5,
-        "score": 0.7162,
-        "chunk_id": "179201_000187_a2447f183b1a",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm k\"}}, \"tiêu_đề\": \"Yêu cầu đối với Hệ thống thông tin về đào tạo lái xe, chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Có chức năng lưu trữ chính xác, đầy đủ các thông tin được quản lý;"
-      },
-      {
-        "rank": 6,
-        "score": 0.7143,
-        "chunk_id": "179201_000204_dc6cc1bc4f1e",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Yêu cầu đối với Hệ thống thông tin về đào tạo lái xe, chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Có chức năng lưu trữ chính xác, đầy đủ các thông tin được quản lý;"
-      },
-      {
-        "rank": 7,
-        "score": 0.7135,
-        "chunk_id": "179201_000211_002a8630be7f",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Yêu cầu đối với Hệ thống thông tin về đào tạo lái xe, chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Có chức năng lưu trữ chính xác, đầy đủ các thông tin được quản lý;"
-      },
-      {
-        "rank": 8,
-        "score": 0.712,
-        "chunk_id": "179201_000203_b94dd0e63627",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Yêu cầu đối với Hệ thống thông tin về đào tạo lái xe, chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Có chức năng lưu trữ tối thiểu các thông tin dữ liệu quản lý DAT theo quy định tại Phụ lục XVII ban hành kèm theo Thông tư này;"
-      },
-      {
-        "rank": 9,
-        "score": 0.7116,
-        "chunk_id": "179201_000301_be39b677b9be",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"TRÁCH NHIỆM CỦA CÁC CƠ QUAN, ĐƠN VỊ\"}}",
-        "text": "Cung cấp dữ liệu trên Hệ thống thông tin chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ tại cơ sở bồi dưỡng để phục vụ công tác thanh tra, kiểm tra và cung cấp thông tin cho các cơ quan chức năng (khi có yêu cầu)."
-      },
-      {
-        "rank": 10,
-        "score": 0.7085,
-        "chunk_id": "e7ca40d0-8e47-11f1-b97a-759c033dae6f_000032_a861a9ccc83a",
-        "doc_id": "e7ca40d0-8e47-11f1-b97a-759c033dae6f",
-        "so_ky_hieu": "17/2026/TT-BXD",
-        "title": "Thông tư số 17/2026/TT-BXD Sửa đổi, bổ sung một số điều của Thông tư số 14/2025/TT-BXD ngày 30 tháng 6 năm 2025 của Bộ Xây dựng quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản của Điều 27\"}}",
-        "text": "Sửa đổi, bổ sung khoản 3 Điều 27 như sau:\n“3. Thời gian lưu trữ dữ liệu tại cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ: dữ liệu về bồi dưỡng, kiểm tra bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 03 năm; dữ liệu cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 50 năm.”."
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "action": "semantic_search",
-    "reasoning": "Tìm thêm nội dung sửa đổi/bổ sung về thời gian lưu trữ dữ liệu tại cơ sở bồi dưỡng theo Thông tư 17/2026/TT-BXD (sửa đổi Thông tư 14/2025)",
-    "llm_ms": 1004,
-    "tool_ms": 286,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "thời gian lưu trữ dữ liệu bồi dưỡng kiến thức pháp luật giao thông đường bộ Thông tư 17/2026",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.799,
-        "chunk_id": "179201_000236_e3f6c89e7e0d",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Thời gian lưu trữ dữ liệu tại cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ: dữ liệu về bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 03 năm."
-      },
-      {
-        "rank": 2,
-        "score": 0.7911,
-        "chunk_id": "179201_000235_c35c4469e982",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Dữ liệu về bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 03 năm."
-      },
-      {
-        "rank": 3,
-        "score": 0.7908,
-        "chunk_id": "179201_000239_9f33834180f8",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Thời gian lưu trữ dữ liệu về bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ tối thiểu là 03 năm."
-      },
-      {
-        "rank": 4,
-        "score": 0.7664,
-        "chunk_id": "e7ca40d0-8e47-11f1-b97a-759c033dae6f_000032_a861a9ccc83a",
-        "doc_id": "e7ca40d0-8e47-11f1-b97a-759c033dae6f",
-        "so_ky_hieu": "17/2026/TT-BXD",
-        "title": "Thông tư số 17/2026/TT-BXD Sửa đổi, bổ sung một số điều của Thông tư số 14/2025/TT-BXD ngày 30 tháng 6 năm 2025 của Bộ Xây dựng quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản của Điều 27\"}}",
-        "text": "Sửa đổi, bổ sung khoản 3 Điều 27 như sau:\n“3. Thời gian lưu trữ dữ liệu tại cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ: dữ liệu về bồi dưỡng, kiểm tra bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 03 năm; dữ liệu cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 50 năm.”."
-      },
-      {
-        "rank": 5,
-        "score": 0.7552,
-        "chunk_id": "179201_000230_94f75acb34a4",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Thời gian lưu trữ dữ liệu tại cơ sở đào tạo lái xe:"
-      },
-      {
-        "rank": 6,
-        "score": 0.7278,
-        "chunk_id": "179201_000203_b94dd0e63627",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Yêu cầu đối với Hệ thống thông tin về đào tạo lái xe, chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Có chức năng lưu trữ tối thiểu các thông tin dữ liệu quản lý DAT theo quy định tại Phụ lục XVII ban hành kèm theo Thông tư này;"
-      },
-      {
-        "rank": 7,
-        "score": 0.7121,
-        "chunk_id": "e7ca40d0-8e47-11f1-b97a-759c033dae6f_000031_56c6c453d9ba",
-        "doc_id": "e7ca40d0-8e47-11f1-b97a-759c033dae6f",
-        "so_ky_hieu": "17/2026/TT-BXD",
-        "title": "Thông tư số 17/2026/TT-BXD Sửa đổi, bổ sung một số điều của Thông tư số 14/2025/TT-BXD ngày 30 tháng 6 năm 2025 của Bộ Xây dựng quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản của Điều 27\"}}",
-        "text": "Sửa đổi, bổ sung điểm b khoản 2 Điều 27 như sau:\n“b) Dữ liệu cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 50 năm.”."
-      },
-      {
-        "rank": 8,
-        "score": 0.704,
-        "chunk_id": "179201_000238_fef761bedc49",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Dữ liệu của các thông tin được quy định tại điểm a khoản 3 Điều 25 Thông tư này lưu trữ tối thiểu là 10 năm; dữ liệu quản lý DAT tối thiểu là 03 năm;"
-      },
-      {
-        "rank": 9,
-        "score": 0.7038,
-        "chunk_id": "179201_000234_e3a16214e191",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Dữ liệu của các thông tin được quy định tại điểm a, điểm b khoản 2 Điều 25 Thông tư này lưu trữ tối thiểu là 50 năm;"
-      },
-      {
-        "rank": 10,
-        "score": 0.7015,
-        "chunk_id": "179201_000232_b4792e40e228",
-        "doc_id": "179201",
-        "so_ky_hieu": "14/2025/TT-BXD",
-        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
-        "text": "Dữ liệu của các thông tin quy định tại điểm a, điểm b, điểm c, điểm d và điểm đ khoản 1 Điều 25 Thông tư này (trừ dữ liệu DAT) lưu trữ tối thiểu là 50 năm."
-      }
-    ]
-  },
-  {
-    "step": 5,
     "action": "get_relationships",
-    "reasoning": "Cần kiểm tra xem Thông tư 17/2026/TT-BXD (sửa đổi bổ sung) có tác động lên Thông tư 14/2025/TT-BXD hay không, để xác định hiệu lực tại ngày 2026-03-01",
-    "llm_ms": 3021,
-    "tool_ms": 54,
+    "reasoning": "Tìm thấy 2 văn bản có liên quan: 14/2025/TT-BXD (hết hiệu lực một phần) và 109/2026/TT-BCA (còn hiệu lực). Cần kiểm tra xem văn bản 14/2025 có bị thay thế/bãi bỏ trước ngày 2026-03-01 hay không thông qua get_relationships.",
+    "llm_ms": 111988,
+    "tool_ms": 136,
     "error": null,
     "args": {
       "sql": null,
       "query": null,
       "doc_ids": [
         "179201",
-        "e7ca40d0-8e47-11f1-b97a-759c033dae6f"
+        "90a535b0-803e-11f1-a6e0-2dafb4ca1110"
       ],
       "doc_ids_used": [
         "179201",
-        "e7ca40d0-8e47-11f1-b97a-759c033dae6f"
+        "90a535b0-803e-11f1-a6e0-2dafb4ca1110"
       ],
       "doc_ids_defaulted": false
     },
@@ -498,18 +186,153 @@
         ]
       },
       {
-        "document_id": "e7ca40d0-8e47-11f1-b97a-759c033dae6f",
-        "so_ky_hieu": "17/2026/TT-BXD",
+        "document_id": "90a535b0-803e-11f1-a6e0-2dafb4ca1110",
+        "so_ky_hieu": "109/2026/TT-BCA",
         "affected_by": []
       }
     ]
   },
   {
-    "step": 6,
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung cụ thể về 'cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ' trong văn bản 179201 (Thông tư 14/2025/TT-BXD) để xác định số năm lưu trữ dữ liệu cấp chứng chỉ.",
+    "llm_ms": 4228,
+    "tool_ms": 332,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ dữ liệu cấp chứng chỉ số năm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7443,
+        "chunk_id": "179201_000239_9f33834180f8",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Thời gian lưu trữ dữ liệu về bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ tối thiểu là 03 năm."
+      },
+      {
+        "rank": 2,
+        "score": 0.7422,
+        "chunk_id": "179201_000235_c35c4469e982",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Dữ liệu về bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 03 năm."
+      },
+      {
+        "rank": 3,
+        "score": 0.74,
+        "chunk_id": "179201_000236_e3f6c89e7e0d",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thời gian lưu trữ dữ liệu trên hệ thống thông tin\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Thời gian lưu trữ dữ liệu tại cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ: dữ liệu về bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 03 năm."
+      },
+      {
+        "rank": 4,
+        "score": 0.7164,
+        "chunk_id": "e7ca40d0-8e47-11f1-b97a-759c033dae6f_000032_a861a9ccc83a",
+        "doc_id": "e7ca40d0-8e47-11f1-b97a-759c033dae6f",
+        "so_ky_hieu": "17/2026/TT-BXD",
+        "title": "Thông tư số 17/2026/TT-BXD Sửa đổi, bổ sung một số điều của Thông tư số 14/2025/TT-BXD ngày 30 tháng 6 năm 2025 của Bộ Xây dựng quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản của Điều 27\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 27 như sau:\n“3. Thời gian lưu trữ dữ liệu tại cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ: dữ liệu về bồi dưỡng, kiểm tra bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 03 năm; dữ liệu cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ lưu trữ tối thiểu là 50 năm.”."
+      },
+      {
+        "rank": 5,
+        "score": 0.7136,
+        "chunk_id": "179201_000295_7027fd5679ec",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"TRÁCH NHIỆM CỦA CÁC CƠ QUAN, ĐƠN VỊ\"}}",
+        "text": "Lập Sổ quản lý cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ theo mẫu quy định tại Phụ lục XXIV ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.7069,
+        "chunk_id": "179201_000301_be39b677b9be",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"TRÁCH NHIỆM CỦA CÁC CƠ QUAN, ĐƠN VỊ\"}}",
+        "text": "Cung cấp dữ liệu trên Hệ thống thông tin chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ tại cơ sở bồi dưỡng để phục vụ công tác thanh tra, kiểm tra và cung cấp thông tin cho các cơ quan chức năng (khi có yêu cầu)."
+      },
+      {
+        "rank": 7,
+        "score": 0.7059,
+        "chunk_id": "179201_000221_84da0e17ea5b",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Yêu cầu đối với Hệ thống thông tin về đào tạo lái xe, chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Có chức năng tiếp nhận, lưu trữ các thông tin tại điểm a, điểm b, điểm c khoản 5 Điều này do các Sở Xây dựng cung cấp;"
+      },
+      {
+        "rank": 8,
+        "score": 0.7013,
+        "chunk_id": "179201_000215_67e4b4712fd4",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Yêu cầu đối với Hệ thống thông tin về đào tạo lái xe, chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Có chức năng tiếp nhận, quản lý và lưu trữ tối thiểu các thông tin quy định tại điểm a khoản 4 Điều này và các thông tin về ngày cấp lại chứng chỉ, cơ quan cấp lại chứng chỉ của từng học viên trong trường hợp Sở Xây dựng là cơ quan cấp lại chứng chỉ;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6969,
+        "chunk_id": "179201_000298_350d8a407173",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"TRÁCH NHIỆM CỦA CÁC CƠ QUAN, ĐƠN VỊ\"}}",
+        "text": "Đầu tư, bảo trì, nâng cấp Hệ thống thông tin chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ tại cơ sở bồi dưỡng kiến thức pháp luật về giao thông đường bộ; tiếp nhận, tổ chức thực hiện phần mềm ứng dụng phục vụ công tác quản lý cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ do Cục Đường bộ Việt Nam chuyển giao và thực hiện truyền đầy đủ dữ liệu quy định tại điểm a khoản 4 Điều 25 về Sở Xây dựng trước ngày 01 tháng 07 năm 2026;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6946,
+        "chunk_id": "179201_000214_66909eb4f55f",
+        "doc_id": "179201",
+        "so_ky_hieu": "14/2025/TT-BXD",
+        "title": "Thông tư số 14/2025/TT-BXD Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Yêu cầu đối với Hệ thống thông tin về đào tạo lái xe, chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ\"}, \"tiêu_đề\": \"HỆ THỐNG THÔNG TIN ĐÀO TẠO LÁI XE, CHỨNG CHỈ BỒI DƯỠNG KIẾN THỨC PHÁP LUẬT VỀ GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Hệ thống thông tin chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ tại Sở Xây dựng:"
+      }
+    ]
+  },
+  {
+    "step": 5,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 3481,
-    "reasoning": "Tìm thấy Thông tư 14/2025/TT-BXD quy định lưu trữ dữ liệu bồi dưỡng tối thiểu 03 năm, và Thông tư 17/2026/TT-BXD sửa đổi khoản 3 Điều 27: dữ liệu bồi dưỡng lưu trữ tối thiểu 03 năm, dữ liệu cấp chứng chỉ lưu trữ tối thiểu 50 năm. Ngày xét 2026-03-01: Thông tư 14/2025 có hiệu lực một phần (từ 2026-03-15 đến 2026-07-30), Thông tư 17/2026 có hiệu lực từ 2026-07-01. Tại ngày 2026-03-01, Thông tư 14/2025 chưa có hiệu lực (chưa đến ngày 15/3), nhưng nội dung quy định 03 năm vẫn có tham chiếu. Cần xác định văn bản áp dụng."
+    "llm_ms": 116073,
+    "reasoning": "Tìm thấy câu trả lời rõ ràng trong kết quả semantic_search (rank 1-3) và get_relationships (Bước 3). Thông tư 14/2025/TT-BXD quy định lưu trữ dữ liệu bồi dưỡng, kiểm tra, cấp chứng chỉ tối thiểu 03 năm, và Thông tư 17/2026/TT-BXD sửa đổi bổ sung khoản 3 Điều 27 extending lưu trữ chứng chỉ lên 50 năm. Ngày xét 2026-03-01, Thông tư 14/2025/TT-BXD đang 'Hết hiệu lực một phần', Thông tư 17/2026/TT-BXD có ngày có hiệu lực từ 2026-07-01 nên chưa có hiệu lực tại ngày 2026-03-01."
   }
 ]

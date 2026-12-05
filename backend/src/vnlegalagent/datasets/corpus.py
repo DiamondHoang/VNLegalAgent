@@ -81,7 +81,7 @@ class _PgLoader(Protocol):
 
 
 class _QdrantLoader(Protocol):
-    async def upsert(self, items: list[tuple[str, str, list[float], str]]) -> None: ...
+    async def upsert(self, items: list[tuple[str, str, list[float]]]) -> None: ...
 
 
 class _GraphLoader(Protocol):
@@ -127,7 +127,7 @@ async def load_corpus(
         if not batch:
             return
         await pg.upsert_chunks([c for c, _ in batch])
-        await qdrant.upsert([(c.chunk_id, c.doc_id, v, c.content_text) for c, v in batch])
+        await qdrant.upsert([(c.chunk_id, c.doc_id, v) for c, v in batch])
         report.chunks += len(batch)
         batch.clear()
 

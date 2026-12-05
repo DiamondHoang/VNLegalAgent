@@ -2,468 +2,108 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản liên quan đến hỗ trợ bảo hiểm y tế và lãi suất vay cho hộ thoát cận nghèo tại Đà Nẵng",
-    "llm_ms": 1764,
-    "tool_ms": 14,
-    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
-    "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%thoát cận nghèo%' OR d.title ILIKE '%hộ thoát cận nghèo%' OR d.title ILIKE '%Bảo hiểm y tế%' OR d.title ILIKE '%lãi suất vay%' OR d.content_text ILIKE '%thoát cận nghèo%' OR d.content_text ILIKE '%Bảo hiểm y tế%' OR d.content_text ILIKE '%lãi suất vay%') AND d.loai_van_ban IN ('Thông tư', 'Circular', 'Quyết định', 'Phán quyết') ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": {
-      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Đà Nẵng, hộ thoát cận nghèo được hỗ trợ bảo hiểm y tế và lãi suất vay vốn thế nào, và khi một người thuộc nhiều chính sách cùng nội dung hỗ trợ thì áp dụng ra sao?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
-  },
-  {
-    "step": 2,
-    "action": "sql_query",
-    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về thoát cận nghèo, BHYT và lãi suất vay.",
-    "llm_ms": 1440,
-    "tool_ms": 2091,
+    "reasoning": "Tìm các văn bản liên quan đến hỗ trợ bảo hiểm y tế và lãi suất vay vốn cho hộ thoát cận nghèo tại Đà Nẵng",
+    "llm_ms": 3852,
+    "tool_ms": 62,
     "error": null,
     "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%thoát cận nghèo%' OR d.title ILIKE '%hộ thoát cận nghèo%' OR d.title ILIKE '%Bảo hiểm y tế%' OR d.title ILIKE '%lãi suất vay%' OR c.content_text ILIKE '%thoát cận nghèo%' OR c.content_text ILIKE '%Bảo hiểm y tế%' OR c.content_text ILIKE '%lãi suất vay%') AND d.loai_van_ban IN ('Thông tư', 'Circular', 'Quyết định', 'Phán quyết') ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%thoát cận nghèo%' OR d.title ILIKE '%hộ thoát cận nghèo%' OR d.title ILIKE '%Bảo hiểm y tế%' OR d.title ILIKE '%lãi suất vay vốn%') AND d.co_quan_ban_hanh ILIKE '%Đà Nẵng%' LIMIT 20",
       "query": null,
       "doc_ids": null
     },
     "observation": [
       {
-        "id": "df9e9f90-8c90-11f1-9013-bfe4fca5a757",
-        "title": "THÔNG TƯ SỐ 48/2026/TT-BGDĐT BAN HÀNH QUY CHẾ TỔ CHỨC VÀ HOẠT ĐỘNG CỦA TRƯỜNG TIỂU HỌC, TRƯỜNG TRUNG HỌC CƠ SỞ, TRƯỜNG TRUNG HỌC PHỔ THÔNG VÀ TRƯỜNG PHỔ THÔNG CÓ NHIỀU CẤP HỌC LOẠI HÌNH TƯ THỤC",
-        "so_ky_hieu": "48/2026/TT-BGDĐT",
-        "ngay_co_hieu_luc": "2027-03-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
-      },
-      {
-        "id": "5e881cf0-9c63-11f1-bae5-eb0c7c8589ca",
-        "title": "Thông tư số 120/2026/TT-BTC Quy định nội dung, mức chi cho công tác xác minh, xác định, bảo vệ và hỗ trợ nạn nhân, người đang trong quá trình xác định là nạn nhân bị mua bán và người dưới 18 tuổi đi cùng quy định tại Nghị định số 162/2025/NĐ-CP ngày 29 tháng 6 năm 2025 của Chính phủ quy định chi tiết thi hành một số điều và biện pháp thi hành Luật Phòng, chống mua bán người",
-        "so_ky_hieu": "120/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-10-02",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
-      },
-      {
-        "id": "95daeb70-93fc-11f1-a478-7f7469f5a8d1",
-        "title": "Thông tư số 17/2026/TT-BNV Ban hành đơn giá dịch vụ sự nghiệp công sử dụng Quỹ bảo hiểm thất nghiệp",
-        "so_ky_hieu": "17/2026/TT-BNV",
-        "ngay_co_hieu_luc": "2026-10-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
-      },
-      {
-        "id": "4be348c0-9607-11f1-8d51-af7dccec1993",
-        "title": "Quyết định số 41/2026/QĐ-TTg Bãi bỏ một số văn bản quy phạm pháp luật của Thủ tướng Chính phủ",
-        "so_ky_hieu": "41/2026/QĐ-TTg",
-        "ngay_co_hieu_luc": "2026-10-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
-      },
-      {
-        "id": "bb020830-a779-11f1-9bf7-6b6defc2c00b",
-        "title": "Quyết định Ban hành Quy định chi tiết tiêu chuẩn, cách thức đánh giá, bình xét danh hiệu “Gia đình văn hóa”, “Thôn, tổ dân phố văn hóa”, “Xã, phường tiêu biểu” trên địa bàn tỉnh Gia Lai",
-        "so_ky_hieu": "128/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-09-20",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
-      },
-      {
-        "id": "bb020830-a779-11f1-9bf7-6b6defc2c00b",
-        "title": "Quyết định Ban hành Quy định chi tiết tiêu chuẩn, cách thức đánh giá, bình xét danh hiệu “Gia đình văn hóa”, “Thôn, tổ dân phố văn hóa”, “Xã, phường tiêu biểu” trên địa bàn tỉnh Gia Lai",
-        "so_ky_hieu": "128/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-09-20",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
-      },
-      {
-        "id": "100d9740-9f8c-11f1-a23d-b142cce154b0",
-        "title": "Quyết định số 126/2026/QĐ-UBND Ban hành Quy chế tổ chức và hoạt động của thôn, tổ dân phố trên địa bàn thành phố Đà Nẵng",
-        "so_ky_hieu": "126/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-09-05",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "8254f5f0-a0ef-11f1-9c8c-9f3edc4c1fb2",
-        "title": "Quyết định số 61/2026/QĐ-UBND Ban hành Quy chế tổ chức và hoạt động của thôn, tổ dân phố trên địa bàn tỉnh Điện Biên",
-        "so_ky_hieu": "61/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-09-02",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "93ba1cc0-80c0-11f1-9aa3-0f27746870fb",
-        "title": "Thông tư số 77/2026/TT-BTC Quy định lập dự toán, quản lý sử dụng và quyết toán kinh phí ngân sách nhà nước chi đào tạo lưu học sinh nước ngoài tại Việt Nam",
-        "so_ky_hieu": "77/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-09-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "93ba1cc0-80c0-11f1-9aa3-0f27746870fb",
-        "title": "Thông tư số 77/2026/TT-BTC Quy định lập dự toán, quản lý sử dụng và quyết toán kinh phí ngân sách nhà nước chi đào tạo lưu học sinh nước ngoài tại Việt Nam",
-        "so_ky_hieu": "77/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-09-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "93ba1cc0-80c0-11f1-9aa3-0f27746870fb",
-        "title": "Thông tư số 77/2026/TT-BTC Quy định lập dự toán, quản lý sử dụng và quyết toán kinh phí ngân sách nhà nước chi đào tạo lưu học sinh nước ngoài tại Việt Nam",
-        "so_ky_hieu": "77/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-09-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "e9005860-a1e6-11f1-8236-dbc0b3c4c6b6",
-        "title": "Quyết định số 85/2026/QĐ-UBND Ban hành Quy chế đánh giá, phân hạng doanh nghiệp, nhà đầu tư trên địa bàn tỉnh Thanh Hóa",
-        "so_ky_hieu": "85/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-26",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "3612da10-9a12-11f1-88ab-5392b95c258b",
-        "title": "Quyết định số 98/2026/QĐ-UBND Ban hành Quy chế tổ chức và hoạt động của thôn, tổ dân phố trên địa bàn tỉnh Ninh Bình",
-        "so_ky_hieu": "98/2026/QĐ-UBND",
+        "id": "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "title": "Nghị quyết số 96/2026/NQ-HĐND Quy định giá cụ thể dịch vụ khám bệnh, chữa bệnh thuộc danh mục thanh toán của Quỹ bảo hiểm y tế, giá cụ thể dịch vụ khám bệnh, chữa bệnh do ngân sách nhà nước thanh toán và giá cụ thể dịch vụ khám bệnh, chữa bệnh không thuộc danh mục thanh toán của Quỹ bảo hiểm y tế mà không phải là dịch vụ khám bệnh, chữa bệnh theo yêu cầu tại các cơ sở khám bệnh, chữa bệnh công lập thuộc thành phố Đà Nẵng",
+        "so_ky_hieu": "96/2026/NQ-HĐND",
         "ngay_co_hieu_luc": "2026-08-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "45476d20-95ee-11f1-b62b-cd8e7ebec32b",
-        "title": "Quyết định số 73/2026/QĐ-UBND Bãi bỏ một số quyết định quy phạm pháp luật lĩnh vực nông nghiệp và môi trường do Ủy ban nhân dân tỉnh ban hành",
-        "so_ky_hieu": "73/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-07",
+        "id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-06-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "315980f0-9170-11f1-be29-59cce69ba0a2",
-        "title": "Quyết định số 104/2026/QĐ-UBND Quy định trình tự, thủ tục triển khai thực hiện nghị quyết số 49/2025/nq-hđnd ngày 26/11/2025 của hđnd thành phố quy định một số chính sách hỗ trợ bảo tồn, phát triển làng nghề và ngành nghề nông thôn trên địa bàn thành phố Hà Nội",
-        "so_ky_hieu": "104/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-03",
-        "ngay_het_hieu_luc": null,
+        "id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": "2032-01-01",
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "e6346520-8992-11f1-ac15-5b6e1cfc5273",
-        "title": "Quyết định số 110/2026/QĐ-UBND Ban hành Quy định biện pháp, mức hỗ trợ khác để đảm bảo có chỗ ở, ổn định đời sống, sản xuất đối với người có đất thu hồi, chủ sở hữu tài sản gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Tây Ninh",
-        "so_ky_hieu": "110/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "70177360-857c-11f1-ac1d-e57b87143180",
-        "title": "Quyết định số 56/2026/QĐ-UBND Quy định phân cấp quản lý và sử dụng kinh phí chi thường xuyên thực hiện chính sách, chế độ ưu đãi người có công với cách mạng, thân nhân của\nngười có công với cách mạng và người trực tiếp tham gia kháng chiến trên địa bàn tỉnh Điện Biên",
-        "so_ky_hieu": "56/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "17c25f70-96fe-11f1-bc30-a33d5fa05ca2",
-        "title": "Thông tư số 113/2026/TT-BTC Hướng dẫn quản lý, sử dụng và quyết toán kinh phí chi thường xuyên ngân sách nhà nước thực hiện Chương trình mục tiêu quốc gia về chăm sóc sức khỏe, dân số và phát triển giai đoạn 2026 - 2035, giai đoạn I: từ năm 2026 đến năm 2030",
-        "so_ky_hieu": "113/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-07-31",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "17c25f70-96fe-11f1-bc30-a33d5fa05ca2",
-        "title": "Thông tư số 113/2026/TT-BTC Hướng dẫn quản lý, sử dụng và quyết toán kinh phí chi thường xuyên ngân sách nhà nước thực hiện Chương trình mục tiêu quốc gia về chăm sóc sức khỏe, dân số và phát triển giai đoạn 2026 - 2035, giai đoạn I: từ năm 2026 đến năm 2030",
-        "so_ky_hieu": "113/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-07-31",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "17c25f70-96fe-11f1-bc30-a33d5fa05ca2",
-        "title": "Thông tư số 113/2026/TT-BTC Hướng dẫn quản lý, sử dụng và quyết toán kinh phí chi thường xuyên ngân sách nhà nước thực hiện Chương trình mục tiêu quốc gia về chăm sóc sức khỏe, dân số và phát triển giai đoạn 2026 - 2035, giai đoạn I: từ năm 2026 đến năm 2030",
-        "so_ky_hieu": "113/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-07-31",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      }
-    ]
-  },
-  {
-    "step": 3,
-    "action": "semantic_search",
-    "reasoning": "Tìm các văn bản liên quan đến thoát cận nghèo, bảo hiểm y tế và lãi suất vay tại Đà Nẵng",
-    "llm_ms": 804,
-    "tool_ms": 450,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "thoát cận nghèo bảo hiểm y tế lãi suất vay Đà Nẵng",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.5984,
-        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000043_51c38c7f266f",
-        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
-        "text": "Hỗ trợ 100% lãi suất vay vốn theo chính sách của hộ thoát nghèo quy định tại điểm b khoản 4 Điều này sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
-      },
-      {
-        "rank": 2,
-        "score": 0.5959,
-        "chunk_id": "185250_000001_a93db5bf9cdf",
-        "doc_id": "185250",
-        "so_ky_hieu": "30/2025/NQ-HĐND",
-        "title": "Nghị quyết số 30/2025/NQ-HĐND Quy định về ủy thác nguồn vốn ngân sách thành phố qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Đà Nẵng để cho vay đối với  cán bộ, công chức, người lao động có hoàn cảnh khó khăn trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "xã hội thành phố Đà Nẵng để cho vay đối với cán bộ, công chức, người lao động có hoàn cảnh khó khăn trên địa bàn thành phố Đà Nẵng."
-      },
-      {
-        "rank": 3,
-        "score": 0.5802,
-        "chunk_id": "84cce970-8414-11f1-bbbd-07bb73ce5673_000007_94ba3f5c23e7",
-        "doc_id": "84cce970-8414-11f1-bbbd-07bb73ce5673",
-        "so_ky_hieu": "65/2026/NQ-HĐND",
-        "title": "Nghị quyết số 65/2026/NQ-HĐND Quy định chính sách hỗ trợ người lao động trên địa bàn thành phố Đà Nẵng đi làm việc ở nước ngoài theo hợp đồng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quy định về chính sách hỗ trợ\"}}",
-        "text": "Hỗ trợ người lao động vay vốn đi làm việc ở nước ngoài theo hợp đồng từ nguồn vốn ngân sách thành phố ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Đà Nẵng với mức lãi suất thấp hơn"
-      },
-      {
-        "rank": 4,
-        "score": 0.568,
-        "chunk_id": "179920_000017_54bf7a5d5522",
-        "doc_id": "179920",
-        "so_ky_hieu": "19/2025/NQ-HĐND",
-        "title": "Nghị quyết số 19/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội tự nguyện, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội (Thực hiện điểm a, điểm b khoản 3, khoản 4 Điều 27 Luật Thủ đô)",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung, mức hỗ trợ\"}}",
-        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với thành viên hộ gia đình nghèo được công nhận thoát nghèo đồng thời thoát cận nghèo, thành viên hộ gia đình cận nghèo được công nhận thoát cận nghèo. Thời gian hỗ trợ 36 tháng kể từ tháng được công nhận thoát cận nghèo."
-      },
-      {
-        "rank": 5,
-        "score": 0.5677,
-        "chunk_id": "185204_000011_d263f01e0165",
-        "doc_id": "185204",
-        "so_ky_hieu": "91/2025/NQ-HĐND",
-        "title": "Nghị quyết số 91/2025/NQ-HĐND Quy định chính sách hỗ trợ đóng bảo hiểm y tế cho một số nhóm đối tượng trên địa bàn tỉnh Quảng Ninh, giai đoạn 2026-2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
-        "text": "Hỗ trợ 80% mức đóng bảo hiểm y tế đối với đối tượng quy định tại điểm d khoản 1 Điều 2 Nghị quyết này kể từ tháng được cơ quan hoặc người có thẩm quyền công nhận thoát nghèo đồng thời thoát cận nghèo đến thời diêm Nghị quyết này hết hiệu lực."
-      },
-      {
-        "rank": 6,
-        "score": 0.567,
-        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000042_2653ad137cd1",
-        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
-        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế theo chính sách của hộ thoát nghèo quy định tại điểm a khoản 4 Điều này cho thành viên hộ cận nghèo sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
-      },
-      {
-        "rank": 7,
-        "score": 0.5646,
-        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000053_938f53133540",
-        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
-        "text": "Nghị quyết số 75/2021/NQ-HĐND ngày 17 tháng 12 năm 2021 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) quy định về chính sách hỗ trợ hộ nghèo, hộ cận nghèo, hộ thoát nghèo trên địa bàn thành phố Đà Nẵng."
-      },
-      {
-        "rank": 8,
-        "score": 0.5633,
-        "chunk_id": "184683_000019_76177535e03a",
-        "doc_id": "184683",
-        "so_ky_hieu": "35/2025/NQ-HĐND",
-        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay hộ nghèo, hộ cận nghèo, hộ mới thoát nghèo\"}}",
-        "text": "Lãi suất cho vay đối với hộ cận nghèo bằng 120% lãi suất cho vay đối với hộ nghèo."
-      },
-      {
-        "rank": 9,
-        "score": 0.5628,
-        "chunk_id": "185460_000001_2713fc704f39",
-        "doc_id": "185460",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
+        "id": "185460",
         "title": "Nghị quyết số 46/2025/NQ-HĐND Kéo dài thời gian thực hiện chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng."
-      },
-      {
-        "rank": 10,
-        "score": 0.5626,
-        "chunk_id": "184683_000064_c8d4f7827618",
-        "doc_id": "184683",
-        "so_ky_hieu": "35/2025/NQ-HĐND",
-        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay giải quyết việc làm\"}}",
-        "text": "Lãi suất vay vốn bằng lãi suất vay vốn đối với hộ cận nghèo theo quy định pháp luật về tín dụng đối với hộ cận nghèo."
+        "so_ky_hieu": "46/2025/NQ-HĐND",
+        "ngay_co_hieu_luc": null,
+        "ngay_het_hieu_luc": "2026-07-01",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ"
       }
-    ]
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Đà Nẵng, hộ thoát cận nghèo được hỗ trợ bảo hiểm y tế và lãi suất vay vốn thế nào, và khi một người thuộc nhiều chính sách cùng nội dung hỗ trợ thì áp dụng ra sao?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
-    "step": 4,
-    "action": "get_relationships",
-    "reasoning": "Tìm thấy Nghị quyết số 64/2026/NQ-HĐND chứa nội dung chính sách hỗ trợ hộ thoát cận nghèo về bảo hiểm y tế (100%) và lãi suất vay (100% lãi suất vay vốn theo chính sách). Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không.",
-    "llm_ms": 1540,
-    "tool_ms": 36,
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm các nội dung chi tiết về chính sách hỗ trợ bảo hiểm y tế và lãi suất vay vốn cho hộ thoát cận nghèo tại Đà Nẵng từ các văn bản đã tìm được.",
+    "llm_ms": 19763,
+    "tool_ms": 1615,
     "error": null,
     "args": {
       "sql": null,
-      "query": null,
+      "query": "hỗ trợ bảo hiểm y tế lãi suất vay vốn thoát cận nghèo Đà Nẵng",
       "doc_ids": [
-        "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20"
-      ],
-      "doc_ids_used": [
-        "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20"
-      ],
-      "doc_ids_defaulted": false
-    },
-    "observation": [
-      {
-        "document_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "affected_by": []
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "action": "semantic_search",
-    "reasoning": "Tìm thêm nội dung về bảo hiểm y tế cho hộ thoát cận nghèo tại Đà Nẵng để bổ sung cho kết quả đã có",
-    "llm_ms": 899,
-    "tool_ms": 171,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "bảo hiểm y tế thoát cận nghèo Đà Nẵng",
-      "doc_ids": null
+        "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "4c633b80-6712-11f1-b391-03f30d874caa",
+        "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "185460"
+      ]
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6053,
-        "chunk_id": "185460_000001_2713fc704f39",
-        "doc_id": "185460",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Kéo dài thời gian thực hiện chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng."
-      },
-      {
-        "rank": 2,
-        "score": 0.5815,
-        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000003_a970c6a857cb",
-        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "score": 0.6229,
+        "chunk_id": "4c633b80-6712-11f1-b391-03f30d874caa_000001_1964a9f98642",
+        "doc_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điều",
         "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
-        "text": "Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng, bao gồm: Chính sách hỗ trợ cải thiện mức sống cho đối tượng bảo trợ xã hội hưởng trợ cấp xã hội hàng tháng, người hưởng trợ cấp hưu trí xã hội thuộc hộ nghèo không có khả năng lao động và người có công với cách mạng thuộc diện hộ nghèo, hộ cận nghèo đang hưởng các mức trợ cấp, phụ cấp ưu đãi người có công hằng tháng thấp hơn ngưỡng trên của mức sống trung bình từng khu vực theo quy định của Chính phủ; chính sách hỗ trợ về nhà ở; chính sách hỗ trợ mức đóng bảo hiểm y tế; chính sách khuyến khích thoát nghèo bền vững đối với hộ nghèo, hộ cận nghèo có khả năng lao động; chính sách hỗ trợ tín dụng đối với hộ gia đình có mức sống trung bình và các chính sách có liên quan quy định tại Nghị quyết này."
+        "text": "Nghị quyết này quy định hạn mức vay vốn được hỗ trợ lãi suất, mức hỗ trợ lãi suất và thời gian hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng theo quy định tại khoản 4 Điều 57 Luật Đường bộ số 35/2024/QH15.\nCác nội dung liên quan đến nguyên tắc hỗ trợ; hồ sơ đề nghị hỗ trợ lãi suất vay vốn; trình tự, thủ tục hỗ trợ thực hiện; công thức tính số tiền lãi được hỗ trợ theo quy định tại Thông tư số 02/2016/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn hỗ trợ lãi suất đối với tổ chức, cá nhân vay vốn tại tổ chức tín dụng để thực hiện các dự án đầu tư phương tiện, đầu tư kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt (sau đây viết tắt là Thông tư số 02/2016/TT-BTC)."
+      },
+      {
+        "rank": 2,
+        "score": 0.6154,
+        "chunk_id": "4c633b80-6712-11f1-b391-03f30d874caa_000011_8b67c459b1af",
+        "doc_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hạn mức vay vốn, mức hỗ trợ lãi suất và thời gian hỗ trợ lãi suất vay vốn\"}}",
+        "text": "Thời gian hỗ trợ lãi suất: Không quá 05 năm kể từ ngày giải ngân lần đầu và không vượt quá thời hạn vay vốn trong hạn của chủ dự án thể hiện trên hợp đồng tín dụng với các tổ chức cho vay. Lãi suất được hỗ trợ hằng năm.\nTrường hợp phương tiện xe buýt, kết cấu hạ tầng được hỗ trợ lãi suất đầu tư chấm dứt phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng trước thời hạn thì thời gian hỗ trợ lãi suất được tính đến thời điểm chấm dứt phục vụ."
       },
       {
         "rank": 3,
-        "score": 0.5803,
-        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000042_2653ad137cd1",
-        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
-        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế theo chính sách của hộ thoát nghèo quy định tại điểm a khoản 4 Điều này cho thành viên hộ cận nghèo sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
+        "score": 0.6112,
+        "chunk_id": "185460_000001_2713fc704f39",
+        "doc_id": "185460",
+        "so_ky_hieu": "46/2025/NQ-HĐND",
+        "title": "Nghị quyết số 46/2025/NQ-HĐND Kéo dài thời gian thực hiện chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng."
       },
       {
         "rank": 4,
-        "score": 0.5737,
-        "chunk_id": "179920_000017_54bf7a5d5522",
-        "doc_id": "179920",
-        "so_ky_hieu": "19/2025/NQ-HĐND",
-        "title": "Nghị quyết số 19/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội tự nguyện, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội (Thực hiện điểm a, điểm b khoản 3, khoản 4 Điều 27 Luật Thủ đô)",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung, mức hỗ trợ\"}}",
-        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với thành viên hộ gia đình nghèo được công nhận thoát nghèo đồng thời thoát cận nghèo, thành viên hộ gia đình cận nghèo được công nhận thoát cận nghèo. Thời gian hỗ trợ 36 tháng kể từ tháng được công nhận thoát cận nghèo."
-      },
-      {
-        "rank": 5,
-        "score": 0.566,
-        "chunk_id": "185341_000001_3cab1771e7c1",
-        "doc_id": "185341",
-        "so_ky_hieu": "43/2025/NQ-HĐND",
-        "title": "Nghị quyết số 43/2025/NQ-HĐND Quy định đối tượng, mức thăm, quà tặng nhân dịp các ngày kỷ niệm, Tháng hành động hằng năm về bảo trợ xã hội, bình đẳng giới trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "về bảo trợ xã hội, bình đẳng giới trên địa bàn thành phố Đà Nẵng."
-      },
-      {
-        "rank": 6,
-        "score": 0.5642,
-        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000053_938f53133540",
-        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
-        "text": "Nghị quyết số 75/2021/NQ-HĐND ngày 17 tháng 12 năm 2021 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) quy định về chính sách hỗ trợ hộ nghèo, hộ cận nghèo, hộ thoát nghèo trên địa bàn thành phố Đà Nẵng."
-      },
-      {
-        "rank": 7,
-        "score": 0.5615,
-        "chunk_id": "185767_000012_190fa9359e4c",
-        "doc_id": "185767",
-        "so_ky_hieu": "53/2025/NQ-HĐND",
-        "title": "Nghị quyết số 53/2025/NQ-HĐND Quy định chính sách hỗ trợ mức đóng bảo hiểm xã hội cho người tham gia bảo hiểm xã hội tự nguyện, bảo hiểm y tế trên địa bàn thành phố Huế giai đoạn 2026 - 2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
-        "text": "Hỗ trợ 50% mức đóng bảo hiểm y tế cho người thuộc hộ gia đình thoát nghèo đồng thời thoát cận nghèo. Thời gian hỗ trợ là 36 (ba mươi sáu) tháng, kể từ thời điểm hộ gia đình được cấp có thẩm quyền công nhận hộ gia đình thoát nghèo, hộ gia đình thoát cận nghèo."
-      },
-      {
-        "rank": 8,
-        "score": 0.5573,
-        "chunk_id": "185204_000011_d263f01e0165",
-        "doc_id": "185204",
-        "so_ky_hieu": "91/2025/NQ-HĐND",
-        "title": "Nghị quyết số 91/2025/NQ-HĐND Quy định chính sách hỗ trợ đóng bảo hiểm y tế cho một số nhóm đối tượng trên địa bàn tỉnh Quảng Ninh, giai đoạn 2026-2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
-        "text": "Hỗ trợ 80% mức đóng bảo hiểm y tế đối với đối tượng quy định tại điểm d khoản 1 Điều 2 Nghị quyết này kể từ tháng được cơ quan hoặc người có thẩm quyền công nhận thoát nghèo đồng thời thoát cận nghèo đến thời diêm Nghị quyết này hết hiệu lực."
-      },
-      {
-        "rank": 9,
-        "score": 0.556,
+        "score": 0.5647,
         "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000001_7df12d10592a",
         "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
         "so_ky_hieu": "51/2026/NQ-HĐND",
@@ -474,8 +114,8 @@
         "text": "Nghị quyết này quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn các thôn, xã thuộc vùng đồng bào dân tộc thiểu số và miền núi của thành phố Đà Nẵng, giai đoạn 2026 - 2031 theo Quyết định số 230/QĐ-UBND ngày 13 tháng 01 năm 2026 của Ủy ban nhân dân thành phố Đà Nẵng về Phê duyệt danh mục thôn vùng đồng bào dân tộc thiểu số và miền núi; thôn đặc biệt khó khăn; xã vùng đồng bào dân tộc thiểu số và miền núi; xã khu vực I, II, III trên địa bàn thành phố Đà Nẵng giai đoạn 2026 - 2030 và Quyết định số 60/QĐ-BDTTG ngày 29 tháng 01 năm 2026 của Bộ Dân tộc và Tôn giáo về việc công bố danh sách thôn, xã vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn, xã khu vực I, II, III giai đoạn 2026 - 2030."
       },
       {
-        "rank": 10,
-        "score": 0.5467,
+        "rank": 5,
+        "score": 0.5602,
         "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000014_8f6020ebd4d1",
         "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
         "so_ky_hieu": "51/2026/NQ-HĐND",
@@ -484,121 +124,353 @@
         "chunk_type": "điểm",
         "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
         "text": "Bãi bỏ điểm a khoản 2 Điều 2 Nghị quyết số 244/2019/NQ-HĐND ngày 11 tháng 7 năm 2019 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) quy định chính sách hỗ trợ hộ nghèo, hộ cận nghèo, hộ thoát nghèo và hộ đồng bào dân tộc thiểu số trên địa bàn thành phố."
+      },
+      {
+        "rank": 6,
+        "score": 0.5539,
+        "chunk_id": "4c633b80-6712-11f1-b391-03f30d874caa_000010_bdf02a22c233",
+        "doc_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hạn mức vay vốn, mức hỗ trợ lãi suất và thời gian hỗ trợ lãi suất vay vốn\"}}",
+        "text": "Mức hỗ trợ lãi suất: 0,5%/tháng (tương đương 6%/năm) nhưng không vượt quá lãi suất thực tế theo hợp đồng vay vốn tại tổ chức tín dụng."
+      },
+      {
+        "rank": 7,
+        "score": 0.5509,
+        "chunk_id": "4c633b80-6712-11f1-b391-03f30d874caa_000000_cb53f094001e",
+        "doc_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Đường bộ số 35/2024/QH15;\nCăn cứ Nghị định số 78/2025/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật được sửa đổi, bổ sung bởi Nghị định số 187/2025/NĐ-CP;\nCăn cứ Thông tư số 02/2016/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn hỗ trợ lãi suất đối với tổ chức, cá nhân vay vốn tại tổ chức tín dụng để thực hiện các dự án đầu tư phương tiện, đầu tư kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt;\nXét Tờ trình số 149/TTr-UBND ngày 20 tháng 4 năm 2026 của Ủy ban nhân dân thành phố về dự thảo Nghị quyết ban hành chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng; Báo cáo thẩm tra số 101/BC-KTNS ngày 28 tháng 5 năm 2026 của Ban Kinh tế - Ngân sách Hội đồng nhân dân thành phố; ý kiến thảo luận của đại biểu Hội đồng nhân dân thành phố tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành…"
+      },
+      {
+        "rank": 8,
+        "score": 0.5421,
+        "chunk_id": "4c633b80-6712-11f1-b391-03f30d874caa_000009_c5f3cff56e0e",
+        "doc_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hạn mức vay vốn, mức hỗ trợ lãi suất và thời gian hỗ trợ lãi suất vay vốn\"}}",
+        "text": "Hạn mức vay vốn được hỗ trợ lãi suất: Được tính theo tổng số tiền vay nhưng tối đa không vượt quá 50% tổng giá trị quyết toán đối với dự án đầu tư hệ thống kết cấu hạ tầng; 70% tổng kinh phí đầu tư phương tiện xe buýt theo gói thầu trúng thầu hoặc theo Hợp đồng đặt hàng, phương án khai thác được duyệt."
+      },
+      {
+        "rank": 9,
+        "score": 0.5343,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000013_efb4f83822ad",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết số 46/2025/NQ-HĐND ngày 11 tháng 12 năm 2025 của HĐND thành phố Đà Nẵng về kéo dài thời gian thực hiện chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng."
+      },
+      {
+        "rank": 10,
+        "score": 0.5282,
+        "chunk_id": "4c633b80-6712-11f1-b391-03f30d874caa_000012_fb0e701be31f",
+        "doc_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Phương thức hỗ trợ\"}}",
+        "text": "Việc hỗ trợ lãi suất được thực hiện theo phương thức cấp bù lãi suất phải trả từng năm của chủ dự án thuộc đối tượng được hưởng chính sách hỗ trợ thông qua Kho bạc Nhà nước tại địa phương trên cơ sở đầy đủ hồ sơ, thủ tục và xác nhận của các cơ quan có thẩm quyền theo quy định."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem các văn bản tìm được có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không, đặc biệt là văn bản về bảo hiểm y tế (51/2026) và thoát cận nghèo (46/2025).",
+    "llm_ms": 2490,
+    "tool_ms": 322,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "4c633b80-6712-11f1-b391-03f30d874caa",
+        "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "185460"
+      ],
+      "doc_ids_used": [
+        "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "4c633b80-6712-11f1-b391-03f30d874caa",
+        "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "185460"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "so_ky_hieu": "96/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "185460",
+        "so_ky_hieu": "46/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+            "so_ky_hieu": "51/2026/NQ-HĐND",
+            "relationship": "THAY_THE",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung cụ thể về chính sách hỗ trợ bảo hiểm y tế cho hộ thoát cận nghèo tại Đà Nẵng (kết quả rank 3,4,5 cho thấy nội dung liên quan nhưng cần kiểm tra kỹ hơn)",
+    "llm_ms": 4343,
+    "tool_ms": 1300,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hỗ trợ bảo hiểm y tế hộ thoát cận nghèo Đà Nẵng",
+      "doc_ids": [
+        "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "4c633b80-6712-11f1-b391-03f30d874caa",
+        "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "185460"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6652,
+        "chunk_id": "185460_000001_2713fc704f39",
+        "doc_id": "185460",
+        "so_ky_hieu": "46/2025/NQ-HĐND",
+        "title": "Nghị quyết số 46/2025/NQ-HĐND Kéo dài thời gian thực hiện chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng."
+      },
+      {
+        "rank": 2,
+        "score": 0.6163,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000014_8f6020ebd4d1",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Bãi bỏ điểm a khoản 2 Điều 2 Nghị quyết số 244/2019/NQ-HĐND ngày 11 tháng 7 năm 2019 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) quy định chính sách hỗ trợ hộ nghèo, hộ cận nghèo, hộ thoát nghèo và hộ đồng bào dân tộc thiểu số trên địa bàn thành phố."
+      },
+      {
+        "rank": 3,
+        "score": 0.6077,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000001_7df12d10592a",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn các thôn, xã thuộc vùng đồng bào dân tộc thiểu số và miền núi của thành phố Đà Nẵng, giai đoạn 2026 - 2031 theo Quyết định số 230/QĐ-UBND ngày 13 tháng 01 năm 2026 của Ủy ban nhân dân thành phố Đà Nẵng về Phê duyệt danh mục thôn vùng đồng bào dân tộc thiểu số và miền núi; thôn đặc biệt khó khăn; xã vùng đồng bào dân tộc thiểu số và miền núi; xã khu vực I, II, III trên địa bàn thành phố Đà Nẵng giai đoạn 2026 - 2030 và Quyết định số 60/QĐ-BDTTG ngày 29 tháng 01 năm 2026 của Bộ Dân tộc và Tôn giáo về việc công bố danh sách thôn, xã vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn, xã khu vực I, II, III giai đoạn 2026 - 2030."
+      },
+      {
+        "rank": 4,
+        "score": 0.5656,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000009_f8e00c0834c8",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quy định chuyển tiếp: Các đối tượng là người đồng bào dân tộc thiểu số được hưởng chính sách về bảo hiểm y tế tại điểm a khoản 2 Điều 2 Nghị quyết số 244/2019/NQ-HĐND ngày 11 tháng 7 năm 2019 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) không còn thuộc phạm vi áp dụng theo Nghị quyết này, được tiếp tục thực hiện chính sách theo Nghị quyết này với thời gian hỗ trợ tối đa 36 tháng kể từ ngày thụ hưởng chính sách đến ngày Nghị quyết này hết hiệu lực."
+      },
+      {
+        "rank": 5,
+        "score": 0.5645,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000013_efb4f83822ad",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết số 46/2025/NQ-HĐND ngày 11 tháng 12 năm 2025 của HĐND thành phố Đà Nẵng về kéo dài thời gian thực hiện chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng."
+      },
+      {
+        "rank": 6,
+        "score": 0.5217,
+        "chunk_id": "4c633b80-6712-11f1-b391-03f30d874caa_000001_1964a9f98642",
+        "doc_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định hạn mức vay vốn được hỗ trợ lãi suất, mức hỗ trợ lãi suất và thời gian hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng theo quy định tại khoản 4 Điều 57 Luật Đường bộ số 35/2024/QH15.\nCác nội dung liên quan đến nguyên tắc hỗ trợ; hồ sơ đề nghị hỗ trợ lãi suất vay vốn; trình tự, thủ tục hỗ trợ thực hiện; công thức tính số tiền lãi được hỗ trợ theo quy định tại Thông tư số 02/2016/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn hỗ trợ lãi suất đối với tổ chức, cá nhân vay vốn tại tổ chức tín dụng để thực hiện các dự án đầu tư phương tiện, đầu tư kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt (sau đây viết tắt là Thông tư số 02/2016/TT-BTC)."
+      },
+      {
+        "rank": 7,
+        "score": 0.5214,
+        "chunk_id": "4c633b80-6712-11f1-b391-03f30d874caa_000006_85671b478423",
+        "doc_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Điều kiện được hưởng hỗ trợ\"}}",
+        "text": "Các chủ dự án có trụ sở chính hoặc chi nhánh đặt tại thành phố Đà Nẵng và được Sở Xây dựng thành phố Đà Nẵng cấp Giấy phép kinh doanh vận tải bằng xe ô tô, trong đó có loại hình kinh doanh vận tải hành khách công cộng bằng xe buýt."
+      },
+      {
+        "rank": 8,
+        "score": 0.5198,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000000_146c9bc3c97d",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 đã được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Bảo hiểm y tế số 25/2008/QH12 đã được sửa đổi, bổ sung một số điều theo Luật số 32/2013/QH13, Luật số 46/2014/QH13, Luật số 97/2015/QH13, Luật số 35/2018/QH14, Luật số 68/2020/QH14, Luật số 30/2023/QH15 và Luật số 51/2024/QH15;\nCăn cứ Nghị định số 78/2025/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật, đã được sửa đổi, bổ sung bởi Nghị định số 187/2025/NĐ-CP;\nCăn cứ Nghị định số 188/2025/NĐ-CP của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm y tế;\nCăn cứ Nghị định số 173/2026/NĐ-CP của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Ngân sách Nhà nước;\nXét Tờ trình số 254/TTr-UBND ngày 24 tháng 5 năm 2026 của Ủy ban nhân dân thành phố về dự thảo Nghị quyết quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng giai đoạn 2026 - 2031; Báo cáo thẩm tra số 19/BC-DT ngày 27 tháng 5 năm 2026 của Ban Dân tộc Hội đồng nhân dân thành phố; ý kiến thảo luận của đại biểu Hội đồng nhân dân thành phố tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2…"
+      },
+      {
+        "rank": 9,
+        "score": 0.5161,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000003_4f71acd74671",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ mức đóng bảo hiểm y tế\"}}",
+        "text": "Đối với đồng bào dân tộc thiểu số quy định tại Điều 2 Nghị quyết này thuộc đối tượng quy định tại Điều 12 Luật Bảo hiểm y tế số 25/2008/QH12 đã được sửa đổi, bổ sung tại Luật số 51/2024/QH15 về sửa đổi, bổ sung một số điều của Luật Bảo hiểm y tế: Ngân sách thành phố cấp bù đảm bảo hỗ trợ 100% mức đóng bảo hiểm y tế"
+      },
+      {
+        "rank": 10,
+        "score": 0.5156,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000004_f2fb0326d295",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hỗ trợ mức đóng bảo hiểm y tế\"}}",
+        "text": "Đối với đồng bào dân tộc thiểu số quy định tại Điều 2 Nghị quyết này chưa được hưởng bảo hiểm y tế do ngân sách nhà nước đóng và hỗ trợ: Ngân sách thành phố hỗ trợ 100% mức đóng bảo hiểm y tế."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 51/2026/NQ-HĐND (đã bãi bỏ nội dung cũ) có tác động lên các văn bản khác hay không, và xác định tình trạng hiệu lực thực tế tại 2026-07-10",
+    "llm_ms": 173035,
+    "tool_ms": 119,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "4c633b80-6712-11f1-b391-03f30d874caa",
+        "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "185460"
+      ],
+      "doc_ids_used": [
+        "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "4c633b80-6712-11f1-b391-03f30d874caa",
+        "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "185460"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "0035cf10-99db-11f1-b9bd-2d13e5a8dffd",
+        "so_ky_hieu": "96/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "185460",
+        "so_ky_hieu": "46/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+            "so_ky_hieu": "51/2026/NQ-HĐND",
+            "relationship": "THAY_THE",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
       }
     ]
   },
   {
     "step": 6,
     "action": "semantic_search",
-    "reasoning": "Tìm các văn bản về bảo hiểm y tế cho hộ cận nghèo/ho thoát cận nghèo tại Đà Nẵng để bổ sung cho kết quả đã có từ Bước 3 và Bước 5",
-    "llm_ms": 2364,
-    "tool_ms": 88,
+    "reasoning": "Tìm nội dung cụ thể về chính sách hỗ trợ bảo hiểm y tế cho hộ thoát cận nghèo tại Đà Nẵng từ văn bản 51/2026/NQ-HĐND (đã thay thế 46/2025/NQ-HĐND)",
+    "llm_ms": 19567,
+    "tool_ms": 1458,
     "error": null,
     "args": {
       "sql": null,
-      "query": "bảo hiểm y tế thoát cận nghèo Đà Nẵng",
-      "doc_ids": null
+      "query": "hỗ trợ bảo hiểm y tế hộ thoát cận nghèo nội dung chi tiết điều khoản",
+      "doc_ids": [
+        "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38"
+      ]
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6053,
-        "chunk_id": "185460_000001_2713fc704f39",
-        "doc_id": "185460",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Kéo dài thời gian thực hiện chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng."
+        "score": 0.5713,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000003_4f71acd74671",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ mức đóng bảo hiểm y tế\"}}",
+        "text": "Đối với đồng bào dân tộc thiểu số quy định tại Điều 2 Nghị quyết này thuộc đối tượng quy định tại Điều 12 Luật Bảo hiểm y tế số 25/2008/QH12 đã được sửa đổi, bổ sung tại Luật số 51/2024/QH15 về sửa đổi, bổ sung một số điều của Luật Bảo hiểm y tế: Ngân sách thành phố cấp bù đảm bảo hỗ trợ 100% mức đóng bảo hiểm y tế"
       },
       {
         "rank": 2,
-        "score": 0.5815,
-        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000003_a970c6a857cb",
-        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
-        "text": "Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng, bao gồm: Chính sách hỗ trợ cải thiện mức sống cho đối tượng bảo trợ xã hội hưởng trợ cấp xã hội hàng tháng, người hưởng trợ cấp hưu trí xã hội thuộc hộ nghèo không có khả năng lao động và người có công với cách mạng thuộc diện hộ nghèo, hộ cận nghèo đang hưởng các mức trợ cấp, phụ cấp ưu đãi người có công hằng tháng thấp hơn ngưỡng trên của mức sống trung bình từng khu vực theo quy định của Chính phủ; chính sách hỗ trợ về nhà ở; chính sách hỗ trợ mức đóng bảo hiểm y tế; chính sách khuyến khích thoát nghèo bền vững đối với hộ nghèo, hộ cận nghèo có khả năng lao động; chính sách hỗ trợ tín dụng đối với hộ gia đình có mức sống trung bình và các chính sách có liên quan quy định tại Nghị quyết này."
-      },
-      {
-        "rank": 3,
-        "score": 0.5803,
-        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000042_2653ad137cd1",
-        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
-        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế theo chính sách của hộ thoát nghèo quy định tại điểm a khoản 4 Điều này cho thành viên hộ cận nghèo sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
-      },
-      {
-        "rank": 4,
-        "score": 0.5737,
-        "chunk_id": "179920_000017_54bf7a5d5522",
-        "doc_id": "179920",
-        "so_ky_hieu": "19/2025/NQ-HĐND",
-        "title": "Nghị quyết số 19/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội tự nguyện, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội (Thực hiện điểm a, điểm b khoản 3, khoản 4 Điều 27 Luật Thủ đô)",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung, mức hỗ trợ\"}}",
-        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với thành viên hộ gia đình nghèo được công nhận thoát nghèo đồng thời thoát cận nghèo, thành viên hộ gia đình cận nghèo được công nhận thoát cận nghèo. Thời gian hỗ trợ 36 tháng kể từ tháng được công nhận thoát cận nghèo."
-      },
-      {
-        "rank": 5,
-        "score": 0.566,
-        "chunk_id": "185341_000001_3cab1771e7c1",
-        "doc_id": "185341",
-        "so_ky_hieu": "43/2025/NQ-HĐND",
-        "title": "Nghị quyết số 43/2025/NQ-HĐND Quy định đối tượng, mức thăm, quà tặng nhân dịp các ngày kỷ niệm, Tháng hành động hằng năm về bảo trợ xã hội, bình đẳng giới trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "về bảo trợ xã hội, bình đẳng giới trên địa bàn thành phố Đà Nẵng."
-      },
-      {
-        "rank": 6,
-        "score": 0.5642,
-        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000053_938f53133540",
-        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
-        "so_ky_hieu": "64/2026/NQ-HĐND",
-        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
-        "text": "Nghị quyết số 75/2021/NQ-HĐND ngày 17 tháng 12 năm 2021 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) quy định về chính sách hỗ trợ hộ nghèo, hộ cận nghèo, hộ thoát nghèo trên địa bàn thành phố Đà Nẵng."
-      },
-      {
-        "rank": 7,
-        "score": 0.5615,
-        "chunk_id": "185767_000012_190fa9359e4c",
-        "doc_id": "185767",
-        "so_ky_hieu": "53/2025/NQ-HĐND",
-        "title": "Nghị quyết số 53/2025/NQ-HĐND Quy định chính sách hỗ trợ mức đóng bảo hiểm xã hội cho người tham gia bảo hiểm xã hội tự nguyện, bảo hiểm y tế trên địa bàn thành phố Huế giai đoạn 2026 - 2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
-        "text": "Hỗ trợ 50% mức đóng bảo hiểm y tế cho người thuộc hộ gia đình thoát nghèo đồng thời thoát cận nghèo. Thời gian hỗ trợ là 36 (ba mươi sáu) tháng, kể từ thời điểm hộ gia đình được cấp có thẩm quyền công nhận hộ gia đình thoát nghèo, hộ gia đình thoát cận nghèo."
-      },
-      {
-        "rank": 8,
-        "score": 0.5573,
-        "chunk_id": "185204_000011_d263f01e0165",
-        "doc_id": "185204",
-        "so_ky_hieu": "91/2025/NQ-HĐND",
-        "title": "Nghị quyết số 91/2025/NQ-HĐND Quy định chính sách hỗ trợ đóng bảo hiểm y tế cho một số nhóm đối tượng trên địa bàn tỉnh Quảng Ninh, giai đoạn 2026-2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
-        "text": "Hỗ trợ 80% mức đóng bảo hiểm y tế đối với đối tượng quy định tại điểm d khoản 1 Điều 2 Nghị quyết này kể từ tháng được cơ quan hoặc người có thẩm quyền công nhận thoát nghèo đồng thời thoát cận nghèo đến thời diêm Nghị quyết này hết hiệu lực."
-      },
-      {
-        "rank": 9,
-        "score": 0.556,
+        "score": 0.5691,
         "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000001_7df12d10592a",
         "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
         "so_ky_hieu": "51/2026/NQ-HĐND",
@@ -609,8 +481,44 @@
         "text": "Nghị quyết này quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn các thôn, xã thuộc vùng đồng bào dân tộc thiểu số và miền núi của thành phố Đà Nẵng, giai đoạn 2026 - 2031 theo Quyết định số 230/QĐ-UBND ngày 13 tháng 01 năm 2026 của Ủy ban nhân dân thành phố Đà Nẵng về Phê duyệt danh mục thôn vùng đồng bào dân tộc thiểu số và miền núi; thôn đặc biệt khó khăn; xã vùng đồng bào dân tộc thiểu số và miền núi; xã khu vực I, II, III trên địa bàn thành phố Đà Nẵng giai đoạn 2026 - 2030 và Quyết định số 60/QĐ-BDTTG ngày 29 tháng 01 năm 2026 của Bộ Dân tộc và Tôn giáo về việc công bố danh sách thôn, xã vùng đồng bào dân tộc thiểu số và miền núi, thôn đặc biệt khó khăn, xã khu vực I, II, III giai đoạn 2026 - 2030."
       },
       {
-        "rank": 10,
-        "score": 0.5467,
+        "rank": 3,
+        "score": 0.5605,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000006_3fe649ffe257",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nguyên tắc hỗ trợ\"}}",
+        "text": "Thời gian hỗ trợ mức đóng bảo hiểm y tế: Kể từ ngày thụ hưởng chính sách đến hết ngày 31 tháng 12 năm 2031."
+      },
+      {
+        "rank": 4,
+        "score": 0.5501,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000002_31154d03fc58",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Là đồng bào dân tộc thiểu số sinh sống ở các thôn, xã quy định tại Điều 1 Nghị quyết này chưa được ngân sách nhà nước hỗ trợ 100% mức đóng bảo hiểm y tế theo quy định của Luật Bảo hiểm y tế."
+      },
+      {
+        "rank": 5,
+        "score": 0.5441,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000004_f2fb0326d295",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hỗ trợ mức đóng bảo hiểm y tế\"}}",
+        "text": "Đối với đồng bào dân tộc thiểu số quy định tại Điều 2 Nghị quyết này chưa được hưởng bảo hiểm y tế do ngân sách nhà nước đóng và hỗ trợ: Ngân sách thành phố hỗ trợ 100% mức đóng bảo hiểm y tế."
+      },
+      {
+        "rank": 6,
+        "score": 0.54,
         "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000014_8f6020ebd4d1",
         "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
         "so_ky_hieu": "51/2026/NQ-HĐND",
@@ -619,6 +527,54 @@
         "chunk_type": "điểm",
         "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
         "text": "Bãi bỏ điểm a khoản 2 Điều 2 Nghị quyết số 244/2019/NQ-HĐND ngày 11 tháng 7 năm 2019 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) quy định chính sách hỗ trợ hộ nghèo, hộ cận nghèo, hộ thoát nghèo và hộ đồng bào dân tộc thiểu số trên địa bàn thành phố."
+      },
+      {
+        "rank": 7,
+        "score": 0.5218,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000005_e07eea8e25e0",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc hỗ trợ\"}}",
+        "text": "Trường hợp có sự trùng lặp về chính sách hỗ trợ bảo hiểm y tế được quy định tại Nghị quyết này so với các quy định khác của pháp luật đang thực hiện thì đối tượng thụ hưởng được hưởng mức hỗ trợ cao nhất."
+      },
+      {
+        "rank": 8,
+        "score": 0.5001,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000000_146c9bc3c97d",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 đã được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Bảo hiểm y tế số 25/2008/QH12 đã được sửa đổi, bổ sung một số điều theo Luật số 32/2013/QH13, Luật số 46/2014/QH13, Luật số 97/2015/QH13, Luật số 35/2018/QH14, Luật số 68/2020/QH14, Luật số 30/2023/QH15 và Luật số 51/2024/QH15;\nCăn cứ Nghị định số 78/2025/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật, đã được sửa đổi, bổ sung bởi Nghị định số 187/2025/NĐ-CP;\nCăn cứ Nghị định số 188/2025/NĐ-CP của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm y tế;\nCăn cứ Nghị định số 173/2026/NĐ-CP của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Ngân sách Nhà nước;\nXét Tờ trình số 254/TTr-UBND ngày 24 tháng 5 năm 2026 của Ủy ban nhân dân thành phố về dự thảo Nghị quyết quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng giai đoạn 2026 - 2031; Báo cáo thẩm tra số 19/BC-DT ngày 27 tháng 5 năm 2026 của Ban Dân tộc Hội đồng nhân dân thành phố; ý kiến thảo luận của đại biểu Hội đồng nhân dân thành phố tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2…"
+      },
+      {
+        "rank": 9,
+        "score": 0.4893,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000009_f8e00c0834c8",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quy định chuyển tiếp: Các đối tượng là người đồng bào dân tộc thiểu số được hưởng chính sách về bảo hiểm y tế tại điểm a khoản 2 Điều 2 Nghị quyết số 244/2019/NQ-HĐND ngày 11 tháng 7 năm 2019 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) không còn thuộc phạm vi áp dụng theo Nghị quyết này, được tiếp tục thực hiện chính sách theo Nghị quyết này với thời gian hỗ trợ tối đa 36 tháng kể từ ngày thụ hưởng chính sách đến ngày Nghị quyết này hết hiệu lực."
+      },
+      {
+        "rank": 10,
+        "score": 0.469,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000011_1a9146a93ac0",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết số 04/2022/NQ-HĐND ngày 12 tháng 01 năm 2022 của Hội đồng nhân dân tỉnh Quảng Nam quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn tỉnh Quảng Nam giai đoạn 2022 - 2025."
       }
     ]
   },
@@ -627,7 +583,7 @@
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 5077,
-    "reasoning": "Đã tìm thấy các văn bản chính: Nghị quyết 64/2026/NQ-HĐND quy định hỗ trợ 100% bảo hiểm y tế cho hộ thoát cận nghèo (điểm a khoản 4) và hỗ trợ vay vốn 100% lãi suất cho hộ thoát cận nghèo. Nghị quyết 35/2025/NQ-HĐND quy định lãi suất cho vay đối với hộ cận nghèo bằng 120% lãi suất cho vay đối với hộ nghèo. Cần kiểm tra tình trạng hiệu lực tại ngày 2026-07-10 và tổng hợp câu trả lời."
+    "llm_ms": 61840,
+    "reasoning": "Đã tìm thấy các văn bản liên quan: 15/2026 về hỗ trợ lãi suất vay vốn cho xe buýt tại Đà Nẵng (còn hiệu lực từ 2026-06-10) và 51/2026 về hỗ trợ bảo hiểm y tế cho dân tộc thiểu số tại Đà Nẵng (còn hiệu lực từ 2026-07-01). Văn bản 46/2025 về kéo dài bảo hiểm y tế cho dân tộc thiểu số đã hết hiệu lực toàn bộ từ 2026-07-01 và bị thay thế bởi 51/2026. Cần tổng hợp quyền lợi cụ thể cho hộ thoát cận nghèo tại Đà Nẵng dựa trên các văn bản này."
   }
 ]

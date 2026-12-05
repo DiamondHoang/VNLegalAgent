@@ -29,7 +29,7 @@ from vnlegalagent.orchestration.trace import TraceRecorder
 def _deps(max_tool_calls: int = 100) -> Deps:
     return Deps(
         documents=FakeDocumentStore([make_doc("D1", "01/2020")], [make_chunk("c1", "D1", "x")]),
-        semantic=FakeSemanticStore([], []), relationships=FakeRelationshipStore({}),
+        semantic=FakeSemanticStore([]), relationships=FakeRelationshipStore({}),
         embedder=FakeEmbedder(), reranker=None, llm=ScriptedLlm(), runs=MemoryRunStore(),
         limits=Limits(max_tool_calls=max_tool_calls), hybrid=HybridConfig(use_rerank=False),
         clock=FixedClock(date(2026, 1, 1)), now=lambda: datetime.now(UTC),
