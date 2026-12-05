@@ -1,35 +1,20 @@
 [
   {
     "step": 1,
-    "action": "sql_query",
-    "reasoning": "Tìm các văn bản liên quan đến hỗ trợ 100% đóng bảo hiểm y tế tại thành phố Hà Nội",
-    "llm_ms": 1615,
-    "tool_ms": 22,
-    "error": null,
-    "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%bảo hiểm y tế%' AND (title ILIKE '%Hà Nội%' OR so_ky_hieu ILIKE '%Hà Nội%') AND tinh_trang_hieu_luc != 'DA_BI_XOA' LIMIT 20",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": [],
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Hà Nội, những nhóm nào được hỗ trợ 100% mức đóng bảo hiểm y tế: hội viên hội cựu chiến binh, cựu quân nhân tham gia câu lạc bộ, người dân xã Minh Châu và người ở các cơ sở từ thiện, tôn giáo?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
-  },
-  {
-    "step": 2,
-    "action": "semantic_search",
-    "reasoning": "Bước 1 trả về rỗng, cần tìm văn bản liên quan đến bảo hiểm y tế tại Hà Nội bằng cách tìm kiếm ngữ nghĩa để lấy thêm ngữ cảnh và nội dung phù hợp.",
-    "llm_ms": 1831,
-    "tool_ms": 313,
+    "action": "keyword_search",
+    "reasoning": "Tìm các văn bản quy định mức hỗ trợ 100% đóng bảo hiểm y tế cho các nhóm người tại thành phố Hà Nội theo từ khóa chính xác",
+    "llm_ms": 4217,
+    "tool_ms": 192,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Hà Nội bảo hiểm y tế 100% mức đóng hội viên hội cựu chiến binh cựu quân nhân xã Minh Châu cơ sở từ thiện tôn giáo",
+      "query": "Hà Nội 100% mức đóng bảo hiểm y tế hội viên hội cựu chiến binh cựu quân nhân tham gia câu lạc bộ người dân xã Minh Châu cơ sở từ thiện tôn giáo",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6935,
+        "score": 89.283,
         "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000030_ee6c6911ddd7",
         "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
         "so_ky_hieu": "17/2026/NQ-HĐND",
@@ -41,19 +26,31 @@
       },
       {
         "rank": 2,
-        "score": 0.6645,
-        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000031_3ab15a9f8600",
+        "score": 85.0424,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000014_989fc93a1e7e",
         "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
         "so_ky_hieu": "17/2026/NQ-HĐND",
         "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm p\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
-        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với người dân xã Minh Châu không thuộc đối tượng tham gia bảo hiểm y tế bắt buộc và chưa có thẻ bảo hiểm y tế."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 15\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 2 Nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Người thuộc hội viên hội cựu chiến binh, cựu quân nhân, cựu thanh niên xung phong hoàn thành nghĩa vụ quân sự trở về địa phương tham gia Câu lạc bộ Cựu quân nhân, cựu công an nhân dân, cựu thanh niên xung phong."
       },
       {
         "rank": 3,
-        "score": 0.6601,
+        "score": 81.7867,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000019_3c25b89cb67d",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Bổ sung điểm d sau điểm c khoản 1 như sau:\n“d) Hỗ trợ thêm 30% mức đóng bảo hiểm xã hội tự nguyện đối với người thuộc hội viên hội cựu chiến binh, cựu quân nhân, cựu thanh niên xung phong hoàn thành nghĩa vụ quân sự trở về địa phương tham gia Câu lạc bộ Cựu quân nhân, cựu công an nhân dân, cựu thanh niên xung phong”."
+      },
+      {
+        "rank": 4,
+        "score": 59.2958,
         "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000032_05387d2223b5",
         "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
         "so_ky_hieu": "17/2026/NQ-HĐND",
@@ -64,97 +61,86 @@
         "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với người sinh sống và làm việc, người được nuôi dưỡng, chăm sóc trong các tổ chức, cơ sở từ thiện, tôn giáo."
       },
       {
-        "rank": 4,
-        "score": 0.6264,
-        "chunk_id": "185092_000016_e1048169684b",
-        "doc_id": "185092",
-        "so_ky_hieu": "30/2025/NQ-HĐND",
-        "title": "Nghị quyết số 30/2025/NQ-HĐND Quy định về thành lập và mức chi cho lực lượng tham gia Tổ bảo vệ an ninh, trật tự ở ấp, khóm trên địa bàn tỉnh Cà Mau",
+        "rank": 5,
+        "score": 57.1222,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000031_3ab15a9f8600",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức chi cho lực lượng tham gia Tổ bảo vệ an ninh, trật tự ở ấp, khóm\"}}",
-        "text": "Hỗ trợ 100% tiền đóng bảo hiểm y tế hằng tháng theo quy định."
-      },
-      {
-        "rank": 5,
-        "score": 0.614,
-        "chunk_id": "184708_000012_a61de67cc557",
-        "doc_id": "184708",
-        "so_ky_hieu": "57/2025/NQ-HĐND",
-        "title": "Nghị quyết số 57/2025/NQ-HĐND Quy định chính sách hỗ trợ mức đóng bảo hiểm y tế cho các nhóm đối tượng xã hội đang thường trú trên địa bàn thành phố Hải Phòng, giai đoạn 2026 - 2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
-        "text": "Đối tượng quy định tại điểm a, b, c khoản 2 Điều 1 Nghị quyết này: Ngân sách thành phố hỗ trợ 100% mức đóng bảo hiểm y tế."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm p\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với người dân xã Minh Châu không thuộc đối tượng tham gia bảo hiểm y tế bắt buộc và chưa có thẻ bảo hiểm y tế."
       },
       {
         "rank": 6,
-        "score": 0.6138,
-        "chunk_id": "185176_000024_08031727faf8",
-        "doc_id": "185176",
-        "so_ky_hieu": "103/2025/NQ-HĐND",
-        "title": "Nghị quyết số 103/2025/NQ-HĐND Quy định mức trợ giúp xã hội, đối tượng khó khăn hưởng chính sách trợ giúp xã hội trên địa bàn tỉnh Bắc Ninh",
+        "score": 55.4086,
+        "chunk_id": "185418_000015_c3e1ae3692e5",
+        "doc_id": "185418",
+        "so_ky_hieu": "99/2025/NQ-HĐND",
+        "title": "Nghị quyết số 99/2025/NQ-HĐND quy định chính sách hỗ trợ kinh phí tham gia bảo hiểm xã hội tự nguyện, bảo hiểm y tế trên địa bàn tỉnh Bắc Ninh, giai đoạn 2026- 2030",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức trợ cấp xã hội hằng tháng, cấp thẻ bảo hiểm y tế, hỗ trợ chi phí mai táng tại cộng đồng\"}}",
-        "text": "Cấp thẻ bảo hiểm y tế\nHỗ trợ 100% kinh phí tham gia bảo hiểm y tế hằng năm đối với đối tượng quy định tại điểm d, đ và e khoản 2 Điều 1 Nghị quyết này."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Mức hỗ trợ kinh phí tham gia bảo hiểm y tế\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế theo mức đóng bảo hiểm y tế của người thứ nhất trong hộ gia đình đối với cựu quân nhân nhập ngũ sau ngày 30/4/1975 đến 31/8/1989 đã hoàn thành nghĩa vụ quân sự trở về địa phương, chưa được hỗ trợ kinh phí tham gia bảo hiểm y tế."
       },
       {
         "rank": 7,
-        "score": 0.6132,
-        "chunk_id": "8846bd40-80fb-11f1-8beb-4b8750743642_000006_8ab2d7509bb2",
-        "doc_id": "8846bd40-80fb-11f1-8beb-4b8750743642",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
-        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định hỗ trợ mức đóng bảo hiểm y tế đối với người thuộc hộ thoát nghèo trên địa bàn tỉnh Hưng Yên giai đoạn 2026-2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Mức hỗ trợ\"}}",
-        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế theo quy định."
-      },
-      {
-        "rank": 8,
-        "score": 0.6121,
-        "chunk_id": "185037_000012_a29f733f9dee",
-        "doc_id": "185037",
-        "so_ky_hieu": "57/2025/NQ-HĐND",
-        "title": "Nghị quyết số 57/2025/NQ-HĐND Quy định chính sách hỗ trợ mức đóng bảo hiểm y tế cho các nhóm đối tượng xã hội đang thường trú trên địa bàn thành phố Hải Phòng, giai đoạn 2026 - 2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
-        "text": "Đối tượng quy định tại điểm a, b, c khoản 2 Điều 1 Nghị quyết này: Ngân sách thành phố hỗ trợ 100% mức đóng bảo hiểm y tế."
-      },
-      {
-        "rank": 9,
-        "score": 0.6116,
-        "chunk_id": "186659_000013_5196efedc11c",
-        "doc_id": "186659",
-        "so_ky_hieu": "02/2026/NQ-HĐND",
-        "title": "Nghị quyết số 02/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự; mức chi đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Khánh Hòa",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức chi đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở và nguồn kinh phí thực hiện\"}}",
-        "text": "Hằng năm được hỗ trợ 100% Bảo hiểm y tế theo đối tượng tham gia bảo hiểm y tế hộ gia đình."
-      },
-      {
-        "rank": 10,
-        "score": 0.6095,
-        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000019_3c25b89cb67d",
+        "score": 53.9787,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000016_1831f8a01fb1",
         "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
         "so_ky_hieu": "17/2026/NQ-HĐND",
         "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
-        "text": "Bổ sung điểm d sau điểm c khoản 1 như sau:\n“d) Hỗ trợ thêm 30% mức đóng bảo hiểm xã hội tự nguyện đối với người thuộc hội viên hội cựu chiến binh, cựu quân nhân, cựu thanh niên xung phong hoàn thành nghĩa vụ quân sự trở về địa phương tham gia Câu lạc bộ Cựu quân nhân, cựu công an nhân dân, cựu thanh niên xung phong”."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 17\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 2 Nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Người sinh sống và làm việc, người được nuôi dưỡng, chăm sóc trong các tổ chức, cơ sở từ thiện, tôn giáo."
+      },
+      {
+        "rank": 8,
+        "score": 52.9663,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000015_a1d92e0839c0",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 16\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 2 Nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Người dân xã Minh Châu không thuộc đối tượng tham gia bảo hiểm y tế bắt buộc và chưa có thẻ bảo hiểm y tế."
+      },
+      {
+        "rank": 9,
+        "score": 50.3803,
+        "chunk_id": "c55da810-6b93-11f1-ae50-93204d3d31ff_000042_d7ee1d6635fd",
+        "doc_id": "c55da810-6b93-11f1-ae50-93204d3d31ff",
+        "so_ky_hieu": "116/2025/TT-BTC",
+        "title": "Thông tư số 116/2025/TT-BTC Hướng dẫn thực hiện cơ chế tài chính về bảo hiểm xã hội, bảo hiểm thất nghiệp, bảo hiểm y tế; chi tổ chức và hoạt động bảo hiểm xã hội, bảo hiểm thất nghiệp, bảo hiểm y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Chi tổ chức và hoạt động của Bảo hiểm xã hội Quân đội, Bảo hiểm xã hội Công an nhân dân\"}, \"tiêu_đề\": \"ĐỐI VỚI BẢO HIỂM XÃ HỘI QUÂN ĐỘI, BẢO HIỂM XÃ HỘI CÔNG AN NHÂN DÂN, TỔ CHỨC BẢO HIỂM THẤT NGHIỆP, TỔ CHỨC THUỘC NGÀNH NỘI VỤ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"MỘT SỐ NỘI DUNG VỀ PHÂN CẤP QUẢN LÝ TÀI CHÍNH, TÀI SẢN; CHI TỔ CHỨC VÀ HOẠT ĐỘNG VÀ SỬ DỤNG KINH PHÍ TIẾT KIỆM\"}}",
+        "text": "Chi phí thu bảo hiểm xã hội tự nguyện; thu bảo hiểm y tế của học sinh, sinh viên hệ dân sự đang theo học tại cơ sở giáo dục do Bộ Quốc phòng, Bộ Công an quản lý: Mức chi tối đa bằng 7,5% số tiền đóng của người tham gia (không bao gồm số thu do ngân sách nhà nước, tổ chức, cá nhân hỗ trợ), trong đó: mức chi thù lao bình quân cho tổ chức hỗ trợ phát triển đối tượng bảo hiểm xã hội tự nguyện tối đa bằng 14% số tiền đóng của người tham gia bảo hiểm xã hội tự nguyện; mức chi thù lao bình quân cho cơ sở giáo dục tối đa bằng 2,5% số tiền đóng của học sinh, sinh viên; mức chi thù lao bình quân cho tổ chức hỗ trợ phát triển bảo hiểm y tế của các đối tượng còn lại tối đa bằng 7,0% số tiền đóng bảo hiểm y tế của người tham gia. Chi phí thu còn lại sau khi chi thù lao cho tổ chức hỗ trợ phát triển đối tượng, cơ sở giáo dục, được để lại cho Bảo hiểm xã hội Quân đội, Bảo hiểm xã hội Công an nhân dân sử dụng theo quy định tại điểm b khoản 5 Điều 19 Nghị định số 233/2025/NĐ-CP."
+      },
+      {
+        "rank": 10,
+        "score": 48.4825,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000033_27df4a3de463",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm r\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với người được Ủy ban nhân dân thành phố Hà Nội công nhận danh hiệu Nghệ nhân Hà Nội không thuộc đối tượng tham gia bảo hiểm y tế bắt buộc và chưa có thẻ bảo hiểm y tế.”."
       }
-    ]
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Hà Nội, những nhóm nào được hỗ trợ 100% mức đóng bảo hiểm y tế: hội viên hội cựu chiến binh, cựu quân nhân tham gia câu lạc bộ, người dân xã Minh Châu và người ở các cơ sở từ thiện, tôn giáo?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
-    "step": 3,
+    "step": 2,
     "action": "get_relationships",
-    "reasoning": "Tìm thấy Nghị quyết 17/2026/NQ-HĐND sửa đổi Nghị quyết 19/2025/NQ-HĐND. Cần kiểm tra xem văn bản này có tác động lên các nhóm được hỗ trợ 100% (hội viên hội cựu chiến binh, cựu quân nhân, xã Minh Châu, cơ sở từ thiện/tôn giáo) trước ngày 2026-07-01 hay không.",
-    "llm_ms": 1272,
-    "tool_ms": 26,
+    "reasoning": "Cần kiểm tra xem Nghị quyết 17/2026 có sửa đổi/bãi bỏ các điều khoản cũ về 100% hỗ trợ hay không trước khi đưa ra kết luận.",
+    "llm_ms": 180191,
+    "tool_ms": 18,
     "error": null,
     "args": {
       "sql": null,
@@ -176,11 +162,148 @@
     ]
   },
   {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm các chunk liên quan đến các đối tượng từ thiện, tôn giáo và xã Minh Châu trong văn bản đã tìm được để bổ sung đầy đủ câu trả lời",
+    "llm_ms": 1827,
+    "tool_ms": 646,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Hà Nội 100% bảo hiểm y tế cơ sở từ thiện tôn giáo xã Minh Châu",
+      "doc_ids": [
+        "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6639,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000031_3ab15a9f8600",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm p\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với người dân xã Minh Châu không thuộc đối tượng tham gia bảo hiểm y tế bắt buộc và chưa có thẻ bảo hiểm y tế."
+      },
+      {
+        "rank": 2,
+        "score": 0.6359,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000032_05387d2223b5",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm q\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với người sinh sống và làm việc, người được nuôi dưỡng, chăm sóc trong các tổ chức, cơ sở từ thiện, tôn giáo."
+      },
+      {
+        "rank": 3,
+        "score": 0.5813,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000015_a1d92e0839c0",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 16\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 2 Nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Người dân xã Minh Châu không thuộc đối tượng tham gia bảo hiểm y tế bắt buộc và chưa có thẻ bảo hiểm y tế."
+      },
+      {
+        "rank": 4,
+        "score": 0.5617,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000030_ee6c6911ddd7",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm o\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với người thuộc hội viên hội cựu chiến binh, cựu quân nhân hoàn thành nghĩa vụ quân sự trở về địa phương tham gia Câu lạc bộ Cựu quân nhân, cựu công an nhân dân, cựu thanh niên xung phong không thuộc đối tượng tham gia bảo hiểm y tế bắt buộc và chưa có thẻ bảo hiểm y tế."
+      },
+      {
+        "rank": 5,
+        "score": 0.5582,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000025_2de35ed7c23e",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm i\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với cộng tác viên dân số."
+      },
+      {
+        "rank": 6,
+        "score": 0.5358,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000024_8021b3a22def",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm h\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ thêm 50% mức đóng bảo hiểm y tế đối với nhân viên y tế thôn bản, cô đỡ thôn bản."
+      },
+      {
+        "rank": 7,
+        "score": 0.5267,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000026_7531b24424e0",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm k\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ thêm 50% mức đóng bảo hiểm y tế đối với người hoạt động không chuyên trách ở thôn, tổ dân phố."
+      },
+      {
+        "rank": 8,
+        "score": 0.522,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000020_be280cc47b06",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Sửa đổi điểm b, đ, e khoản 2 như sau:\n“b) Hỗ trợ 100% mức đóng bảo hiểm y tế đối với người cao tuổi từ đủ 60 tuổi đến dưới 75 tuổi không thuộc đối tượng tham gia bảo hiểm y tế bắt buộc và chưa có thẻ bảo hiểm y tế."
+      },
+      {
+        "rank": 9,
+        "score": 0.5199,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000029_e55698b2a9f8",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm n\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ thêm 70% mức đóng bảo hiểm y tế đối với nạn nhân bom mìn vật nổ sau chiến tranh."
+      },
+      {
+        "rank": 10,
+        "score": 0.5163,
+        "chunk_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb_000033_27df4a3de463",
+        "doc_id": "a58d0900-6ae3-11f1-9463-4ba9a7c0cbbb",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của nghị quyết số 19/2025/NQ-HĐND ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm r\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 3 Nghị quyết số 19/2025/NQ-HĐND ngày ngày 09 tháng 7 năm 2025 của Hội đồng nhân dân thành phố Hà Nội\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với người được Ủy ban nhân dân thành phố Hà Nội công nhận danh hiệu Nghệ nhân Hà Nội không thuộc đối tượng tham gia bảo hiểm y tế bắt buộc và chưa có thẻ bảo hiểm y tế.”."
+      }
+    ]
+  },
+  {
     "step": 4,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 4932,
-    "reasoning": "Đã tìm thấy văn bản Nghị quyết 17/2026/NQ-HĐND (doc_id a58d0900) chứa các điều khoản hỗ trợ 100% bảo hiểm y tế cho các nhóm cụ thể. Kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ (affected_by rỗng). Cần xác định chính xác các nhóm đối tượng được liệt kê trong văn bản này và kiểm tra tình trạng hiệu lực tại 2026-07-01."
+    "llm_ms": 8295,
+    "reasoning": "Đã tìm thấy đủ các điều khoản trong Nghị quyết 17/2026/NQ-HĐND (còn hiệu lực tại 2026-07-01) hỗ trợ 100%: hội viên hội cựu chiến binh, cựu quân nhân tham gia Câu lạc bộ; người dân xã Minh Châu; cơ sở từ thiện, tôn giáo. Không cần thêm bước."
   }
 ]

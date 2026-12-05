@@ -1,6 +1,6 @@
 """Test agent 6: Temporal Validity Engine Agent (không LLM, hàm thuần). Chạy cô lập trên đầu vào chuẩn.
 
-Chạy:  cd backend && uv run python scripts/agents/test_temporal_validity_engine.py
+Chạy:  cd backend && ../.venv/Scripts/python.exe scripts/agents/test_temporal_validity_engine.py
 Ngày hết hiệu lực là ngày cuối còn hiệu lực.
 Cấu hình từ .env: TEST_LIMIT.
 Tập test: dataset/agent-tests/temporal_validity_engine.jsonl (200 ca, 4 tầng độ khó x 50: de/vua/kho/rat_kho).

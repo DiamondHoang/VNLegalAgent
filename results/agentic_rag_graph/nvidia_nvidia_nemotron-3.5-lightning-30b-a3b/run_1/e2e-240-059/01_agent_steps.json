@@ -2,195 +2,211 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản luật liên quan đến người đại diện pháp lý của ngân hàng thương mại, tìm kiếm theo từ khóa 'người đại diện pháp lý' hoặc 'ngân hàng thương mại' trong bảng documents.",
-    "llm_ms": 1250,
-    "tool_ms": 38,
+    "reasoning": "Tìm các văn bản quy định về người đại diện pháp luật của ngân hàng thương mại, bắt đầu bằng tìm theo từ khóa 'người đại diện pháp luật' hoặc 'chức danh đại diện' trong bảng documents.",
+    "llm_ms": 19303,
+    "tool_ms": 20,
+    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%người đại diện%' OR title ILIKE '%chức danh%' OR content_text ILIKE '%người đại diện%' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-12-18.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Người đại diện theo pháp luật của ngân hàng thương mại thành viên phải giữ chức danh nào và có yêu cầu gì về cư trú?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về người đại diện.",
+    "llm_ms": 3758,
+    "tool_ms": 30,
     "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%người đại diện%' OR title ILIKE '%ngân hàng%' OR so_ky_hieu ILIKE '%ngân hàng%' LIMIT 20;",
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.title ILIKE '%người đại diện%' OR d.title ILIKE '%chức danh%' OR c.content_text ILIKE '%người đại diện%' LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
     "observation": [
       {
-        "id": "80d45520-5f1f-11f1-950e-19ff0a15b96f",
-        "title": "Nghị quyết số 11/2026/NQ-CP Về chi phí tiền lương Ngân hàng thương mại trách nhiệm hữu hạn một thành viên Xây dựng Việt Nam, Ngân hàng thương mại trách nhiệm hữu hạn một thành viên Dầu khí toàn cầu và Ngân hàng thương mại trách nhiệm hữu hạn một thành viên Đại dương đã chi trả cho cán bộ, nhân viên, người lao động phát sinh trước thời điểm chuyển giao bắt buộc",
-        "so_ky_hieu": "11/2026/NQ-CP",
-        "ngay_co_hieu_luc": "2026-03-19",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "7c61efd0-5e6f-11f1-9238-47ade1790244",
-        "title": "Nghị quyết 24/2026/NQ-CP Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính, điều kiện kinh doanh lĩnh vực quốc phòng, nội vụ, tài chính, xây dựng, ngoại giao, tư pháp, ngân hàng",
-        "so_ky_hieu": "24/2026/NQ-CP",
-        "ngay_co_hieu_luc": "2026-04-29",
-        "ngay_het_hieu_luc": "2027-03-01",
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "74c23860-a74a-11f1-a546-67d36636a41a",
-        "title": "Nghị quyết số 31/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 87/2025/NQ-HĐND ngày 14 tháng 11 năm 2025 của Hội đồng nhân dân tỉnh quy định chính sách tín dụng ưu đãi thông qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Quảng Ninh, giai đoạn 2026 - 2030",
-        "so_ky_hieu": "31/2026/NQ-HĐND",
-        "ngay_co_hieu_luc": "2026-09-05",
-        "ngay_het_hieu_luc": "2030-12-31",
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "d05e3f70-9ba6-11f1-9af4-ffef0852f2b6",
-        "title": "Nghị quyết số 18/2026/NQ-HĐND Quy định về cơ chế, chính sách cho vay hộ nghèo và các đối tượng chính sách khác từ nguồn ngân sách địa phương ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội trên địa bàn tỉnh Khánh Hòa",
-        "so_ky_hieu": "18/2026/NQ-HĐND",
-        "ngay_co_hieu_luc": "2026-07-19",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "480690b0-767f-11f1-9a30-6718e91a895d",
-        "title": "Nghị quyết số 19/2026/NQ-HĐND Ban hành Quy định mức vay, thời hạn, lãi suất cho vay và xử lý rủi ro trong sử dụng nguồn vốn ủy thác qua Ngân hàng Chính sách xã hội trên địa bàn tỉnh Vĩnh Long",
-        "so_ky_hieu": "19/2026/NQ-HĐND",
-        "ngay_co_hieu_luc": "2026-07-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "8933d970-a768-11f1-97ec-8dc14821a4e3",
-        "title": "Quyết định số 78/2026/QĐ-UBND Ban hành Quy chế quản lý và sử dụng nguồn vốn ngân sách địa phương ủy thác qua chi nhánh Ngân hàng Chính sách xã hội tỉnh để cho vay đối với người nghèo và các đối tượng chính sách khác trên địa bàn tỉnh Quảng Trị",
-        "so_ky_hieu": "78/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-28",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "6edfd510-a1c8-11f1-985e-1b4b65bb26dd",
-        "title": "Quyết định số 176/2026/QĐ-CTUBND Quy định nội dung và mức chi cho công tác chỉ đạo, quản lý, tổng hợp, kiểm tra, giám sát, khen thưởng của Ban đại diện Hội đồng quản trị Ngân hàng Chính sách xã hội tỉnh, các sở ngành, đơn vị liên quan đến hoạt động cho vay bằng nguồn vốn ủy thác từ ngân sách địa phương trên địa bàn tỉnh Cà Mau",
-        "so_ky_hieu": "176/2026/QĐ-CTUBND",
-        "ngay_co_hieu_luc": "2026-08-31",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "82195990-8732-11f1-a72a-13cce3ddb121",
-        "title": "Thông tư số 106/2026/TT-BTC Về đăng ký hoạt động của Ngân hàng Chính sách xã hội",
-        "so_ky_hieu": "106/2026/TT-BTC",
-        "ngay_co_hieu_luc": "2026-07-22",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "420f79a0-8706-11f1-98cc-4f91ef2e45f8",
-        "title": "Thông tư số 37/2026/TT-NHNN Sửa đổi, bổ sung một số điều của Thông tư số 04/2025/TT-NHNN ngày 15 tháng 5 năm 2025 quy định thời hạn lưu trữ hồ sơ, tài liệu ngành Ngân hàng",
-        "so_ky_hieu": "37/2026/TT-NHNN",
-        "ngay_co_hieu_luc": "2026-07-19",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "d35ac6b0-96fd-11f1-8653-7f716ce825da",
-        "title": "Nghị định số 316/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 135/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ về chế độ tài chính đối với tổ chức tín dụng, chi nhánh ngân hàng nước ngoài và giám sát tài chính, đánh giá hiệu quả đầu tư vốn nhà nước tại tổ chức tín dụng do Nhà nước nắm giữ 100% vốn điều lệ và tổ chức tín dụng có vốn nhà nước",
-        "so_ky_hieu": "316/2026/NĐ-CP",
-        "ngay_co_hieu_luc": "2026-10-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "67d758c0-6937-11f1-a969-633cb7f759df",
-        "title": "Nghị định số 157/2026/NĐ-CP Về thanh toán, quyết toán vốn ngân sách nhà nước để cấp bù lãi suất cho các ngân hàng thương mại thực hiện các chính sách tín dụng ưu đãi của Nhà nước",
-        "so_ky_hieu": "157/2026/NĐ-CP",
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
         "ngay_co_hieu_luc": "2026-07-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "cc6d35b0-688e-11f1-aa58-3bd4afd32897",
-        "title": "Nghị định số 187/2026/NĐ-CP Quy định chi tiết một số điều của Luật Phục hồi, phá sản về việc thay đổi người đại diện theo pháp luật của doanh nghiệp có vốn nhà nước sau khi Tòa án thụ lý đơn yêu cầu áp dụng thủ tục phục hồi; hoạt động và giám sát hoạt động của doanh nghiệp, hợp tác xã sau khi có quyết định mở thủ tục phá sản",
-        "so_ky_hieu": "187/2026/NĐ-CP",
-        "ngay_co_hieu_luc": "2026-05-27",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "60a7a510-62dd-11f1-9fdf-21aab439a894",
-        "title": "Nghị định 198/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 26/2025/NĐ-CP ngày 24 tháng 02 năm 2025 của Chính phủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ngân hàng Nhà nước Việt Nam",
-        "so_ky_hieu": "198/2026/NĐ-CP",
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
         "ngay_co_hieu_luc": "2026-07-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "185119",
-        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
-        "so_ky_hieu": "329/2025/NĐ-CP",
-        "ngay_co_hieu_luc": "2025-12-18",
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "187101",
-        "title": "NGHỊ ĐỊNH SỐ 340/2025/NĐ-CP QUY ĐỊNH VỀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC TIỀN TỆ VÀ NGÂN HÀNG",
-        "so_ky_hieu": "340/2025/NĐ-CP",
-        "ngay_co_hieu_luc": "2026-02-09",
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "186284",
-        "title": "Nghị định số 05/2026/NĐ-CP Về tổ chức và hoạt động của Thanh tra ngành Ngân hàng",
-        "so_ky_hieu": "05/2026/NĐ-CP",
-        "ngay_co_hieu_luc": "2026-01-15",
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "187314",
-        "title": "NGHỊ ĐỊNH SỐ 06/2026/NĐ-CP QUY ĐỊNH VỀ TỔ CHỨC VÀ HOẠT ĐỘNG CỦA NGÂN HÀNG CHÍNH SÁCH XÃ HỘI",
-        "so_ky_hieu": "06/2026/NĐ-CP",
-        "ngay_co_hieu_luc": "2026-01-10",
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "183988",
-        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
-        "so_ky_hieu": "248/2025/NĐ-CP",
-        "ngay_co_hieu_luc": "2025-09-15",
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
         "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần"
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "912b48d0-9209-11f1-8c9e-677dd22ad33c",
-        "title": "Thông tư số 39/2026/TT-NHNN Sửa đổi, bổ sung một số điều của Thông tư số 16/2014/TT-NHNN hướng dẫn sử dụng tài khoản ngoại tệ, tài khoản đồng Việt Nam của người cư trú, người không cư trú tại ngân hàng được phép",
-        "so_ky_hieu": "39/2026/TT-NHNN",
-        "ngay_co_hieu_luc": "2026-09-19",
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
         "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "d9af3da0-a11d-11f1-b0a5-77c3f6546658",
-        "title": "Thông tư số 42/2026/TT-NHNN Sửa đổi, bổ sung một số điều của Thông tư số 03/2020/TT-NHNN quy định về tiêu huỷ tiền của Ngân hàng Nhà nước Việt Nam",
-        "so_ky_hieu": "42/2026/TT-NHNN",
-        "ngay_co_hieu_luc": "2026-10-10",
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
         "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0053b230-85a1-11f1-8743-b9c38a741166",
+        "title": "Quyết định số 96/2026/QĐ-UBND Ban hành Quy định tiêu chuẩn chức danh viên chức quản lý trong đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Quảng Ngãi",
+        "so_ky_hieu": "96/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
       }
-    ],
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-12-18.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Người đại diện theo pháp luật của ngân hàng thương mại thành viên phải giữ chức danh nào và có yêu cầu gì về cư trú?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+    ]
   },
   {
-    "step": 2,
+    "step": 3,
     "action": "semantic_search",
-    "reasoning": "Tìm hiểu về điều khoản về người đại diện theo pháp luật và yêu cầu cư trú cho ngân hàng thương mại",
-    "llm_ms": 928,
-    "tool_ms": 1579,
+    "reasoning": "Tìm các văn bản liên quan đến 'người đại diện pháp luật ngân hàng' và 'yêu cầu cư trú' trong nội dung chunks để xác định chức danh và yêu cầu pháp lý.",
+    "llm_ms": 25972,
+    "tool_ms": 375,
     "error": null,
     "args": {
       "sql": null,
-      "query": "người đại diện theo pháp luật ngân hàng thương mại cư trú",
+      "query": "người đại diện pháp luật ngân hàng thương mại chức danh cư trú",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.7583,
+        "score": 0.7305,
         "chunk_id": "185119_000042_86cc5b042807",
         "doc_id": "185119",
         "so_ky_hieu": "329/2025/NĐ-CP",
@@ -202,7 +218,7 @@
       },
       {
         "rank": 2,
-        "score": 0.7019,
+        "score": 0.6715,
         "chunk_id": "185119_000041_dc5cefb3dd18",
         "doc_id": "185119",
         "so_ky_hieu": "329/2025/NĐ-CP",
@@ -214,43 +230,7 @@
       },
       {
         "rank": 3,
-        "score": 0.6775,
-        "chunk_id": "185119_000043_d75b2c564b09",
-        "doc_id": "185119",
-        "so_ky_hieu": "329/2025/NĐ-CP",
-        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Người đại diện theo pháp luật của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Ngân hàng thương mại thành viên phải thông báo cho Cơ quan điều hành tại thành phố về người đại diện theo pháp luật của ngân hàng thương mại thành viên trong thời hạn 10 ngày kể từ ngày bổ nhiệm chức danh đảm nhiệm người đại diện theo pháp luật theo quy định tại Điều lệ của ngân hàng thương mại thành viên hoặc thay đổi người đại diện theo pháp luật hoặc thay đổi thông tin của người đại diện theo pháp luật. Cơ quan điều hành tại thành phố cập nhật vào Hệ thống đăng ký và công nhận thành viên."
-      },
-      {
-        "rank": 4,
-        "score": 0.6588,
-        "chunk_id": "185119_000236_6c4b76c95ff6",
-        "doc_id": "185119",
-        "so_ky_hieu": "329/2025/NĐ-CP",
-        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Tiêu chuẩn, điều kiện đối với người quản lý, người điều hành và một số chức danh khác của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
-        "text": "Trưởng Ban kiểm soát phải cư trú tại Việt Nam trong thời gian đương nhiệm."
-      },
-      {
-        "rank": 5,
-        "score": 0.658,
-        "chunk_id": "185119_000167_1360ff013958",
-        "doc_id": "185119",
-        "so_ky_hieu": "329/2025/NĐ-CP",
-        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 23\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quyền, nghĩa vụ của chủ sở hữu của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
-        "text": "Bổ nhiệm người đại diện theo ủy quyền với nhiệm kỳ không quá 05 năm để thực hiện quyền, nghĩa vụ của chủ sở hữu theo quy định của Nghị định này. Người đại diện theo ủy quyền phải có đủ các tiêu chuẩn, điều kiện quy định tại Điều 30 Nghị định này;"
-      },
-      {
-        "rank": 6,
-        "score": 0.6545,
+        "score": 0.6646,
         "chunk_id": "185119_000241_6c7a4e015dff",
         "doc_id": "185119",
         "so_ky_hieu": "329/2025/NĐ-CP",
@@ -261,20 +241,8 @@
         "text": "Cư trú tại Việt Nam trong thời gian đương nhiệm."
       },
       {
-        "rank": 7,
-        "score": 0.6515,
-        "chunk_id": "185119_000219_9f30e8f3ecf6",
-        "doc_id": "185119",
-        "so_ky_hieu": "329/2025/NĐ-CP",
-        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm i\"}}, \"tiêu_đề\": \"Điều lệ của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
-        "text": "Người đại diện theo pháp luật;"
-      },
-      {
-        "rank": 8,
-        "score": 0.651,
+        "rank": 4,
+        "score": 0.6603,
         "chunk_id": "185119_000245_d3016a238a9e",
         "doc_id": "185119",
         "so_ky_hieu": "329/2025/NĐ-CP",
@@ -285,37 +253,85 @@
         "text": "Cư trú tại Việt Nam trong thời gian đương nhiệm;"
       },
       {
-        "rank": 9,
-        "score": 0.6226,
-        "chunk_id": "185599_000043_aa83a7300fac",
-        "doc_id": "185599",
-        "so_ky_hieu": "61/2025/TT-NHNN",
-        "title": "Thông tư số 61/2025/TT-NHNN Quy định về mạng lưới hoạt động của ngân hàng thương mại",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nguyên tắc lập, gửi và trả hồ sơ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Các văn bản của ngân hàng thương mại gửi Ngân hàng Nhà nước Việt Nam (sau đây gọi tắt là Ngân hàng Nhà nước), Ngân hàng Nhà nước chi nhánh Khu vực theo quy định tại Thông tư này phải do người đại diện theo pháp luật hoặc người được người đại diện theo pháp luật của ngân hàng thương mại ủy quyền ký. Người đại diện theo pháp luật ủy quyền cho người khác phải bằng văn bản ủy quyền được lập phù hợp với quy định của pháp luật."
-      },
-      {
-        "rank": 10,
-        "score": 0.6204,
-        "chunk_id": "185119_000138_feb42e496d0d",
+        "rank": 5,
+        "score": 0.6577,
+        "chunk_id": "185119_000043_d75b2c564b09",
         "doc_id": "185119",
         "so_ky_hieu": "329/2025/NĐ-CP",
         "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Công bố thông tin về khai trương hoạt động\"}, \"tiêu_đề\": \"GIẤY PHÉP CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
-        "text": "Người đại diện theo pháp luật của ngân hàng thương mại thành viên, Tổng giám đốc (Giám đốc) chi nhánh ngân hàng nước ngoài thành viên."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Người đại diện theo pháp luật của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Ngân hàng thương mại thành viên phải thông báo cho Cơ quan điều hành tại thành phố về người đại diện theo pháp luật của ngân hàng thương mại thành viên trong thời hạn 10 ngày kể từ ngày bổ nhiệm chức danh đảm nhiệm người đại diện theo pháp luật theo quy định tại Điều lệ của ngân hàng thương mại thành viên hoặc thay đổi người đại diện theo pháp luật hoặc thay đổi thông tin của người đại diện theo pháp luật. Cơ quan điều hành tại thành phố cập nhật vào Hệ thống đăng ký và công nhận thành viên."
+      },
+      {
+        "rank": 6,
+        "score": 0.6571,
+        "chunk_id": "185119_000236_6c4b76c95ff6",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Tiêu chuẩn, điều kiện đối với người quản lý, người điều hành và một số chức danh khác của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
+        "text": "Trưởng Ban kiểm soát phải cư trú tại Việt Nam trong thời gian đương nhiệm."
+      },
+      {
+        "rank": 7,
+        "score": 0.6461,
+        "chunk_id": "185119_000167_1360ff013958",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 23\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quyền, nghĩa vụ của chủ sở hữu của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
+        "text": "Bổ nhiệm người đại diện theo ủy quyền với nhiệm kỳ không quá 05 năm để thực hiện quyền, nghĩa vụ của chủ sở hữu theo quy định của Nghị định này. Người đại diện theo ủy quyền phải có đủ các tiêu chuẩn, điều kiện quy định tại Điều 30 Nghị định này;"
+      },
+      {
+        "rank": 8,
+        "score": 0.632,
+        "chunk_id": "185119_000219_9f30e8f3ecf6",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm i\"}}, \"tiêu_đề\": \"Điều lệ của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
+        "text": "Người đại diện theo pháp luật;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6126,
+        "chunk_id": "185119_000247_e250961b9cf6",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Tiêu chuẩn, điều kiện đối với người quản lý, người điều hành và một số chức danh khác của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
+        "text": "Tiêu chuẩn, điều kiện đối với những người dự kiến được bổ nhiệm làm thành viên Hội đồng thành viên; thành viên Ban kiểm soát; Tổng giám đốc (Giám đốc); Phó Tổng giám đốc (Phó giám đốc), Kế toán trưởng và các chức danh tương đương theo quy định tại Điều lệ của ngân hàng thương mại thành viên mà chưa có thời gian công tác tại Việt Nam không bao gồm quy định về những trường hợp không được đảm nhiệm chức vụ quy định tại điểm a, điểm b, điểm c, điểm d, điểm e khoản 1, khoản 2 Điều 33 Nghị định này."
+      },
+      {
+        "rank": 10,
+        "score": 0.6123,
+        "chunk_id": "185119_000025_b2caaa4586b0",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 15\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người điều hành ngân hàng thương mại thành viên bao gồm Tổng giám đốc (Giám đốc), Phó Tổng giám đốc (Phó giám đốc), Kế toán trưởng và các chức danh tương đương theo quy định tại Điều lệ của ngân hàng thương mại thành viên."
       }
     ]
   },
   {
-    "step": 3,
+    "step": 4,
     "action": "get_relationships",
-    "reasoning": "Tìm thấy Nghị định 329/2025/NĐ-CP (doc_id: 185119) chứa nội dung về người đại diện theo pháp luật ngân hàng thương mại. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2025-12-18 hay không.",
-    "llm_ms": 4444,
-    "tool_ms": 105,
+    "reasoning": "Tìm thấy văn bản 329/2025/NĐ-CP chứa nội dung về người đại diện theo pháp luật ngân hàng thương mại. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2025-12-18 hay không.",
+    "llm_ms": 3780,
+    "tool_ms": 153,
     "error": null,
     "args": {
       "sql": null,
@@ -337,11 +353,148 @@
     ]
   },
   {
-    "step": 4,
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm các điều khoản khác trong cùng một văn bản (329/2025/NĐ-CP) để bổ sung thông tin về chức danh và yêu cầu cư trú cho người đại diện theo pháp luật của ngân hàng thương mại thành viên.",
+    "llm_ms": 59494,
+    "tool_ms": 307,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "người đại diện pháp luật ngân hàng thương mại chức danh",
+      "doc_ids": [
+        "185119"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7309,
+        "chunk_id": "185119_000041_dc5cefb3dd18",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Người đại diện theo pháp luật của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người đại diện theo pháp luật của ngân hàng thương mại thành viên được quy định tại Điều lệ và phải là Chủ tịch Hội đồng thành viên hoặc Tổng giám đốc (Giám đốc)."
+      },
+      {
+        "rank": 2,
+        "score": 0.7043,
+        "chunk_id": "185119_000043_d75b2c564b09",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Người đại diện theo pháp luật của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Ngân hàng thương mại thành viên phải thông báo cho Cơ quan điều hành tại thành phố về người đại diện theo pháp luật của ngân hàng thương mại thành viên trong thời hạn 10 ngày kể từ ngày bổ nhiệm chức danh đảm nhiệm người đại diện theo pháp luật theo quy định tại Điều lệ của ngân hàng thương mại thành viên hoặc thay đổi người đại diện theo pháp luật hoặc thay đổi thông tin của người đại diện theo pháp luật. Cơ quan điều hành tại thành phố cập nhật vào Hệ thống đăng ký và công nhận thành viên."
+      },
+      {
+        "rank": 3,
+        "score": 0.7029,
+        "chunk_id": "185119_000042_86cc5b042807",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Người đại diện theo pháp luật của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người đại diện theo pháp luật của ngân hàng thương mại thành viên phải cư trú tại Việt Nam, trường hợp vắng mặt ở Việt Nam phải ủy quyền bằng văn bản cho người khác là người quản lý, người điều hành ngân hàng thương mại thành viên đang cư trú tại Việt Nam để thực hiện quyền, nghĩa vụ của người đại diện theo pháp luật của ngân hàng thương mại thành viên."
+      },
+      {
+        "rank": 4,
+        "score": 0.6825,
+        "chunk_id": "185119_000219_9f30e8f3ecf6",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm i\"}}, \"tiêu_đề\": \"Điều lệ của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
+        "text": "Người đại diện theo pháp luật;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6763,
+        "chunk_id": "185119_000167_1360ff013958",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 23\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quyền, nghĩa vụ của chủ sở hữu của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
+        "text": "Bổ nhiệm người đại diện theo ủy quyền với nhiệm kỳ không quá 05 năm để thực hiện quyền, nghĩa vụ của chủ sở hữu theo quy định của Nghị định này. Người đại diện theo ủy quyền phải có đủ các tiêu chuẩn, điều kiện quy định tại Điều 30 Nghị định này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.663,
+        "chunk_id": "185119_000025_b2caaa4586b0",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 15\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người điều hành ngân hàng thương mại thành viên bao gồm Tổng giám đốc (Giám đốc), Phó Tổng giám đốc (Phó giám đốc), Kế toán trưởng và các chức danh tương đương theo quy định tại Điều lệ của ngân hàng thương mại thành viên."
+      },
+      {
+        "rank": 7,
+        "score": 0.6622,
+        "chunk_id": "185119_000247_e250961b9cf6",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Tiêu chuẩn, điều kiện đối với người quản lý, người điều hành và một số chức danh khác của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
+        "text": "Tiêu chuẩn, điều kiện đối với những người dự kiến được bổ nhiệm làm thành viên Hội đồng thành viên; thành viên Ban kiểm soát; Tổng giám đốc (Giám đốc); Phó Tổng giám đốc (Phó giám đốc), Kế toán trưởng và các chức danh tương đương theo quy định tại Điều lệ của ngân hàng thương mại thành viên mà chưa có thời gian công tác tại Việt Nam không bao gồm quy định về những trường hợp không được đảm nhiệm chức vụ quy định tại điểm a, điểm b, điểm c, điểm d, điểm e khoản 1, khoản 2 Điều 33 Nghị định này."
+      },
+      {
+        "rank": 8,
+        "score": 0.6522,
+        "chunk_id": "185119_000026_62fcb7107f58",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 16\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Người quản lý ngân hàng thương mại thành viên bao gồm Chủ tịch, thành viên khác của Hội đồng thành viên; Tổng giám đốc (Giám đốc) và các chức danh quản lý khác theo quy định tại Điều lệ của ngân hàng thương mại thành viên."
+      },
+      {
+        "rank": 9,
+        "score": 0.6521,
+        "chunk_id": "185119_000191_cf5128d5c9fa",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hội đồng thành viên và cơ cấu Hội đồng thành viên của ngân hàng thương mại thành viên\"}, \"tiêu_đề\": \"NGÂN HÀNG THƯƠNG MẠI THÀNH VIÊN\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TỔ CHỨC, QUẢN TRỊ, ĐIỀU HÀNH CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
+        "text": "Hội đồng thành viên gồm tất cả người đại diện theo ủy quyền của chủ sở hữu, nhân danh chủ sở hữu tổ chức thực hiện quyền, nghĩa vụ của chủ sở hữu; nhân danh ngân hàng thương mại thành viên thực hiện quyền, nghĩa vụ của ngân hàng thương mại thành viên; chịu trách nhiệm trước chủ sở hữu trong việc thực hiện nhiệm vụ, quyền hạn của mình theo quy định của Nghị định này và Điều lệ của ngân hàng thương mại thành viên."
+      },
+      {
+        "rank": 10,
+        "score": 0.6504,
+        "chunk_id": "185119_000138_feb42e496d0d",
+        "doc_id": "185119",
+        "so_ky_hieu": "329/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 329/2025/NĐ-CP VỀ CẤP PHÉP THÀNH LẬP VÀ HOẠT ĐỘNG NGÂN HÀNG, QUẢN LÝ NGOẠI HỐI, PHÒNG CHỐNG RỬA TIỀN, CHỐNG TÀI TRỢ KHỦNG BỐ, CHỐNG TÀI TRỢ PHỔ BIẾN VŨ KHÍ HỦY DIỆT HÀNG LOẠT TẠI TRUNG TÂM TÀI CHÍNH QUỐC TẾ TẠI VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Công bố thông tin về khai trương hoạt động\"}, \"tiêu_đề\": \"GIẤY PHÉP CỦA NGÂN HÀNG THÀNH VIÊN\"}}",
+        "text": "Người đại diện theo pháp luật của ngân hàng thương mại thành viên, Tổng giám đốc (Giám đốc) chi nhánh ngân hàng nước ngoài thành viên."
+      }
+    ]
+  },
+  {
+    "step": 6,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 2666,
-    "reasoning": "Đã tìm thấy đầy đủ thông tin trong Nghị định 329/2025/NĐ-CP: Người đại diện theo pháp luật của ngân hàng thương mại thành viên phải cư trú tại Việt Nam; phải là Chủ tịch Hội đồng thành viên hoặc Tổng giám đốc (Giám đốc); phải cư trú tại Việt Nam trong thời gian đương nhiệm; cơ quan điều hành phải được thông báo trong 10 ngày. Văn bản còn hiệu lực tại ngày 2025-12-18."
+    "llm_ms": 20343,
+    "reasoning": "Đã tìm thấy đủ căn cứ trong Nghị định 329/2025/NĐ-CP: Người đại diện theo pháp luật của ngân hàng thương mại thành viên phải cư trú tại Việt Nam (chunk_id 185119_000042_86cc5b042807); Chức danh là Chủ tịch Hội đồng thành viên hoặc Tổng giám đốc/Giám đốc (chunk_id 185119_000041_dc5cefb3dd18). Văn bản còn hiệu lực tại 2025-12-18 (tinh_trang_hieu_luc: Còn hiệu lực). Không có văn bản sửa đổi/bãi bỏ (get_relationships trả affected_by: [])."
   }
 ]

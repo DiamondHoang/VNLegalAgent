@@ -1,8 +1,4 @@
-"""Bản ghi test và quyết định chọn phương án.
-
-Nguồn chuẩn: `specs/001-legal-qa-multiagent/contracts/test-record.schema.json` và
-`selection-decision.schema.json`.
-"""
+"""Bản ghi test và quyết định chọn phương án."""
 
 from __future__ import annotations
 

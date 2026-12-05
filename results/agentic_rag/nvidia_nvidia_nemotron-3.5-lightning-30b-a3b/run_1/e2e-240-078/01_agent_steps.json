@@ -2,12 +2,12 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản về 'cưỡng chế thi hành quyết định xử phạt vi phạm hành chính' để xác định điều kiện và ngày có hiệu lực tại 2026-01-01.",
-    "llm_ms": 2167,
-    "tool_ms": 48,
+    "reasoning": "Tìm các văn bản về 'cưỡng chế thi hành quyết định xử phạt vi phạm hành chính' trong bảng documents bằng từ khóa so_ky_hieu hoặc title.",
+    "llm_ms": 1643,
+    "tool_ms": 61,
     "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%cưỡng chế%' AND title ILIKE '%quyết định%' AND title ILIKE '%vi phạm hành chính%' AND ngay_co_hieu_luc <= '2026-01-01' AND (ngay_het_hieu_luc IS NULL OR ngay_het_hieu_luc >= '2026-01-01') LIMIT 20;",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%cưỡng chế%' OR so_ky_hieu ILIKE '%cưỡng chế%' LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
@@ -19,6 +19,30 @@
         "ngay_co_hieu_luc": "2026-01-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "23c1c470-89a0-11f1-8a9f-7f277ac84708",
+        "title": "Quyết định số 4490/QĐ-UBND Về việc ban hành Quy chế phối hợp thực hiện công tác bồi thường, hỗ trợ, tái định cư, thu hồi đất và cưỡng chế thực hiện quyết định thu hồi đất để thực hiện dự án vì mục đích quốc phòng, an ninh; phát triển kinh tế - xã hội vì lợi ích quốc gia, công cộng trên địa bàn Thành phố Hồ Chí Minh",
+        "so_ky_hieu": "4490/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "a3269e40-79b3-11f1-9dc6-e72ebebc99aa",
+        "title": "Quyết định số 46/2026/QĐ-UBND Quy định nội dung và mức chi tổ chức thực hiện bồi thường, hỗ trợ, tái định cư và cưỡng chế kiểm đếm, cưỡng chế thu hồi đất khi Nhà nước thu hồi đất trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179192",
+        "title": "Nghị quyết số 12/2025/NQ-HĐND Bãi bỏ Nghị quyết số 84/2023/NQ-HĐND ngày 14/12/2023 của Hội đồng nhân dân thành phố quy định về mức chi đối với một số nội dung chi cho công tác tổ chức thực hiện bồi thường, hỗ trợ, tái định cư và cưỡng chế kiểm đếm, cưỡng chế thu hồi đất khi Nhà nước thu hồi đất trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "12/2025/NQ-HĐND",
+        "ngay_co_hieu_luc": "2025-07-03",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
       }
     ],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Việc cưỡng chế thi hành quyết định xử phạt vi phạm hành chính chỉ được thực hiện khi nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
@@ -26,13 +50,13 @@
   {
     "step": 2,
     "action": "semantic_search",
-    "reasoning": "Tìm nội dung chi tiết trong văn bản đã tìm thấy để xác định điều kiện cưỡng chế",
-    "llm_ms": 1804,
-    "tool_ms": 202,
+    "reasoning": "Tìm các đoạn văn bản (chunk) trong văn bản Nghị định 296/2025/NĐ-CP chứa nội dung về điều kiện/ngày cưỡng chế thi hành quyết định xử phạt.",
+    "llm_ms": 5371,
+    "tool_ms": 527,
     "error": null,
     "args": {
       "sql": null,
-      "query": "cưỡng chế thi hành quyết định xử phạt vi phạm hành chính điều khoản quy định",
+      "query": "cưỡng chế thi hành quyết định xử phạt vi phạm hành chính điều kiện ngày",
       "doc_ids": [
         "187271"
       ]
@@ -40,204 +64,7 @@
     "observation": [
       {
         "rank": 1,
-        "score": 0.7699,
-        "chunk_id": "187271_000001_54bc3139e3f7",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Nghị định này quy định về nguyên tắc, trình tự, thủ tục áp dụng các biện pháp cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định tịch thu tang vật, phương tiện vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả do vi phạm hành chính gây ra trong trường hợp không ra quyết định xử phạt vi phạm hành chính, hoàn trả kinh phí cho cơ quan đã thực hiện biện pháp khắc phục hậu quả trong trường hợp khẩn cấp cần khắc phục ngay hậu quả vi phạm (sau đây gọi chung là cưỡng chế), chi phí cưỡng chế, trách nhiệm thi hành và bảo đảm thi hành quyết định cưỡng chế.\nĐối với việc cưỡng chế thi hành quyết định xử phạt vi phạm hành chính trong lĩnh vực quản lý thuế, trường hợp Luật Quản lý thuế và các Nghị định quy định chi tiết Luật này có quy định về cưỡng chế thi hành quyết định xử phạt thì thực hiện theo các văn bản quy phạm pháp luật đó."
-      },
-      {
-        "rank": 2,
-        "score": 0.7365,
-        "chunk_id": "187271_000025_7f12067aeb3a",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tạm đình chỉ, đình chỉ cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Việc cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả bị tạm đình chỉ thực hiện khi có quyết định tạm đình chỉ việc thi hành quyết định cưỡng chế của người có thẩm quyền theo quy định của pháp luật tố tụng hành chính hoặc người có thẩm quyền giải quyết khiếu nại theo quy định của pháp luật về khiếu nại."
-      },
-      {
-        "rank": 3,
-        "score": 0.7345,
-        "chunk_id": "187271_000000_71e0419c5879",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Căn cứ Luật Tổ chức Chính phủ số 63/2025/QH15;\nCăn cứ Luật Xử lý vi phạm hành chính số 15/2012/QH13 được sửa đổi, bổ sung bởi Luật số 67/2020/QH14 và Luật số 88/2025/QH15;\nTheo đề nghị của Bộ trưởng Bộ Công an;\nChính phủ ban hành Nghị định quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính."
-      },
-      {
-        "rank": 4,
-        "score": 0.7336,
-        "chunk_id": "187271_000004_0ab5ddc5c6f6",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Việc cưỡng chế chỉ được thực hiện khi có quyết định cưỡng chế bằng văn bản của người có thẩm quyền quy định tại Điều 87 Luật Xử lý vi phạm hành chính và Nghị định quy định chi tiết Luật Xử lý vi phạm hành chính về thẩm quyền xử phạt vi phạm hành chính và các Nghị định quy định về xử phạt vi phạm hành chính trong các lĩnh vực quản lý nhà nước. Người có thẩm quyền ra quyết định cưỡng chế có trách nhiệm ban hành quyết định cưỡng chế trên cơ sở theo dõi, đôn đốc hoặc đề xuất của người có thẩm quyền xử phạt."
-      },
-      {
-        "rank": 5,
-        "score": 0.7268,
-        "chunk_id": "187271_000187_2ca04f4ff7e7",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 46\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cưỡng chế đối với cá nhân, tổ chức vừa bị áp dụng các hình thức xử phạt vừa bị áp dụng một hoặc nhiều biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
-        "text": "Biện pháp cưỡng chế xử phạt vi phạm hành chính;"
-      },
-      {
-        "rank": 6,
-        "score": 0.7254,
-        "chunk_id": "187271_000186_90d5a51a9819",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 46\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Cưỡng chế đối với cá nhân, tổ chức vừa bị áp dụng các hình thức xử phạt vừa bị áp dụng một hoặc nhiều biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
-        "text": "Trường hợp cá nhân, tổ chức bị xử phạt vi phạm hành chính chỉ chấp hành các hình thức xử phạt mà không chấp hành biện pháp khắc phục hậu quả hoặc chỉ chấp hành biện pháp khắc phục hậu quả mà không chấp hành quyết định xử phạt vi phạm hành chính thì người có thẩm quyền ra quyết định cưỡng chế áp dụng biện pháp cưỡng chế quy định tại Mục 1, 2, 3, 4 Chương II hoặc Mục 5 Chương II Nghị định này đối với cá nhân, tổ chức đó. Các biện pháp cưỡng chế cụ thể bao gồm:"
-      },
-      {
-        "rank": 7,
-        "score": 0.7235,
-        "chunk_id": "187271_000222_78c150273ff3",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 55\", \"tiêu_đề\": \"Điều khoản chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
-        "text": "Đối với quyết định cưỡng chế đã được ban hành hoặc đã được thi hành xong trước thời điểm Nghị định này có hiệu lực thi hành, mà cá nhân, tổ chức bị cưỡng chế còn khiếu nại, thì áp dụng quy định của Luật Xử lý vi phạm hành chính, Nghị định số 166/2013/NĐ-CP ngày 12 tháng 11 năm 2013 của Chính phủ quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính."
-      },
-      {
-        "rank": 8,
-        "score": 0.7151,
-        "chunk_id": "187271_000157_7e73afb63d40",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 5\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Tổ chức thi hành cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"BUỘC THỰC HIỆN BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
-        "text": "Trường hợp cá nhân, tổ chức phải thi hành quyết định cưỡng chế buộc nộp lại số lợi bất hợp pháp có được do thực hiện vi phạm hành chính hoặc buộc nộp lại số tiền bằng trị giá tang vật, phương tiện vi phạm hành chính đã bị tiêu thụ, tẩu tán, tiêu hủy trái quy định của pháp luật mà người bị áp dụng biện pháp cưỡng chế chưa thực hiện được ngay thì người có thẩm quyền ra quyết định cưỡng chế áp dụng một trong các biện pháp cưỡng chế quy định tại điểm a, b và c khoản 2 Điều 86 Luật Xử lý vi phạm hành chính."
-      },
-      {
-        "rank": 9,
-        "score": 0.7123,
-        "chunk_id": "187271_000005_56474a6f9cb0",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nguyên tắc áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Người có thẩm quyền ra quyết định cưỡng chế quyết định áp dụng một hoặc nhiều biện pháp cưỡng chế quy định tại khoản 2 Điều 86 Luật Xử lý vi phạm hành chính nếu việc áp dụng một biện pháp cưỡng chế không đủ để bảo đảm thi hành quyết định cưỡng chế. Việc quyết định áp dụng biện pháp cưỡng chế cụ thể phải căn cứ vào nội dung, tính chất, mức độ, điều kiện thi hành quyết định cưỡng chế và tình hình thực tế ở địa phương."
-      },
-      {
-        "rank": 10,
-        "score": 0.7118,
-        "chunk_id": "187271_000191_b5ab5abbb887",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
-        "text": "Trường hợp đã tiến hành xác minh mà có căn cứ xác định chưa có điều kiện cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả thì người có thẩm quyền ra quyết định cưỡng chế ban hành quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt vi phạm hành chính khi thuộc một trong các trường hợp sau đây:"
-      }
-    ]
-  },
-  {
-    "step": 3,
-    "action": "keyword_search",
-    "reasoning": "",
-    "llm_ms": 651,
-    "tool_ms": 58,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "cưỡng chế thi hành quyết định xử phạt vi phạm hành chính điều kiện bắt buộc",
-      "doc_ids": [
-        "187271"
-      ]
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 45.1886,
-        "chunk_id": "187271_000191_b5ab5abbb887",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
-        "text": "Trường hợp đã tiến hành xác minh mà có căn cứ xác định chưa có điều kiện cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả thì người có thẩm quyền ra quyết định cưỡng chế ban hành quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt vi phạm hành chính khi thuộc một trong các trường hợp sau đây:"
-      },
-      {
-        "rank": 2,
-        "score": 40.2234,
-        "chunk_id": "187271_000001_54bc3139e3f7",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Nghị định này quy định về nguyên tắc, trình tự, thủ tục áp dụng các biện pháp cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định tịch thu tang vật, phương tiện vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả do vi phạm hành chính gây ra trong trường hợp không ra quyết định xử phạt vi phạm hành chính, hoàn trả kinh phí cho cơ quan đã thực hiện biện pháp khắc phục hậu quả trong trường hợp khẩn cấp cần khắc phục ngay hậu quả vi phạm (sau đây gọi chung là cưỡng chế), chi phí cưỡng chế, trách nhiệm thi hành và bảo đảm thi hành quyết định cưỡng chế.\nĐối với việc cưỡng chế thi hành quyết định xử phạt vi phạm hành chính trong lĩnh vực quản lý thuế, trường hợp Luật Quản lý thuế và các Nghị định quy định chi tiết Luật này có quy định về cưỡng chế thi hành quyết định xử phạt thì thực hiện theo các văn bản quy phạm pháp luật đó."
-      },
-      {
-        "rank": 3,
-        "score": 39.7127,
-        "chunk_id": "187271_000059_94ba9a4e54d4",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quyết định cưỡng chế khấu trừ tiền từ tài khoản, tiền gửi\"}, \"tiêu_đề\": \"KHẤU TRỪ TIỀN TỪ TÀI KHOẢN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
-        "text": "Sau khi ban hành quyết định cưỡng chế, trong trường hợp cần thiết, người có thẩm quyền ra quyết định cưỡng chế xác minh thông tin về điều kiện thi hành quyết định xử phạt vi phạm hành chính của cá nhân, tổ chức bị áp dụng biện pháp cưỡng chế, thực hiện theo quy định tại khoản 2, khoản 3 Điều 16 Nghị định này."
-      },
-      {
-        "rank": 4,
-        "score": 39.6433,
-        "chunk_id": "187271_000026_b68f974755d0",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tạm đình chỉ, đình chỉ cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Người có thẩm quyền ra quyết định cưỡng chế phải ra quyết định đình chỉ cưỡng chế thi hành quyết định xử phạt vi phạm hành chính trong trường hợp sau đây:"
-      },
-      {
-        "rank": 5,
-        "score": 38.9133,
-        "chunk_id": "187271_000004_0ab5ddc5c6f6",
-        "doc_id": "187271",
-        "so_ky_hieu": "296/2025/NĐ-CP",
-        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Việc cưỡng chế chỉ được thực hiện khi có quyết định cưỡng chế bằng văn bản của người có thẩm quyền quy định tại Điều 87 Luật Xử lý vi phạm hành chính và Nghị định quy định chi tiết Luật Xử lý vi phạm hành chính về thẩm quyền xử phạt vi phạm hành chính và các Nghị định quy định về xử phạt vi phạm hành chính trong các lĩnh vực quản lý nhà nước. Người có thẩm quyền ra quyết định cưỡng chế có trách nhiệm ban hành quyết định cưỡng chế trên cơ sở theo dõi, đôn đốc hoặc đề xuất của người có thẩm quyền xử phạt."
-      },
-      {
-        "rank": 6,
-        "score": 38.8167,
+        "score": 0.7055,
         "chunk_id": "187271_000195_b2d510f201c2",
         "doc_id": "187271",
         "so_ky_hieu": "296/2025/NĐ-CP",
@@ -248,20 +75,56 @@
         "text": "Trong thời hạn 15 ngày kể từ ngày ban hành quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt vi phạm hành chính được 06 tháng, người có thẩm quyền ra quyết định cưỡng chế thực hiện xác minh lần thứ nhất. Trong thời hạn 15 ngày, kể từ ngày thực hiện xác minh lần thứ nhất được 06 tháng, người có thẩm quyền ra quyết định cưỡng chế thực hiện xác minh lần thứ hai. Trong thời hạn 15 ngày, kể từ ngày kết thúc xác minh lần thứ hai mà vẫn xác định chưa có điều kiện cưỡng chế thi hành quyết định xử phạt thì người có thẩm quyền ra quyết định cưỡng chế ban hành quyết định chấm dứt việc cưỡng chế."
       },
       {
-        "rank": 7,
-        "score": 38.1378,
-        "chunk_id": "187271_000084_740dd0836291",
+        "rank": 2,
+        "score": 0.6883,
+        "chunk_id": "187271_000000_71e0419c5879",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức Chính phủ số 63/2025/QH15;\nCăn cứ Luật Xử lý vi phạm hành chính số 15/2012/QH13 được sửa đổi, bổ sung bởi Luật số 67/2020/QH14 và Luật số 88/2025/QH15;\nTheo đề nghị của Bộ trưởng Bộ Công an;\nChính phủ ban hành Nghị định quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính."
+      },
+      {
+        "rank": 3,
+        "score": 0.6818,
+        "chunk_id": "187271_000191_b5ab5abbb887",
         "doc_id": "187271",
         "so_ky_hieu": "296/2025/NĐ-CP",
         "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xác minh thông tin về tài sản của đối tượng bị áp dụng biện pháp cưỡng chế kê biên\"}, \"tiêu_đề\": \"KÊ BIÊN TÀI SẢN CÓ GIÁ TRỊ TƯƠNG ỨNG VỚI SỐ TIỀN PHẠT ĐỂ BÁN ĐẤU GIÁ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
-        "text": "Trong thời hạn 05 ngày làm việc, kể từ ngày hết thời hạn thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả do vi phạm hành chính gây ra trong trường hợp không ra quyết định xử phạt vi phạm hành chính hoặc hết thời hạn mà cơ quan nơi người có thẩm quyền xử phạt yêu cầu cá nhân, tổ chức hoàn trả kinh phí đã thực hiện biện pháp khắc phục hậu quả thì người có thẩm quyền ra quyết định cưỡng chế hoặc người có thẩm quyền thuộc cơ quan tiếp nhận quyết định cưỡng chế để tổ chức thi hành có trách nhiệm tổ chức xác minh thông tin về tài sản của đối tượng bị cưỡng chế kê biên, điều kiện thi hành quyết định cưỡng chế kê biên tài sản có giá trị tương ứng với số tiền bị xử phạt, thi hành biện pháp khắc phục hậu quả.\nViệc xác minh thông tin về tài sản của đối tượng bị áp dụng biện pháp cưỡng chế kê biên phải được lập thành biên bản xác minh."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
+        "text": "Trường hợp đã tiến hành xác minh mà có căn cứ xác định chưa có điều kiện cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả thì người có thẩm quyền ra quyết định cưỡng chế ban hành quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt vi phạm hành chính khi thuộc một trong các trường hợp sau đây:"
       },
       {
-        "rank": 8,
-        "score": 37.5878,
+        "rank": 4,
+        "score": 0.6763,
+        "chunk_id": "187271_000001_54bc3139e3f7",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Nghị định này quy định về nguyên tắc, trình tự, thủ tục áp dụng các biện pháp cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định tịch thu tang vật, phương tiện vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả do vi phạm hành chính gây ra trong trường hợp không ra quyết định xử phạt vi phạm hành chính, hoàn trả kinh phí cho cơ quan đã thực hiện biện pháp khắc phục hậu quả trong trường hợp khẩn cấp cần khắc phục ngay hậu quả vi phạm (sau đây gọi chung là cưỡng chế), chi phí cưỡng chế, trách nhiệm thi hành và bảo đảm thi hành quyết định cưỡng chế.\nĐối với việc cưỡng chế thi hành quyết định xử phạt vi phạm hành chính trong lĩnh vực quản lý thuế, trường hợp Luật Quản lý thuế và các Nghị định quy định chi tiết Luật này có quy định về cưỡng chế thi hành quyết định xử phạt thì thực hiện theo các văn bản quy phạm pháp luật đó."
+      },
+      {
+        "rank": 5,
+        "score": 0.6733,
+        "chunk_id": "187271_000037_abd74f6f2220",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Xác minh thông tin về tiền lương và thu nhập\"}, \"tiêu_đề\": \"KHẤU TRỪ MỘT PHẦN LƯƠNG HOẶC MỘT PHẦN THU NHẬP\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
+        "text": "Trong thời hạn 05 ngày làm việc, kể từ ngày hết thời hạn thi hành quyết định xử phạt vi phạm hành chính, quyết định tịch thu tang vật, phương tiện vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả do vi phạm hành chính gây ra trong trường hợp không ra quyết định xử phạt vi phạm hành chính hoặc hết thời hạn mà cơ quan nơi người có thẩm quyền xử phạt yêu cầu cá nhân, tổ chức hoàn trả kinh phí đã thực hiện biện pháp khắc phục hậu quả, người có thẩm quyền ra quyết định cưỡng chế hoặc người có thẩm quyền thuộc cơ quan tiếp nhận quyết định cưỡng chế để tổ chức thi hành có văn bản yêu cầu cá nhân bị cưỡng chế, cơ quan, tổ chức, người sử dụng lao động đang quản lý tiền lương hoặc thu nhập và các tổ chức, cá nhân liên quan (nếu có) phải cung cấp thông tin bằng văn bản về tiền lương, thu nhập, mức lương hưu hằng tháng của cá nhân bị áp dụng biện pháp cưỡng chế hoặc tổ chức tiến hành xác minh thông tin về tiền lương, thu nhập, mức lương hưu hằng tháng của cá nhân bị áp dụng biện pháp cưỡng chế."
+      },
+      {
+        "rank": 6,
+        "score": 0.6726,
         "chunk_id": "187271_000222_78c150273ff3",
         "doc_id": "187271",
         "so_ky_hieu": "296/2025/NĐ-CP",
@@ -272,37 +135,335 @@
         "text": "Đối với quyết định cưỡng chế đã được ban hành hoặc đã được thi hành xong trước thời điểm Nghị định này có hiệu lực thi hành, mà cá nhân, tổ chức bị cưỡng chế còn khiếu nại, thì áp dụng quy định của Luật Xử lý vi phạm hành chính, Nghị định số 166/2013/NĐ-CP ngày 12 tháng 11 năm 2013 của Chính phủ quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính."
       },
       {
-        "rank": 9,
-        "score": 36.682,
-        "chunk_id": "187271_000157_7e73afb63d40",
+        "rank": 7,
+        "score": 0.6693,
+        "chunk_id": "187271_000052_0095ad6ef55b",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Xác minh thông tin về tài khoản, tiền gửi của cá nhân, tổ chức bị cưỡng chế\"}, \"tiêu_đề\": \"KHẤU TRỪ TIỀN TỪ TÀI KHOẢN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
+        "text": "Trong thời hạn 05 ngày làm việc, kể từ ngày hết thời hạn thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả do vi phạm hành chính gây ra trong trường hợp không ra quyết định xử phạt vi phạm hành chính hoặc hết thời hạn mà cơ quan nơi người có thẩm quyền xử phạt yêu cầu cá nhân, tổ chức hoàn trả kinh phí đã thực hiện biện pháp khắc phục hậu quả thì người có thẩm quyền ra quyết định cưỡng chế hoặc người có thẩm quyền thuộc cơ quan tiếp nhận quyết định cưỡng chế để tổ chức thi hành gửi văn bản yêu cầu cung cấp thông tin khách hàng và các tài liệu liên quan kèm theo (nếu có) đề nghị tổ chức tín dụng, chi nhánh ngân hàng nước ngoài tại Việt Nam, Kho bạc Nhà nước cung cấp thông tin về tài khoản, tiền gửi của cá nhân, tổ chức bị áp dụng biện pháp cưỡng chế."
+      },
+      {
+        "rank": 8,
+        "score": 0.668,
+        "chunk_id": "187271_000004_0ab5ddc5c6f6",
         "doc_id": "187271",
         "so_ky_hieu": "296/2025/NĐ-CP",
         "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 5\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Tổ chức thi hành cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"BUỘC THỰC HIỆN BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
-        "text": "Trường hợp cá nhân, tổ chức phải thi hành quyết định cưỡng chế buộc nộp lại số lợi bất hợp pháp có được do thực hiện vi phạm hành chính hoặc buộc nộp lại số tiền bằng trị giá tang vật, phương tiện vi phạm hành chính đã bị tiêu thụ, tẩu tán, tiêu hủy trái quy định của pháp luật mà người bị áp dụng biện pháp cưỡng chế chưa thực hiện được ngay thì người có thẩm quyền ra quyết định cưỡng chế áp dụng một trong các biện pháp cưỡng chế quy định tại điểm a, b và c khoản 2 Điều 86 Luật Xử lý vi phạm hành chính."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Việc cưỡng chế chỉ được thực hiện khi có quyết định cưỡng chế bằng văn bản của người có thẩm quyền quy định tại Điều 87 Luật Xử lý vi phạm hành chính và Nghị định quy định chi tiết Luật Xử lý vi phạm hành chính về thẩm quyền xử phạt vi phạm hành chính và các Nghị định quy định về xử phạt vi phạm hành chính trong các lĩnh vực quản lý nhà nước. Người có thẩm quyền ra quyết định cưỡng chế có trách nhiệm ban hành quyết định cưỡng chế trên cơ sở theo dõi, đôn đốc hoặc đề xuất của người có thẩm quyền xử phạt."
+      },
+      {
+        "rank": 9,
+        "score": 0.6627,
+        "chunk_id": "187271_000221_19a84a799027",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 54\", \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Nghị định này có hiệu lực thi hành từ ngày 01 tháng 01 năm 2026 và thay thế Nghị định số 166/2013/NĐ-CP ngày 12 tháng 11 năm 2013 của Chính phủ quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính."
       },
       {
         "rank": 10,
-        "score": 35.9234,
-        "chunk_id": "187271_000005_56474a6f9cb0",
+        "score": 0.6625,
+        "chunk_id": "187271_000178_004606aeeef9",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 45\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chuyển việc thi hành quyết định cưỡng chế để bảo đảm thi hành\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
+        "text": "Trong thời gian 02 ngày làm việc, kể từ ngày nhận được thông báo chuyển và hồ sơ vụ việc, cơ quan cùng cấp ở địa phương nơi cá nhân bị áp dụng biện pháp cưỡng chế cư trú hoặc nơi tổ chức bị áp dụng biện pháp cưỡng chế đóng trụ sở có trách nhiệm tổ chức thi hành quyết định cưỡng chế theo đúng quy định của pháp luật."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "Tìm các đoạn văn bản cụ thể khẳng định điều kiện cưỡng chế trong nội dung đã đọc",
+    "llm_ms": 25784,
+    "tool_ms": 83,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "cưỡng chế chỉ được thực hiện khi",
+      "doc_ids": [
+        "187271"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 20.4313,
+        "chunk_id": "187271_000214_605f15f6da6c",
         "doc_id": "187271",
         "so_ky_hieu": "296/2025/NĐ-CP",
         "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nguyên tắc áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Người có thẩm quyền ra quyết định cưỡng chế quyết định áp dụng một hoặc nhiều biện pháp cưỡng chế quy định tại khoản 2 Điều 86 Luật Xử lý vi phạm hành chính nếu việc áp dụng một biện pháp cưỡng chế không đủ để bảo đảm thi hành quyết định cưỡng chế. Việc quyết định áp dụng biện pháp cưỡng chế cụ thể phải căn cứ vào nội dung, tính chất, mức độ, điều kiện thi hành quyết định cưỡng chế và tình hình thực tế ở địa phương."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 52\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hoàn trả tạm ứng chi phí cưỡng chế\"}, \"tiêu_đề\": \"CHI PHÍ CƯỠNG CHẾ\"}}",
+        "text": "Trường hợp đã thực hiện tạm ứng chi phí cưỡng chế theo quy định tại khoản 2 Điều 51 Nghị định này, căn cứ quyết toán chi phí cưỡng chế được phê duyệt, cơ quan thi hành quyết định cưỡng chế thông báo bằng văn bản về quyết toán chi phí cưỡng chế được phê duyệt gửi cho đối tượng bị cưỡng chế để nộp chi phí cưỡng chế (văn bản ghi rõ ngày, tháng, năm xử phạt, số tiền phải thanh toán, địa chỉ thanh toán bằng tiền mặt hoặc số tài khoản nếu thanh toán bằng chuyển khoản và các thông tin cần thiết khác).\nChậm nhất 10 ngày từ khi nhận được thông báo quyết toán chi phí cưỡng chế được phê duyệt, đối tượng bị cưỡng chế có trách nhiệm nộp chi phí cưỡng chế cho cơ quan thi hành quyết định cưỡng chế. Khi thu được tiền từ đối tượng bị cưỡng chế, cơ quan thi hành quyết định cưỡng chế phải làm thủ tục hoàn trả ngay khoản tiền đã tạm ứng chi cưỡng chế cho cơ quan của người ra quyết định cưỡng chế để hoàn ứng cho ngân sách nhà nước."
+      },
+      {
+        "rank": 2,
+        "score": 20.1621,
+        "chunk_id": "187271_000106_794a8bafaefa",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Kê biên nhà ở\"}, \"tiêu_đề\": \"KÊ BIÊN TÀI SẢN CÓ GIÁ TRỊ TƯƠNG ỨNG VỚI SỐ TIỀN PHẠT ĐỂ BÁN ĐẤU GIÁ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
+        "text": "Việc kê biên nhà ở là nơi ở duy nhất của tổ chức, cá nhân bị áp dụng biện pháp cưỡng chế và gia đình chỉ được thực hiện nếu nhà ở đó không thuộc trường hợp quy định tại điểm a khoản 2 Điều 21 Nghị định này và sau khi xác định tổ chức, cá nhân đó không có các tài sản khác hoặc có nhưng không đủ để thi hành quyết định cưỡng chế, trừ trường hợp người bị áp dụng biện pháp cưỡng chế đồng ý kê biên nhà ở để thi hành quyết định cưỡng chế."
+      },
+      {
+        "rank": 3,
+        "score": 20.1072,
+        "chunk_id": "187271_000194_97222b9782d7",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
+        "text": "Chưa xác định được địa chỉ, nơi cư trú của người phải thi hành quyết định xử phạt, quyết định áp dụng biện pháp khắc phục hậu quả khi đã thực hiện tất cả các biện pháp theo quy định của pháp luật."
+      },
+      {
+        "rank": 4,
+        "score": 19.8468,
+        "chunk_id": "187271_000211_e86dbaa346b3",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 51\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tạm ứng chi phí cưỡng chế\"}, \"tiêu_đề\": \"CHI PHÍ CƯỠNG CHẾ\"}}",
+        "text": "Trước khi tổ chức việc cưỡng chế, người ra quyết định cưỡng chế phê duyệt dự trù chi phí cưỡng chế. Dự trù chi phí cưỡng chế được lập căn cứ vào biện pháp cưỡng chế cần áp dụng, thời gian, địa điểm cưỡng chế, phương án tiến hành cưỡng chế, lực lượng tham gia (số lượng, thành phần tham gia) phục vụ cho cưỡng chế.\nDự trù chi phí cưỡng chế sau khi được phê duyệt phải được gửi cho đối tượng bị cưỡng chế 01 bản cùng với quyết định cưỡng chế để nộp chi phí cưỡng chế (văn bản ghi rõ ngày, tháng, năm xử phạt, số tiền phải thanh toán, địa chỉ thanh toán bằng tiền mặt hoặc số tài khoản nếu thanh toán bằng chuyển khoản và các thông tin cần thiết khác)."
+      },
+      {
+        "rank": 5,
+        "score": 19.8457,
+        "chunk_id": "187271_000025_7f12067aeb3a",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tạm đình chỉ, đình chỉ cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Việc cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả bị tạm đình chỉ thực hiện khi có quyết định tạm đình chỉ việc thi hành quyết định cưỡng chế của người có thẩm quyền theo quy định của pháp luật tố tụng hành chính hoặc người có thẩm quyền giải quyết khiếu nại theo quy định của pháp luật về khiếu nại."
+      },
+      {
+        "rank": 6,
+        "score": 19.6381,
+        "chunk_id": "187271_000004_0ab5ddc5c6f6",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Việc cưỡng chế chỉ được thực hiện khi có quyết định cưỡng chế bằng văn bản của người có thẩm quyền quy định tại Điều 87 Luật Xử lý vi phạm hành chính và Nghị định quy định chi tiết Luật Xử lý vi phạm hành chính về thẩm quyền xử phạt vi phạm hành chính và các Nghị định quy định về xử phạt vi phạm hành chính trong các lĩnh vực quản lý nhà nước. Người có thẩm quyền ra quyết định cưỡng chế có trách nhiệm ban hành quyết định cưỡng chế trên cơ sở theo dõi, đôn đốc hoặc đề xuất của người có thẩm quyền xử phạt."
+      },
+      {
+        "rank": 7,
+        "score": 19.6266,
+        "chunk_id": "187271_000152_ffb9245fccb2",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 5\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tổ chức thi hành cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"BUỘC THỰC HIỆN BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
+        "text": "Khi nhận được quyết định cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả, cá nhân, tổ chức được giao nhiệm vụ tổ chức thi hành quyết định cưỡng chế phải phối hợp với các cơ quan có liên quan huy động lực lượng, phương tiện để thực hiện biện pháp đã ghi trong quyết định."
+      },
+      {
+        "rank": 8,
+        "score": 19.0111,
+        "chunk_id": "187271_000215_dda21eaaabb1",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 52\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hoàn trả tạm ứng chi phí cưỡng chế\"}, \"tiêu_đề\": \"CHI PHÍ CƯỠNG CHẾ\"}}",
+        "text": "Trường hợp thu được tiền chi phí cưỡng chế từ tiền bán đấu giá tài sản theo quy định tại Mục 3, Mục 4 Chương II Nghị định này, sau khi đã đảm bảo thực hiện đầy đủ các khoản tiền xử phạt vi phạm hành chính thì cơ quan thi hành quyết định cưỡng chế thực hiện hoàn trả chi phí cưỡng chế cho cơ quan của người ra quyết định cưỡng chế theo quy định tại khoản 2 Điều này. Trường hợp đối tượng bị cưỡng chế đã thực hiện nộp chi phí cưỡng chế thì cơ quan thi hành quyết định cưỡng chế trả lại số tiền chi phí cưỡng chế từ bán đấu giá tài sản cho đối tượng bị cưỡng chế."
+      },
+      {
+        "rank": 9,
+        "score": 18.9386,
+        "chunk_id": "187271_000016_509f6b5035a9",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Gửi quyết định cưỡng chế đến cá nhân, tổ chức bị áp dụng biện pháp cưỡng chế, tổ chức, cá nhân có liên quan\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Trong thời hạn 02 ngày làm việc, kể từ ngày ra quyết định cưỡng chế, người ra quyết định cưỡng chế phải gửi quyết định cưỡng chế cho cá nhân, tổ chức bị áp dụng biện pháp cưỡng chế, cơ quan, tổ chức thực hiện việc cưỡng chế và cá nhân, tổ chức có liên quan.\nTrường hợp cưỡng chế bằng biện pháp quy định tại điểm b, c và d khoản 2 Điều 86 Luật Xử lý vi phạm hành chính thì quyết định cưỡng chế phải được gửi đến Ủy ban nhân dân cấp xã nơi tổ chức cưỡng chế trước khi thi hành để phối hợp thực hiện."
+      },
+      {
+        "rank": 10,
+        "score": 18.6454,
+        "chunk_id": "187271_000196_f28fc5b09270",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
+        "text": "Khi có thông tin mới về điều kiện cưỡng chế thi hành, người có thẩm quyền ra quyết định cưỡng chế phải tổ chức xác minh lại kịp thời. Nếu sau khi xác minh có đủ điều kiện cưỡng chế thi hành, người có thẩm quyền ra quyết định cưỡng chế sẽ hủy bỏ quyết định chấm dứt việc cưỡng chế để tiếp tục thực hiện các biện pháp cưỡng chế."
       }
     ]
   },
   {
     "step": 4,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 30841,
+    "tool_ms": 99,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "cưỡng chế chỉ được thực hiện khi có quyết định",
+      "doc_ids": [
+        "187271"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 22.176,
+        "chunk_id": "187271_000025_7f12067aeb3a",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tạm đình chỉ, đình chỉ cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Việc cưỡng chế thi hành quyết định xử phạt vi phạm hành chính, quyết định áp dụng biện pháp khắc phục hậu quả bị tạm đình chỉ thực hiện khi có quyết định tạm đình chỉ việc thi hành quyết định cưỡng chế của người có thẩm quyền theo quy định của pháp luật tố tụng hành chính hoặc người có thẩm quyền giải quyết khiếu nại theo quy định của pháp luật về khiếu nại."
+      },
+      {
+        "rank": 2,
+        "score": 22.1456,
+        "chunk_id": "187271_000106_794a8bafaefa",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Kê biên nhà ở\"}, \"tiêu_đề\": \"KÊ BIÊN TÀI SẢN CÓ GIÁ TRỊ TƯƠNG ỨNG VỚI SỐ TIỀN PHẠT ĐỂ BÁN ĐẤU GIÁ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
+        "text": "Việc kê biên nhà ở là nơi ở duy nhất của tổ chức, cá nhân bị áp dụng biện pháp cưỡng chế và gia đình chỉ được thực hiện nếu nhà ở đó không thuộc trường hợp quy định tại điểm a khoản 2 Điều 21 Nghị định này và sau khi xác định tổ chức, cá nhân đó không có các tài sản khác hoặc có nhưng không đủ để thi hành quyết định cưỡng chế, trừ trường hợp người bị áp dụng biện pháp cưỡng chế đồng ý kê biên nhà ở để thi hành quyết định cưỡng chế."
+      },
+      {
+        "rank": 3,
+        "score": 21.9714,
+        "chunk_id": "187271_000004_0ab5ddc5c6f6",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Việc cưỡng chế chỉ được thực hiện khi có quyết định cưỡng chế bằng văn bản của người có thẩm quyền quy định tại Điều 87 Luật Xử lý vi phạm hành chính và Nghị định quy định chi tiết Luật Xử lý vi phạm hành chính về thẩm quyền xử phạt vi phạm hành chính và các Nghị định quy định về xử phạt vi phạm hành chính trong các lĩnh vực quản lý nhà nước. Người có thẩm quyền ra quyết định cưỡng chế có trách nhiệm ban hành quyết định cưỡng chế trên cơ sở theo dõi, đôn đốc hoặc đề xuất của người có thẩm quyền xử phạt."
+      },
+      {
+        "rank": 4,
+        "score": 21.7987,
+        "chunk_id": "187271_000214_605f15f6da6c",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 52\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hoàn trả tạm ứng chi phí cưỡng chế\"}, \"tiêu_đề\": \"CHI PHÍ CƯỠNG CHẾ\"}}",
+        "text": "Trường hợp đã thực hiện tạm ứng chi phí cưỡng chế theo quy định tại khoản 2 Điều 51 Nghị định này, căn cứ quyết toán chi phí cưỡng chế được phê duyệt, cơ quan thi hành quyết định cưỡng chế thông báo bằng văn bản về quyết toán chi phí cưỡng chế được phê duyệt gửi cho đối tượng bị cưỡng chế để nộp chi phí cưỡng chế (văn bản ghi rõ ngày, tháng, năm xử phạt, số tiền phải thanh toán, địa chỉ thanh toán bằng tiền mặt hoặc số tài khoản nếu thanh toán bằng chuyển khoản và các thông tin cần thiết khác).\nChậm nhất 10 ngày từ khi nhận được thông báo quyết toán chi phí cưỡng chế được phê duyệt, đối tượng bị cưỡng chế có trách nhiệm nộp chi phí cưỡng chế cho cơ quan thi hành quyết định cưỡng chế. Khi thu được tiền từ đối tượng bị cưỡng chế, cơ quan thi hành quyết định cưỡng chế phải làm thủ tục hoàn trả ngay khoản tiền đã tạm ứng chi cưỡng chế cho cơ quan của người ra quyết định cưỡng chế để hoàn ứng cho ngân sách nhà nước."
+      },
+      {
+        "rank": 5,
+        "score": 21.5531,
+        "chunk_id": "187271_000152_ffb9245fccb2",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 5\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tổ chức thi hành cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"BUỘC THỰC HIỆN BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
+        "text": "Khi nhận được quyết định cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả, cá nhân, tổ chức được giao nhiệm vụ tổ chức thi hành quyết định cưỡng chế phải phối hợp với các cơ quan có liên quan huy động lực lượng, phương tiện để thực hiện biện pháp đã ghi trong quyết định."
+      },
+      {
+        "rank": 6,
+        "score": 21.0529,
+        "chunk_id": "187271_000196_f28fc5b09270",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
+        "text": "Khi có thông tin mới về điều kiện cưỡng chế thi hành, người có thẩm quyền ra quyết định cưỡng chế phải tổ chức xác minh lại kịp thời. Nếu sau khi xác minh có đủ điều kiện cưỡng chế thi hành, người có thẩm quyền ra quyết định cưỡng chế sẽ hủy bỏ quyết định chấm dứt việc cưỡng chế để tiếp tục thực hiện các biện pháp cưỡng chế."
+      },
+      {
+        "rank": 7,
+        "score": 20.7492,
+        "chunk_id": "187271_000194_97222b9782d7",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 47\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quyết định về việc chưa có điều kiện cưỡng chế thi hành quyết định xử phạt\"}, \"tiêu_đề\": \"BẢO ĐẢM THI HÀNH QUYẾT ĐỊNH CƯỠNG CHẾ\"}}",
+        "text": "Chưa xác định được địa chỉ, nơi cư trú của người phải thi hành quyết định xử phạt, quyết định áp dụng biện pháp khắc phục hậu quả khi đã thực hiện tất cả các biện pháp theo quy định của pháp luật."
+      },
+      {
+        "rank": 8,
+        "score": 20.5743,
+        "chunk_id": "187271_000016_509f6b5035a9",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Gửi quyết định cưỡng chế đến cá nhân, tổ chức bị áp dụng biện pháp cưỡng chế, tổ chức, cá nhân có liên quan\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Trong thời hạn 02 ngày làm việc, kể từ ngày ra quyết định cưỡng chế, người ra quyết định cưỡng chế phải gửi quyết định cưỡng chế cho cá nhân, tổ chức bị áp dụng biện pháp cưỡng chế, cơ quan, tổ chức thực hiện việc cưỡng chế và cá nhân, tổ chức có liên quan.\nTrường hợp cưỡng chế bằng biện pháp quy định tại điểm b, c và d khoản 2 Điều 86 Luật Xử lý vi phạm hành chính thì quyết định cưỡng chế phải được gửi đến Ủy ban nhân dân cấp xã nơi tổ chức cưỡng chế trước khi thi hành để phối hợp thực hiện."
+      },
+      {
+        "rank": 9,
+        "score": 20.4344,
+        "chunk_id": "187271_000022_7aa723a94789",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Bảo đảm trật tự, an toàn trong quá trình thi hành quyết định cưỡng chế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Lực lượng Công an nhân dân có trách nhiệm bảo đảm trật tự, an toàn trong quá trình thi hành quyết định cưỡng chế khi được phân công hoặc yêu cầu.\nTrường hợp có yêu cầu lực lượng Công an nhân dân tham gia bảo đảm trật tự, an toàn trong quá trình thi hành quyết định cưỡng chế thì cơ quan chủ trì thi hành quyết định cưỡng chế phải gửi văn bản yêu cầu đến cơ quan Công an cùng cấp ít nhất 05 ngày làm việc trước khi thực hiện cưỡng chế để bố trí lực lượng."
+      },
+      {
+        "rank": 10,
+        "score": 20.3934,
+        "chunk_id": "187271_000141_ff5e1708b1aa",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 4\", \"điều\": {\"nhãn\": \"Điều 38\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm của bên thứ ba đang giữ tiền, tài sản của đối tượng bị cưỡng chế\"}, \"tiêu_đề\": \"THU TIỀN, TÀI SẢN KHÁC CỦA ĐỐI TƯỢNG BỊ CƯỠNG CHẾ THI HÀNH QUYẾT ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH DO CÁ NHÂN, TỔ CHỨC KHÁC ĐANG GIỮ TRONG TRƯỜNG HỢP CÁ NHÂN, TỔ CHỨC SAU KHI VI PHẠM CỐ TÌNH TẨU TÁN TÀI SẢN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
+        "text": "Khi nhận được văn bản yêu cầu của người có thẩm quyền ra quyết định cưỡng chế, không được chuyển trả tiền, tài sản cho đối tượng bị áp dụng biện pháp cưỡng chế cho đến khi thực hiện nộp tiền vào ngân sách nhà nước hoặc chuyển giao tài sản cho người có thẩm quyền ra quyết định cưỡng chế để làm thủ tục bán đấu giá. Trường hợp cơ quan, đơn vị, tổ chức, cá nhân có liên quan không chấp hành yêu cầu của người có thẩm quyền ra quyết định cưỡng chế thì được coi là hành vi cản trở, không chấp hành yêu cầu của người thi hành công vụ và bị xử lý theo quy định của pháp luật."
+      }
+    ]
+  },
+  {
+    "step": 5,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 3181,
-    "reasoning": "Đã tìm thấy Nghị định 296/2025/NĐ-CP có hiệu lực tại 2026-01-01. Cần trích dẫn điều khoản cụ thể về điều kiện cưỡng chế."
+    "llm_ms": 27958,
+    "reasoning": "Tìm thấy Nghị định 296/2025/NĐ-CP quy định về cưỡng chế thi hành quyết định xử phạt. Câu trả lời chính: Việc cưỡng chế chỉ được thực hiện khi có quyết định cưỡng chế bằng văn bản của người có thẩm quyền (Điều 3 Nghị định)."
   }
 ]

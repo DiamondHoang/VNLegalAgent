@@ -2,159 +2,81 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản quy định về quy định giải ngân vốn đầu tư cho dự án đầu tư tại Hà Nội với quy mô vốn từ 30.000 tỷ đồng và 50.000 tỷ đồng.",
-    "llm_ms": 2188,
-    "tool_ms": 13,
-    "error": null,
+    "reasoning": "Tìm các văn bản quy định về quy trình giải ngân vốn đầu tư cho dự án đầu tư lớn tại Hà Nội",
+    "llm_ms": 2820,
+    "tool_ms": 30,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist\nHINT:  Perhaps you meant to reference the column \"dc.content_text\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
     "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%giải ngân%' OR d.title ILIKE '%quy mô%' OR d.title ILIKE '%50.000%' OR d.title ILIKE '%30.000%' OR d.title ILIKE '%quy định%') AND (d.loai_van_ban ILIKE '%luật%' OR d.loai_van_ban ILIKE '%thông tư%' OR d.loai_van_ban ILIKE '%kiện%' OR d.loai_van_ban ILIKE '%chỉ thị%') AND (d.tinh_trang_hieu_luc = 'CON_HIEU_LUC' OR d.tinh_trang_hieu_luc = 'CHUA_CO_HIEU_LUC') LIMIT 20",
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, dc.content_text FROM documents d JOIN document_chunks dc ON d.id = dc.doc_id WHERE (d.title ILIKE '%giải ngân%' OR d.title ILIKE '%xuất vốn%' OR d.content_text ILIKE '%giải ngân%' OR dc.content_text ILIKE '%giải ngân%') AND (d.title ILIKE '%Hà Nội%' OR d.title ILIKE '%Hanoi%') AND dc.content_text ILIKE '%6.000%' OR dc.content_text ILIKE '%30.000%' OR dc.content_text ILIKE '%50.000%' OR dc.content_text ILIKE '%tổng vốn%' LIMIT 20",
       "query": null,
       "doc_ids": null
     },
-    "observation": [],
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist\nHINT:  Perhaps you meant to reference the column \"dc.content_text\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Hà Nội, dự án đầu tư có quy mô vốn trên 6.000 tỷ đồng, từ 30.000 tỷ đồng và từ 50.000 tỷ đồng phải giải ngân tổng vốn đầu tư trong thời hạn bao lâu kể từ ngày bàn giao đất?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
-    "action": "semantic_search",
-    "reasoning": "",
-    "llm_ms": 681,
-    "tool_ms": 227,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN đúng bảng document_chunks và dùng dc.content_text cho ILIKE.",
+    "llm_ms": 21946,
+    "tool_ms": 1465,
     "error": null,
     "args": {
-      "sql": null,
-      "query": "giải ngân vốn đầu tư dự án đầu tư đất Hà Nội quy định thời hạn",
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, dc.content_text FROM documents d JOIN document_chunks dc ON d.id = dc.doc_id WHERE (d.title ILIKE '%giải ngân%' OR dc.content_text ILIKE '%giải ngân%') AND (d.title ILIKE '%Hà Nội%' OR d.title ILIKE '%Hanoi%') AND (dc.content_text ILIKE '%6.000%' OR dc.content_text ILIKE '%30.000%' OR dc.content_text ILIKE '%50.000%' OR dc.content_text ILIKE '%tổng vốn%') LIMIT 20",
+      "query": null,
       "doc_ids": null
     },
     "observation": [
       {
-        "rank": 1,
-        "score": 0.7556,
-        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000035_1424aabe5963",
-        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
-        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
         "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
-        "text": "Dự án có quy mô vốn đầu tư từ 30.000 tỷ đồng đến dưới 50.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 07 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
-      },
-      {
-        "rank": 2,
-        "score": 0.7552,
-        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000037_436569b5e631",
-        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
         "so_ky_hieu": "46/2026/NQ-HĐND",
-        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
-        "text": "Dự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên thì phải giải ngân tối thiểu 50.000 tỷ đồng trong thời hạn 10 năm đầu tiên và hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 15 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;\nĐối với các dự án không thuộc trường hợp được bàn giao đất, đất có mặt nước trên thực địa, thời gian giải ngân tính kể từ ngày được cấp Giấy chứng nhận đăng ký đầu tư, Quyết định chấp thuận chủ trương đầu tư đồng thời với chấp thuận nhà đầu tư, Quyết định phê duyệt dự án đồng thời phê duyệt nhà đầu tư hoặc Quyết định phê duyệt thông tin dự án đồng thời phê duyệt nhà đầu tư. Trường hợp nhà đầu tư chiến lược chậm được bàn giao mặt bằng, thời gian chậm bàn giao không tính vào thời hạn giải ngân của nhà đầu tư."
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Nhà đầu tư chiến lược phải hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 03 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa đối với dự án có quy mô vốn đầu tư dưới 6.000 tỷ đồng; giải ngân tối thiểu 6.000 tỷ đồng trong thời hạn 03 năm đối với dự án có quy mô vốn đầu tư từ 6.000 tỷ đồng trở lên kể từ ngày bàn giao đất, đất có mặt nước trên thực địa và đáp ứng điều kiện giải ngân như sau:"
       },
       {
-        "rank": 3,
-        "score": 0.7505,
-        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000036_aee54e297a06",
-        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
         "so_ky_hieu": "46/2026/NQ-HĐND",
-        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
-        "text": "Dự án có quy mô vốn đầu tư từ 50.000 tỷ đồng đến dưới 100.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Dự án có quy mô vốn đầu tư từ trên 6.000 tỷ đồng đến dưới 30.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 05 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
       },
       {
-        "rank": 4,
-        "score": 0.7491,
-        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000034_d176b15abe2c",
-        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
         "so_ky_hieu": "46/2026/NQ-HĐND",
-        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
-        "text": "Dự án có quy mô vốn đầu tư từ trên 6.000 tỷ đồng đến dưới 30.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 05 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Dự án có quy mô vốn đầu tư từ 30.000 tỷ đồng đến dưới 50.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 07 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
       },
       {
-        "rank": 5,
-        "score": 0.7442,
-        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000033_a4f817d0f1ab",
-        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
         "so_ky_hieu": "46/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Dự án có quy mô vốn đầu tư từ 50.000 tỷ đồng đến dưới 100.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      },
+      {
+        "id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
         "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
-        "text": "Nhà đầu tư chiến lược phải hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 03 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa đối với dự án có quy mô vốn đầu tư dưới 6.000 tỷ đồng; giải ngân tối thiểu 6.000 tỷ đồng trong thời hạn 03 năm đối với dự án có quy mô vốn đầu tư từ 6.000 tỷ đồng trở lên kể từ ngày bàn giao đất, đất có mặt nước trên thực địa và đáp ứng điều kiện giải ngân như sau:"
-      },
-      {
-        "rank": 6,
-        "score": 0.7067,
-        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000067_466bb22af697",
-        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
-        "so_ky_hieu": "259/2025/QH15",
-        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
-        "text": "Dự án có quy mô vốn đầu tư từ 10.000 tỷ đồng đến dưới 30.000 tỷ đồng thì phải giải ngân vốn đầu tư của dự án trong thời hạn 08 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
-      },
-      {
-        "rank": 7,
-        "score": 0.7042,
-        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000066_1dd12d5122f7",
-        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
-        "so_ky_hieu": "259/2025/QH15",
-        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
-        "text": "Dự án có quy mô vốn đầu tư dưới 10.000 tỷ đồng thì phải giải ngân vốn đầu tư của dự án trong thời hạn 05 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
-      },
-      {
-        "rank": 8,
-        "score": 0.6999,
-        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000068_268fa8d10805",
-        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
-        "so_ky_hieu": "259/2025/QH15",
-        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
-        "text": "Dự án có quy mô vốn đầu tư từ 30.000 tỷ đồng đến dưới 100.000 tỷ đồng thì phải giải ngân vốn đầu tư của dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
-      },
-      {
-        "rank": 9,
-        "score": 0.6946,
-        "chunk_id": "186299_000055_37164acd7068",
-        "doc_id": "186299",
-        "so_ky_hieu": "260/2025/QH15",
-        "title": "Nghị quyết số 260/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 98/2023/QH15  ngày 24/6/2023 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển thành phố Hồ Chí Minh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 98/2023/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
-        "text": "Sửa đổi, bổ sung điểm b và bổ sung điểm b1 vào sau điểm b khoản 9 như sau:\n“b) Dự án có quy mô vốn đầu tư dưới 30.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 05 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa.\nDự án có quy mô vốn đầu tư từ 30.000 tỷ đồng đến dưới 50.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 07 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa.\nDự án có quy mô vốn đầu tư từ 50.000 tỷ đồng đến dưới 100.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa.\nDự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên thì phải giải ngân tối thiểu 50.000 tỷ đồng trong thời hạn 10 năm đầu tiên và hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 20 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;\nb1) Không được chuyển nhượng dự án trong thời hạn giải ngân quy định tại điểm b khoản này kể từ ngày bàn giao đất, đất có mặt nước trên thực địa; đối với dự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên quy định tại điểm b khoản này thì không được chuyển nhượng dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;”;"
-      },
-      {
-        "rank": 10,
-        "score": 0.681,
-        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000069_fe9eeff8f1dc",
-        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
-        "so_ky_hieu": "259/2025/QH15",
-        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
-        "text": "Dự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên thì phải giải ngân tối thiểu 50.000 tỷ đồng trong thời hạn 10 năm đầu tiên và hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 20 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Dự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên thì phải giải ngân tối thiểu 50.000 tỷ đồng trong thời hạn 10 năm đầu tiên và hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 15 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;\nĐối với các dự án không thuộc trường hợp được bàn giao đất, đất có mặt nước trên thực địa, thời gian giải ngân tính kể từ ngày được cấp Giấy chứng nhận đăng ký đầu tư, Quyết định chấp thuận chủ trương đầu tư đồng thời với chấp thuận nhà đầu tư, Quyết định phê duyệt dự án đồng thời phê duyệt nhà đầu tư hoặc Quyết định phê duyệt thông tin dự án đồng thời phê duyệt nhà đầu tư. Trường hợp nhà đầu tư chiến lược chậm được bàn giao mặt bằng, thời gian chậm bàn giao không tính vào thời hạn giải ngân của nhà đầu tư."
       }
     ]
   },
   {
     "step": 3,
     "action": "get_relationships",
-    "reasoning": "Tìm thấy Nghị quyết 46/2026/NQ-HĐND quy định cụ thể về thời gian giải ngân theo quy mô vốn. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-01 hay không.",
-    "llm_ms": 2351,
-    "tool_ms": 20,
+    "reasoning": "Đã tìm thấy Nghị quyết 46/2026/NQ-HĐND quy định thời gian giải ngân theo quy mô vốn. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ hay không trước ngày 2026-07-01 (ngày hiệu lực) thông qua các quan hệ với các văn bản khác.",
+    "llm_ms": 2146,
+    "tool_ms": 158,
     "error": null,
     "args": {
       "sql": null,
@@ -180,7 +102,7 @@
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 20233,
-    "reasoning": "Đã tìm thấy Nghị quyết 46/2026/NQ-HĐND (còn hiệu lực) quy định rõ thời gian giải ngân theo quy mô vốn. Không cần kiểm tra thêm quan hệ sửa đổi (get_relationships kết quả rỗng). Cần tổng hợp các mốc thời gian cho các mức vốn từ 30.000 đến 50.000 tỷ đồng."
+    "llm_ms": 63550,
+    "reasoning": "Đã tìm thấy Nghị quyết 46/2026/NQ-HĐND quy định rõ thời gian giải ngân theo quy mô vốn tại Hà Nội vào ngày có hiệu lực 2026-07-01. Không cần kiểm tra thêm quan hệ sửa đổi (affected_by rỗng)."
   }
 ]

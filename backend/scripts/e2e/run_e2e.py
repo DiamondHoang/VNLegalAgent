@@ -49,7 +49,7 @@ from test_legal_document_retrieval import (  # noqa: E402
 
 from vnlegalagent.agents.grounded_answer import answer_is_direct, answer_question  # noqa: E402
 from vnlegalagent.agents.grounded_answer.confidence import compute_confidence  # noqa: E402
-from vnlegalagent.agents.hybrid_retrieval import hybrid_search  # noqa: E402
+from vnlegalagent.agents.hybrid_retrieval import HybridConfig, hybrid_search  # noqa: E402
 from vnlegalagent.agents.legal_document_retrieval import retrieve_documents  # noqa: E402
 from vnlegalagent.agents.legal_evidence_analysis import analyze_evidence  # noqa: E402
 from vnlegalagent.agents.legal_evidence_analysis.fusion import fuse_evidence  # noqa: E402
@@ -270,7 +270,7 @@ async def run_case(
             result = await hybrid_search(
                 SemanticRetrievalRequest(query=query, doc_ids=scope, top_k=TOP_K),
                 embedder=deps.embedder, store=deps.semantic, documents=deps.documents,
-                reranker=deps.reranker, config=deps.hybrid,
+                reranker=deps.reranker, config=deps.hybrid, lexical=deps.lexical,
             )  # fmt: skip
             candidates = result.candidates
             if (
@@ -279,7 +279,7 @@ async def run_case(
                 wide = await hybrid_search(
                     SemanticRetrievalRequest(query=query, doc_ids=None, top_k=TOP_K),
                     embedder=deps.embedder, store=deps.semantic, documents=deps.documents,
-                    reranker=deps.reranker, config=deps.hybrid,
+                    reranker=deps.reranker, config=deps.hybrid, lexical=deps.lexical,
                 )  # fmt: skip
                 have = {m.chunk_id for m in candidates.matches}
                 extra = [m for m in wide.candidates.matches if m.chunk_id not in have][
@@ -400,7 +400,7 @@ async def run_case(
                         sem = await hybrid_search(
                             SemanticRetrievalRequest(query=query, doc_ids=list(dict.fromkeys(kids)), top_k=AMEND_TOP_K),
                             embedder=deps.embedder, store=deps.semantic, documents=deps.documents,
-                            reranker=deps.reranker, config=deps.hybrid,
+                            reranker=deps.reranker, config=deps.hybrid, lexical=deps.lexical,
                         )  # fmt: skip
                         ids = [m.chunk_id for m in sem.candidates.matches]
                         if ids:
@@ -537,7 +537,9 @@ async def main() -> None:
     settings = Settings()
     # thư mục theo model; run mới nhất chưa đủ -> chạy tiếp, đủ rồi -> run_{N+1}
     OUT_ROOT, resumed = pick_run_dir(model_root(E2E_BASE, settings))
-    TOP_K = settings.hybrid_retrieval_rerank_top_k
+    TOP_K = (
+        settings.hybrid_top_k
+    )  # số chunk cuối cùng; số ứng viên rerank là hybrid_retrieval_rerank_top_k
     # .env ghi đường dẫn so với gốc repo; ProductionRuntime mở thẳng nên đổi sang tuyệt đối
     for attr, default in (("embedding_model_dir", "data/models/bge-m3-smoke"),
                           ("reranker_model_dir", "data/models/bge-reranker-v2-m3")):  # fmt: skip
@@ -563,7 +565,10 @@ async def main() -> None:
         "hybrid_retrieval_rerank": settings.hybrid_retrieval_rerank, "gpu_available": gpu_available(),
         "rerank_effective": settings.rerank_enabled,
         "legal_relationship_retrieval_max_depth": settings.legal_relationship_retrieval_max_depth,
-        "top_k": TOP_K, "started": datetime.now().isoformat(timespec="seconds"),
+        "top_k": TOP_K,
+        "hybrid": {**dataclasses.asdict(HybridConfig(rerank_pool=settings.hybrid_retrieval_rerank_top_k)),
+                   "lexical_channel": "bm25_title (Bm25LexicalStore)"},  # tham số RRF thực tế
+        "started": datetime.now().isoformat(timespec="seconds"),
         "e2e_concurrency": settings.e2e_concurrency,
         "nvidia_requests_per_minute": settings.nvidia_requests_per_minute,
         "nvidia_retry_initial_seconds": settings.nvidia_retry_initial_seconds,
@@ -582,7 +587,7 @@ async def main() -> None:
     rt = ProductionRuntime(settings)
     await rt.open()
     mode = settings.legal_document_retrieval_mode
-    doc_runner = {"agent": lambda: make_agent_runner(settings),
+    doc_runner = {"agent": lambda: make_agent_runner(settings, rt.limiter),
                   "deterministic": lambda: run_deterministic, "ladder": lambda: run_ladder}[mode]()  # fmt: skip
     try:
         conc = settings.e2e_concurrency

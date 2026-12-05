@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from vnlegalagent.agents.hybrid_retrieval import HybridConfig
+from vnlegalagent.agents.hybrid_retrieval.hybrid import LexicalSearch
 from vnlegalagent.agents.query_planning.planner import Clock
 from vnlegalagent.config import Limits
 from vnlegalagent.ports import (
@@ -36,5 +37,7 @@ class Deps:
     now: Callable[[], datetime]
     sleep: Callable[[float], Awaitable[None]] = field(default=asyncio.sleep)
     corpus_snapshot: str | None = None
+    # Kênh BM25 (Bm25LexicalStore, chỉ mục có tên văn bản); None thì hybrid_search chỉ chạy kênh dense (chỉ dùng trong test).
+    lexical: LexicalSearch | None = None
     # Biến thể prompt theo agent ("planner", "answering"); thiếu khóa là "v1".
     prompt_variants: Mapping[str, str] = field(default_factory=dict)

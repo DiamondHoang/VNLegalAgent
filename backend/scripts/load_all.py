@@ -10,7 +10,7 @@ Nguồn:  data/cleaned/{metadata,relationships}.parquet, data/processed/document
 Cấu hình lấy hoàn toàn từ .env (POSTGRES_*, QDRANT_URL, NEO4J_*); service `loader` của docker-compose ghi đè tên host
 sang tên service trong mạng compose.
 
-Chạy tay:  cd backend && uv run python scripts/load_all.py
+Chạy tay:  cd backend && ../.venv/Scripts/python.exe scripts/load_all.py
 Mặc định:  `docker compose up` tự chạy service `loader` một lần (bỏ qua phần đã nạp đủ).
 Bước đã đủ dữ liệu thì tự bỏ qua; nạp dở thì chạy lại sẽ làm tiếp (upsert theo khóa, không nhân đôi).
 """

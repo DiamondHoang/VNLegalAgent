@@ -2,38 +2,133 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản liên quan đến khoán kinh phí sử dụng nhà ở công vụ tại tỉnh Quảng Trị",
-    "llm_ms": 1777,
-    "tool_ms": 7,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
-    "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%khoán kinh phí%' OR title ILIKE '%khoán kinh%' OR title ILIKE '%nhoán kinh phí%' OR content_text ILIKE '%khoán kinh phí%') AND (title ILIKE '%Quảng Trị%' OR title ILIKE '%Quang Tri%') LIMIT 20",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Quảng Trị, cơ quan, người nào quyết định mức khoán kinh phí sử dụng nhà ở công vụ khi Nhà nước không bố trí được nhà ở công vụ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
-  },
-  {
-    "step": 2,
-    "action": "sql_query",
-    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về khoán kinh phí tại Quảng Trị.",
-    "llm_ms": 1280,
-    "tool_ms": 206,
+    "reasoning": "Tìm các văn bản quy định về khoán kinh phí sử dụng nhà ở công vụ tại tỉnh Quảng Trị",
+    "llm_ms": 2040,
+    "tool_ms": 91,
     "error": null,
     "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%khoán kinh phí%' OR d.title ILIKE '%khoán kinh%' OR c.content_text ILIKE '%khoán kinh phí%') AND (d.title ILIKE '%Quảng Trị%' OR d.title ILIKE '%Quang Tri%') LIMIT 20",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%khoán kinh phí%' OR title ILIKE '%khoán kinh%' OR so_ky_hieu ILIKE '%khoán kinh phí%') AND tinh_trang_hieu_luc != 'CHUA_CO_HIEU_LUC' LIMIT 20",
       "query": null,
       "doc_ids": null
     },
     "observation": [
       {
-        "id": "0a8928e0-8676-11f1-b349-f543919effc3",
-        "title": "Nghị quyết số 20/2026/NQ-HĐND Quy định mức phụ cấp đối với người hoạt động không chuyên trách ở thôn, tổ dân phố; số lượng, chức danh, mức hỗ trợ đối với người tham gia hoạt động ở thôn, tổ dân phố; việc kiêm nhiệm và mức phụ cấp kiêm nhiệm đối với người hoạt động không chuyên trách, người tham gia hoạt động ở thôn, tổ dân phố; hỗ trợ kinh phí hoạt động đối với các tổ chức chính trị - xã hội ở thôn, tổ dân phố trên địa bàn tỉnh Quảng Trị",
-        "so_ky_hieu": "20/2026/NQ-HĐND",
-        "ngay_co_hieu_luc": "2026-07-17",
+        "id": "97262ec0-a745-11f1-84fd-c7cc43ff9500",
+        "title": "Nghị quyết số 28/2026/NQ-HĐND Quy định mức phụ cấp đối với người hoạt động không chuyên trách ở thôn, bản, khu phố; số lượng, chức danh, mức hỗ trợ đối với các chức danh tham gia hoạt động ở thôn, bản, khu phố; mức khoán kinh phí hoạt động của thôn, bản, khu phố trên địa bàn tỉnh Quảng Ninh",
+        "so_ky_hieu": "28/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-09-05",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "2056a200-7691-11f1-8e36-d556180f97e7",
+        "title": "Nghị quyết số 28/2026/NQ-HĐND Ban hành Quy định chế độ, chính sách đối với người hoạt động không chuyên trách ở ấp, khóm, khu phố; số lượng, chức danh, chế độ, chính sách đối với người tham gia hoạt động ở ấp, khóm, khu phố và mức khoán kinh phí chi phục vụ hoạt động của ấp, khóm, khu phố trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "28/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-06-30",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
+        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
+        "so_ky_hieu": "66/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "4ea45d90-7b79-11f1-a645-dbb4ecf0c036",
+        "title": "Quyết định số 49/2026/QĐ-UBND Phân cấp thẩm quyền quyết định việc khoán kinh phí sử dụng xe ô tô phục vụ công tác tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của thành phố Đồng Nai",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-26",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "481de3b0-6c83-11f1-ad17-c3ef250c4bef",
+        "title": "Quyết định số 45/2026/QĐ-UBND Phân cấp thẩm quyền quyết định việc áp dụng khoán kinh phí sử dụng xe ô tô phục vụ công tác tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh An Giang",
+        "so_ky_hieu": "45/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-15",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "a568c460-5ffc-11f1-8184-17f2217eb761",
+        "title": "Quyết định 38/2026/QĐ-UBND Phân cấp thẩm quyền quyết định các nội dung về khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Thái Nguyên",
+        "so_ky_hieu": "38/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-06-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "187662",
+        "title": "Quyết định số 16/2026/QĐ-UBND Phân cấp thẩm quyền quyết định phương thức quản lý xe ô tô phục vụ công tác chung và thẩm quyền quyết định việc khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của Thành phố Hồ Chí Minh",
+        "so_ky_hieu": "16/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-04-03",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "186433",
+        "title": "Quyết định số 107/2025/QĐ-UBND Quy định phân bổ số lượng xe ô tô phục vụ công tác chung, số lượng xe ô tô bán tải, xe ô tô từ 12-16 chỗ ngồi phục vụ công tác chung, phương thức quản lý xe ô tô phục vụ công tác chung; phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô trang bị cho các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Điện Biên",
+        "so_ky_hieu": "107/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-01-12",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "185658",
+        "title": "Quyết định số 118/2025/QĐ-UBND Phân bổ số lượng, phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung của các cơ quan, tổ chức, đơn vị thuộc thẩm quyền của Ủy ban nhân dân tỉnh Tuyên Quang",
+        "so_ky_hieu": "118/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-01-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần"
+      },
+      {
+        "id": "186094",
+        "title": "Quyết định số 72/2025/QĐ-UBND Phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của Ủy ban nhân dân tỉnh Cao Bằng",
+        "so_ky_hieu": "72/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-01-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "184273",
+        "title": "Quyết định số 75/2025/QĐ-UBND Phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức đơn vị thuộc phạm vi quản lý của tỉnh Gia Lai",
+        "so_ky_hieu": "75/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-01-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "182201",
+        "title": "Quyết định số '108/2025/QĐ-UBND Phương thức quản lý, thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của Ủy ban nhân dân tỉnh Ninh Bình",
+        "so_ky_hieu": "'108/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0a8fe580-7916-11f1-92c7-b96039aaa48f",
+        "title": "Nghị quyết số 55/2026/NQ-HĐND Quy định về người hoạt động không chuyên trách, người tham gia hoạt động, nhân viên y tế ở thôn, tổ dân phố và mức khoán kinh phí hoạt động của thôn, tổ dân phố trên địa bàn tỉnh Tuyên Quang",
+        "so_ky_hieu": "55/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "184357",
+        "title": "Nghị quyết số 39/2025/NQ-HĐND Bãi bỏ Nghị quyết số 70/2017/NQ-HĐND ngày 12 tháng 7 năm 2017  của Hội đồng nhân dân tỉnh quy định danh mục địa bàn (thôn, bản) và khoảng cách học sinh không thể đi đến trường và trở về nhà trong ngày; tỷ lệ khoán kinh phí phục vụ việc nấu ăn cho học sinh trường phổ thông dân tộc bán trú và trường phổ thông có tổ chức nấu ăn tập trung cho học sinh theo quy định tại Nghị định 116/2016/NĐ-CP ngày 18 tháng 7 năm 2016  của Chính phủ trên địa bàn tỉnh Thanh Hóa",
+        "so_ky_hieu": "39/2025/NQ-HĐND",
+        "ngay_co_hieu_luc": "2025-10-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179892",
+        "title": "Nghị quyết số 08/2025/NQ-HĐND Bãi bỏ Nghị quyết số 55/2017/NQ-HĐND ngày 13 tháng 7 năm 2017 của Hội đồng nhân dân tỉnh Điện Biên quy định về khoảng cách và địa bàn xác định học sinh không thể đi đến trường và trở về trong ngày; mức khoán kinh phí phục vụ việc nấu ăn tập trung cho học sinh trên địa bàn tỉnh Điện Biên",
+        "so_ky_hieu": "08/2025/NQ-HĐND",
+        "ngay_co_hieu_luc": "2025-07-25",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
@@ -44,181 +139,38 @@
         "ngay_co_hieu_luc": "2025-06-26",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
-        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
-        "so_ky_hieu": "66/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
-        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
-        "so_ky_hieu": "51/2026/QĐ-CTUBND",
-        "ngay_co_hieu_luc": "2026-07-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
-        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
-        "so_ky_hieu": "51/2026/QĐ-CTUBND",
-        "ngay_co_hieu_luc": "2026-07-10",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
       }
-    ]
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Quảng Trị, cơ quan, người nào quyết định mức khoán kinh phí sử dụng nhà ở công vụ khi Nhà nước không bố trí được nhà ở công vụ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
-    "step": 3,
+    "step": 2,
     "action": "semantic_search",
-    "reasoning": "Tìm các đoạn văn bản liên quan đến khoán kinh phí nhà ở công vụ tại tỉnh Quảng Trị, vì kết quả sql_query chỉ trả về các văn bản về khoán kinh phí xe ô tô hoặc phụ cấp, chưa tìm thấy về nhà ở công vụ.",
-    "llm_ms": 978,
-    "tool_ms": 358,
+    "reasoning": "Tìm hiểu nội dung về khoán kinh phí nhà ở công vụ tại tỉnh Quảng Trị, cần tìm văn bản cụ thể hoặc nội dung giải thích cơ quan/người quyết định",
+    "llm_ms": 11368,
+    "tool_ms": 831,
     "error": null,
     "args": {
       "sql": null,
-      "query": "khoán kinh phí sử dụng nhà ở công vụ Quảng Trị",
+      "query": "khoán kinh phí sử dụng nhà ở công vụ Quảng Trị cơ quan quyết định",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6284,
-        "chunk_id": "182315_000033_82ff245ff881",
-        "doc_id": "182315",
-        "so_ky_hieu": "74/2025/QĐ-CTUBND",
-        "title": "Quyết định số 74/2025/QĐ-CTUBND Ban hành Quy định phân cấp thẩm quyền quyết định quản lý, sử dụng tài sản công thuộc phạm vi quản lý của tỉnh Lạng Sơn",
+        "score": 0.7236,
+        "chunk_id": "185117_000027_059c78e74e5e",
+        "doc_id": "185117",
+        "so_ky_hieu": "96/2025/QĐ-CTUBND",
+        "title": "Quyết định số 96/2025/QĐ-CTUBND Phân cấp thẩm quyền trong quản lý, sử dụng tài sản công trên địa bàn tỉnh Hà Tĩnh",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"THẨM QUYỀN QUYẾT ĐỊNH QUẢN LÝ, SỬ DỤNG\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân tỉnh quyết định khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng có tiêu chuẩn sử dụng nhà ở công vụ mà Nhà nước không có nhà ở công vụ để bố trí."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
+        "text": "Cơ quan chuyên môn, tổ chức hành chính khác, đơn vị sự nghiệp công lập thuộc Ủy ban nhân dân tỉnh (đơn vị dự toán cấp I) quyết định mức khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng khoán tại đơn vị mình và cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý."
       },
       {
         "rank": 2,
-        "score": 0.6279,
+        "score": 0.7105,
         "chunk_id": "185632_000018_86c80817edbf",
         "doc_id": "185632",
         "so_ky_hieu": "02/2025/QĐ-CTUBND",
@@ -230,142 +182,7 @@
       },
       {
         "rank": 3,
-        "score": 0.625,
-        "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000027_33a14b1e18c3",
-        "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
-        "so_ky_hieu": "51/2026/QĐ-CTUBND",
-        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Các cơ quan, tổ chức, đơn vị thuộc UBND tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ và trong phạm vi dự toán ngân sách được giao."
-      },
-      {
-        "rank": 4,
-        "score": 0.6245,
-        "chunk_id": "181700_000022_b010b69c2e37",
-        "doc_id": "181700",
-        "so_ky_hieu": "32/2025/QĐ-UBND",
-        "title": "Quyết định số 32/2025/QĐ-UBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công\ntại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Đồng Nai",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Các cơ quan, tổ chức, đơn vị cấp tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
-      },
-      {
-        "rank": 5,
-        "score": 0.6244,
-        "chunk_id": "d04af160-706b-11f1-8025-0d92c6aac6c2_000023_3520897d6401",
-        "doc_id": "d04af160-706b-11f1-8025-0d92c6aac6c2",
-        "so_ky_hieu": "24/2026/QĐ-CTUBND",
-        "title": "Quyết định số 24/2026/QĐ-CTUBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của thành phố Đồng Nai",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
-      },
-      {
-        "rank": 6,
-        "score": 0.6242,
-        "chunk_id": "181700_000023_77aa44011eb1",
-        "doc_id": "181700",
-        "so_ky_hieu": "32/2025/QĐ-UBND",
-        "title": "Quyết định số 32/2025/QĐ-UBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công\ntại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Đồng Nai",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
-      },
-      {
-        "rank": 7,
-        "score": 0.6219,
-        "chunk_id": "185117_000027_059c78e74e5e",
-        "doc_id": "185117",
-        "so_ky_hieu": "96/2025/QĐ-CTUBND",
-        "title": "Quyết định số 96/2025/QĐ-CTUBND Phân cấp thẩm quyền trong quản lý, sử dụng tài sản công trên địa bàn tỉnh Hà Tĩnh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Cơ quan chuyên môn, tổ chức hành chính khác, đơn vị sự nghiệp công lập thuộc Ủy ban nhân dân tỉnh (đơn vị dự toán cấp I) quyết định mức khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng khoán tại đơn vị mình và cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý."
-      },
-      {
-        "rank": 8,
-        "score": 0.6216,
-        "chunk_id": "183552_000015_90118db44e8c",
-        "doc_id": "183552",
-        "so_ky_hieu": "114/2025/QĐ-CTUBND",
-        "title": "Quyết định số 114/2025/QĐ-CTUBND Quy định về phân cấp quản lý tài sản công trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"PHÂN CẤP THẨM QUYỀN XỬ LÝ TÀI SẢN CÔNG\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân thành phố quyết định mức khoán cụ thể áp dụng đối với:"
-      },
-      {
-        "rank": 9,
-        "score": 0.6207,
-        "chunk_id": "182462_000037_324cb4e2e50a",
-        "doc_id": "182462",
-        "so_ky_hieu": "'133/2025/QĐ-UBND",
-        "title": "Quyết định số '133/2025/QĐ-UBND về thẩm quyền quyết định quản lý, sử dụng tài sản công thuộc phạm vi quản lý của tỉnh Ninh Bình",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"QUY ĐỊNH QUẢN LÝ, SỬ DỤNG TÀI SẢN CÔNG\"}}",
-        "text": "Phân cấp cho cơ quan, tổ chức, đơn vị quy định tại khoản 1 Điều 2 Quyết định này, Ủy ban nhân dân xã, phường quyết định khoán kinh phí sử dụng nhà ở công vụ đối với từng đối tượng nhận khoán đến công tác thuộc phạm vi quản lý."
-      },
-      {
-        "rank": 10,
-        "score": 0.6193,
-        "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000028_ba8fe248a740",
-        "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
-        "so_ky_hieu": "51/2026/QĐ-CTUBND",
-        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Chủ tịch UBND cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ và trong phạm vi dự toán ngân sách được giao."
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "action": "semantic_search",
-    "reasoning": "Tìm thêm các văn bản về khoán kinh phí nhà ở công vụ tại Quảng Trị để lấy đầy đủ bằng chứng cho câu hỏi",
-    "llm_ms": 992,
-    "tool_ms": 147,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "khoán kinh phí nhà ở công vụ Quảng Trị",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.6114,
-        "chunk_id": "185632_000018_86c80817edbf",
-        "doc_id": "185632",
-        "so_ky_hieu": "02/2025/QĐ-CTUBND",
-        "title": "Quyết định số 02/2025/QĐ-CTUBND Phân cấp thẩm quyền quyết định quản lý, sử dụng tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Cao Bằng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng tài sản công\"}}",
-        "text": "Khoán kinh phí sử dụng nhà ở công vụ: Các cơ quan, đơn vị thuộc Ủy ban nhân dân tỉnh và Chủ tịch Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ cụ thể áp dụng đối với từng đối tượng khoán của cơ quan, tổ chức, đơn vị mình và của các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý."
-      },
-      {
-        "rank": 2,
-        "score": 0.6055,
-        "chunk_id": "185117_000027_059c78e74e5e",
-        "doc_id": "185117",
-        "so_ky_hieu": "96/2025/QĐ-CTUBND",
-        "title": "Quyết định số 96/2025/QĐ-CTUBND Phân cấp thẩm quyền trong quản lý, sử dụng tài sản công trên địa bàn tỉnh Hà Tĩnh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Cơ quan chuyên môn, tổ chức hành chính khác, đơn vị sự nghiệp công lập thuộc Ủy ban nhân dân tỉnh (đơn vị dự toán cấp I) quyết định mức khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng khoán tại đơn vị mình và cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý."
-      },
-      {
-        "rank": 3,
-        "score": 0.6026,
+        "score": 0.7089,
         "chunk_id": "181700_000022_b010b69c2e37",
         "doc_id": "181700",
         "so_ky_hieu": "32/2025/QĐ-UBND",
@@ -377,19 +194,7 @@
       },
       {
         "rank": 4,
-        "score": 0.6026,
-        "chunk_id": "183552_000015_90118db44e8c",
-        "doc_id": "183552",
-        "so_ky_hieu": "114/2025/QĐ-CTUBND",
-        "title": "Quyết định số 114/2025/QĐ-CTUBND Quy định về phân cấp quản lý tài sản công trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"PHÂN CẤP THẨM QUYỀN XỬ LÝ TÀI SẢN CÔNG\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân thành phố quyết định mức khoán cụ thể áp dụng đối với:"
-      },
-      {
-        "rank": 5,
-        "score": 0.6026,
+        "score": 0.7084,
         "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000027_33a14b1e18c3",
         "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
         "so_ky_hieu": "51/2026/QĐ-CTUBND",
@@ -400,143 +205,8 @@
         "text": "Các cơ quan, tổ chức, đơn vị thuộc UBND tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ và trong phạm vi dự toán ngân sách được giao."
       },
       {
-        "rank": 6,
-        "score": 0.5995,
-        "chunk_id": "182462_000037_324cb4e2e50a",
-        "doc_id": "182462",
-        "so_ky_hieu": "'133/2025/QĐ-UBND",
-        "title": "Quyết định số '133/2025/QĐ-UBND về thẩm quyền quyết định quản lý, sử dụng tài sản công thuộc phạm vi quản lý của tỉnh Ninh Bình",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"QUY ĐỊNH QUẢN LÝ, SỬ DỤNG TÀI SẢN CÔNG\"}}",
-        "text": "Phân cấp cho cơ quan, tổ chức, đơn vị quy định tại khoản 1 Điều 2 Quyết định này, Ủy ban nhân dân xã, phường quyết định khoán kinh phí sử dụng nhà ở công vụ đối với từng đối tượng nhận khoán đến công tác thuộc phạm vi quản lý."
-      },
-      {
-        "rank": 7,
-        "score": 0.5987,
-        "chunk_id": "181700_000023_77aa44011eb1",
-        "doc_id": "181700",
-        "so_ky_hieu": "32/2025/QĐ-UBND",
-        "title": "Quyết định số 32/2025/QĐ-UBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công\ntại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Đồng Nai",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
-      },
-      {
-        "rank": 8,
-        "score": 0.5979,
-        "chunk_id": "d04af160-706b-11f1-8025-0d92c6aac6c2_000023_3520897d6401",
-        "doc_id": "d04af160-706b-11f1-8025-0d92c6aac6c2",
-        "so_ky_hieu": "24/2026/QĐ-CTUBND",
-        "title": "Quyết định số 24/2026/QĐ-CTUBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của thành phố Đồng Nai",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
-      },
-      {
-        "rank": 9,
-        "score": 0.5953,
-        "chunk_id": "182315_000033_82ff245ff881",
-        "doc_id": "182315",
-        "so_ky_hieu": "74/2025/QĐ-CTUBND",
-        "title": "Quyết định số 74/2025/QĐ-CTUBND Ban hành Quy định phân cấp thẩm quyền quyết định quản lý, sử dụng tài sản công thuộc phạm vi quản lý của tỉnh Lạng Sơn",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"THẨM QUYỀN QUYẾT ĐỊNH QUẢN LÝ, SỬ DỤNG\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân tỉnh quyết định khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng có tiêu chuẩn sử dụng nhà ở công vụ mà Nhà nước không có nhà ở công vụ để bố trí."
-      },
-      {
-        "rank": 10,
-        "score": 0.5944,
-        "chunk_id": "185117_000028_20192aede9b2",
-        "doc_id": "185117",
-        "so_ky_hieu": "96/2025/QĐ-CTUBND",
-        "title": "Quyết định số 96/2025/QĐ-CTUBND Phân cấp thẩm quyền trong quản lý, sử dụng tài sản công trên địa bàn tỉnh Hà Tĩnh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng khoán tại Ủy ban nhân dân cấp xã và cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý."
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "action": "semantic_search",
-    "reasoning": "Tìm thêm các văn bản quy định khoán kinh phí nhà ở công vụ tại tỉnh Quảng Trị để đảm bảo lấy được văn bản có địa bàn phù hợp",
-    "llm_ms": 1080,
-    "tool_ms": 277,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "khoán kinh phí nhà ở công vụ tỉnh Quảng Trị",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.6416,
-        "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000027_33a14b1e18c3",
-        "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
-        "so_ky_hieu": "51/2026/QĐ-CTUBND",
-        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Các cơ quan, tổ chức, đơn vị thuộc UBND tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ và trong phạm vi dự toán ngân sách được giao."
-      },
-      {
-        "rank": 2,
-        "score": 0.6411,
-        "chunk_id": "185632_000018_86c80817edbf",
-        "doc_id": "185632",
-        "so_ky_hieu": "02/2025/QĐ-CTUBND",
-        "title": "Quyết định số 02/2025/QĐ-CTUBND Phân cấp thẩm quyền quyết định quản lý, sử dụng tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Cao Bằng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng tài sản công\"}}",
-        "text": "Khoán kinh phí sử dụng nhà ở công vụ: Các cơ quan, đơn vị thuộc Ủy ban nhân dân tỉnh và Chủ tịch Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ cụ thể áp dụng đối với từng đối tượng khoán của cơ quan, tổ chức, đơn vị mình và của các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý."
-      },
-      {
-        "rank": 3,
-        "score": 0.6399,
-        "chunk_id": "181700_000022_b010b69c2e37",
-        "doc_id": "181700",
-        "so_ky_hieu": "32/2025/QĐ-UBND",
-        "title": "Quyết định số 32/2025/QĐ-UBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công\ntại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Đồng Nai",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Các cơ quan, tổ chức, đơn vị cấp tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
-      },
-      {
-        "rank": 4,
-        "score": 0.6382,
-        "chunk_id": "185117_000027_059c78e74e5e",
-        "doc_id": "185117",
-        "so_ky_hieu": "96/2025/QĐ-CTUBND",
-        "title": "Quyết định số 96/2025/QĐ-CTUBND Phân cấp thẩm quyền trong quản lý, sử dụng tài sản công trên địa bàn tỉnh Hà Tĩnh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân cấp thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Cơ quan chuyên môn, tổ chức hành chính khác, đơn vị sự nghiệp công lập thuộc Ủy ban nhân dân tỉnh (đơn vị dự toán cấp I) quyết định mức khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng khoán tại đơn vị mình và cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý."
-      },
-      {
         "rank": 5,
-        "score": 0.6322,
-        "chunk_id": "186605_000033_9dffa728ae1a",
-        "doc_id": "186605",
-        "so_ky_hieu": "02/2026/QĐ-UBND",
-        "title": "Quyết định số 02/2026/QĐ-UBND Về phân cấp thẩm quyền quyết định trong việc quản lý, sử dụng tài sản công thuộc phạm vi quản lý của Thành phố Hồ Chí Minh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng tài sản công (theo khoản 1 Điều 45 Nghị định số 186/2025/NĐ-CP)\"}, \"tiêu_đề\": \"THẨM QUYỀN QUYẾT ĐỊNH QUẢN LÝ, SỬ DỤNG\"}}",
-        "text": "Đối với việc khoán kinh phí sử dụng nhà ở công vụ: Sở Xây dựng quyết định mức khoán cụ thể áp dụng đối với từng đối tượng có tiêu chuẩn sử dụng nhà ở công vụ mà Nhà nước không có nhà ở công vụ để bố trí."
-      },
-      {
-        "rank": 6,
-        "score": 0.6309,
+        "score": 0.7042,
         "chunk_id": "183326_000024_95ef1f8cd36b",
         "doc_id": "183326",
         "so_ky_hieu": "141/2025/QĐ-CTUBND",
@@ -547,8 +217,32 @@
         "text": "Các đơn vị dự toán cấp I cấp tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ áp dụng đối với từng đối tượng khoán thuộc phạm vi quản lý tại đơn vị mình và đơn vị trực thuộc."
       },
       {
+        "rank": 6,
+        "score": 0.7026,
+        "chunk_id": "183797_000038_e5d3f3017037",
+        "doc_id": "183797",
+        "so_ky_hieu": "88/2025/QĐ-UBND",
+        "title": "Quyết định số 88/2025/QĐ-UBND Quy định về phân cấp thẩm quyền trong quản lý, sử dụng tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ tại cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh theo quy định tại khoản 2 Điều 8, Điều 45 Nghị định số 186/2025/NĐ-CP (không bao gồm Văn phòng Đoàn ĐBQH và HĐND tỉnh)\"}}",
+        "text": "Cơ quan chuyên môn, tổ chức hành chính khác, đơn vị sự nghiệp công lập thuộc Ủy ban nhân dân tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ áp dụng đối với từng đối tượng khoán thuộc cơ quan, tổ chức, đơn vị mình và cơ quan, tổ chức, đơn vị trực thuộc."
+      },
+      {
         "rank": 7,
-        "score": 0.6301,
+        "score": 0.7011,
+        "chunk_id": "d04af160-706b-11f1-8025-0d92c6aac6c2_000022_9efb9c7a3557",
+        "doc_id": "d04af160-706b-11f1-8025-0d92c6aac6c2",
+        "so_ky_hieu": "24/2026/QĐ-CTUBND",
+        "title": "Quyết định số 24/2026/QĐ-CTUBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
+        "text": "Các cơ quan, tổ chức, đơn vị trực thuộc thành phố quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
+      },
+      {
+        "rank": 8,
+        "score": 0.7008,
         "chunk_id": "182462_000037_324cb4e2e50a",
         "doc_id": "182462",
         "so_ky_hieu": "'133/2025/QĐ-UBND",
@@ -559,49 +253,172 @@
         "text": "Phân cấp cho cơ quan, tổ chức, đơn vị quy định tại khoản 1 Điều 2 Quyết định này, Ủy ban nhân dân xã, phường quyết định khoán kinh phí sử dụng nhà ở công vụ đối với từng đối tượng nhận khoán đến công tác thuộc phạm vi quản lý."
       },
       {
-        "rank": 8,
-        "score": 0.6282,
-        "chunk_id": "182315_000033_82ff245ff881",
-        "doc_id": "182315",
-        "so_ky_hieu": "74/2025/QĐ-CTUBND",
-        "title": "Quyết định số 74/2025/QĐ-CTUBND Ban hành Quy định phân cấp thẩm quyền quyết định quản lý, sử dụng tài sản công thuộc phạm vi quản lý của tỉnh Lạng Sơn",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"THẨM QUYỀN QUYẾT ĐỊNH QUẢN LÝ, SỬ DỤNG\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân tỉnh quyết định khoán kinh phí sử dụng nhà ở công vụ cho các đối tượng có tiêu chuẩn sử dụng nhà ở công vụ mà Nhà nước không có nhà ở công vụ để bố trí."
-      },
-      {
         "rank": 9,
-        "score": 0.6281,
-        "chunk_id": "182788_000049_8adc99fa9c5e",
+        "score": 0.6962,
+        "chunk_id": "182788_000048_f11603d482fc",
         "doc_id": "182788",
         "so_ky_hieu": "61/2025/QĐ-CTUBND",
         "title": "Quyết định số 61/2025/QĐ-CTUBND Ban hành Quy định về phân cấp thẩm quyền quyết định quản lý, sử dụng, khai thác và xử lý tài sản công thuộc phạm vi quản lý của thành phố Đà Nẵng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"GIAO, KHOÁN KINH PHÍ SỬ DỤNG TÀI SẢN CÔNG PHỤC VỤ HOẠT ĐỘNG CỦA CƠ QUAN, TỔ CHỨC, ĐƠN VỊ\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân phường, xã quyết định mức khoán cụ thể áp dụng đối với từng đối tượng khoán của cơ quan, đơn vị thuộc phạm vi quản lý trên cơ sở kết quả khảo sát giá, báo giá hoặc thẩm định giá, bảo đảm tiết kiệm, hiệu quả trong phạm vi dự toán ngân sách được giao của cơ quan, đơn vị."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}, \"tiêu_đề\": \"GIAO, KHOÁN KINH PHÍ SỬ DỤNG TÀI SẢN CÔNG PHỤC VỤ HOẠT ĐỘNG CỦA CƠ QUAN, TỔ CHỨC, ĐƠN VỊ\"}}",
+        "text": "Cơ quan chuyên môn và tổ chức hành chính khác thuộc Ủy ban nhân dân thành phố, đơn vị sự nghiệp công lập trực thuộc Ủy ban nhân dân thành phố quyết định mức khoán cụ thể áp dụng đối với từng đối tượng khoán của cơ quan, đơn vị mình và cơ quan, đơn vị thuộc phạm vi quản lý trên cơ sở kết quả khảo sát giá, báo giá hoặc thẩm định giá, bảo đảm tiết kiệm, hiệu quả trong phạm vi dự toán ngân sách được giao của cơ quan, đơn vị."
       },
       {
         "rank": 10,
-        "score": 0.6275,
-        "chunk_id": "181700_000023_77aa44011eb1",
-        "doc_id": "181700",
-        "so_ky_hieu": "32/2025/QĐ-UBND",
-        "title": "Quyết định số 32/2025/QĐ-UBND Phân cấp thẩm quyền quản lý, xử lý và khai thác tài sản công\ntại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Đồng Nai",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "score": 0.696,
+        "chunk_id": "183326_000025_d13f689dbd2b",
+        "doc_id": "183326",
+        "so_ky_hieu": "141/2025/QĐ-CTUBND",
+        "title": "Quyết định số 141/2025/QĐ-CTUBND Quy định phân cấp thẩm quyền quyết định trong quản lý sử dụng, khai thác, xử lý tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ\"}}",
-        "text": "Chủ tịch Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
+        "text": "Ủy ban nhân dân cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ áp dụng đối với từng đối tượng khoán thuộc phạm vi quản lý cho đơn vị thuộc phạm vi quản lý."
       }
     ]
   },
   {
-    "step": 6,
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "Tìm các văn bản cụ thể về quy định khoán kinh phí nhà ở công vụ tại tỉnh Quảng Trị để xác định cơ quan quyết định",
+    "llm_ms": 11251,
+    "tool_ms": 114,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "khoán kinh phí nhà ở công vụ tỉnh Quảng Trị",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 26.3178,
+        "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000028_ba8fe248a740",
+        "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
+        "so_ky_hieu": "51/2026/QĐ-CTUBND",
+        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
+        "text": "Chủ tịch UBND cấp xã quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ và trong phạm vi dự toán ngân sách được giao."
+      },
+      {
+        "rank": 2,
+        "score": 25.9714,
+        "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000027_33a14b1e18c3",
+        "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
+        "so_ky_hieu": "51/2026/QĐ-CTUBND",
+        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ\"}}",
+        "text": "Các cơ quan, tổ chức, đơn vị thuộc UBND tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ và trong phạm vi dự toán ngân sách được giao."
+      },
+      {
+        "rank": 3,
+        "score": 25.4139,
+        "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000003_43dfa145111b",
+        "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
+        "so_ky_hieu": "51/2026/QĐ-CTUBND",
+        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ; thẩm quyền quyết định đối tượng, mức khoán kinh phí sử dụng máy móc, thiết bị phục vụ công tác các chức danh và thẩm quyền quyết định việc khoán kinh phí sử dụng các loại tài sản công khác theo quy định tại khoản 2 Điều 8, khoản 3 Điều 10, Điều 11, Điều 45 Nghị định số 186/2025/NĐ-CP."
+      },
+      {
+        "rank": 4,
+        "score": 22.278,
+        "chunk_id": "185781_000003_0564f5b467dc",
+        "doc_id": "185781",
+        "so_ky_hieu": "22/2025/QĐ-CTUBND",
+        "title": "Quyết định số 22/2025/QĐ-CTUBND Phân cấp thẩm quyền quyết định trong quản lý, sử dụng, khai thác, \nxử lý tài sản công thuộc phạm vi quản lý của tỉnh An Giang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Khoán kinh phí sử dụng nhà ở công vụ; khoán kinh phí sử dụng máy móc, thiết bị cho cán bộ, công chức và đối tượng khác thuộc phạm vi quản lý; khoán kinh phí sử dụng các tài sản khác."
+      },
+      {
+        "rank": 5,
+        "score": 22.2617,
+        "chunk_id": "182315_000007_b2427161e6f6",
+        "doc_id": "182315",
+        "so_ky_hieu": "74/2025/QĐ-CTUBND",
+        "title": "Quyết định số 74/2025/QĐ-CTUBND Ban hành Quy định phân cấp thẩm quyền quyết định quản lý, sử dụng tài sản công thuộc phạm vi quản lý của tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Khoán kinh phí sử dụng nhà ở công vụ;"
+      },
+      {
+        "rank": 6,
+        "score": 22.1811,
+        "chunk_id": "a86cbeb0-78ec-11f1-a861-e10c6184f750_000012_b3a6b39befc6",
+        "doc_id": "a86cbeb0-78ec-11f1-a861-e10c6184f750",
+        "so_ky_hieu": "02/2026/NQ-HĐND",
+        "title": "NGHỊ QUYẾT SỐ 02/2026/NQ-HĐND QUY ĐỊNH DANH MỤC NHIỆM VỤ, HOẠT ĐỘNG VÀ ĐỊNH MỨC KHOÁN CHI CHO TỪNG NHIỆM VỤ, HOẠT ĐỘNG XÂY DỰNG VĂN BẢN QUY PHẠM PHÁP LUẬT CẤP TỈNH TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"Nguồn kinh phí thực hiện\"}}",
+        "text": "Nguồn kinh phí cho công tác xây dựng văn bản quy phạm pháp luật do ngân sách nhà nước cấp tỉnh bảo đảm theo quy định của Luật Ngân sách nhà nước và các văn bản hướng dẫn thi hành."
+      },
+      {
+        "rank": 7,
+        "score": 22.0912,
+        "chunk_id": "27f87e10-8fe7-11f1-b389-bd82f453d571_000001_44a1707012a9",
+        "doc_id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
+        "so_ky_hieu": "66/2026/QĐ-UBND",
+        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định các nội dung gồm:"
+      },
+      {
+        "rank": 8,
+        "score": 21.9045,
+        "chunk_id": "182922_000017_47ada793d630",
+        "doc_id": "182922",
+        "so_ky_hieu": "26/2025/QĐ-UBND",
+        "title": "Quyết định số 26/2025/QĐ-UBND Ban hành Quy định một số nội dung trong quản lý nhiệm vụ khoa học và công nghệ cấp tỉnh sử dụng ngân sách nhà nước trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Phân cấp quản lý nhiệm vụ khoa học và công nghệ cấp tỉnh sử dụng ngân sách nhà nước\"}, \"tiêu_đề\": \"QUY ĐỊNH PHÂN CẤP QUẢN LÝ NHIỆM VỤ KHOA HỌC VÀ CÔNG NGHỆ CẤP TỈNH SỬ DỤNG NGÂN SÁCH NHÀ NƯỚC\"}}",
+        "text": "Phê duyệt kết quả tuyển chọn (tổ chức chủ trì, chủ nhiệm nhiệm vụ, kinh phí, phương thức khoán chi và thời gian thực hiện nhiệm vụ) theo quy định tại khoản 3 Điều 16 Thông tư số 09/2024/TT-BKHCN."
+      },
+      {
+        "rank": 9,
+        "score": 21.7325,
+        "chunk_id": "27f87e10-8fe7-11f1-b389-bd82f453d571_000008_3f992b12435f",
+        "doc_id": "27f87e10-8fe7-11f1-b389-bd82f453d571",
+        "so_ky_hieu": "66/2026/QĐ-UBND",
+        "title": "Quyết định số 66/2026/QĐ-UBND Quy định phương thức quản lý và phân cấp thẩm quyền quyết định khoán kinh phí sử dụng xe ô tô phục vụ công tác chung tại các cơ quan, tổ chức, đơn vị thuộc Ủy ban nhân dân tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Các cơ quan, đơn vị, tổ chức, cá nhân có liên quan."
+      },
+      {
+        "rank": 10,
+        "score": 21.6757,
+        "chunk_id": "c9e04020-791f-11f1-a336-8f4b00c029f9_000005_db2e76912e68",
+        "doc_id": "c9e04020-791f-11f1-a336-8f4b00c029f9",
+        "so_ky_hieu": "47/2026/QĐ-UBND",
+        "title": "Quyết định số 47/2026/QĐ-UBND Quy định phân cấp thẩm quyền thực hiện một số nhiệm vụ trong quản lý nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo sử dụng ngân sách nhà nước trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Nội dung phân cấp\"}}",
+        "text": "Phê duyệt tổ chức chủ trì, phương thức khoán chi, mức kinh phí khoán, nội dung được phép khoán chi, dự kiến sản phẩm đầu ra và thời gian thực hiện nhiệm vụ, cụm nhiệm vụ, chuỗi nhiệm vụ; công khai kết quả phê duyệt; điều chỉnh tên tổ chức đề xuất theo quy định tại Điều 13 Nghị định số 267/2025/NĐ-CP."
+      }
+    ]
+  },
+  {
+    "step": 4,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 3044,
-    "reasoning": "Tìm thấy văn bản có liên quan đến câu hỏi: Quyết định số 51/2026/QĐ-CTUBND (tỉnh Quảng Trị) về thẩm quyền quyết định mức khoán kinh phí sử dụng nhà ở công vụ. Văn bản còn hiệu lực tại ngày 2026-07-10. Câu trả lời dựa trên nội dung đoạn văn bản rank 1."
+    "llm_ms": 33675,
+    "reasoning": "Đã tìm thấy văn bản Quyết định số 51/2026/QĐ-CTUBND của tỉnh Quảng Trị (tình trạng: Còn hiệu lực tại 2026-07-10) quy định thẩm quyền quyết định khoán kinh phí sử dụng nhà ở công vụ: Cơ quan, đơn vị thuộc UBND tỉnh quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ. Chủ tịch UBND cấp xã cũng quyết định mức khoán kinh phí sử dụng nhà ở công vụ đối với các đối tượng khoán thuộc phạm vi quản lý trong trường hợp Nhà nước không bố trí được nhà ở công vụ và trong phạm vi dự toán ngân sách được giao."
   }
 ]

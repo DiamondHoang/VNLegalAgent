@@ -118,6 +118,7 @@ class Toolbox:
                 documents=d.documents,
                 reranker=d.reranker,
                 config=d.hybrid,
+                lexical=d.lexical,
             ),
             summarize,
         )
@@ -219,6 +220,7 @@ def langchain_tools(deps: Deps) -> list[StructuredTool]:
             documents=deps.documents,
             reranker=deps.reranker,
             config=deps.hybrid,
+            lexical=deps.lexical,
         )
         return result.model_dump(mode="json")
 

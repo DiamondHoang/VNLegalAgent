@@ -2,165 +2,82 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm văn bản theo số hiệu Thông tư 38/2025/TT-BCT",
-    "llm_ms": 1002,
-    "tool_ms": 9,
+    "reasoning": "Tìm văn bản theo tiêu đề 'Thông tư 38/2025/TT-BCT' để lấy doc_id và kiểm tra nội dung.",
+    "llm_ms": 1997,
+    "tool_ms": 195,
     "error": null,
     "args": {
-      "sql": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%38/2025/TT-BCT%' LIMIT 1",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%Thông tư 38/2025/TT-BCT%' LIMIT 1",
       "query": null,
       "doc_ids": null
     },
-    "observation": [
-      {
-        "id": "178549",
-        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
-        "so_ky_hieu": "38/2025/TT-BCT",
-        "ngay_ban_hanh": "2025-06-19",
-        "loai_van_ban": "Thông tư",
-        "ngay_co_hieu_luc": "2025-07-01",
-        "ngay_het_hieu_luc": null,
-        "nganh": "Lao động - Thương binh và Xã hội",
-        "linh_vuc": "Chưa phân loại",
-        "co_quan_ban_hanh": "Bộ Công Thương",
-        "chuc_danh": "Thứ trưởng",
-        "nguoi_ky": "PHAN THỊ THẮNG",
-        "pham_vi": "Trung ương",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "has_relationship": true
-      }
-    ],
+    "observation": [],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-29.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Thông tư 38/2025/TT-BCT, khoản 9 Điều 13 quy định như thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
-    "action": "get_relationships",
-    "reasoning": "Cần kiểm tra xem Thông tư 38/2025/TT-BCT có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-05-29 không",
-    "llm_ms": 769,
-    "tool_ms": 83,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": null,
-      "doc_ids": [
-        "178549"
-      ],
-      "doc_ids_used": [
-        "178549"
-      ],
-      "doc_ids_defaulted": false
-    },
-    "observation": [
-      {
-        "document_id": "178549",
-        "so_ky_hieu": "38/2025/TT-BCT",
-        "affected_by": [
-          {
-            "document_id": "183763",
-            "so_ky_hieu": "53 /2025/TT-BCT",
-            "relationship": "BAI_BO",
-            "direction": "incoming",
-            "ngay_co_hieu_luc": "2026-01-01",
-            "tinh_trang_hieu_luc": "Còn hiệu lực",
-            "affected_by": []
-          },
-          {
-            "document_id": "186541",
-            "so_ky_hieu": "01/2026/TT-BCT",
-            "relationship": "BAI_BO",
-            "direction": "incoming",
-            "ngay_co_hieu_luc": "2026-01-17",
-            "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-            "affected_by": [
-              {
-                "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
-                "so_ky_hieu": "26/2026/TT-BCT",
-                "relationship": "SUA_DOI_BO_SUNG",
-                "direction": "incoming",
-                "ngay_co_hieu_luc": "2026-05-29",
-                "tinh_trang_hieu_luc": "Còn hiệu lực",
-                "affected_by": []
-              }
-            ]
-          },
-          {
-            "document_id": "187566",
-            "so_ky_hieu": "15/2026/TT-BCT",
-            "relationship": "SUA_DOI_BO_SUNG",
-            "direction": "incoming",
-            "ngay_co_hieu_luc": "2026-04-10",
-            "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-            "affected_by": [
-              {
-                "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
-                "so_ky_hieu": "26/2026/TT-BCT",
-                "relationship": "BAI_BO",
-                "direction": "incoming",
-                "ngay_co_hieu_luc": "2026-05-29",
-                "tinh_trang_hieu_luc": "Còn hiệu lực",
-                "affected_by": []
-              }
-            ]
-          },
-          {
-            "document_id": "74ca1cf0-6957-11f1-a2f2-2fc4509fa331",
-            "so_ky_hieu": "53/2025/TT-BCT",
-            "relationship": "BAI_BO",
-            "direction": "incoming",
-            "ngay_co_hieu_luc": "2026-01-01",
-            "tinh_trang_hieu_luc": "Còn hiệu lực",
-            "affected_by": []
-          },
-          {
-            "document_id": "c07c6060-7ab2-11f1-9a13-eb79261d7dc9",
-            "so_ky_hieu": "34/2026/TT-BCT",
-            "relationship": "BAI_BO",
-            "direction": "incoming",
-            "ngay_co_hieu_luc": "2026-07-01",
-            "tinh_trang_hieu_luc": "Còn hiệu lực",
-            "affected_by": []
-          },
-          {
-            "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
-            "so_ky_hieu": "26/2026/TT-BCT",
-            "relationship": "SUA_DOI_BO_SUNG",
-            "direction": "incoming",
-            "ngay_co_hieu_luc": "2026-05-29",
-            "tinh_trang_hieu_luc": "Còn hiệu lực",
-            "affected_by": []
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "step": 3,
     "action": "semantic_search",
-    "reasoning": "Cần tìm nội dung cụ thể của khoản 9 Điều 13 trong văn bản Thông tư 38/2025/TT-BCT để trả lời câu hỏi.",
-    "llm_ms": 920,
-    "tool_ms": 174,
+    "reasoning": "",
+    "llm_ms": 3063,
+    "tool_ms": 1122,
     "error": null,
     "args": {
       "sql": null,
-      "query": "khoản 9 Điều 13 Thông tư 38/2025/TT-BCT",
+      "query": "Thông tư 38/2025/TT-BCT",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6498,
-        "chunk_id": "7c61efd0-5e6f-11f1-9238-47ade1790244_000073_6ba18e4a0e27",
-        "doc_id": "7c61efd0-5e6f-11f1-9238-47ade1790244",
-        "so_ky_hieu": "24/2026/NQ-CP",
-        "title": "Nghị quyết 24/2026/NQ-CP Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính, điều kiện kinh doanh lĩnh vực quốc phòng, nội vụ, tài chính, xây dựng, ngoại giao, tư pháp, ngân hàng",
+        "score": 0.6738,
+        "chunk_id": "183291_000001_ba8a0689d688",
+        "doc_id": "183291",
+        "so_ky_hieu": "83/2025/QĐ-UBND",
+        "title": "Quyết định số 83/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 04/2021/QĐ-UBND ngày 05 tháng 02 năm 2021 của UBND tỉnh Lai Châu phân cấp quản lý nhà nước về an toàn thực phẩm thuộc phạm vi quản lý của ngành Công Thương trên địa bàn tỉnh Lai Châu",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": null,
         "hierarchy_path": "{}",
-        "text": "vụ việc) quy định tại điểm c khoản 1 Điều 13 Quyết định số 34/2025/QĐ-TTg"
+        "text": "Thương được sửa đổi bổ sung một số điều bởi Thông tư số 38/2025/TT-BCT ngày 19 tháng 6 năm 2025 của Bộ trưởng Bộ Công Thương;"
       },
       {
         "rank": 2,
-        "score": 0.6361,
+        "score": 0.6697,
+        "chunk_id": "182812_000096_3a9e5d7d0c0f",
+        "doc_id": "182812",
+        "so_ky_hieu": "38/2025/NQ-HĐND",
+        "title": "Nghị quyết số 38/2025/NQ-HĐND Ban hành Quy định điều kiện, trình tự, thủ tục cấp phép xây dựng, loại công trình và tỷ lệ diện tích đất nông nghiệp được sử dụng để xây dựng công trình trên đất nông nghiệp phục vụ trực tiếp cho sản xuất nông nghiệp, chế biến, bảo quản, trưng bày, giới thiệu sản phảm, cảnh quan du lịch tại các vùng sản xuất nông nghiệp tập trung trên địa bàn Thành phố Hà Nội (Thực hiện điểm b khoản 3 Điều 32 Luật Thủ đô số 39/2024/QH15)",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Kèm theo Nghị quyết số 38/2025/NQ-HĐND)"
+      },
+      {
+        "rank": 3,
+        "score": 0.6691,
+        "chunk_id": "184872_000001_ead1b3047e14",
+        "doc_id": "184872",
+        "so_ky_hieu": "22/2025/NQ-HĐND",
+        "title": "Nghị quyết số 22/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ thực hiện Chương trình Bố trí dân cư trên địa bàn tỉnh Gia Lai giai đoạn 2025-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "sung bởi Thông tư số 13/2025/TT-BNNMT;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6563,
+        "chunk_id": "185594_000013_458dd0875f1f",
+        "doc_id": "185594",
+        "so_ky_hieu": "64/2025/TT-BCt",
+        "title": "Thông tư số 64/2025/TT-BCt Hướng dẫn về thủ tục hành chính nội bộ trong công tác phối hợp  giữa cơ quan quản lý nhà nước về bảo vệ quyền lợi người tiêu dùng với cơ quan quản lý ngành, lĩnh vực về kiểm soát hợp đồng theo mẫu, điều kiện giao dịch chung",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục\n(Kèm theo Thông tư số /2025/TT-BCT ngày tháng năm 2025\ncủa Bộ trưởng Bộ Công Thương)"
+      },
+      {
+        "rank": 5,
+        "score": 0.6517,
         "chunk_id": "187566_000011_f443b962c2fe",
         "doc_id": "187566",
         "so_ky_hieu": "15/2026/TT-BCT",
@@ -171,8 +88,8 @@
         "text": "“ Điều 8. Phân cấp thực hiện thủ tục hành chính về vận chuyển hàng hóa nguy hiểm"
       },
       {
-        "rank": 3,
-        "score": 0.6076,
+        "rank": 6,
+        "score": 0.6472,
         "chunk_id": "c07c6060-7ab2-11f1-9a13-eb79261d7dc9_000111_7079bcb82704",
         "doc_id": "c07c6060-7ab2-11f1-9a13-eb79261d7dc9",
         "so_ky_hieu": "34/2026/TT-BCT",
@@ -183,8 +100,44 @@
         "text": "Điều 10 Thông tư số 38/2025/TT-BCT ngày 19 tháng 6 năm 2025 của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương"
       },
       {
-        "rank": 4,
-        "score": 0.6074,
+        "rank": 7,
+        "score": 0.647,
+        "chunk_id": "185534_000001_fa7c22fabda3",
+        "doc_id": "185534",
+        "so_ky_hieu": "96/2025/QĐ-UBND",
+        "title": "Quyết định số 96/2025/QĐ-UBND Phân cấp quản lý về an toàn thực phẩm thuộc lĩnh vực Công Thương trên địa bàn tỉnh Điện Biên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Thông tư số 38/2025/TT-BCT ngày 19 tháng 6 năm 2025 của Bộ Công Thương sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương;\nTheo đề nghị của Giám đốc Sở Công Thương;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6461,
+        "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000076_ff64c2001d62",
+        "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+        "so_ky_hieu": "26/2026/TT-BCT",
+        "title": "Thông tư 26/2026/TT-BCT Sửa đổi, bổ sung một số quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "I ban hành kèm theo Thông tư số 38/2025/TT-BCT tương ứng bằng các Mẫu số 01, 02 Phần IV Phụ lục ban hành kèm theo Thông tư này.\n3. Bãi bỏ khoản 1, khoản 2, khoản 3, khoản 4 Điều 30 và khoản 1 Điều 31.\n4. Bãi bỏ các mẫu số 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18 Phần II Phụ lục I ban hành kèm theo Thông tư số 38/2025/TT-BCT."
+      },
+      {
+        "rank": 9,
+        "score": 0.6449,
+        "chunk_id": "186998_000001_e048510e3fc1",
+        "doc_id": "186998",
+        "so_ky_hieu": "14/2026/QĐ-UBND",
+        "title": "Quyết định số 14/2026/QĐ-UBND Ban hành Quy định về bộ đơn giá bồi thường công trình bưu chính, viễn thông khi Nhà nước khi Nhà nước thu hồi đất trên địa bàn tỉnh Quảng Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "bổ sung bởi Thông tư số 01/2025/TT-BXD;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6321,
         "chunk_id": "184699_000001_a37f4b96359b",
         "doc_id": "184699",
         "so_ky_hieu": "47/2025/NQ-HĐND",
@@ -193,10 +146,87 @@
         "chunk_type": null,
         "hierarchy_path": "{}",
         "text": "số 85/2019/TT-BTC;"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản gốc là Thông tư số 38/2025/TT-BCT (doc_id: 183291). Cần kiểm tra xem nó có bị sửa đổi/bãi bỏ trước ngày 2026-05-29 không.",
+    "llm_ms": 20604,
+    "tool_ms": 123,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "183291"
+      ],
+      "doc_ids_used": [
+        "183291"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "183291",
+        "so_ky_hieu": "83/2025/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung cụ khoản 9 Điều 13 trong Thông tư 38/2025/TT-BCT",
+    "llm_ms": 3420,
+    "tool_ms": 1215,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 38/2025/TT-BCT khoản 9 Điều 13",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6669,
+        "chunk_id": "184872_000001_ead1b3047e14",
+        "doc_id": "184872",
+        "so_ky_hieu": "22/2025/NQ-HĐND",
+        "title": "Nghị quyết số 22/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ thực hiện Chương trình Bố trí dân cư trên địa bàn tỉnh Gia Lai giai đoạn 2025-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "sung bởi Thông tư số 13/2025/TT-BNNMT;"
       },
       {
-        "rank": 5,
-        "score": 0.596,
+        "rank": 2,
+        "score": 0.6371,
+        "chunk_id": "7c61efd0-5e6f-11f1-9238-47ade1790244_000073_6ba18e4a0e27",
+        "doc_id": "7c61efd0-5e6f-11f1-9238-47ade1790244",
+        "so_ky_hieu": "24/2026/NQ-CP",
+        "title": "Nghị quyết 24/2026/NQ-CP Cắt giảm, phân cấp, đơn giản hóa thủ tục hành chính, điều kiện kinh doanh lĩnh vực quốc phòng, nội vụ, tài chính, xây dựng, ngoại giao, tư pháp, ngân hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "vụ việc) quy định tại điểm c khoản 1 Điều 13 Quyết định số 34/2025/QĐ-TTg"
+      },
+      {
+        "rank": 3,
+        "score": 0.6345,
+        "chunk_id": "187566_000011_f443b962c2fe",
+        "doc_id": "187566",
+        "so_ky_hieu": "15/2026/TT-BCT",
+        "title": "Thông tư số 15/2026/TT-BCT sửa đổi, bổ sung một số điều của Thông tư số 38/2025/TT-BCT của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 8 Thông tư số 38/2025/TT-BCT\"}}",
+        "text": "“ Điều 8. Phân cấp thực hiện thủ tục hành chính về vận chuyển hàng hóa nguy hiểm"
+      },
+      {
+        "rank": 4,
+        "score": 0.6247,
         "chunk_id": "184102_000196_22ea3bd8e75c",
         "doc_id": "184102",
         "so_ky_hieu": "60/2025/TT-BCT",
@@ -207,32 +237,20 @@
         "text": "Khoản 6 Điều 13 (đã được sửa đổi theo quy định tại khoản 9 Điều 1 của Thông tư số 09/2023/TT-BCT)."
       },
       {
+        "rank": 5,
+        "score": 0.6196,
+        "chunk_id": "182565_000041_0d19c9639b48",
+        "doc_id": "182565",
+        "so_ky_hieu": "30/2025/TT-NHNN",
+        "title": "Thông tư số 30/2025/TT-NHNN Sửa đổi, bổ sung của thông tư số 15/2024/TT-NHNN quy định về cung ứng dịch vụ thanh toán không dùng tiền mặt",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 23\"}}",
+        "text": "Vụ Thanh toán"
+      },
+      {
         "rank": 6,
-        "score": 0.596,
-        "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000076_ff64c2001d62",
-        "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
-        "so_ky_hieu": "26/2026/TT-BCT",
-        "title": "Thông tư 26/2026/TT-BCT Sửa đổi, bổ sung một số quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "I ban hành kèm theo Thông tư số 38/2025/TT-BCT tương ứng bằng các Mẫu số 01, 02 Phần IV Phụ lục ban hành kèm theo Thông tư này.\n3. Bãi bỏ khoản 1, khoản 2, khoản 3, khoản 4 Điều 30 và khoản 1 Điều 31.\n4. Bãi bỏ các mẫu số 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18 Phần II Phụ lục I ban hành kèm theo Thông tư số 38/2025/TT-BCT."
-      },
-      {
-        "rank": 7,
-        "score": 0.5949,
-        "chunk_id": "186081_000278_97b6da1f5305",
-        "doc_id": "186081",
-        "so_ky_hieu": "138/2025/TT-BTC",
-        "title": "Thông tư số 138/2025/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư 95/2020/TT-BTC ngày 16 tháng 11 năm 2020 của Bộ trưởng Bộ Tài chính hướng dẫn giám sát giao dịch chứng khoán trên thị trường chứng khoán và Thông tư số 06/2022/TT-BTC ngày 08 tháng 02 năm 2022 của Bộ trưởng Bộ Tài chính hướng dẫn công tác giám sát tuân thủ của Ủy ban Chứng khoán Nhà nước đối với hoạt động trong lĩnh vực chứng khoán của Sở giao dịch chứng khoán Việt Nam và công ty con, Tổng công ty lưu ký và bù trừ chứng khoán Việt Nam và công ty con",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Phụ lục VI\n(Kèm theo Thông tư số 138/2025/TT-BTC ngày 30 tháng 12 năm 2025 của Bộ trưởng Bộ Tài chính)\n9. Hoạt động giám sát giao dịch chứng khoán"
-      },
-      {
-        "rank": 8,
-        "score": 0.5894,
+        "score": 0.608,
         "chunk_id": "186287_000116_895449439a9b",
         "doc_id": "186287",
         "so_ky_hieu": "301/2025/NĐ-CP",
@@ -243,47 +261,20 @@
         "text": "Biện pháp khắc phục hậu quả"
       },
       {
-        "rank": 9,
-        "score": 0.5893,
-        "chunk_id": "187566_000027_e4c2a1d11b5e",
-        "doc_id": "187566",
-        "so_ky_hieu": "15/2026/TT-BCT",
-        "title": "Thông tư số 15/2026/TT-BCT sửa đổi, bổ sung một số điều của Thông tư số 38/2025/TT-BCT của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "rank": 7,
+        "score": 0.6066,
+        "chunk_id": "180430_000036_896dc52f84ec",
+        "doc_id": "180430",
+        "so_ky_hieu": "80/2025/QĐ-UBND",
+        "title": "Quyết định số 80/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý khai thác công trình thủy lợi Tuyên Quang thuộc Sở Nông nghiệp và Môi trường tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
-        "text": "Thay thế một số biểu mẫu của phần II Phụ lục I ban hành kèm theo Thông tư số 38/2025/TT-BCT tại Phụ lục 1 Thông tư này."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Hoạt động thủy lợi"
       },
       {
-        "rank": 10,
-        "score": 0.5876,
-        "chunk_id": "183291_000001_ba8a0689d688",
-        "doc_id": "183291",
-        "so_ky_hieu": "83/2025/QĐ-UBND",
-        "title": "Quyết định số 83/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 04/2021/QĐ-UBND ngày 05 tháng 02 năm 2021 của UBND tỉnh Lai Châu phân cấp quản lý nhà nước về an toàn thực phẩm thuộc phạm vi quản lý của ngành Công Thương trên địa bàn tỉnh Lai Châu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "Thương được sửa đổi bổ sung một số điều bởi Thông tư số 38/2025/TT-BCT ngày 19 tháng 6 năm 2025 của Bộ trưởng Bộ Công Thương;"
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "action": "keyword_search",
-    "reasoning": "Tìm nội dung cụm từ chính xác trong các chunk đã tìm thấy để xác định nội dung khoản 9 Điều 13",
-    "llm_ms": 856,
-    "tool_ms": 37,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "khoản 9 Điều 13 Thông tư 38/2025/TT-BCT",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 36.7976,
+        "rank": 8,
+        "score": 0.5968,
         "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000076_ff64c2001d62",
         "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
         "so_ky_hieu": "26/2026/TT-BCT",
@@ -294,8 +285,59 @@
         "text": "I ban hành kèm theo Thông tư số 38/2025/TT-BCT tương ứng bằng các Mẫu số 01, 02 Phần IV Phụ lục ban hành kèm theo Thông tư này.\n3. Bãi bỏ khoản 1, khoản 2, khoản 3, khoản 4 Điều 30 và khoản 1 Điều 31.\n4. Bãi bỏ các mẫu số 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18 Phần II Phụ lục I ban hành kèm theo Thông tư số 38/2025/TT-BCT."
       },
       {
+        "rank": 9,
+        "score": 0.5964,
+        "chunk_id": "182432_000041_b415e760cebe",
+        "doc_id": "182432",
+        "so_ky_hieu": "28/2025/TT-NHNN",
+        "title": "Thông tư số 28/2025/TT-NHNN Sửa đổi, bổ sung một số điều của Thông tư số 27/2024/TT-NHNN     \n quy định về ngân hàng hợp tác xã, việc trích nộp, quản lý và sử dụng Quỹ bảo đảm an toàn hệ thống quỹ tín dụng nhân dân",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 32\"}}",
+        "text": "Nhận các báo cáo quy định tại khoản 3 Điều 13; Điều 29 Thông tư này và quy chế quy định tại khoản 1, khoản 6, khoản 10 Điều 17; khoản 1 Điều 26 Thông tư này."
+      },
+      {
+        "rank": 10,
+        "score": 0.5933,
+        "chunk_id": "a96135c0-54da-11f1-b33d-e72bd5f85c26_000062_26644fc5ff78",
+        "doc_id": "a96135c0-54da-11f1-b33d-e72bd5f85c26",
+        "so_ky_hieu": "11/2026/TT-NHNN",
+        "title": "Thông tư 11/2026/TT-NHNN Phân cấp thực hiện thủ tục hành chính trong lĩnh vực thông tin tín dụng và sửa đổi, bổ sung một số điều của các Thông tư liên quan đến cắt giảm, đơn giản hóa, phân cấp thực hiện thủ tục hành chính trong lĩnh vực thành lập và hoạt động ngân hàng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "chương",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IX\", \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA THÔNG TƯ SỐ 49/2025/TT-NHNN CỦA THỐNG ĐỐC NGÂN HÀNG NHÀ NƯỚC VIỆT NAM QUY ĐỊNH VỀ HỒ SƠ, TRÌNH TỰ, THỦ TỤC CHẤP THUẬN NHỮNG THAY ĐỔI CỦA\"}}",
+        "text": "TỔ CHỨC TÍN DỤNG PHI NGÂN HÀNG"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "keyword_search",
+    "reasoning": "Tìm nội dung cụm từ chính xác về khoản 9 Điều 13 trong Thông tư 38/2025/TT-BCT",
+    "llm_ms": 20509,
+    "tool_ms": 79,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 38/2025/TT-BCT khoản 9 Điều 13",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 31.5109,
+        "chunk_id": "178549_000206_912a3a8ff96e",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XIII\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế một số nội dung tại Thông tư số 43/2023/TT-BCT của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung một số điều của Thông tư số 57/2018/TT-BCT ngày 26 tháng 12 năm 2018 của Bộ Công Thương quy định chi tiết một số điều của các Nghị định liên quan đến kinh doanh thuốc lá\"}, \"tiêu_đề\": \"LĨNH VỰC KINH DOANH THUỐC LÁ\"}}",
+        "text": "Sửa đổi, bổ sung khoản 2 Điều 1 như sau:\n“2. Khoản 9 Điều 13 được sửa đổi như sau:"
+      },
+      {
         "rank": 2,
-        "score": 34.1846,
+        "score": 30.3914,
         "chunk_id": "184102_000196_22ea3bd8e75c",
         "doc_id": "184102",
         "so_ky_hieu": "60/2025/TT-BCT",
@@ -307,7 +349,7 @@
       },
       {
         "rank": 3,
-        "score": 32.1627,
+        "score": 27.5057,
         "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000050_850695a5ba63",
         "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
         "so_ky_hieu": "26/2026/TT-BCT",
@@ -319,96 +361,231 @@
       },
       {
         "rank": 4,
-        "score": 31.1897,
-        "chunk_id": "184305_000133_e4731d628203",
-        "doc_id": "184305",
-        "so_ky_hieu": "51/2025/QĐ-UBND",
-        "title": "Quyết định số 51/2025/QĐ-UBND Ban hành Quy chế quản lý cụm công nghiệp trên địa bàn tỉnh Bắc Ninh",
+        "score": 26.8324,
+        "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000076_ff64c2001d62",
+        "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+        "so_ky_hieu": "26/2026/TT-BCT",
+        "title": "Thông tư 26/2026/TT-BCT Sửa đổi, bổ sung một số quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Công tác thông tin, báo cáo\"}, \"tiêu_đề\": \"NỘI DUNG QUẢN LÝ CỤM CÔNG NGHIỆP VÀ TRÁCH NHIỆM CỦA CÁC CƠ QUAN, ĐƠN VỊ CÓ LIÊN QUAN\"}}",
-        "text": "UBND cấp xã thực hiện chế độ, nội dung báo cáo theo quy định tại biểu mẫu 03 phụ lục I Thông tư số 14/2024/TT-BCT và Thông tư số 38/2025/TT-BCT."
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "I ban hành kèm theo Thông tư số 38/2025/TT-BCT tương ứng bằng các Mẫu số 01, 02 Phần IV Phụ lục ban hành kèm theo Thông tư này.\n3. Bãi bỏ khoản 1, khoản 2, khoản 3, khoản 4 Điều 30 và khoản 1 Điều 31.\n4. Bãi bỏ các mẫu số 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18 Phần II Phụ lục I ban hành kèm theo Thông tư số 38/2025/TT-BCT."
       },
       {
         "rank": 5,
-        "score": 31.1446,
-        "chunk_id": "184305_000134_f1d143a92ffa",
-        "doc_id": "184305",
-        "so_ky_hieu": "51/2025/QĐ-UBND",
-        "title": "Quyết định số 51/2025/QĐ-UBND Ban hành Quy chế quản lý cụm công nghiệp trên địa bàn tỉnh Bắc Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "score": 26.0227,
+        "chunk_id": "178549_000155_98d304fedf34",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Công tác thông tin, báo cáo\"}, \"tiêu_đề\": \"NỘI DUNG QUẢN LÝ CỤM CÔNG NGHIỆP VÀ TRÁCH NHIỆM CỦA CÁC CƠ QUAN, ĐƠN VỊ CÓ LIÊN QUAN\"}}",
-        "text": "Chủ đầu tư chấp hành nghiêm túc chế độ, nội dung báo cáo theo quy định tại biểu mẫu 02 phụ lục I Thông tư số 14/2024/TT-BCT và Thông tư số 38/2025/TT-BCT."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 28/2012/TT-BCT ngày 27 tháng 9 năm 2012 của Bộ trưởng Bộ Công Thương quy định chi tiết việc đăng ký quyền xuất khẩu, quyền nhập khẩu của thương nhân nước ngoài không có hiện diện tại Việt Nam\"}, \"tiêu_đề\": \"LĨNH VỰC XUẤT NHẬP KHẨU\"}}",
+        "text": "Thay thế cụm từ “Bộ Công Thương” quy định tại khoản 2 Điều 9 bằng cụm từ “cơ quan cấp phép”."
       },
       {
         "rank": 6,
-        "score": 30.8035,
-        "chunk_id": "184102_000193_e6f98b42db17",
+        "score": 25.9254,
+        "chunk_id": "178549_000158_b0048a644ac0",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 28/2012/TT-BCT ngày 27 tháng 9 năm 2012 của Bộ trưởng Bộ Công Thương quy định chi tiết việc đăng ký quyền xuất khẩu, quyền nhập khẩu của thương nhân nước ngoài không có hiện diện tại Việt Nam\"}, \"tiêu_đề\": \"LĨNH VỰC XUẤT NHẬP KHẨU\"}}",
+        "text": "Sửa đổi Điều 13 như sau:\n“ Điều 13. Trách nhiệm thi hành"
+      },
+      {
+        "rank": 7,
+        "score": 25.0683,
+        "chunk_id": "178549_000174_01c43474640e",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XII\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 26/2014/TT-BCT ngày 28 tháng 8 năm 2014 của Bộ trưởng Bộ Công Thương quy định về việc tổ chức bình chọn sản phẩm công nghiệp nông thôn tiêu biểu (được sửa đổi bổ sung bởi Thông tư số 14/2018/TT-BCT ngày 28 tháng 6 năm 2018 của Bộ trưởng Bộ Công Thương)\"}, \"tiêu_đề\": \"LĨNH VỰC CÔNG NGHIỆP ĐỊA PHƯƠNG\"}}",
+        "text": "Sửa đổi, bổ sung tên khoản và điểm a, điểm b khoản 1 Điều 9 như sau\n“1. Hội đồng bình chọn cấp xã có 05 hoặc 07 thành viên, bao gồm:"
+      },
+      {
+        "rank": 8,
+        "score": 24.7019,
+        "chunk_id": "178549_000127_9f7e8c53ed6e",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XI\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế một số nội dung của Thông tư số 11/2015/TT-BCT ngày 04 tháng 6 năm 2015 của Bộ trưởng Bộ Công Thương quy định về quá cảnh hàng hóa của nước cộng hòa nhân dân Trung Hoa qua lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam\"}, \"tiêu_đề\": \"LĨNH VỰC XUẤT NHẬP KHẨU\"}}",
+        "text": "Hình thức nộp hồ sơ quy định tại khoản 2 Điều 3, Điều 13, Điều 14, Điều 15 Thông tư này bao gồm trực tiếp, qua dịch vụ bưu chính hoặc trực tuyến tại Cổng dịch vụ công của Bộ Công Thương.”"
+      },
+      {
+        "rank": 9,
+        "score": 24.5777,
+        "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000066_16c39339a45c",
+        "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+        "so_ky_hieu": "26/2026/TT-BCT",
+        "title": "Thông tư 26/2026/TT-BCT Sửa đổi, bổ sung một số quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, bãi bỏ một số quy định của Thông tư số 57/2018/TT-BCT của Bộ trưởng Bộ Công Thương quy định chi tiết một số điều của các Nghị định liên quan đến kinh doanh thuốc lá\"}, \"tiêu_đề\": \"LĨNH VỰC SẢN XUẤT, KINH DOANH THUỐC LÁ\"}}",
+        "text": "Bãi bỏ Điều 4; Điều 5; Điều 8; khoản 1, khoản 2 và khoản 5 Điều 9; khoản 5, khoản 10 Điều 13; khoản 2, khoản 4, khoản 5 Điều 21."
+      },
+      {
+        "rank": 10,
+        "score": 24.4311,
+        "chunk_id": "178549_000059_478678b621dc",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 36/2019/TT-BCT ngày 29 tháng 11 năm 2019 của Bộ trưởng Bộ Công Thương quy định quản lý chất lượng sản phẩm, hàng hoá thuộc trách nhiệm quản lý của Bộ Công Thương\"}, \"tiêu_đề\": \"LĨNH VỰC CHẤT LƯỢNG SẢN PHẨM, HÀNG HOÁ\"}}",
+        "text": "Sửa đổi, bổ sung Điều 13 như sau:\n“ Điều 13. Trách nhiệm của Cục Đổi mới sáng tạo, Chuyển đổi xanh và Khuyến công"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "keyword_search",
+    "reasoning": "Tìm nội dung cụ thể về khoản 9 Điều 13 trong Thông tư 38/2025/TT-BCT",
+    "llm_ms": 1865,
+    "tool_ms": 31,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 38/2025/TT-BCT khoản 9 Điều 13",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 31.5109,
+        "chunk_id": "178549_000206_912a3a8ff96e",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XIII\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế một số nội dung tại Thông tư số 43/2023/TT-BCT của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung một số điều của Thông tư số 57/2018/TT-BCT ngày 26 tháng 12 năm 2018 của Bộ Công Thương quy định chi tiết một số điều của các Nghị định liên quan đến kinh doanh thuốc lá\"}, \"tiêu_đề\": \"LĨNH VỰC KINH DOANH THUỐC LÁ\"}}",
+        "text": "Sửa đổi, bổ sung khoản 2 Điều 1 như sau:\n“2. Khoản 9 Điều 13 được sửa đổi như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 30.3914,
+        "chunk_id": "184102_000196_22ea3bd8e75c",
         "doc_id": "184102",
         "so_ky_hieu": "60/2025/TT-BCT",
         "title": "Thông tư số 60/2025/TT-BCT quy định về thực hiện giá bán điện",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Điều khoản chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
-        "text": "Khoản 3 Điều 10 (đã được sửa đổi theo quy định tại khoản 3 Điều 1 của Thông tư số 09/2023/TT-BCT sửa đổi, bổ sung một số điều của Thông tư số 16/2014/TT-BCT và Thông tư số 25/2018/TT-BCT ngày 12 tháng 9 năm 2018 của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung một số điều của Thông tư số 16/2014/TT-BCT);"
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 20\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Điều khoản chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Khoản 6 Điều 13 (đã được sửa đổi theo quy định tại khoản 9 Điều 1 của Thông tư số 09/2023/TT-BCT)."
       },
       {
-        "rank": 7,
-        "score": 30.749,
-        "chunk_id": "183291_000001_ba8a0689d688",
-        "doc_id": "183291",
-        "so_ky_hieu": "83/2025/QĐ-UBND",
-        "title": "Quyết định số 83/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 04/2021/QĐ-UBND ngày 05 tháng 02 năm 2021 của UBND tỉnh Lai Châu phân cấp quản lý nhà nước về an toàn thực phẩm thuộc phạm vi quản lý của ngành Công Thương trên địa bàn tỉnh Lai Châu",
+        "rank": 3,
+        "score": 27.5057,
+        "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000050_850695a5ba63",
+        "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+        "so_ky_hieu": "26/2026/TT-BCT",
+        "title": "Thông tư 26/2026/TT-BCT Sửa đổi, bổ sung một số quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, bãi bỏ một số quy định của Thông tư số 57/2018/TT-BCT của Bộ trưởng Bộ Công Thương quy định chi tiết một số điều của các Nghị định liên quan đến kinh doanh thuốc lá\"}, \"tiêu_đề\": \"LĨNH VỰC SẢN XUẤT, KINH DOANH THUỐC LÁ\"}}",
+        "text": "Sửa đổi khoản 9 Điều 13 như sau:\n“ 9. Định kỳ 06 (sáu) tháng, nhà cung cấp sản phẩm thuốc lá (thương nhân sản xuất) có trách nhiệm gửi báo cáo thống kê sản lượng, loại sản phẩm thuốc lá kinh doanh trên thị trường về Bộ Công Thương theo Mẫu số 19, Mẫu số 20 Phần II Phụ lục I ban hành kèm theo Thông tư số 38/2025/TT-BCT.”."
+      },
+      {
+        "rank": 4,
+        "score": 26.8324,
+        "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000076_ff64c2001d62",
+        "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+        "so_ky_hieu": "26/2026/TT-BCT",
+        "title": "Thông tư 26/2026/TT-BCT Sửa đổi, bổ sung một số quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": null,
         "hierarchy_path": "{}",
-        "text": "Thương được sửa đổi bổ sung một số điều bởi Thông tư số 38/2025/TT-BCT ngày 19 tháng 6 năm 2025 của Bộ trưởng Bộ Công Thương;"
+        "text": "I ban hành kèm theo Thông tư số 38/2025/TT-BCT tương ứng bằng các Mẫu số 01, 02 Phần IV Phụ lục ban hành kèm theo Thông tư này.\n3. Bãi bỏ khoản 1, khoản 2, khoản 3, khoản 4 Điều 30 và khoản 1 Điều 31.\n4. Bãi bỏ các mẫu số 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18 Phần II Phụ lục I ban hành kèm theo Thông tư số 38/2025/TT-BCT."
+      },
+      {
+        "rank": 5,
+        "score": 26.0227,
+        "chunk_id": "178549_000155_98d304fedf34",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 28/2012/TT-BCT ngày 27 tháng 9 năm 2012 của Bộ trưởng Bộ Công Thương quy định chi tiết việc đăng ký quyền xuất khẩu, quyền nhập khẩu của thương nhân nước ngoài không có hiện diện tại Việt Nam\"}, \"tiêu_đề\": \"LĨNH VỰC XUẤT NHẬP KHẨU\"}}",
+        "text": "Thay thế cụm từ “Bộ Công Thương” quy định tại khoản 2 Điều 9 bằng cụm từ “cơ quan cấp phép”."
+      },
+      {
+        "rank": 6,
+        "score": 25.9254,
+        "chunk_id": "178549_000158_b0048a644ac0",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XI\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 28/2012/TT-BCT ngày 27 tháng 9 năm 2012 của Bộ trưởng Bộ Công Thương quy định chi tiết việc đăng ký quyền xuất khẩu, quyền nhập khẩu của thương nhân nước ngoài không có hiện diện tại Việt Nam\"}, \"tiêu_đề\": \"LĨNH VỰC XUẤT NHẬP KHẨU\"}}",
+        "text": "Sửa đổi Điều 13 như sau:\n“ Điều 13. Trách nhiệm thi hành"
+      },
+      {
+        "rank": 7,
+        "score": 25.0683,
+        "chunk_id": "178549_000174_01c43474640e",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XII\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 26/2014/TT-BCT ngày 28 tháng 8 năm 2014 của Bộ trưởng Bộ Công Thương quy định về việc tổ chức bình chọn sản phẩm công nghiệp nông thôn tiêu biểu (được sửa đổi bổ sung bởi Thông tư số 14/2018/TT-BCT ngày 28 tháng 6 năm 2018 của Bộ trưởng Bộ Công Thương)\"}, \"tiêu_đề\": \"LĨNH VỰC CÔNG NGHIỆP ĐỊA PHƯƠNG\"}}",
+        "text": "Sửa đổi, bổ sung tên khoản và điểm a, điểm b khoản 1 Điều 9 như sau\n“1. Hội đồng bình chọn cấp xã có 05 hoặc 07 thành viên, bao gồm:"
       },
       {
         "rank": 8,
-        "score": 30.5663,
-        "chunk_id": "185534_000021_db6ff32c3222",
-        "doc_id": "185534",
-        "so_ky_hieu": "96/2025/QĐ-UBND",
-        "title": "Quyết định số 96/2025/QĐ-UBND Phân cấp quản lý về an toàn thực phẩm thuộc lĩnh vực Công Thương trên địa bàn tỉnh Điện Biên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
-        "text": "Tiếp nhận, lưu trữ hồ sơ bản tự công bố sản phẩm và đăng tải tên tổ chức, cá nhân và tên các sản phẩm tự công bố trên trang thông tin điện tử của cơ quan đối với các cơ sở quy định tại khoản 1 Điều 6 Thông tư số 43/2018/TT- BCT được sửa đổi, bổ sung bởi khoản 1 Điều 16 Thông tư số 38/2025/TT-BCT."
+        "score": 24.7019,
+        "chunk_id": "178549_000127_9f7e8c53ed6e",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XI\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế một số nội dung của Thông tư số 11/2015/TT-BCT ngày 04 tháng 6 năm 2015 của Bộ trưởng Bộ Công Thương quy định về quá cảnh hàng hóa của nước cộng hòa nhân dân Trung Hoa qua lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam\"}, \"tiêu_đề\": \"LĨNH VỰC XUẤT NHẬP KHẨU\"}}",
+        "text": "Hình thức nộp hồ sơ quy định tại khoản 2 Điều 3, Điều 13, Điều 14, Điều 15 Thông tư này bao gồm trực tiếp, qua dịch vụ bưu chính hoặc trực tuyến tại Cổng dịch vụ công của Bộ Công Thương.”"
       },
       {
         "rank": 9,
-        "score": 29.7505,
-        "chunk_id": "184305_000135_4dabf11ec057",
-        "doc_id": "184305",
-        "so_ky_hieu": "51/2025/QĐ-UBND",
-        "title": "Quyết định số 51/2025/QĐ-UBND Ban hành Quy chế quản lý cụm công nghiệp trên địa bàn tỉnh Bắc Ninh",
+        "score": 24.5777,
+        "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000066_16c39339a45c",
+        "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+        "so_ky_hieu": "26/2026/TT-BCT",
+        "title": "Thông tư 26/2026/TT-BCT Sửa đổi, bổ sung một số quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Công tác thông tin, báo cáo\"}, \"tiêu_đề\": \"NỘI DUNG QUẢN LÝ CỤM CÔNG NGHIỆP VÀ TRÁCH NHIỆM CỦA CÁC CƠ QUAN, ĐƠN VỊ CÓ LIÊN QUAN\"}}",
-        "text": "Các doanh nghiệp, hợp tác xã, hộ kinh doanh chấp hành nghiêm túc chế độ, nội dung báo cáo theo quy định tại biểu mẫu 01 phụ lục I Thông tư số 14/2024/TT-BCT và Thông tư số 38/2025/TT-BCT."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, bãi bỏ một số quy định của Thông tư số 57/2018/TT-BCT của Bộ trưởng Bộ Công Thương quy định chi tiết một số điều của các Nghị định liên quan đến kinh doanh thuốc lá\"}, \"tiêu_đề\": \"LĨNH VỰC SẢN XUẤT, KINH DOANH THUỐC LÁ\"}}",
+        "text": "Bãi bỏ Điều 4; Điều 5; Điều 8; khoản 1, khoản 2 và khoản 5 Điều 9; khoản 5, khoản 10 Điều 13; khoản 2, khoản 4, khoản 5 Điều 21."
       },
       {
         "rank": 10,
-        "score": 29.5357,
-        "chunk_id": "184403_000011_b123ebe08881",
-        "doc_id": "184403",
-        "so_ky_hieu": "044/2025/QĐ-UBND",
-        "title": "Quyết định số 044/2025/QĐ-UBND Phân cấp nhiệm vụ, quyền hạn trong lĩnh vực xuất nhập khẩu trên địa bàn tỉnh Cà Mau cho Sở Công Thương tỉnh Cà Mau thực hiện",
+        "score": 24.4311,
+        "chunk_id": "178549_000059_478678b621dc",
+        "doc_id": "178549",
+        "so_ky_hieu": "38/2025/TT-BCT",
+        "title": "Thông tư số 38/2025/TT-BCT sửa đổi, bổ sung một số quy định về phân cấp thực hiện thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
         "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung phân cấp và nguyên tắc thực hiện\"}}",
-        "text": "Việc tổ chức thực hiện cấp C/O và Văn bản chấp thuận phải bảo đảm các nguyên tắc được quy định tại Điều 3 Thông tư số 40/2025/TT-BCT ngày 22 tháng 6 năm 2025 của Bộ trưởng Bộ Công Thương; việc cấp Giấy phép quá cảnh hàng hóa cấm xuất khẩu, cấm nhập khẩu; hàng hóa tạm ngừng xuất khẩu, tạm ngừng nhập khẩu phải bảo đảm các nguyên tắc theo Điều 8 Thông tư số 12/2018/TT-BCT ngày 15 tháng 6 năm 2018 của Bộ trưởng Bộ Công Thương và điểm p Khoản 4 Điều 37 Thông tư 38/2025/TT-BCT ngày 19 tháng 6 năm 2025 của Bộ trưởng Bộ Công Thương; việc gia hạn thời gian quá cảnh đối với hàng hóa quá cảnh phải bảo đảm các nguyên tắc theo Khoản 13 Phụ lục X Nghị định số 146/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 36/2019/TT-BCT ngày 29 tháng 11 năm 2019 của Bộ trưởng Bộ Công Thương quy định quản lý chất lượng sản phẩm, hàng hoá thuộc trách nhiệm quản lý của Bộ Công Thương\"}, \"tiêu_đề\": \"LĨNH VỰC CHẤT LƯỢNG SẢN PHẨM, HÀNG HOÁ\"}}",
+        "text": "Sửa đổi, bổ sung Điều 13 như sau:\n“ Điều 13. Trách nhiệm của Cục Đổi mới sáng tạo, Chuyển đổi xanh và Khuyến công"
       }
     ]
   },
   {
-    "step": 5,
+    "step": 7,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 3369,
-    "reasoning": "Tìm thấy nội dung khoản 9 Điều 13 của Thông tư 38/2025/TT-BCT qua semantic_search và keyword_search. Kết quả cho thấy Thông tư 26/2026/TT-BCT ngày 29-5-2026 đã sửa đổi khoản 9 Điều 13: 'Định kỳ 06 (sáu) tháng, nhà cung cấp sản phẩm thuốc lá (thương nhân sản xuất) có trách nhiệm gửi báo cáo thống kê sản lượng, loại sản phẩm thuốc lá kinh doanh trên thị trường về Bộ Công Thương theo Mẫu số 19, Mẫu số 20 Phần II Phụ lục I ban hành kèm theo Thông tư số 38/2025/TT-BCT'. Văn bản này có hiệu lực tại ngày 2026-05-29 (ngày xét). Cần trả lời câu hỏi dựa trên nội dung đã đọc."
+    "llm_ms": 56704,
+    "reasoning": "Tìm thấy nội dung sửa đổi khoản 9 Điều 13 của Thông tư 38/2025/TT-BCT. Theo Thông tư 38/2025/TT-BCT, khoản 9 Điều 13 được sửa đổi quy định về định kỳ báo cáo sản lượng thuốc lá. Tại ngày 2026-05-29, văn bản này có hiệu lực là 'Hết hiệu lực một phần' do Thông tư 15/2026/TT-BCT đã sửa đổi một số điều."
   }
 ]

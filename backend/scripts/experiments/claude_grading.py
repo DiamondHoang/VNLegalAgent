@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -28,16 +29,17 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[3]
 OUT = REPO / "results" / "grading" / "claude"
+RUN = os.environ.get("RUN", "run_1")  # chọn lượt chạy (mặc định run_1; RUN=run_N để chấm lượt khác)
 M = "nvidia_nvidia_nemotron-3.5-lightning-30b-a3b"
 SYSTEMS = {
-    "bm25": f"results/bm25/{M}/run_1",
-    "naive": f"results/naive_rag/{M}/run_1",
-    "hybrid": f"results/hybrid_rag/{M}/run_1",
-    "agentic": f"results/agentic_rag/{M}/run_1",
-    "graph": f"results/agentic_rag_graph/{M}/run_1",
-    "e2e": f"results/e2e/e2e_240/{M}/run_1",
+    "bm25": f"results/bm25/{M}/{RUN}",
+    "naive": f"results/naive_rag/{M}/{RUN}",
+    "hybrid": f"results/hybrid_rag/{M}/{RUN}",
+    "agentic": f"results/agentic_rag/{M}/{RUN}",
+    "graph": f"results/agentic_rag_graph/{M}/{RUN}",
+    "e2e": f"results/e2e/e2e_240/{M}/{RUN}",
 }
-COS = OUT / "_cosine.json"
+COS = OUT / ("_cosine.json" if RUN == "run_1" else f"_cosine_{RUN}.json")
 
 
 def label(k: str) -> str:
@@ -253,7 +255,9 @@ def cmd_summary() -> None:
         + "\n"
     )
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "summary.md").write_text(txt, encoding="utf-8")
+    (OUT / ("summary.md" if RUN == "run_1" else f"summary_{RUN}.md")).write_text(
+        txt, encoding="utf-8"
+    )
     print(txt)
 
 

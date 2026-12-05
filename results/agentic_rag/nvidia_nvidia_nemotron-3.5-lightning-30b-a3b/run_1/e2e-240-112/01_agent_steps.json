@@ -3,189 +3,189 @@
     "step": 1,
     "action": "sql_query",
     "reasoning": "Tìm các văn bản liên quan đến hỗ trợ kinh tế tập thể về hội chợ, triển lãm tại thành phố Cần Thơ",
-    "llm_ms": 1303,
-    "tool_ms": 12,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "llm_ms": 1833,
+    "tool_ms": 15,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%hội chợ%' OR title ILIKE '%triển lãm%' OR content_text ILIKE '%hội chợ%' OR content_text ILIKE '%triển lãm%') AND loai_van_ban LIKE '%%%' AND tinh_trang_hieu_luc != 'HET_HIEU_LUC_TOAN_BO' LIMIT 20",
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%hội chợ%' OR d.title ILIKE '%triển lãm%' OR d.content_text ILIKE '%hội chợ%' OR d.content_text ILIKE '%triển lãm%') AND d.co_quan_ban_hanh ILIKE '%Cần Thơ%' AND d.tinh_trang_hieu_luc != 'DA_BI_XOA' LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
     "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
     },
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Cần Thơ, tổ chức kinh tế tập thể được hỗ trợ 100% những khoản nào về hội chợ, triển lãm trong nước, triển lãm nước ngoài và tư vấn tài chính, đánh giá rủi ro?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
     "action": "sql_query",
-    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung hội chợ/triển lãm.",
-    "llm_ms": 1279,
-    "tool_ms": 874,
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về hội chợ/triển lãm tại Cần Thơ.",
+    "llm_ms": 57026,
+    "tool_ms": 337,
     "error": null,
     "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%hội chợ%' OR d.title ILIKE '%triển lãm%' OR c.content_text ILIKE '%hội chợ%' OR c.content_text ILIKE '%triển lãm%') AND d.tinh_trang_hieu_luc != 'HET_HIEU_LUC_TOAN_BO' LIMIT 20",
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (c.content_text ILIKE '%hội chợ%' OR c.content_text ILIKE '%triển lãm%') AND d.co_quan_ban_hanh ILIKE '%Cần Thơ%' AND d.tinh_trang_hieu_luc != 'DA_BI_XOA' LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
     "observation": [
       {
-        "id": "8545acf0-913b-11f1-9c1b-93d1aca979da",
-        "title": "Quyết định số 73/2026/QĐ-UBND Ban hành Quy chế phối hợp công tác bảo vệ an ninh quốc gia và bảo đảm trật tự, an toàn xã hội trong lĩnh vực văn hóa, gia đình, thể dục, thể thao và du lịch trên địa bàn tỉnh Đắk Lắk",
-        "so_ky_hieu": "73/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-12",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "8545acf0-913b-11f1-9c1b-93d1aca979da",
-        "title": "Quyết định số 73/2026/QĐ-UBND Ban hành Quy chế phối hợp công tác bảo vệ an ninh quốc gia và bảo đảm trật tự, an toàn xã hội trong lĩnh vực văn hóa, gia đình, thể dục, thể thao và du lịch trên địa bàn tỉnh Đắk Lắk",
-        "so_ky_hieu": "73/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-08-12",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "d4857b30-8ed2-11f1-b5cf-c7c51524b930",
-        "title": "Quyết định số 64/2026/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Chi cục Chăn nuôi và Thủy sản thuộc Sở Nông nghiệp và Môi trường thành phố Đồng Nai",
-        "so_ky_hieu": "64/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-29",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
-        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
         "ngay_co_hieu_luc": "2026-07-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
-        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
+        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "22/2026/NQ-HĐND",
         "ngay_co_hieu_luc": "2026-07-10",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
-        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
-        "ngay_co_hieu_luc": "2026-07-10",
+        "id": "2075b370-9d38-11f1-9942-ed968f1f10ed",
+        "title": "Quyết định số 84/2026/QĐ-UBND Quy định việc xây dựng, tổ chức thực hiện, thanh quyết toán và quản lý chương trình, kế hoạch, đề án, nhiệm vụ khuyến công trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "84/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "186574",
+        "title": "Quyết định số 08/2026/QĐ-UBND Ban hành Quy định quản lý hoạt động sáng kiến trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-02-05",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
-        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
-        "ngay_co_hieu_luc": "2026-07-10",
+        "id": "186574",
+        "title": "Quyết định số 08/2026/QĐ-UBND Ban hành Quy định quản lý hoạt động sáng kiến trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-02-05",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
-        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
-        "ngay_co_hieu_luc": "2026-07-10",
+        "id": "179822",
+        "title": "Quyết định số '08/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Nông nghiệp và Môi trường thành phố Cần Thơ",
+        "so_ky_hieu": "'08/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
-        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
-        "ngay_co_hieu_luc": "2026-07-10",
+        "id": "179818",
+        "title": "Quyết định số '07/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Văn hóa, Thể thao và Du lịch thành phố Cần Thơ",
+        "so_ky_hieu": "'07/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
-        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
-        "ngay_co_hieu_luc": "2026-07-10",
+        "id": "179818",
+        "title": "Quyết định số '07/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Văn hóa, Thể thao và Du lịch thành phố Cần Thơ",
+        "so_ky_hieu": "'07/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "185641",
-        "title": "Luật Hàng không dân dụng Việt Nam số 130/2025/QH15",
-        "so_ky_hieu": "130/2025/QH15",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "179818",
+        "title": "Quyết định số '07/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Văn hóa, Thể thao và Du lịch thành phố Cần Thơ",
+        "so_ky_hieu": "'07/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "186269",
-        "title": "Luật Sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường số 146/2025/QH15",
-        "so_ky_hieu": "146/2025/QH15",
+        "id": "179818",
+        "title": "Quyết định số '07/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Văn hóa, Thể thao và Du lịch thành phố Cần Thơ",
+        "so_ky_hieu": "'07/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179818",
+        "title": "Quyết định số '07/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Văn hóa, Thể thao và Du lịch thành phố Cần Thơ",
+        "so_ky_hieu": "'07/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179818",
+        "title": "Quyết định số '07/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Văn hóa, Thể thao và Du lịch thành phố Cần Thơ",
+        "so_ky_hieu": "'07/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179818",
+        "title": "Quyết định số '07/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Văn hóa, Thể thao và Du lịch thành phố Cần Thơ",
+        "so_ky_hieu": "'07/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179886",
+        "title": "Quyết định số '10/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Khoa học và Công nghệ thành phố Cần Thơ",
+        "so_ky_hieu": "'10/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "179886",
+        "title": "Quyết định số '10/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Khoa học và Công nghệ thành phố Cần Thơ",
+        "so_ky_hieu": "'10/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-07",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "185943",
+        "title": "Quyết định số '63/2025/QĐ-UBND Ban hành Quy định đơn giá bồi thường thiệt hại thực tế về nhà, nhà ở, công trình xây dựng gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "'63/2025/QĐ-UBND",
         "ngay_co_hieu_luc": "2026-01-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "186269",
-        "title": "Luật Sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường số 146/2025/QH15",
-        "so_ky_hieu": "146/2025/QH15",
+        "id": "185943",
+        "title": "Quyết định số '63/2025/QĐ-UBND Ban hành Quy định đơn giá bồi thường thiệt hại thực tế về nhà, nhà ở, công trình xây dựng gắn liền với đất khi Nhà nước thu hồi đất trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "'63/2025/QĐ-UBND",
         "ngay_co_hieu_luc": "2026-01-01",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "186269",
-        "title": "Luật Sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường số 146/2025/QH15",
-        "so_ky_hieu": "146/2025/QH15",
-        "ngay_co_hieu_luc": "2026-01-01",
+        "id": "186960",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-02-14",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "186269",
-        "title": "Luật Sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường số 146/2025/QH15",
-        "so_ky_hieu": "146/2025/QH15",
-        "ngay_co_hieu_luc": "2026-01-01",
+        "id": "186960",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-02-14",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       },
       {
-        "id": "186269",
-        "title": "Luật Sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường số 146/2025/QH15",
-        "so_ky_hieu": "146/2025/QH15",
-        "ngay_co_hieu_luc": "2026-01-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "186269",
-        "title": "Luật Sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường số 146/2025/QH15",
-        "so_ky_hieu": "146/2025/QH15",
-        "ngay_co_hieu_luc": "2026-01-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "186269",
-        "title": "Luật Sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường số 146/2025/QH15",
-        "so_ky_hieu": "146/2025/QH15",
-        "ngay_co_hieu_luc": "2026-01-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "179167",
-        "title": "Luật sửa đổi, bổ sung một số điều của Luật Quảng cáo số 75/2025/QH15",
-        "so_ky_hieu": "75/2025/QH15",
-        "ngay_co_hieu_luc": "2026-01-01",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "f3610e80-791e-11f1-b9f5-f71e4de9d6f8",
-        "title": "LUẬT CÔNG NGHỆ CAO SỐ 133/2025/QH15",
-        "so_ky_hieu": "133/2025/QH15",
-        "ngay_co_hieu_luc": "2026-07-01",
+        "id": "186960",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn thành phố Cần Thơ",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-02-14",
         "ngay_het_hieu_luc": null,
         "tinh_trang_hieu_luc": "Còn hiệu lực"
       }
@@ -194,43 +194,67 @@
   {
     "step": 3,
     "action": "semantic_search",
-    "reasoning": "",
-    "llm_ms": 614,
-    "tool_ms": 280,
+    "reasoning": "Tìm các đoạn văn bản (chunks) chứa từ khóa 'hội chợ', 'triển lãm' liên quan đến hỗ trợ kinh tế tập thể tại Cần Thơ",
+    "llm_ms": 29452,
+    "tool_ms": 773,
     "error": null,
     "args": {
       "sql": null,
-      "query": "hội chợ triển lãm hỗ trợ 100% thành phố Cần Thơ kinh tế tập thể",
+      "query": "hội chợ triển lãm hỗ trợ kinh tế tập thể Cần Thơ",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6146,
-        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000016_d8974363e678",
+        "score": 0.5669,
+        "chunk_id": "e0ecd960-9402-11f1-a055-abba87057267_000040_88b4a56ce998",
+        "doc_id": "e0ecd960-9402-11f1-a055-abba87057267",
+        "so_ky_hieu": "43/2026/NQ-HĐND",
+        "title": "Nghị quyết số 43/2026/NQ-HĐND Ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho phát triển nhân lực công nghiệp công nghệ số làm việc tại các dự án nghiên cứu, sản xuất sản phẩm công nghệ số trọng điểm, chip bán dẫn, hệ thống trí tuệ nhân tạo trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục\nGIẤY ĐỀ NGHỊ HỖ TRỢ PHÁT TRIỂN NHÂN LỰC\nCÔNG NGHIỆP CÔNG NGHỆ SỐ\n(Ban hành kèm theo Nghị quyết số 43/2026/NQ-HĐND\nngày 30 tháng 7 năm 2026 của Hội đồng nhân dân thành phố)\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc\nGIẤY ĐỀ NGHỊ HỖ TRỢ\nPHÁT TRIỂN NHÂN LỰC CÔNG NGHIỆP CÔNG NGHỆ SỐ\nKính gửi: Sở Khoa học và Công nghệ thành phố Cần Thơ\nCăn cứ Luật Công nghiệp công nghệ số số 71/2025/QH15 ;\nCăn cứ Nghị quyết số ….. /2026/NQ-HĐND ngày ….. tháng ….. năm 2026 của Hội đồng nhân dân thành phố Cần Thơ ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho phát triển nhân lực công nghiệp công nghệ số làm việc tại các dự án nghiên cứu, sản xuất sản phẩm công nghệ số trọng điểm, chip bán dẫn, hệ thống trí tuệ nhân tạo trên địa bàn thành phố Cần Thơ.\n………………………………………… (Tên doanh nghiệp đề nghị hỗ trợ) đề nghị Sở Khoa học và Công nghệ thành phố Cần Thơ xem xét hỗ trợ …….…… (Nội dung đề nghị hỗ trợ: Một phần chi phí thuê nhân lực công nghiệp công nghệ số chất lượng cao; một phần chi phí đào tạo, đào tạo lại, bồi dưỡng nâng cao chất lượng nguồn nhân lực của doanh nghiệp) thuộc dự án ………………... ( Tên dự án nghiên cứu, sản xuất sản phẩm công nghệ số trọng điểm, chip bán dẫn, hệ thống trí tuệ nhân tạo) trên địa bàn thành phố Cần Thơ với nội dung cụ thể như sau:\nI. THÔNG TIN DOANH NGHIỆP\n1. Tên doanh nghiệp: .............................................................................................\n2. Giấy chứng nhận …"
+      },
+      {
+        "rank": 2,
+        "score": 0.5531,
+        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000000_65000ff4c51f",
         "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
         "so_ky_hieu": "22/2026/NQ-HĐND",
         "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
-        "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm trong nước; kinh phí thuê địa điểm và vận hành một số điểm giới thiệu, bán sản phẩm của các tổ chức kinh tế tập thể."
-      },
-      {
-        "rank": 2,
-        "score": 0.6108,
-        "chunk_id": "180781_000017_841a49ea5eb2",
-        "doc_id": "180781",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Luật Hợp tác xã số 17/2023/QH15;\nCăn cứ Nghị định số 113/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Hợp tác xã;\nCăn cứ Nghị định số 125/2025/NĐ-CP của Chính phủ quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Tài chính;\nXét Tờ trình số 414/TTr-UBND ngày 11 tháng 6 năm 2026 của Ủy ban nhân dân thành phố dự thảo Nghị quyết quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ; Báo cáo thẩm tra của Ban Kinh tế - Ngân sách Hội đồng nhân dân thành phố; ý kiến thảo luận của đại biểu Hội đồng nhân dân thành phố tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ."
       },
       {
         "rank": 3,
-        "score": 0.6106,
+        "score": 0.5527,
+        "chunk_id": "186953_000000_22a8291319f5",
+        "doc_id": "186953",
+        "so_ky_hieu": "03/2026/NQ-HĐND",
+        "title": "Nghị quyết số 03/2026/NQ-HĐND Quy định mức chi hỗ trợ thực hiện Cuộc vận động “Toàn dân đoàn kết xây dựng nông thôn mới, đô thị văn minh” của Ủy ban Mặt trận Tổ quốc Việt Nam cấp xã và Ban công tác Mặt trận ở khu dân cư trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Thông tư số 121/2017/TT-BTC ngày 15 tháng 11 năm 2017 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí thực hiện Cuộc vận động “Toàn dân đoàn kết xây dựng nông thôn mới, đô thị văn minh”;\nXét Tờ trình số 75/TTr-UBND ngày 02 tháng 02 năm 2026 của Ủy ban nhân dân thành phố dự thảo Nghị quyết quy định mức chi hỗ trợ thực hiện Cuộc vận động “Toàn dân đoàn kết xây dựng nông thôn mới, đô thị văn minh” của Ủy ban Mặt trận Tổ quốc Việt Nam cấp xã và Ban công tác Mặt trận ở khu dân cư trên địa bàn thành phố Cần Thơ; Báo cáo thẩm tra của Ban Pháp chế Hội đồng nhân dân thành phố; ý kiến thảo luận của đại biểu Hội đồng nhân dân tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định mức chi hỗ trợ thực hiện Cuộc vận động “Toàn dân đoàn kết xây dựng nông thôn mới, đô thị văn minh” của Ủy ban Mặt trận Tổ quốc Việt Nam cấp xã và Ban công tác Mặt trận ở khu dân cư trên địa bàn thành phố Cần Thơ."
+      },
+      {
+        "rank": 4,
+        "score": 0.551,
+        "chunk_id": "185357_000001_73dded5f8413",
+        "doc_id": "185357",
+        "so_ky_hieu": "'27/2025/NQ-HĐND",
+        "title": "Nghị quyết số '27/2025/NQ-HĐND Quy định mức chi phí chi trả thông qua tổ chức dịch vụ chi trả trợ giúp xã hội cho các đối tượng bảo trợ xã hội, người nhận trợ cấp hưu trí xã hội áp dụng trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "giúp xã hội cho các đối tượng bảo trợ xã hội, người nhận trợ cấp hưu trí xã hội áp dụng trên địa bàn thành phố Cần Thơ."
+      },
+      {
+        "rank": 5,
+        "score": 0.5446,
         "chunk_id": "180207_000017_fd7981e70848",
         "doc_id": "180207",
         "so_ky_hieu": "13/2025/NQ-HĐND",
@@ -241,131 +265,83 @@
         "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
       },
       {
-        "rank": 4,
-        "score": 0.5856,
-        "chunk_id": "185393_000089_b427e4f15ddb",
-        "doc_id": "185393",
-        "so_ky_hieu": "29/2025/NQ-HĐND",
-        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tổ chức hội chợ triển lãm định hướng xuất khẩu tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
-        "text": "Mức hỗ trợ: Hỗ trợ 100% kinh phí thực hiện các nội dung quy định tại khoản 1 Điều này."
-      },
-      {
-        "rank": 5,
-        "score": 0.5855,
-        "chunk_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8_000019_1e55b8dfee1d",
-        "doc_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8",
-        "so_ky_hieu": "47/2026/NQ-HĐND",
-        "title": "Nghị quyết số 47/2026/NQ-HĐND Quy định mức hỗ trợ thực hiện chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn tỉnh Cà Mau",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức hỗ trợ thực hiện chính sách\"}}",
-        "text": "Hỗ trợ 100% kinh phí tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; tham gia sàn giao dịch thương mại điện tử."
-      },
-      {
         "rank": 6,
-        "score": 0.5843,
-        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000017_0f791482cbc7",
-        "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
-        "so_ky_hieu": "22/2026/NQ-HĐND",
-        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
+        "score": 0.5446,
+        "chunk_id": "186960_000000_b75eed7ff90f",
+        "doc_id": "186960",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn thành phố Cần Thơ",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
-        "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm tại nước ngoài; tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; xây dựng và triển khai sàn giao dịch thương mại điện tử."
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "trên địa bàn thành phố Cần Thơ\nCăn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15;\nCăn cứ Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công;\nCăn cứ Nghị định số 235/2025/NĐ-CP ngày 27 tháng 8 năm 2025 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công;\nCăn cứ Thông tư số 28/2018/TT-BTC ngày 28 tháng 3 năm 2018 của Bộ trưởng Bộ Tài chính hướng dẫn lập, quản lý, sử dụng kinh phí khuyến công;\nCăn cứ Thông tư số 64/2024/TT-BTC ngày 28 tháng 8 năm 2024 của Bộ trưởng Bộ Tài chính sửa đổi, bổ sung một số điều của Thông tư số 28/2018/TT-BTC ngày 28 tháng 3 năm 2018 của Bộ trưởng Bộ Tài chính hướng dẫn lập, quản lý, sử dụng kinh phí khuyến công;\nXét Tờ trình số 74/TTr-UBND ngày 02 tháng 02 năm 2026 của Ủy ban nhân dân thành phố dự thảo nghị quyết quy định mức chi cho các hoạt động khuyến công trên địa bàn thành phố Cần Thơ; Báo cáo thẩm tra của Ban Đô thị Hội đồng nhân dân thành phố; ý kiến thảo luận của đại biểu Hội đồng nhân dân tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định mức chi cho các hoạt động khuyến công trên địa bàn thành phố Cần Thơ."
       },
       {
         "rank": 7,
-        "score": 0.5833,
-        "chunk_id": "180207_000015_b5dcb4c6cfa9",
-        "doc_id": "180207",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
-      },
-      {
-        "rank": 8,
-        "score": 0.58,
-        "chunk_id": "180781_000015_679ea2803e99",
+        "score": 0.5436,
+        "chunk_id": "180781_000017_841a49ea5eb2",
         "doc_id": "180781",
         "so_ky_hieu": "13/2025/NQ-HĐND",
         "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
+        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
+      },
+      {
+        "rank": 8,
+        "score": 0.5399,
+        "chunk_id": "afd74150-7b3c-11f1-ba48-d72071b28101_000093_372590cb65a3",
+        "doc_id": "afd74150-7b3c-11f1-ba48-d72071b28101",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho dự án thiết kế chip bán dẫn; dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn và dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "GIẤY ĐỀ NGHỊ HỖ TRỢ\nĐỐI VỚI DỰ ÁN SẢN XUẤT THIẾT BỊ ĐIỆN TỬ\nKính gửi: Sở Khoa học và Công nghệ thành phố Cần Thơ\nCăn cứ Luật Công nghiệp công nghệ số số 71/2025/QH15;\nCăn cứ Nghị quyết số …/2026/NQ-HĐND ngày … tháng …. năm 2026 của Hội đồng nhân dân thành phố ban hành Quy định tiêu chí, điều kiện, trình tự, thủ tục, nội dung và mức hỗ trợ từ ngân sách địa phương cho dự án thiết kế chip bán dẫn; dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn và dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ.\n……………………………………………….. (Tên doanh nghiệp đề nghị hỗ trợ) đề nghị Sở Khoa học và Công nghệ xem xét hỗ trợ chi phí sản xuất mẫu thử, mua công nghệ và đổi mới công nghệ cho doanh nghiệp thực hiện dự án sản xuất thiết bị điện tử trên địa bàn thành phố Cần Thơ với nội dung cụ thể như sau:\n1. Tên doanh nghiệp: .....................................................................................\n2. Mã số thuế: ................................................................................................\n3. Giấy chứng nhận đăng ký doanh nghiệp số: … do … cấp ngày … tại … (nếu có)\n4. Vốn điều lệ: ...............................................................................................\n5. Địa chỉ: ......................................................................................................\n6. Điện thoại: ……………………..; E-mail: ................................................\n7. Người đại diện theo pháp luật: ...........................................…"
       },
       {
         "rank": 9,
-        "score": 0.5748,
-        "chunk_id": "90446580-7460-11f1-a853-13d3025878ac_000014_339fb4ef8dbc",
-        "doc_id": "90446580-7460-11f1-a853-13d3025878ac",
-        "so_ky_hieu": "36/2026/NQ-HĐND",
-        "title": "Nghị quyết số 36/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Cà Mau",
+        "score": 0.5391,
+        "chunk_id": "185351_000013_550366bb4549",
+        "doc_id": "185351",
+        "so_ky_hieu": "'21/2025/NQ-HĐND",
+        "title": "Nghị quyết số '21/2025/NQ-HĐND Quy định mức chi công tác đào tạo, bồi dưỡng trong nước đối với công chức, viên chức của thành phố Cần Thơ",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức chi hỗ trợ hoạt động khuyến công địa phương\"}}",
-        "text": "Chi hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trong nước, bao gồm: Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức hội chợ triển lãm trên cơ sở giá đấu thầu hoặc trường hợp không đủ điều kiện đấu thầu thì theo giá được cấp có thẩm quyền phê duyệt.\nNgân sách tỉnh hỗ trợ cho tổ chức hội chợ triển lãm cấp tỉnh và tham gia hội chợ cấp khu vực, cấp quốc gia theo dự toán cụ thể của Sở Công Thương.\nTrường hợp các cơ sở công nghiệp nông thôn tham gia hội chợ, triển lãm khác trong nước. Mức hỗ trợ 80% giá thuê gian hàng."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức chi\"}}",
+        "text": "Chi hỗ trợ cho các đối tượng là những người hoạt động không chuyên trách ở ấp, khu vực trong những ngày đi tập trung học tại cơ sở đào tạo các khoản: Chi phí đi lại từ cơ quan đến nơi học tập (một lượt đi và về; nghỉ lễ; nghỉ tết); chi hỗ trợ tiền thuê chỗ nghỉ: Áp dụng theo Nghị quyết số 03/2025/NQ-HĐND ngày 29 tháng 8 năm 2025 của Hội đồng nhân dân thành phố Cần Thơ quy định chế độ công tác phí, chế độ chi tổ chức các cuộc hội nghị đối với các cơ quan, đơn vị thuộc phạm vi quản lý của thành phố Cần Thơ."
       },
       {
         "rank": 10,
-        "score": 0.5746,
-        "chunk_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d_000065_eb52907c30eb",
-        "doc_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d",
-        "so_ky_hieu": "58/2026/NQ-HĐND",
-        "title": "Nghị quyết số 58/2026/NQ-HĐND Quy định chính sách khuyến công và phát triển sản xuất sản phẩm lưu niệm phục vụ du lịch trên địa bàn thành phố Đà Nẵng",
+        "score": 0.538,
+        "chunk_id": "185357_000006_0685d9dae7e4",
+        "doc_id": "185357",
+        "so_ky_hieu": "'27/2025/NQ-HĐND",
+        "title": "Nghị quyết số '27/2025/NQ-HĐND Quy định mức chi phí chi trả thông qua tổ chức dịch vụ chi trả trợ giúp xã hội cho các đối tượng bảo trợ xã hội, người nhận trợ cấp hưu trí xã hội áp dụng trên địa bàn thành phố Cần Thơ",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ, sản phẩm lưu niệm, quà tặng, sản phẩm làng nghề tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"NỘI DUNG VÀ ĐỊNH MỨC HỖ TRỢ\"}}",
-        "text": "Hỗ trợ 100% chi phí cho đơn vị thực hiện đề án để tổ chức hội chợ triển lãm bao gồm: thuê mặt bằng/gian hàng, thiết kế, dàn dựng, trang trí chung; dịch vụ điện, nước, vệ sinh, an ninh, bảo vệ, phòng cháy chữa cháy, y tế; tuyên truyền, quảng bá hội chợ trên các phương tiện thông tin đại chúng, trực quan và các hình thức khác theo quy định; tổ chức khai mạc, bế mạc hội chợ, triển lãm: giấy mời, đón tiếp, lễ tân, trang trí sân khấu, âm thanh ánh sáng, văn nghệ; công tác phí cho người của đơn vị thực hiện đề án."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Các tổ chức dịch vụ chi trả trợ giúp xã hội, trợ cấp hưu trí xã hội trên địa bàn thành phố Cần Thơ."
       }
     ]
   },
   {
     "step": 4,
-    "action": "semantic_search",
-    "reasoning": "Tìm các văn bản về hỗ trợ 100% hội chợ, triển lãm cho kinh tế tập thể tại thành phố Cần Thơ, kết quả Bước 3 đã có kết quả tốt (rank 1, 6). Cần kiểm tra thêm các chunk liên quan để đảm bảo đầy đủ nội dung và kiểm tra hiệu lực tại 2026-07-10.",
-    "llm_ms": 1133,
-    "tool_ms": 264,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 132962,
+    "tool_ms": 117,
     "error": null,
     "args": {
       "sql": null,
-      "query": "hội chợ triển lãm hỗ trợ 100% kinh tế tập thể thành phố Cần Thơ",
+      "query": "hội chợ triển lãm hỗ trợ 100% kinh tế tập thể Cần Thơ",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6219,
-        "chunk_id": "180781_000017_841a49ea5eb2",
-        "doc_id": "180781",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
-      },
-      {
-        "rank": 2,
-        "score": 0.6216,
-        "chunk_id": "180207_000017_fd7981e70848",
-        "doc_id": "180207",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
-      },
-      {
-        "rank": 3,
-        "score": 0.6209,
+        "score": 49.2282,
         "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000016_d8974363e678",
         "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
         "so_ky_hieu": "22/2026/NQ-HĐND",
@@ -376,44 +352,8 @@
         "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm trong nước; kinh phí thuê địa điểm và vận hành một số điểm giới thiệu, bán sản phẩm của các tổ chức kinh tế tập thể."
       },
       {
-        "rank": 4,
-        "score": 0.5935,
-        "chunk_id": "180207_000015_b5dcb4c6cfa9",
-        "doc_id": "180207",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
-      },
-      {
-        "rank": 5,
-        "score": 0.591,
-        "chunk_id": "180781_000015_679ea2803e99",
-        "doc_id": "180781",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
-      },
-      {
-        "rank": 6,
-        "score": 0.5891,
-        "chunk_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8_000019_1e55b8dfee1d",
-        "doc_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8",
-        "so_ky_hieu": "47/2026/NQ-HĐND",
-        "title": "Nghị quyết số 47/2026/NQ-HĐND Quy định mức hỗ trợ thực hiện chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn tỉnh Cà Mau",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức hỗ trợ thực hiện chính sách\"}}",
-        "text": "Hỗ trợ 100% kinh phí tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; tham gia sàn giao dịch thương mại điện tử."
-      },
-      {
-        "rank": 7,
-        "score": 0.5876,
+        "rank": 2,
+        "score": 46.8485,
         "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000017_0f791482cbc7",
         "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
         "so_ky_hieu": "22/2026/NQ-HĐND",
@@ -424,454 +364,109 @@
         "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm tại nước ngoài; tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; xây dựng và triển khai sàn giao dịch thương mại điện tử."
       },
       {
+        "rank": 3,
+        "score": 37.895,
+        "chunk_id": "186960_000022_2e3073669562",
+        "doc_id": "186960",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"M ức chi cho các hoạt động khuyến công\"}}",
+        "text": "Chi hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trong nước, bao gồm: hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức hội chợ triển lãm trên cơ sở giá đấu thầu hoặc trường hợp không đủ điều kiện đấu thầu thì theo giá được cấp có thẩm quyền phê duyệt. Trường hợp các cơ sở công nghiệp nông thôn tham gia hội chợ, triển lãm khác trong nước: mức hỗ trợ 80% giá thuê gian hàng."
+      },
+      {
+        "rank": 4,
+        "score": 37.1828,
+        "chunk_id": "185233_000032_cd973555797b",
+        "doc_id": "185233",
+        "so_ky_hieu": "23/2025/NQ-HĐND",
+        "title": "Nghị quyết số 23/2025/NQ-HĐND Quy định chính sách hỗ trợ Chương trình Mỗi xã một sản phẩm (OCOP) trên địa bàn thành phố Đà Nẵng, giai đoạn 2026-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Hỗ trợ đối với chủ thể thực hiện có sản phẩm tham gia Chương trình OCOP thành phố\"}}",
+        "text": "Hỗ trợ tham gia trưng bày tại các lễ hội, hội chợ, triển lãm: Hỗ trợ 100% chi phí (thuê, trang trí gian hàng, vận chuyển…), tối đa không quá 15 triệu đồng/chủ thể đối với lễ hội, hội chợ, triển lãm trong thành phố; hỗ trợ không quá 20 triệu đồng/chủ thể đối với tham gia lễ hội, hội chợ, triển lãm ngoài thành phố và không quá 100 triệu đồng/chủ thể đối với tham gia lễ hội, hội chợ, triển lãm nước ngoài, mỗi chủ thể được hỗ trợ không quá 03 lần tham gia/năm."
+      },
+      {
+        "rank": 5,
+        "score": 36.3429,
+        "chunk_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93_000018_d2596a97f56f",
+        "doc_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Bắc Ninh giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ kinh phí đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức hội chợ, triển lãm trên môi trường điện tử\n- Hỗ trợ đơn vị chủ trì 100% kinh phí thực hiện các nội dung: Tuyên truyền, quảng bá, tổ chức giới thiệu thông tin về hội chợ, triển lãm; mời đơn vị tham gia, giao dịch; thuê nền tảng trực tuyến tổ chức hội chợ, triển lãm; thiết kế tổng thể và chi tiết hội chợ, triển lãm; xây dựng hình ảnh, video, số hóa các sản phẩm trưng bày của đơn vị tham gia; các hoạt động tổ chức, quản lý của đơn vị chủ trì bao gồm thuê nhân công hỗ trợ kỹ thuật liên quan đến hội chợ, triển lãm; văn phòng phẩm; bưu chính; điện thoại.\n- Điều kiện hỗ trợ: Tối thiểu 100 đơn vị tham gia;\n- Kinh phí hỗ trợ đơn vị tham gia: Hỗ trợ 50% kinh phí nhưng không quá 10 triệu đồng/đơn vị."
+      },
+      {
+        "rank": 6,
+        "score": 36.1696,
+        "chunk_id": "185269_000037_f9e7d388ef06",
+        "doc_id": "185269",
+        "so_ky_hieu": "36/2025/NQ-HĐND",
+        "title": "Nghị quyết số 36/2025/NQ-HĐND Ban hành Quy định mức kinh phí hỗ trợ các tổ chức kinh tế tập thể trên địa bàn tỉnh Vĩnh Long giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ đối với tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
+        "text": "Mức kinh phí hỗ trợ:\nHỗ trợ 100% kinh phí tham gia hội chợ, triển lãm do các sở, ngành tỉnh, địa phương tổ chức trong và ngoài nước; hỗ trợ 100% kinh phí lần đầu thuê địa điểm và vận hành một số điểm giới thiệu, bán sản phẩm với mức hỗ trợ tối đa không quá 05 triệu đồng/tháng, thời gian hỗ trợ tối đa không quá 02 năm và được cấp hỗ trợ 01 lần/năm; hỗ trợ 100% kinh phí lần đầu trong việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa, xây dựng và triển khai, tham gia sàn giao dịch thương mại điện tử; hỗ trợ 100% kinh phí tham gia diễn đàn kinh tế tập thể."
+      },
+      {
+        "rank": 7,
+        "score": 34.7362,
+        "chunk_id": "e243d390-73a5-11f1-a532-7935f8611ce9_000057_b1b33f82ccea",
+        "doc_id": "e243d390-73a5-11f1-a532-7935f8611ce9",
+        "so_ky_hieu": "32/2026/TT-BCT",
+        "title": "Thông tư số 32/2026/TT-BCT sửa đổi, bổ sung và bãi bỏ một số Thông tư hướng dẫn thực hiện hoạt động xúc tiến thương mại phát triển ngoại thương thuộc Chương trình cấp quốc gia về xúc tiền thương mại",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 11/2019/TT-BCT ngày 30 tháng 7 năm 2019 của Bộ trưởng Bộ Công Thương hướng dẫn thực hiện hoạt động xúc tiến thương mại phát triển ngoại thương thuộc Chương trình cấp quốc gia về xúc tiến thương mại\"}}",
+        "text": "Nội dung hỗ trợ:\nHỗ trợ tối đa 100% kinh phí thực hiện các nội dung sau:\n- Tuyên truyền, quảng bá, tổ chức giới thiệu thông tin về hội chợ, triển lãm; mời đơn vị tham gia, giao dịch;\n- Thuê nền tảng trực tuyến tổ chức hội chợ, triển lãm;\n- Thiết kế tổng thể và chi tiết hội chợ, triển lãm;\n- Các hoạt động tổ chức, quản lý của đơn vị chủ trì: thuê nhân công hỗ trợ kỹ thuật liên quan đến hội chợ, triển lãm; văn phòng phẩm; bưu chính; điện thoại; các khoản chi khác (nếu có)."
+      },
+      {
         "rank": 8,
-        "score": 0.5866,
-        "chunk_id": "185393_000089_b427e4f15ddb",
+        "score": 34.4518,
+        "chunk_id": "185151_000011_457913c26090",
+        "doc_id": "185151",
+        "so_ky_hieu": "77/2025/NQ-HĐND",
+        "title": "Nghị quyết số 77/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí cho các hoạt động xúc tiến thương mại tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nội dung, mức hỗ trợ kinh phí\"}}",
+        "text": "Tổ chức hội chợ, triển lãm quốc tế tại Phú Thọ\nĐối với sản phẩm xuất khẩu: Hỗ trợ 100% các chi phí tuyên truyền, quảng bá; tổ chức, dàn dựng gian hàng. Mức hỗ trợ tối đa 9,6 triệu đồng/đơn vị tham gia.\nĐối với sản phẩm của doanh nghiệp nước ngoài có nhu cầu nhập khẩu từ tỉnh Phú Thọ: Hỗ trợ 100% các chi phí tuyên truyền, quảng bá, tổ chức, dàn dựng gian hàng, mặt bằng tổ chức hội chợ, triển lãm, dịch vụ (gồm: điện, nước, vệ sinh, môi trường, an ninh, bảo vệ, phòng cháy chữa cháy, y tế, internet), lễ khai mạc và các sự kiện liên quan trong khuôn khổ hội chợ, triển lãm, các hoạt động tổ chức, quản lý hội chợ, triển lãm. Mức hỗ trợ tối đa 9,6 triệu đồng/đơn vị tham gia."
+      },
+      {
+        "rank": 9,
+        "score": 33.7897,
+        "chunk_id": "185393_000088_09b80eb90f93",
         "doc_id": "185393",
         "so_ky_hieu": "29/2025/NQ-HĐND",
         "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tổ chức hội chợ triển lãm định hướng xuất khẩu tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
-        "text": "Mức hỗ trợ: Hỗ trợ 100% kinh phí thực hiện các nội dung quy định tại khoản 1 Điều này."
-      },
-      {
-        "rank": 9,
-        "score": 0.5843,
-        "chunk_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d_000065_eb52907c30eb",
-        "doc_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d",
-        "so_ky_hieu": "58/2026/NQ-HĐND",
-        "title": "Nghị quyết số 58/2026/NQ-HĐND Quy định chính sách khuyến công và phát triển sản xuất sản phẩm lưu niệm phục vụ du lịch trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ, sản phẩm lưu niệm, quà tặng, sản phẩm làng nghề tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"NỘI DUNG VÀ ĐỊNH MỨC HỖ TRỢ\"}}",
-        "text": "Hỗ trợ 100% chi phí cho đơn vị thực hiện đề án để tổ chức hội chợ triển lãm bao gồm: thuê mặt bằng/gian hàng, thiết kế, dàn dựng, trang trí chung; dịch vụ điện, nước, vệ sinh, an ninh, bảo vệ, phòng cháy chữa cháy, y tế; tuyên truyền, quảng bá hội chợ trên các phương tiện thông tin đại chúng, trực quan và các hình thức khác theo quy định; tổ chức khai mạc, bế mạc hội chợ, triển lãm: giấy mời, đón tiếp, lễ tân, trang trí sân khấu, âm thanh ánh sáng, văn nghệ; công tác phí cho người của đơn vị thực hiện đề án."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tổ chức hội chợ triển lãm định hướng xuất khẩu tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
+        "text": "Quy mô: Hội chợ, triển lãm có quy mô tối thiểu 100 gian hàng tiêu chuẩn."
       },
       {
         "rank": 10,
-        "score": 0.5842,
-        "chunk_id": "90446580-7460-11f1-a853-13d3025878ac_000014_339fb4ef8dbc",
-        "doc_id": "90446580-7460-11f1-a853-13d3025878ac",
-        "so_ky_hieu": "36/2026/NQ-HĐND",
-        "title": "Nghị quyết số 36/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Cà Mau",
+        "score": 33.4792,
+        "chunk_id": "8cd3bef0-84aa-11f1-935e-9bf5aeeacc48_000058_3ca20dce9387",
+        "doc_id": "8cd3bef0-84aa-11f1-935e-9bf5aeeacc48",
+        "so_ky_hieu": "33/2026/NQ-HĐND",
+        "title": "Nghị quyết số 33/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện các hoạt động phát triển thị trường, xây dựng, quảng bá thương hiệu sản phẩm phát triển ngoại thương của tỉnh Quảng Ngãi",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức chi hỗ trợ hoạt động khuyến công địa phương\"}}",
-        "text": "Chi hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trong nước, bao gồm: Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức hội chợ triển lãm trên cơ sở giá đấu thầu hoặc trường hợp không đủ điều kiện đấu thầu thì theo giá được cấp có thẩm quyền phê duyệt.\nNgân sách tỉnh hỗ trợ cho tổ chức hội chợ triển lãm cấp tỉnh và tham gia hội chợ cấp khu vực, cấp quốc gia theo dự toán cụ thể của Sở Công Thương.\nTrường hợp các cơ sở công nghiệp nông thôn tham gia hội chợ, triển lãm khác trong nước. Mức hỗ trợ 80% giá thuê gian hàng."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Tổ chức, tham gia các hoạt động giao thương, kết nối, truyền thông, quảng bá trên môi trường điện tử (môi trường mạng)\"}, \"tiêu_đề\": \"NỘI DUNG VÀ MỨC HỖ TRỢ KINH PHÍ THỰC HIỆN HOẠT ĐỘNG XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
+        "text": "Mức hỗ trợ\nHỗ trợ tối đa 100% kinh phí thực hiện các nội dung quy định tại điểm a khoản 2 Điều này khi có tối thiểu 12 đơn vị tham gia đối với hội chợ, triển lãm đa ngành; 06 đơn vị tham gia đối với hội chợ, triển lãm chuyên ngành."
       }
     ]
   },
   {
     "step": 5,
-    "action": "semantic_search",
-    "reasoning": "Tìm các văn bản tại thành phố Cần Thơ về hỗ trợ 100% cho hội chợ, triển lãm cho kinh tế tập thể",
-    "llm_ms": 1070,
-    "tool_ms": 200,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "hội chợ triển lãm hỗ trợ 100% kinh tế tập thể thành phố Cần Thơ",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.6219,
-        "chunk_id": "180781_000017_841a49ea5eb2",
-        "doc_id": "180781",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
-      },
-      {
-        "rank": 2,
-        "score": 0.6216,
-        "chunk_id": "180207_000017_fd7981e70848",
-        "doc_id": "180207",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
-      },
-      {
-        "rank": 3,
-        "score": 0.6209,
-        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000016_d8974363e678",
-        "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
-        "so_ky_hieu": "22/2026/NQ-HĐND",
-        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
-        "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm trong nước; kinh phí thuê địa điểm và vận hành một số điểm giới thiệu, bán sản phẩm của các tổ chức kinh tế tập thể."
-      },
-      {
-        "rank": 4,
-        "score": 0.5935,
-        "chunk_id": "180207_000015_b5dcb4c6cfa9",
-        "doc_id": "180207",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
-      },
-      {
-        "rank": 5,
-        "score": 0.591,
-        "chunk_id": "180781_000015_679ea2803e99",
-        "doc_id": "180781",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
-      },
-      {
-        "rank": 6,
-        "score": 0.5891,
-        "chunk_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8_000019_1e55b8dfee1d",
-        "doc_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8",
-        "so_ky_hieu": "47/2026/NQ-HĐND",
-        "title": "Nghị quyết số 47/2026/NQ-HĐND Quy định mức hỗ trợ thực hiện chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn tỉnh Cà Mau",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức hỗ trợ thực hiện chính sách\"}}",
-        "text": "Hỗ trợ 100% kinh phí tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; tham gia sàn giao dịch thương mại điện tử."
-      },
-      {
-        "rank": 7,
-        "score": 0.5876,
-        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000017_0f791482cbc7",
-        "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
-        "so_ky_hieu": "22/2026/NQ-HĐND",
-        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
-        "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm tại nước ngoài; tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; xây dựng và triển khai sàn giao dịch thương mại điện tử."
-      },
-      {
-        "rank": 8,
-        "score": 0.5866,
-        "chunk_id": "185393_000089_b427e4f15ddb",
-        "doc_id": "185393",
-        "so_ky_hieu": "29/2025/NQ-HĐND",
-        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tổ chức hội chợ triển lãm định hướng xuất khẩu tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
-        "text": "Mức hỗ trợ: Hỗ trợ 100% kinh phí thực hiện các nội dung quy định tại khoản 1 Điều này."
-      },
-      {
-        "rank": 9,
-        "score": 0.5843,
-        "chunk_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d_000065_eb52907c30eb",
-        "doc_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d",
-        "so_ky_hieu": "58/2026/NQ-HĐND",
-        "title": "Nghị quyết số 58/2026/NQ-HĐND Quy định chính sách khuyến công và phát triển sản xuất sản phẩm lưu niệm phục vụ du lịch trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ, sản phẩm lưu niệm, quà tặng, sản phẩm làng nghề tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"NỘI DUNG VÀ ĐỊNH MỨC HỖ TRỢ\"}}",
-        "text": "Hỗ trợ 100% chi phí cho đơn vị thực hiện đề án để tổ chức hội chợ triển lãm bao gồm: thuê mặt bằng/gian hàng, thiết kế, dàn dựng, trang trí chung; dịch vụ điện, nước, vệ sinh, an ninh, bảo vệ, phòng cháy chữa cháy, y tế; tuyên truyền, quảng bá hội chợ trên các phương tiện thông tin đại chúng, trực quan và các hình thức khác theo quy định; tổ chức khai mạc, bế mạc hội chợ, triển lãm: giấy mời, đón tiếp, lễ tân, trang trí sân khấu, âm thanh ánh sáng, văn nghệ; công tác phí cho người của đơn vị thực hiện đề án."
-      },
-      {
-        "rank": 10,
-        "score": 0.5842,
-        "chunk_id": "90446580-7460-11f1-a853-13d3025878ac_000014_339fb4ef8dbc",
-        "doc_id": "90446580-7460-11f1-a853-13d3025878ac",
-        "so_ky_hieu": "36/2026/NQ-HĐND",
-        "title": "Nghị quyết số 36/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Cà Mau",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức chi hỗ trợ hoạt động khuyến công địa phương\"}}",
-        "text": "Chi hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trong nước, bao gồm: Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức hội chợ triển lãm trên cơ sở giá đấu thầu hoặc trường hợp không đủ điều kiện đấu thầu thì theo giá được cấp có thẩm quyền phê duyệt.\nNgân sách tỉnh hỗ trợ cho tổ chức hội chợ triển lãm cấp tỉnh và tham gia hội chợ cấp khu vực, cấp quốc gia theo dự toán cụ thể của Sở Công Thương.\nTrường hợp các cơ sở công nghiệp nông thôn tham gia hội chợ, triển lãm khác trong nước. Mức hỗ trợ 80% giá thuê gian hàng."
-      }
-    ]
-  },
-  {
-    "step": 6,
-    "action": "semantic_search",
-    "reasoning": "Tìm các văn bản cụ thể về mức hỗ trợ 100% cho hội chợ, triển lãm tại thành phố Cần Thơ",
-    "llm_ms": 1072,
-    "tool_ms": 232,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "hội chợ triển lãm 100% hỗ trợ thành phố Cần Thơ",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.6367,
-        "chunk_id": "180207_000017_fd7981e70848",
-        "doc_id": "180207",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
-      },
-      {
-        "rank": 2,
-        "score": 0.6363,
-        "chunk_id": "180781_000017_841a49ea5eb2",
-        "doc_id": "180781",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
-      },
-      {
-        "rank": 3,
-        "score": 0.6356,
-        "chunk_id": "185393_000089_b427e4f15ddb",
-        "doc_id": "185393",
-        "so_ky_hieu": "29/2025/NQ-HĐND",
-        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tổ chức hội chợ triển lãm định hướng xuất khẩu tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
-        "text": "Mức hỗ trợ: Hỗ trợ 100% kinh phí thực hiện các nội dung quy định tại khoản 1 Điều này."
-      },
-      {
-        "rank": 4,
-        "score": 0.6251,
-        "chunk_id": "185393_000026_f27b1e52f8ab",
-        "doc_id": "185393",
-        "so_ky_hieu": "29/2025/NQ-HĐND",
-        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tổ chức gian hàng chung của Đà Nẵng trong khuôn khổ hội chợ, triển lãm tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN THỊ TRƯỜNG TRONG NƯỚC\"}}",
-        "text": "Mức hỗ trợ: Hỗ trợ 100% kinh phí thực hiện các nội dung quy định tại khoản 1 Điều này."
-      },
-      {
-        "rank": 5,
-        "score": 0.6216,
-        "chunk_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d_000065_eb52907c30eb",
-        "doc_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d",
-        "so_ky_hieu": "58/2026/NQ-HĐND",
-        "title": "Nghị quyết số 58/2026/NQ-HĐND Quy định chính sách khuyến công và phát triển sản xuất sản phẩm lưu niệm phục vụ du lịch trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ, sản phẩm lưu niệm, quà tặng, sản phẩm làng nghề tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"NỘI DUNG VÀ ĐỊNH MỨC HỖ TRỢ\"}}",
-        "text": "Hỗ trợ 100% chi phí cho đơn vị thực hiện đề án để tổ chức hội chợ triển lãm bao gồm: thuê mặt bằng/gian hàng, thiết kế, dàn dựng, trang trí chung; dịch vụ điện, nước, vệ sinh, an ninh, bảo vệ, phòng cháy chữa cháy, y tế; tuyên truyền, quảng bá hội chợ trên các phương tiện thông tin đại chúng, trực quan và các hình thức khác theo quy định; tổ chức khai mạc, bế mạc hội chợ, triển lãm: giấy mời, đón tiếp, lễ tân, trang trí sân khấu, âm thanh ánh sáng, văn nghệ; công tác phí cho người của đơn vị thực hiện đề án."
-      },
-      {
-        "rank": 6,
-        "score": 0.6171,
-        "chunk_id": "180207_000015_b5dcb4c6cfa9",
-        "doc_id": "180207",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
-      },
-      {
-        "rank": 7,
-        "score": 0.6126,
-        "chunk_id": "180781_000015_679ea2803e99",
-        "doc_id": "180781",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
-      },
-      {
-        "rank": 8,
-        "score": 0.6118,
-        "chunk_id": "185442_000064_f9a7fb488a3f",
-        "doc_id": "185442",
-        "so_ky_hieu": "244/2025/QĐ-UBND",
-        "title": "Quyết định số 244/2025/QĐ-UBND Ban hành Quy chế xây dựng, quản lý và thực hiện Chương trình xúc tiến thương mại thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tổ chức hội chợ, triển lãm tại thành phố Hải Phòng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN THỊ TRƯỜNG TRONG NƯỚC\"}}",
-        "text": "Mức hỗ trợ: Hỗ trợ 50% kinh phí áp dụng cho các nội dung quy định tại khoản 1 Điều này."
-      },
-      {
-        "rank": 9,
-        "score": 0.6064,
-        "chunk_id": "185393_000024_4b7430284860",
-        "doc_id": "185393",
-        "so_ky_hieu": "29/2025/NQ-HĐND",
-        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tổ chức hội chợ, triển lãm thương mại tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN THỊ TRƯỜNG TRONG NƯỚC\"}}",
-        "text": "Mức hỗ trợ: Hỗ trợ 50% các nội dung quy định tại điểm a, b, c, d và đ khoản 1 Điều này."
-      },
-      {
-        "rank": 10,
-        "score": 0.6056,
-        "chunk_id": "03b1a510-85b3-11f1-851a-5b076861d5f3_000032_9616c7a28cd2",
-        "doc_id": "03b1a510-85b3-11f1-851a-5b076861d5f3",
-        "so_ky_hieu": "11/2026/NQ-HĐND",
-        "title": "Nghị quyết số 11/2026/NQ-HĐND Ban hành Quy định nội dung và các mức chi hỗ trợ hoạt động xúc tiến thương mại tỉnh Quảng Trị",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tổ chức hội chợ, triển lãm tổng hợp, chuyên ngành trên địa bàn tỉnh\"}, \"tiêu_đề\": \"HỖ TRỢ PHÁT TRIỂN THỊ TRƯỜNG\"}}",
-        "text": "Mức hỗ trợ: Đối với đơn vị chủ trì hỗ trợ 50% chi phí đối với các nội dung tại khoản 1 Điều này. Đối với đơn vị tham gia hỗ trợ 50% chi phí thuê gian hàng, mức hỗ trợ tối đa không quá 10 triệu đồng/01 đơn vị. Tổng kinh phí hỗ trợ tối đa không quá 1.500 triệu đồng/kỳ hội chợ, triển lãm."
-      }
-    ]
-  },
-  {
-    "step": 7,
-    "action": "semantic_search",
-    "reasoning": "Tìm các văn bản cụ thể về hỗ trợ 100% cho hội chợ, triển lãm cho kinh tế tập thể tại thành phố Cần Thơ, kết hợp với kết quả đã có từ các bước trước.",
-    "llm_ms": 1378,
-    "tool_ms": 199,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "hội chợ triển lãm hỗ trợ 100% kinh tế tập thể thành phố Cần Thơ",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.6219,
-        "chunk_id": "180781_000017_841a49ea5eb2",
-        "doc_id": "180781",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
-      },
-      {
-        "rank": 2,
-        "score": 0.6216,
-        "chunk_id": "180207_000017_fd7981e70848",
-        "doc_id": "180207",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí tổ chức gian triển lãm sản phẩm công nghiệp nông thôn tiêu biểu thành phố tại Hội chợ triển lãm hàng công nghiệp nông thôn tiêu biểu trong nước."
-      },
-      {
-        "rank": 3,
-        "score": 0.6209,
-        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000016_d8974363e678",
-        "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
-        "so_ky_hieu": "22/2026/NQ-HĐND",
-        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
-        "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm trong nước; kinh phí thuê địa điểm và vận hành một số điểm giới thiệu, bán sản phẩm của các tổ chức kinh tế tập thể."
-      },
-      {
-        "rank": 4,
-        "score": 0.5935,
-        "chunk_id": "180207_000015_b5dcb4c6cfa9",
-        "doc_id": "180207",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
-      },
-      {
-        "rank": 5,
-        "score": 0.591,
-        "chunk_id": "180781_000015_679ea2803e99",
-        "doc_id": "180781",
-        "so_ky_hieu": "13/2025/NQ-HĐND",
-        "title": "Nghị quyết số 13/2025/NQ-HĐND Quy định về mức chi cho hoạt động khuyến công trên địa bàn thành phố Hải Phòng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức chi cho các hoạt động khuyến công\"}}",
-        "text": "Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức theo giá được cấp có thẩm quyền phê duyệt khi tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trên địa bàn thành phố."
-      },
-      {
-        "rank": 6,
-        "score": 0.5891,
-        "chunk_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8_000019_1e55b8dfee1d",
-        "doc_id": "d100b3d0-7ec4-11f1-8e05-0dc18efa6da8",
-        "so_ky_hieu": "47/2026/NQ-HĐND",
-        "title": "Nghị quyết số 47/2026/NQ-HĐND Quy định mức hỗ trợ thực hiện chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn tỉnh Cà Mau",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức hỗ trợ thực hiện chính sách\"}}",
-        "text": "Hỗ trợ 100% kinh phí tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; tham gia sàn giao dịch thương mại điện tử."
-      },
-      {
-        "rank": 7,
-        "score": 0.5876,
-        "chunk_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a_000017_0f791482cbc7",
-        "doc_id": "2bfac6c0-7b3e-11f1-b51e-a9e139bf522a",
-        "so_ky_hieu": "22/2026/NQ-HĐND",
-        "title": "Nghị quyết số 22/2026/NQ-HĐND Quy định mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã trên địa bàn thành phố Cần Thơ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức kinh phí hỗ trợ cụ thể thực hiện các chính sách phát triển tổ hợp tác, hợp tác xã, liên hiệp hợp tác xã\"}}",
-        "text": "Hỗ trợ 100% kinh phí tham gia hội chợ, triển lãm tại nước ngoài; tổ chức diễn đàn kinh tế tập thể; hỗ trợ việc đăng ký chứng nhận chất lượng, xây dựng thương hiệu, nhãn hiệu, xuất xứ hàng hóa; xây dựng và triển khai sàn giao dịch thương mại điện tử."
-      },
-      {
-        "rank": 8,
-        "score": 0.5866,
-        "chunk_id": "185393_000089_b427e4f15ddb",
-        "doc_id": "185393",
-        "so_ky_hieu": "29/2025/NQ-HĐND",
-        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tổ chức hội chợ triển lãm định hướng xuất khẩu tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
-        "text": "Mức hỗ trợ: Hỗ trợ 100% kinh phí thực hiện các nội dung quy định tại khoản 1 Điều này."
-      },
-      {
-        "rank": 9,
-        "score": 0.5843,
-        "chunk_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d_000065_eb52907c30eb",
-        "doc_id": "44b87eb0-7912-11f1-b8ca-cdfe37a7881d",
-        "so_ky_hieu": "58/2026/NQ-HĐND",
-        "title": "Nghị quyết số 58/2026/NQ-HĐND Quy định chính sách khuyến công và phát triển sản xuất sản phẩm lưu niệm phục vụ du lịch trên địa bàn thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ, sản phẩm lưu niệm, quà tặng, sản phẩm làng nghề tại thành phố Đà Nẵng\"}, \"tiêu_đề\": \"NỘI DUNG VÀ ĐỊNH MỨC HỖ TRỢ\"}}",
-        "text": "Hỗ trợ 100% chi phí cho đơn vị thực hiện đề án để tổ chức hội chợ triển lãm bao gồm: thuê mặt bằng/gian hàng, thiết kế, dàn dựng, trang trí chung; dịch vụ điện, nước, vệ sinh, an ninh, bảo vệ, phòng cháy chữa cháy, y tế; tuyên truyền, quảng bá hội chợ trên các phương tiện thông tin đại chúng, trực quan và các hình thức khác theo quy định; tổ chức khai mạc, bế mạc hội chợ, triển lãm: giấy mời, đón tiếp, lễ tân, trang trí sân khấu, âm thanh ánh sáng, văn nghệ; công tác phí cho người của đơn vị thực hiện đề án."
-      },
-      {
-        "rank": 10,
-        "score": 0.5842,
-        "chunk_id": "90446580-7460-11f1-a853-13d3025878ac_000014_339fb4ef8dbc",
-        "doc_id": "90446580-7460-11f1-a853-13d3025878ac",
-        "so_ky_hieu": "36/2026/NQ-HĐND",
-        "title": "Nghị quyết số 36/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Cà Mau",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức chi hỗ trợ hoạt động khuyến công địa phương\"}}",
-        "text": "Chi hỗ trợ tổ chức hội chợ triển lãm hàng công nghiệp nông thôn, hàng thủ công mỹ nghệ trong nước, bao gồm: Hỗ trợ 100% chi phí thuê gian hàng, chi thông tin tuyên truyền và chi hoạt động của Ban tổ chức hội chợ triển lãm trên cơ sở giá đấu thầu hoặc trường hợp không đủ điều kiện đấu thầu thì theo giá được cấp có thẩm quyền phê duyệt.\nNgân sách tỉnh hỗ trợ cho tổ chức hội chợ triển lãm cấp tỉnh và tham gia hội chợ cấp khu vực, cấp quốc gia theo dự toán cụ thể của Sở Công Thương.\nTrường hợp các cơ sở công nghiệp nông thôn tham gia hội chợ, triển lãm khác trong nước. Mức hỗ trợ 80% giá thuê gian hàng."
-      }
-    ]
-  },
-  {
-    "step": 8,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 5046,
-    "reasoning": "Tìm thấy Nghị quyết số 22/2026/NQ-HĐND quy định mức kinh phí hỗ trợ cụ thể cho thành phố Cần Thơ. Cần kiểm tra nội dung chi tiết các đoạn văn bản từ các kết quả semantic_search liên quan đến Cần Thơ và ngày hiệu lực 2026-07-10."
+    "llm_ms": 8484,
+    "reasoning": "Tìm thấy Nghị quyết số 22/2026/NQ-HĐND quy định hỗ trợ 100% kinh phí cho tổ chức hội chợ, triển lãm trong nước và tại nước ngoài cho tổ chức kinh tế tập thể tại Cần Thơ."
   }
 ]

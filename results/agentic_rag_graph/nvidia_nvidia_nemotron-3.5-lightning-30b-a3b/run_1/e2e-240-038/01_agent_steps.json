@@ -2,50 +2,34 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm các văn bản quy định về thuế đất đối với người khuyết tật từ 30% đến dưới 70% thông qua từ khóa hoặc title.",
-    "llm_ms": 1252,
-    "tool_ms": 20,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "reasoning": "Tìm các văn bản quy định về thuế đất đối với người khuyết tật từ 30% đến dưới 70%",
+    "llm_ms": 20870,
+    "tool_ms": 53,
+    "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%thuế đất%' AND (content_text ILIKE '%khuyết tật%' OR title ILIKE '%khuyết tật%') LIMIT 20;",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%khuyết tật%' OR title ILIKE '%thuế đất%' OR so_ky_hieu ILIKE '%khuyết tật%' OR so_ky_hieu ILIKE '%thuế đất%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
-    "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
+    "observation": [],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-06-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Tổ chức sử dụng lao động là người khuyết tật từ 30% đến dưới 70% thì được giảm bao nhiêu tiền thuê đất trong năm?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
-    "action": "sql_query",
-    "reasoning": "Sai cột content_text nằm ở bảng document_chunks, cần JOIN với documents để tìm văn bản thuế đất liên quan đến khuyết tật.",
-    "llm_ms": 1304,
-    "tool_ms": 447,
-    "error": null,
-    "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.loai_van_ban ILIKE '%thuế đất%' AND (c.content_text ILIKE '%khuyết tật%' OR d.title ILIKE '%khuyết tật%') LIMIT 20;",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": []
-  },
-  {
-    "step": 3,
     "action": "semantic_search",
-    "reasoning": "Tìm các văn bản liên quan đến thuế đất và người khuyết tật bằng tìm kiếm ngữ nghĩa",
-    "llm_ms": 5385,
-    "tool_ms": 239,
+    "reasoning": "Tìm kiếm ngữ nghĩa các văn bản liên quan đến thuế đất và người khuyết tật để tìm cơ sở pháp lý.",
+    "llm_ms": 18623,
+    "tool_ms": 330,
     "error": null,
     "args": {
       "sql": null,
-      "query": "thuế đất khuyết tật giảm thuế",
+      "query": "giảm thuế đất người khuyết tật",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.698,
+        "score": 0.6654,
         "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000781_250d93ed62d8",
         "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
         "so_ky_hieu": "89/2026/TT-BTC",
@@ -57,7 +41,7 @@
       },
       {
         "rank": 2,
-        "score": 0.6804,
+        "score": 0.6496,
         "chunk_id": "181844_000054_50c8a13ccd3e",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -69,19 +53,19 @@
       },
       {
         "rank": 3,
-        "score": 0.6672,
-        "chunk_id": "181844_000056_f02fe46d8530",
+        "score": 0.6409,
+        "chunk_id": "181844_000050_015f2b380154",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
         "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
-        "text": "Hằng năm, nếu tỷ lệ (%) sử dụng lao động là người khuyết tật không thay đổi hoặc có thay đổi nhưng không làm ảnh hưởng đến mức miễn, giảm tiền thuê đất đã được cơ quan có thẩm quyền quyết định thì tổ chức, đơn vị sử dụng lao động chỉ gửi báo cáo về tình hình sử dụng lao động là người khuyết tật trong năm kế hoạch cho cơ quan thuế biết để theo dõi; nếu tỷ lệ (%) sử dụng lao động là người khuyết tật có thay đổi làm ảnh hưởng đến mức miễn, giảm tiền thuê đất đã được cơ quan có thẩm quyền quyết định thì tổ chức, đơn vị sử dụng lao động phải thực hiện quy định tại điểm đ khoản này để cơ quan thuế quyết định điều chỉnh việc miễn, giảm tiền thuê đất theo quy định."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
+        "text": "Việc miễn, giảm tiền thuê đất đối với tổ chức, đơn vị có sử dụng lao động là người khuyết tật (sau đây được gọi là tổ chức, đơn vị sử dụng lao động) được Nhà nước cho thuê đất trả tiền thuê đất hằng năm sử dụng vào mục đích sản xuất, kinh doanh được thực hiện như sau:"
       },
       {
         "rank": 4,
-        "score": 0.6653,
+        "score": 0.6394,
         "chunk_id": "181844_000057_8693c7e93633",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -93,7 +77,7 @@
       },
       {
         "rank": 5,
-        "score": 0.6631,
+        "score": 0.6344,
         "chunk_id": "181844_000051_2c728c63e2f4",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -105,31 +89,7 @@
       },
       {
         "rank": 6,
-        "score": 0.6604,
-        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000779_ece1f1598c0a",
-        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
-        "so_ky_hieu": "89/2026/TT-BTC",
-        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 73\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Hồ sơ miễn tiền thuê đất một số năm, giảm tiền thuê đất trong trường hợp cơ quan thuế thông báo, quyết định miễn, giảm tiền thuê đất theo quy định tại điểm b.8 khoản 1 Điều 65 Thông tư này\"}, \"tiêu_đề\": \"Miễn thuế, giảm thuế\"}, \"nhãn\": \"Chương VI\", \"tiêu_đề\": \"MIỄN THUẾ, GIẢM THUẾ; NỘP DẦN TIỀN THUẾ NỢ; KHOANH TIỀN THUẾ NỢ; XÓA TIỀN THUẾ NỢ\"}}",
-        "text": "Hồ sơ miễn, giảm tiền thuê đất đối với tổ chức, đơn vị có sử dụng lao động là người khuyết tật được nhà nước cho thuê đất trả tiền thuê đất hằng năm sử dụng vào mục đích sản xuất, kinh doanh theo quy định tại khoản 6 Điều 5 Nghị định số 230/2025/NĐ-CP, bao gồm:"
-      },
-      {
-        "rank": 7,
-        "score": 0.6581,
-        "chunk_id": "181844_000050_015f2b380154",
-        "doc_id": "181844",
-        "so_ky_hieu": "230/2025/NĐ-CP",
-        "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
-        "text": "Việc miễn, giảm tiền thuê đất đối với tổ chức, đơn vị có sử dụng lao động là người khuyết tật (sau đây được gọi là tổ chức, đơn vị sử dụng lao động) được Nhà nước cho thuê đất trả tiền thuê đất hằng năm sử dụng vào mục đích sản xuất, kinh doanh được thực hiện như sau:"
-      },
-      {
-        "rank": 8,
-        "score": 0.6499,
+        "score": 0.6287,
         "chunk_id": "181844_000052_4c3a975c4b18",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -140,8 +100,20 @@
         "text": "Miễn tiền thuê đất trong năm đối với tổ chức, đơn vị sử dụng lao động có tỷ lệ (%) sử dụng lao động là người khuyết tật được xác định theo quy định tại điểm c khoản này từ 70% trở lên."
       },
       {
-        "rank": 9,
-        "score": 0.6399,
+        "rank": 7,
+        "score": 0.6264,
+        "chunk_id": "181844_000056_f02fe46d8530",
+        "doc_id": "181844",
+        "so_ky_hieu": "230/2025/NĐ-CP",
+        "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
+        "text": "Hằng năm, nếu tỷ lệ (%) sử dụng lao động là người khuyết tật không thay đổi hoặc có thay đổi nhưng không làm ảnh hưởng đến mức miễn, giảm tiền thuê đất đã được cơ quan có thẩm quyền quyết định thì tổ chức, đơn vị sử dụng lao động chỉ gửi báo cáo về tình hình sử dụng lao động là người khuyết tật trong năm kế hoạch cho cơ quan thuế biết để theo dõi; nếu tỷ lệ (%) sử dụng lao động là người khuyết tật có thay đổi làm ảnh hưởng đến mức miễn, giảm tiền thuê đất đã được cơ quan có thẩm quyền quyết định thì tổ chức, đơn vị sử dụng lao động phải thực hiện quy định tại điểm đ khoản này để cơ quan thuế quyết định điều chỉnh việc miễn, giảm tiền thuê đất theo quy định."
+      },
+      {
+        "rank": 8,
+        "score": 0.6258,
         "chunk_id": "181844_000082_b2ae5a137931",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -152,8 +124,20 @@
         "text": "Bãi bỏ các quy định về ưu đãi miễn, giảm tiền thuê đất đối với cơ sở sản xuất, kinh doanh sử dụng lao động là người khuyết tật theo quy định tại điểm đ khoản 1 Điều 9 Nghị định số 28/2012/NĐ-CP."
       },
       {
+        "rank": 9,
+        "score": 0.6226,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000779_ece1f1598c0a",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 73\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Hồ sơ miễn tiền thuê đất một số năm, giảm tiền thuê đất trong trường hợp cơ quan thuế thông báo, quyết định miễn, giảm tiền thuê đất theo quy định tại điểm b.8 khoản 1 Điều 65 Thông tư này\"}, \"tiêu_đề\": \"Miễn thuế, giảm thuế\"}, \"nhãn\": \"Chương VI\", \"tiêu_đề\": \"MIỄN THUẾ, GIẢM THUẾ; NỘP DẦN TIỀN THUẾ NỢ; KHOANH TIỀN THUẾ NỢ; XÓA TIỀN THUẾ NỢ\"}}",
+        "text": "Hồ sơ miễn, giảm tiền thuê đất đối với tổ chức, đơn vị có sử dụng lao động là người khuyết tật được nhà nước cho thuê đất trả tiền thuê đất hằng năm sử dụng vào mục đích sản xuất, kinh doanh theo quy định tại khoản 6 Điều 5 Nghị định số 230/2025/NĐ-CP, bao gồm:"
+      },
+      {
         "rank": 10,
-        "score": 0.6254,
+        "score": 0.6075,
         "chunk_id": "181844_000053_d50042288767",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -166,11 +150,11 @@
     ]
   },
   {
-    "step": 4,
+    "step": 3,
     "action": "get_relationships",
-    "reasoning": "Tìm thấy Nghị định 230/2025/NĐ-CP liên quan đến giảm thuế đất cho người khuyết tật. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-06-01 hay không.",
-    "llm_ms": 958,
-    "tool_ms": 42,
+    "reasoning": "Tìm thấy Nghị định 230/2025/NĐ-CP quy định mức giảm thuế đất cho người khuyết tật. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-06-01 hay không.",
+    "llm_ms": 3713,
+    "tool_ms": 62,
     "error": null,
     "args": {
       "sql": null,
@@ -192,15 +176,15 @@
     ]
   },
   {
-    "step": 5,
+    "step": 4,
     "action": "keyword_search",
     "reasoning": "",
-    "llm_ms": 19206,
-    "tool_ms": 57,
+    "llm_ms": 112322,
+    "tool_ms": 88,
     "error": null,
     "args": {
       "sql": null,
-      "query": "tỷ lệ (%) sử dụng lao động là người khuyết tật từ 30% đến dưới 70% giảm bao nhiêu tiền thuê đất",
+      "query": "tỷ lệ (%) sử dụng lao động là người khuyết tật 30% đến dưới 70% giảm bao nhiêu",
       "doc_ids": [
         "181844"
       ]
@@ -208,7 +192,7 @@
     "observation": [
       {
         "rank": 1,
-        "score": 77.0424,
+        "score": 58.1494,
         "chunk_id": "181844_000051_2c728c63e2f4",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -220,19 +204,7 @@
       },
       {
         "rank": 2,
-        "score": 63.5137,
-        "chunk_id": "181844_000054_50c8a13ccd3e",
-        "doc_id": "181844",
-        "so_ky_hieu": "230/2025/NĐ-CP",
-        "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
-        "text": "Việc miễn, giảm tiền thuê đất căn cứ vào tỷ lệ (%) sử dụng lao động là người khuyết tật của năm trước liền kề năm phải nộp tiền thuê đất."
-      },
-      {
-        "rank": 3,
-        "score": 61.0547,
+        "score": 46.3551,
         "chunk_id": "181844_000052_4c3a975c4b18",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -243,8 +215,8 @@
         "text": "Miễn tiền thuê đất trong năm đối với tổ chức, đơn vị sử dụng lao động có tỷ lệ (%) sử dụng lao động là người khuyết tật được xác định theo quy định tại điểm c khoản này từ 70% trở lên."
       },
       {
-        "rank": 4,
-        "score": 60.9154,
+        "rank": 3,
+        "score": 45.7529,
         "chunk_id": "181844_000056_f02fe46d8530",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -255,20 +227,8 @@
         "text": "Hằng năm, nếu tỷ lệ (%) sử dụng lao động là người khuyết tật không thay đổi hoặc có thay đổi nhưng không làm ảnh hưởng đến mức miễn, giảm tiền thuê đất đã được cơ quan có thẩm quyền quyết định thì tổ chức, đơn vị sử dụng lao động chỉ gửi báo cáo về tình hình sử dụng lao động là người khuyết tật trong năm kế hoạch cho cơ quan thuế biết để theo dõi; nếu tỷ lệ (%) sử dụng lao động là người khuyết tật có thay đổi làm ảnh hưởng đến mức miễn, giảm tiền thuê đất đã được cơ quan có thẩm quyền quyết định thì tổ chức, đơn vị sử dụng lao động phải thực hiện quy định tại điểm đ khoản này để cơ quan thuế quyết định điều chỉnh việc miễn, giảm tiền thuê đất theo quy định."
       },
       {
-        "rank": 5,
-        "score": 58.0989,
-        "chunk_id": "181844_000039_fdf967888dc1",
-        "doc_id": "181844",
-        "so_ky_hieu": "230/2025/NĐ-CP",
-        "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
-        "text": "Giảm 50% tiền thuê đất đối với tổ chức, đơn vị sử dụng lao động có tỷ lệ (%) sử dụng lao động là người dân tộc thiểu số được xác định theo quy định tại điểm c khoản này từ 30% đến dưới 50%."
-      },
-      {
-        "rank": 6,
-        "score": 57.6856,
+        "rank": 4,
+        "score": 42.9696,
         "chunk_id": "181844_000057_8693c7e93633",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -279,8 +239,44 @@
         "text": "Trường hợp cơ quan nhà nước có thẩm quyền thực hiện kiểm tra và xác định tổ chức, đơn vị sử dụng lao động không sử dụng đối tượng lao động là người khuyết tật hoặc tỷ lệ (%) sử dụng lao động là người khuyết tật không đạt như tỷ lệ (%) để được miễn, giảm tiền thuê đất theo quy định tại khoản này thì chuyển thông tin cho cơ quan thuế để thực hiện việc thông báo cho tổ chức, đơn vị sử dụng lao động nộp tiền thuê đất đã được miễn, giảm theo quy định tại Nghị định số 103/2024/NĐ-CP."
       },
       {
+        "rank": 5,
+        "score": 42.9519,
+        "chunk_id": "181844_000054_50c8a13ccd3e",
+        "doc_id": "181844",
+        "so_ky_hieu": "230/2025/NĐ-CP",
+        "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
+        "text": "Việc miễn, giảm tiền thuê đất căn cứ vào tỷ lệ (%) sử dụng lao động là người khuyết tật của năm trước liền kề năm phải nộp tiền thuê đất."
+      },
+      {
+        "rank": 6,
+        "score": 42.3726,
+        "chunk_id": "181844_000053_d50042288767",
+        "doc_id": "181844",
+        "so_ky_hieu": "230/2025/NĐ-CP",
+        "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
+        "text": "Việc xác định lao động là người khuyết tật và tỷ lệ (%) sử dụng lao động là người khuyết tật được thực hiện theo Luật Người khuyết tật năm 2010, Nghị định số 28/2012/NĐ-CP ngày 10 tháng 4 năm 2012 của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Người khuyết tật được sửa đổi, bổ sung năm 2021 và các văn bản hướng dẫn thi hành Nghị định số 28/2012/NĐ-CP."
+      },
+      {
         "rank": 7,
-        "score": 50.3231,
+        "score": 40.3751,
+        "chunk_id": "181844_000039_fdf967888dc1",
+        "doc_id": "181844",
+        "so_ky_hieu": "230/2025/NĐ-CP",
+        "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
+        "text": "Giảm 50% tiền thuê đất đối với tổ chức, đơn vị sử dụng lao động có tỷ lệ (%) sử dụng lao động là người dân tộc thiểu số được xác định theo quy định tại điểm c khoản này từ 30% đến dưới 50%."
+      },
+      {
+        "rank": 8,
+        "score": 33.4572,
         "chunk_id": "181844_000050_015f2b380154",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -291,20 +287,20 @@
         "text": "Việc miễn, giảm tiền thuê đất đối với tổ chức, đơn vị có sử dụng lao động là người khuyết tật (sau đây được gọi là tổ chức, đơn vị sử dụng lao động) được Nhà nước cho thuê đất trả tiền thuê đất hằng năm sử dụng vào mục đích sản xuất, kinh doanh được thực hiện như sau:"
       },
       {
-        "rank": 8,
-        "score": 48.0535,
-        "chunk_id": "181844_000046_43b6655cff2d",
+        "rank": 9,
+        "score": 32.5347,
+        "chunk_id": "181844_000082_b2ae5a137931",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
         "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
-        "text": "Việc miễn, giảm tiền thuê đất căn cứ vào tỷ lệ (%) sử dụng lao động là người dân tộc thiểu số của năm trước liền kề năm phải nộp tiền thuê đất."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Bãi bỏ các quy định về ưu đãi miễn, giảm tiền thuê đất đối với cơ sở sản xuất, kinh doanh sử dụng lao động là người khuyết tật theo quy định tại điểm đ khoản 1 Điều 9 Nghị định số 28/2012/NĐ-CP."
       },
       {
-        "rank": 9,
-        "score": 46.3702,
+        "rank": 10,
+        "score": 31.7298,
         "chunk_id": "181844_000048_84625a82c63b",
         "doc_id": "181844",
         "so_ky_hieu": "230/2025/NĐ-CP",
@@ -313,27 +309,15 @@
         "chunk_type": "điểm",
         "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm h\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
         "text": "Hằng năm, nếu tỷ lệ (%) sử dụng lao động là người dân tộc thiểu số không thay đổi hoặc có thay đổi nhưng không làm ảnh hưởng đến mức miễn, giảm tiền thuê đất đã được cơ quan, người có thẩm quyền quyết định thì tổ chức, đơn vị sử dụng lao động chỉ gửi báo cáo về tình hình sử dụng lao động là người dân tộc thiểu số trong năm kế hoạch cho cơ quan thuế biết để theo dõi; nếu tỷ lệ (%) sử dụng lao động là người dân tộc thiểu số có thay đổi làm ảnh hưởng đến mức miễn, giảm tiền thuê đất đã được cơ quan, người có thẩm quyền quyết định thì tổ chức, đơn vị sử dụng lao động phải thực hiện quy định tại điểm g khoản này để cơ quan thuế quyết định điều chỉnh việc miễn, giảm tiền thuê đất theo quy định."
-      },
-      {
-        "rank": 10,
-        "score": 46.2239,
-        "chunk_id": "181844_000041_4cf2007997e9",
-        "doc_id": "181844",
-        "so_ky_hieu": "230/2025/NĐ-CP",
-        "title": "Nghị định số 230/2025/NĐ-CP Quy định các trường hợp khác được miễn, giảm tiền sử dụng đất,\ntiền thuê đất theo quy định tại khoản 2 Điều 157 Luật Đất đai năm 2024",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Miễn, giảm tiền thuê đất\"}}",
-        "text": "Tỷ lệ (%) sử dụng lao động là người dân tộc thiểu số để làm căn cứ miễn, giảm tiền thuê đất được xác định theo công thức sau:"
       }
     ]
   },
   {
-    "step": 6,
+    "step": 5,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 1660,
-    "reasoning": "Đã tìm thấy quy định rõ ràng tại Nghị định 230/2025/NĐ-CP, Điều 5, Khoản 6, Điểm a: Tổ chức sử dụng lao động là người khuyết tật từ 30% đến dưới 70% được giảm 50% tiền thuê đất trong năm. Văn bản còn hiệu lực tại ngày 2026-06-01."
+    "llm_ms": 3036,
+    "reasoning": "Tìm thấy tại Nghị định số 230/2025/NĐ-CP, Điều 5 Khoản 6: Tỷ lệ 30% đến dưới 70% giảm 50% tiền thuê đất/năm. Văn bản còn hiệu lực tại 2026-06-01."
   }
 ]

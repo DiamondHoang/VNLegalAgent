@@ -13,7 +13,7 @@ Evidence text scoring normalizes punctuation whitespace and accepts leading
 excerpts, not arbitrary shared substrings (which could hide negation errors).
 
 Relationship evaluation reads configured Neo4j without writes or fixture loading.
-`LEGAL_RELATIONSHIP_RETRIEVAL_MAX_DEPTH=3` sets runtime depth.
+`LEGAL_RELATIONSHIP_RETRIEVAL_MAX_DEPTH=5` sets runtime depth.
 `LEGAL_RELATIONSHIP_RETRIEVAL_TEST_DEPTHS=[1,2,3,5]` selects evaluation depths.
 All use full BFS without a document count cap, as does runtime relationship retrieval.
 Only five metrics are reported: Edge precision, Edge recall, Edge F1, Exact match,
@@ -30,7 +30,7 @@ read-only from verified live Neo4j edges (70 mixed-direction, 24 deep-reference 
 Each new case includes its document number, graph features, snapshot provenance and
 untruncated gold at depth 5. Existing real records are preserved. The generator
 `replace_synthetic_relationship_cases.py` replaces only synthetic records and is a
-no-op once none remain. The old `.graph.json` fixture is not used by this evaluation.
+no-op once none remain.
 Historical relationship results use descriptive names: `fixture_path_traversal_case_limits`,
 `fixture_full_bfs_case_limits`, `fixture_path_traversal_depth_3_max_50` for fixture runs;
 `path_traversal_case_limits`, `bfs_traversal_case_limits`,
@@ -44,15 +44,15 @@ results with their original metrics and conditions, separate from current `depth
 | 1 | Query Planning | `test_query_planning.py` | `query_planning.jsonl` |
 | 2 | Legal Document Retrieval | `test_legal_document_retrieval.py` | `legal_document_retrieval.json` |
 | 3 | Hybrid Retrieval | `test_hybrid_retrieval.py` | `hybrid_retrieval.json` |
-| 4 | Legal Relationship Retrieval | `test_legal_relationship_retrieval.py` | `legal_relationship_retrieval.jsonl` (+ `.graph.json`) |
+| 4 | Legal Relationship Retrieval | `test_legal_relationship_retrieval.py` | `legal_relationship_retrieval.jsonl` |
 | 5 | Legal Evidence Analysis | `test_legal_evidence_analysis.py` | `legal_evidence_analysis.jsonl` |
 | 6 | Temporal Validity Engine | `test_temporal_validity_engine.py` | `temporal_validity_engine.jsonl` |
 | 7 | Grounded Answer | `test_grounded_answer.py` | `grounded_answer.jsonl` |
 
-Chạy (cần Postgres/Qdrant/Neo4j đã nạp: `docker compose up`):
+Chạy (cần Postgres/Qdrant/Neo4j đã nạp: `docker compose up`; test Hybrid Retrieval còn cần chỉ mục BM25 ở `BM25_INDEX_DIR`, xem README gốc mục "Dựng lại chỉ mục BM25"):
 
 ```
-cd backend && uv run python scripts/agents/test_<tên_agent>.py
+cd backend && ../.venv/Scripts/python.exe scripts/agents/test_<tên_agent>.py
 ```
 
 Kết quả ghi vào `results/agent-tests/<agent>/<model>/run_N/` (riêng Query Planning, Document Retrieval, Hybrid Retrieval, Relationship Retrieval có so sánh biến thể: `<model>/<biến_thể>/run_N/`) (`trace.jsonl`, `result.json`, `report.md`, `run.log`, `.complete`). Cùng model: run mới nhất chưa đủ thì tự chạy tiếp, đủ rồi thì mở `run_{N+1}` (không cần env resume). `report.md` ghi tên model theo `.env`. Đặt `TEST_LIMIT=N` để chạy thử N câu đầu.

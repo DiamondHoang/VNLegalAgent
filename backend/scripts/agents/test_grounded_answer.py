@@ -1,6 +1,6 @@
 """Evaluate answer format, source coverage, content and refusal on 110 grounded-answer cases.
 
-Run from backend: uv run python scripts/agents/test_grounded_answer.py
+Run from backend: ../.venv/Scripts/python.exe scripts/agents/test_grounded_answer.py
 Dataset: dataset/agent-tests/grounded_answer.jsonl.
 A format pass requires a non-empty answer, supported claims and valid verbatim citations.
 Comparison questions also check required sources and expected facts. Current-only questions

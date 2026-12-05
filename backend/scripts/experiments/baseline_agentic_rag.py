@@ -3,7 +3,7 @@
 LLM tự gọi công cụ trên kho dữ liệu của hệ thống, tối đa MAX_STEPS bước:
   sql_query        Postgres chỉ-đọc (documents, document_chunks)
   semantic_search  Qdrant dense (bge-m3, EMBEDDING_VERSION trong .env)
-  keyword_search   Qdrant sparse BM25
+  keyword_search   BM25 store (bm25_title: tên văn bản + nguyên văn)
 Không có (trừ get_relationships khi AGENTIC_GRAPH=1): Neo4j (quan hệ sửa đổi/bãi bỏ), Query Planning, Evidence Agent, Temporal Engine, rerank.
 
 Biến thể có đồ thị: AGENTIC_GRAPH=1 thêm công cụ get_relationships (Neo4j, cùng hàm/độ sâu với hệ thống),
@@ -53,6 +53,7 @@ from vnlegalagent.contracts.agents import RelationshipRetrievalRequest  # noqa: 
 from vnlegalagent.contracts.relationships import LEGAL_EFFECT_RELATIONSHIPS  # noqa: E402
 from vnlegalagent.datasets.e2e import load_e2e_cases  # noqa: E402
 from vnlegalagent.infrastructure.embedding import OnnxEmbedder  # noqa: E402
+from vnlegalagent.infrastructure.lexical import Bm25LexicalStore  # noqa: E402
 from vnlegalagent.infrastructure.llm import build_llm_client, build_rate_limiter  # noqa: E402
 from vnlegalagent.infrastructure.neo4j import Neo4jStore  # noqa: E402
 from vnlegalagent.infrastructure.postgres import PostgresStore, create_pool  # noqa: E402
@@ -172,8 +173,10 @@ def clip(value: Any) -> Any:
 
 class Tools:
     def __init__(self, pool: Any, pg: PostgresStore, qdrant: QdrantStore, embedder: Any,
-                 graph: Neo4jStore | None = None, max_depth: int = 3) -> None:  # fmt: skip
+                 graph: Neo4jStore | None = None, max_depth: int = 3,
+                 lexical: Bm25LexicalStore | None = None) -> None:  # fmt: skip
         self.pool, self.pg, self.qdrant, self.embedder = pool, pg, qdrant, embedder
+        self.lexical = lexical  # BM25 store (bm25_title)
         self.graph, self.max_depth = graph, max_depth
 
     async def get_relationships(
@@ -252,9 +255,9 @@ class Tools:
         return await self._hydrate(matches), [m.chunk_id for m in matches]
 
     async def keyword_search(self, query: str | None, doc_ids: list[str] | None):
-        matches = await self.qdrant.sparse_search(
-            query or "", doc_ids=doc_ids or None, limit=SEARCH_LIMIT
-        )
+        matches = (
+            await self.lexical.search(query or "", doc_ids=doc_ids or None, top_k=SEARCH_LIMIT)
+        ).matches
         return await self._hydrate(matches), [m.chunk_id for m in matches]
 
 
@@ -423,8 +426,13 @@ async def main() -> None:
             auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
         )
         graph = Neo4jStore(driver)
+    bm25_dir = Path(settings.bm25_index_dir or "data/bm25")
+    lexical = Bm25LexicalStore(str(bm25_dir if bm25_dir.is_absolute() else REPO_ROOT / bm25_dir))
+    if not lexical.available():
+        raise SystemExit(f"Chưa có chỉ mục BM25 ở {bm25_dir}: chạy `python scripts/load_all.py`")
     tools = Tools(pool, PostgresStore(pool), QdrantStore(qclient, collection=settings.qdrant_collection),
-                  OnnxEmbedder(settings.embedding_model_dir), graph, settings.legal_relationship_retrieval_max_depth)  # fmt: skip
+                  OnnxEmbedder(settings.embedding_model_dir), graph, settings.legal_relationship_retrieval_max_depth,
+                  lexical)  # fmt: skip
     sem = asyncio.Semaphore(settings.e2e_concurrency)
 
     async def one(case: dict[str, Any]) -> dict[str, Any]:

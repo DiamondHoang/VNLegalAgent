@@ -1,4 +1,4 @@
-"""Mô hình lượt chạy (theo specs/001-legal-qa-multiagent/contracts/api.openapi.yaml)."""
+"""Mô hình lượt chạy."""
 
 from datetime import date, datetime
 from typing import Any, Literal

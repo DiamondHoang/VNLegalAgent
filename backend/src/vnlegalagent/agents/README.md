@@ -14,4 +14,4 @@
 
 **Ranh giới**: chỉ phụ thuộc `contracts`, `ports`, `config` (kiểm tra bởi `tests/unit/test_architecture.py`). Việc bọc thành tool LangChain nằm ở `orchestration/agent_tools.py`. Hiệu lực là hàm thuần; LLM không quyết định hiệu lực, mọi trích dẫn phải trỏ tới đoạn có thật.
 
-Tên trace (`contracts/trace.py: AgentId`), khóa `options.yaml`, tập test (`dataset/agent-tests/<agent>.*`) và script (`backend/scripts/agents/test_<agent>.py`) dùng cùng tên này.
+Tên trace (`contracts/trace.py: AgentId`), tập test (`dataset/agent-tests/<agent>.*`) và script (`backend/scripts/agents/test_<agent>.py`) dùng cùng tên này.

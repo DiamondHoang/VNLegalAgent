@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vn-legal-agent.local/contracts/test-record.schema.json",
+  "title": "TestRecord",
+  "description": "Một dòng của records.jsonl: kết quả một lần chạy một ca test. Bản ghi đã ghi không bị sửa tại chỗ; chạy lại tạo run_id mới.",
+  "type": "object",
+  "required": ["record_id", "run_id", "case_id", "group", "target", "purpose", "status", "attempts", "flags", "created_at"],
+  "properties": {
+    "record_id": { "type": "string" },
+    "run_id": { "type": "string" },
+    "case_id": { "type": "string", "description": "Ổn định giữa các lượt để so sánh" },
+    "group": { "enum": ["unit", "contract", "agent", "integration", "e2e"] },
+    "target": {
+      "type": "string",
+      "description": "Agent hoặc thành phần được kiểm; với e2e là config_id: vnlegalagent"
+    },
+    "purpose": { "type": "string", "minLength": 1, "description": "Hành vi nào được kiểm, một câu" },
+    "sample_id": { "type": ["string", "null"], "description": "Mẫu dataset nếu có" },
+    "domain": { "type": ["string", "null"] },
+    "difficulty": { "enum": ["easy", "medium", "hard", null] },
+    "input_ref": { "$ref": "#/$defs/ref" },
+    "expected": { "$ref": "#/$defs/ref" },
+    "actual": { "$ref": "#/$defs/ref" },
+    "status": { "enum": ["passed", "failed", "error", "skipped"] },
+    "skip_reason": { "type": ["string", "null"] },
+    "failure": {
+      "type": ["object", "null"],
+      "required": ["kind", "message"],
+      "properties": {
+        "kind": { "enum": ["schema", "reference", "runtime", "assertion", "budget", "infrastructure"] },
+        "message": { "type": "string" },
+        "evidence_ref": { "$ref": "#/$defs/ref" }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "description": "Giá trị số; chỉ số không áp dụng là null kèm na_reason, không bao giờ là 0",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["value"],
+        "properties": {
+          "value": { "type": ["number", "null"] },
+          "na_reason": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "latency_ms": { "type": ["integer", "null"], "minimum": 0 },
+    "tokens": {
+      "type": ["object", "null"],
+      "description": "null khi nhà cung cấp không trả số liệu (không phải 0)",
+      "properties": {
+        "input": { "type": ["integer", "null"] },
+        "output": { "type": ["integer", "null"] },
+        "thinking": { "type": ["integer", "null"] }
+      }
+    },
+    "attempts": { "type": "integer", "minimum": 1 },
+    "review": {
+      "type": ["object", "null"],
+      "required": ["reviewer", "rubric_hash", "verdict"],
+      "properties": {
+        "reviewer": { "enum": ["claude"], "description": "claude (lịch sử: bước duyệt nhãn đã bỏ, giữ để đọc kết quả cũ)" },
+        "rubric_hash": { "type": "string" },
+        "verdict": { "enum": ["correct", "partially_correct", "incorrect", "abstained_correctly", "abstained_wrongly", "clarified_correctly", "clarified_wrongly", "not_reviewable"] },
+        "notes": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "flags": {
+      "type": "object",
+      "required": ["synthetic", "model_reviewed", "disputed"],
+      "properties": {
+        "synthetic": { "type": "boolean" },
+        "model_reviewed": { "type": "boolean" },
+        "disputed": { "type": "boolean" }
+      }
+    },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "skipped" } } },
+      "then": { "required": ["skip_reason"], "properties": { "skip_reason": { "type": "string", "minLength": 1 } } }
+    },
+    {
+      "if": { "properties": { "status": { "enum": ["failed", "error"] } } },
+      "then": { "required": ["failure"], "properties": { "failure": { "type": "object" } } }
+    }
+  ],
+  "$defs": {
+    "ref": {
+      "type": ["object", "null"],
+      "description": "Giá trị nhúng gọn hoặc tham chiếu tệp kèm băm",
+      "properties": {
+        "inline": {},
+        "path": { "type": ["string", "null"], "description": "Đường dẫn tương đối trong results/e2e/<tập>/<model>/run_N/" },
+        "sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" }
+      }
+    }
+  }
+}

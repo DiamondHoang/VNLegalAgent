@@ -1,25 +1,10 @@
 [
   {
     "step": 1,
-    "action": "sql_query",
-    "reasoning": "Tìm các văn bản quy định về tỷ lệ chuyển giao tín chỉ quốc tế không điều chỉnh tương ứng để xác định giá trị tối đa.",
-    "llm_ms": 1468,
-    "tool_ms": 15,
-    "error": null,
-    "args": {
-      "sql": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%tín chỉ%' AND (loai_van_ban ILIKE '%thông tư%' OR loai_van_ban ILIKE '%kiện%' OR loai_van_ban ILIKE '%quyết định%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": [],
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-19.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Khi chuyển giao quốc tế tín chỉ các-bon mà không điều chỉnh tương ứng thì tỷ lệ chuyển giao tối đa là bao nhiêu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
-  },
-  {
-    "step": 2,
-    "action": "semantic_search",
-    "reasoning": "Tìm các văn bản liên quan đến chủ đề chuyển giao quốc tế tín chỉ các-bon và tỷ lệ, vì sql_query không kết quả.",
-    "llm_ms": 801,
-    "tool_ms": 334,
+    "action": "keyword_search",
+    "reasoning": "Tìm kiếm từ khóa chính xác để tìm văn bản quy định tỷ lệ chuyển giao tín chỉ các-bon",
+    "llm_ms": 2533,
+    "tool_ms": 5474,
     "error": null,
     "args": {
       "sql": null,
@@ -29,19 +14,7 @@
     "observation": [
       {
         "rank": 1,
-        "score": 0.7427,
-        "chunk_id": "187749_000043_ea22f6552296",
-        "doc_id": "187749",
-        "so_ky_hieu": "112/2026/NĐ-CP",
-        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tỷ lệ chuyển giao quốc tế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "Trường hợp chuyển giao quốc tế không điều chỉnh tương ứng, tỷ lệ chuyển giao tối đa là 90% lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được cấp cho một giai đoạn tạo kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon đối với tất cả chương trình, dự án."
-      },
-      {
-        "rank": 2,
-        "score": 0.7375,
+        "score": 40.3537,
         "chunk_id": "187749_000040_094b46f03d27",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
@@ -52,20 +25,32 @@
         "text": "Trường hợp chuyển giao quốc tế có điều chỉnh tương ứng, tỷ lệ chuyển giao tối đa đối với lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được cấp cho giai đoạn tạo kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được quy định như sau:"
       },
       {
-        "rank": 3,
-        "score": 0.6922,
-        "chunk_id": "187749_000044_70626aaf2221",
+        "rank": 2,
+        "score": 39.8871,
+        "chunk_id": "187749_000043_ea22f6552296",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
         "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tỷ lệ chuyển giao quốc tế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "Lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon còn lại sau khi chuyển giao quốc tế được phép sử dụng để trao đổi trong nước."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tỷ lệ chuyển giao quốc tế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Trường hợp chuyển giao quốc tế không điều chỉnh tương ứng, tỷ lệ chuyển giao tối đa là 90% lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được cấp cho một giai đoạn tạo kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon đối với tất cả chương trình, dự án."
+      },
+      {
+        "rank": 3,
+        "score": 37.0777,
+        "chunk_id": "183331_000052_7d53919c0e8f",
+        "doc_id": "183331",
+        "so_ky_hieu": "201/2025/QĐ-UBND",
+        "title": "Quyết định số 201/2025/QĐ-UBND Ban hành Quy định trình tự, thủ tục lựa chọn nhà đầu tư thực hiện cơ chế trao đổi, bù trừ tín chỉ các-bon và sàn giao dịch tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Chuẩn bị hồ sơ đưa tín chỉ các-bon ra thị trường\"}}",
+        "text": "Tiêu chuẩn các-bon được áp dụng; tỷ lệ hoặc số lượng tín chỉ các-bon tối đa được chuyển giao;"
       },
       {
         "rank": 4,
-        "score": 0.6661,
+        "score": 37.0777,
         "chunk_id": "183359_000052_0057c5400f30",
         "doc_id": "183359",
         "so_ky_hieu": "201/2025/QĐ-UBND",
@@ -77,7 +62,145 @@
       },
       {
         "rank": 5,
-        "score": 0.6637,
+        "score": 34.3191,
+        "chunk_id": "187749_000109_cf6e9b694dcd",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon về Việt Nam theo Thỏa thuận Điều 6.2\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TRONG KHUÔN KHỔ THỎA THUẬN ĐIỀU 6.2\"}}",
+        "text": "Đối tác quốc tế chuyển giao kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon;"
+      },
+      {
+        "rank": 6,
+        "score": 33.5955,
+        "chunk_id": "187749_000007_019abdd4589e",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Chuyển giao kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ Việt Nam cho đối tác quốc tế thông qua việc cấp văn bản chấp thuận chuyển giao quốc tế của Việt Nam;"
+      },
+      {
+        "rank": 7,
+        "score": 33.5209,
+        "chunk_id": "187749_000008_6f0980d39a9c",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Chuyển giao kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ đối tác quốc tế về Việt Nam thông qua việc cấp văn bản chấp thuận chuyển giao quốc tế của quốc gia chủ nhà."
+      },
+      {
+        "rank": 8,
+        "score": 33.1589,
+        "chunk_id": "187749_000144_2f303e0fed4a",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế tín chỉ các-bon từ chương trình, dự án Điều 6.4\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ TÍN CHỈ CÁC-BON TỪ CHƯƠNG TRÌNH, DỰ ÁN THEO CƠ CHẾ ĐIỀU 6.4\"}}",
+        "text": "Đơn đề nghị chấp thuận chuyển giao quốc tế tín chỉ các-bon theo Mẫu số 09 tại Phụ lục II ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 9,
+        "score": 33.1589,
+        "chunk_id": "187749_000038_ef416660bcd9",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Văn bản chấp thuận chuyển giao quốc tế và điều chỉnh tương ứng\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon đã bị thu hồi, hoặc hết hiệu lực thì không được chuyển giao quốc tế."
+      },
+      {
+        "rank": 10,
+        "score": 33.0217,
+        "chunk_id": "187749_000163_b4c3be59d5db",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Công nhận phương pháp tạo tín chỉ các-bon thuộc các tiêu chuẩn các-bon độc lập\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TỪ CÁC CHƯƠNG TRÌNH, DỰ ÁN THEO CÁC TIÊU CHUẨN CÁC-BON ĐỘC LẬP\"}}",
+        "text": "Danh mục các phương pháp tạo tín chỉ các-bon để chuyển giao quốc tế có điều chỉnh tương ứng thuộc các tiêu chuẩn các-bon độc lập được áp dụng ở Việt Nam bao gồm:"
+      }
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-19.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Khi chuyển giao quốc tế tín chỉ các-bon mà không điều chỉnh tương ứng thì tỷ lệ chuyển giao tối đa là bao nhiêu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung chi tiết về trường hợp điều chỉnh tương ứng để xác định rõ ràng so sánh với trường hợp không điều chỉnh",
+    "llm_ms": 3673,
+    "tool_ms": 355,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "chuyển giao quốc tế tín chỉ các-bon điều chỉnh tương ứng tỷ lệ",
+      "doc_ids": [
+        "187749"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.745,
+        "chunk_id": "187749_000040_094b46f03d27",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tỷ lệ chuyển giao quốc tế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Trường hợp chuyển giao quốc tế có điều chỉnh tương ứng, tỷ lệ chuyển giao tối đa đối với lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được cấp cho giai đoạn tạo kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được quy định như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.7346,
+        "chunk_id": "187749_000043_ea22f6552296",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tỷ lệ chuyển giao quốc tế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Trường hợp chuyển giao quốc tế không điều chỉnh tương ứng, tỷ lệ chuyển giao tối đa là 90% lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được cấp cho một giai đoạn tạo kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon đối với tất cả chương trình, dự án."
+      },
+      {
+        "rank": 3,
+        "score": 0.6891,
+        "chunk_id": "187749_000044_70626aaf2221",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tỷ lệ chuyển giao quốc tế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon còn lại sau khi chuyển giao quốc tế được phép sử dụng để trao đổi trong nước."
+      },
+      {
+        "rank": 4,
+        "score": 0.6867,
+        "chunk_id": "187749_000099_15eb9088fd60",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ dự án Điều 6.2\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TRONG KHUÔN KHỔ THỎA THUẬN ĐIỀU 6.2\"}}",
+        "text": "Cơ quan, tổ chức tham gia thực hiện dự án có nhu cầu chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon có điều chỉnh tương ứng (sau đây gọi là chuyển giao quốc tế có điều chỉnh tương ứng) từ dự án, tổ chức đại diện gửi đơn đề nghị chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon theo Mẫu số 09 tại Phụ lục II ban hành kèm theo Nghị định này, theo một trong các hình thức: trực tiếp hoặc qua dịch vụ bưu chính đến Bộ Nông nghiệp và Môi trường hoặc trực tuyến tại Cổng dịch vụ công quốc gia hoặc Ứng dụng định danh quốc gia."
+      },
+      {
+        "rank": 5,
+        "score": 0.6766,
         "chunk_id": "187749_000193_ef56717a24e7",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
@@ -89,19 +212,31 @@
       },
       {
         "rank": 6,
-        "score": 0.6624,
-        "chunk_id": "183331_000052_7d53919c0e8f",
-        "doc_id": "183331",
-        "so_ky_hieu": "201/2025/QĐ-UBND",
-        "title": "Quyết định số 201/2025/QĐ-UBND Ban hành Quy định trình tự, thủ tục lựa chọn nhà đầu tư thực hiện cơ chế trao đổi, bù trừ tín chỉ các-bon và sàn giao dịch tín chỉ các-bon",
+        "score": 0.6703,
+        "chunk_id": "187749_000178_12d334321158",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Chuẩn bị hồ sơ đưa tín chỉ các-bon ra thị trường\"}}",
-        "text": "Tiêu chuẩn các-bon được áp dụng; tỷ lệ hoặc số lượng tín chỉ các-bon tối đa được chuyển giao;"
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ chương trình, dự án tiêu chuẩn các-bon độc lập\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TỪ CÁC CHƯƠNG TRÌNH, DỰ ÁN THEO CÁC TIÊU CHUẨN CÁC-BON ĐỘC LẬP\"}}",
+        "text": "Cơ quan, tổ chức tham gia thực hiện chương trình, dự án tiêu chuẩn các-bon độc lập có nhu cầu chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon có điều chỉnh tương ứng từ chương trình, dự án tiêu chuẩn các-bon độc lập, tổ chức đại diện gửi 01 bộ hồ sơ đề nghị chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon có điều chỉnh tương ứng theo một trong các hình thức: trực tiếp hoặc qua dịch vụ bưu chính đến Bộ Nông nghiệp và Môi trường hoặc trực tuyến tại Cổng dịch vụ công quốc gia hoặc Ứng dụng định danh quốc gia."
       },
       {
         "rank": 7,
-        "score": 0.6622,
+        "score": 0.6693,
+        "chunk_id": "187749_000032_d7f877d77d98",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon phải bảo đảm:"
+      },
+      {
+        "rank": 8,
+        "score": 0.669,
         "chunk_id": "187749_000195_61e631714ae1",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
@@ -112,49 +247,37 @@
         "text": "Đơn đề nghị chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon theo Mẫu số 09 tại Phụ lục II ban hành kèm theo Nghị định này;"
       },
       {
-        "rank": 8,
-        "score": 0.6576,
-        "chunk_id": "187749_000099_15eb9088fd60",
-        "doc_id": "187749",
-        "so_ky_hieu": "112/2026/NĐ-CP",
-        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ dự án Điều 6.2\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TRONG KHUÔN KHỔ THỎA THUẬN ĐIỀU 6.2\"}}",
-        "text": "Cơ quan, tổ chức tham gia thực hiện dự án có nhu cầu chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon có điều chỉnh tương ứng (sau đây gọi là chuyển giao quốc tế có điều chỉnh tương ứng) từ dự án, tổ chức đại diện gửi đơn đề nghị chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon theo Mẫu số 09 tại Phụ lục II ban hành kèm theo Nghị định này, theo một trong các hình thức: trực tiếp hoặc qua dịch vụ bưu chính đến Bộ Nông nghiệp và Môi trường hoặc trực tuyến tại Cổng dịch vụ công quốc gia hoặc Ứng dụng định danh quốc gia."
-      },
-      {
         "rank": 9,
-        "score": 0.6533,
-        "chunk_id": "187749_000188_cf0aa8e6a718",
+        "score": 0.6678,
+        "chunk_id": "187749_000180_177cb73b3f6a",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
         "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chuyển giao quốc tế tín chỉ các-bon từ chương trình, dự án tiêu chuẩn các-bon độc lập về Việt Nam\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TỪ CÁC CHƯƠNG TRÌNH, DỰ ÁN THEO CÁC TIÊU CHUẨN CÁC-BON ĐỘC LẬP\"}}",
-        "text": "Bộ Nông nghiệp và Môi trường ghi nhận tín chỉ các-bon chuyển giao về Việt Nam trên Hệ thống đăng ký quốc gia và thực hiện điều chỉnh tương ứng theo quy định của Thỏa thuận Paris."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ chương trình, dự án tiêu chuẩn các-bon độc lập\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TỪ CÁC CHƯƠNG TRÌNH, DỰ ÁN THEO CÁC TIÊU CHUẨN CÁC-BON ĐỘC LẬP\"}}",
+        "text": "Đơn đề nghị chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon theo Mẫu số 09 tại Phụ lục II ban hành kèm theo Nghị định này;"
       },
       {
         "rank": 10,
-        "score": 0.6531,
-        "chunk_id": "187749_000186_7b52e42c58b2",
+        "score": 0.6618,
+        "chunk_id": "187749_000142_98771168cb04",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
         "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chuyển giao quốc tế tín chỉ các-bon từ chương trình, dự án tiêu chuẩn các-bon độc lập về Việt Nam\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TỪ CÁC CHƯƠNG TRÌNH, DỰ ÁN THEO CÁC TIÊU CHUẨN CÁC-BON ĐỘC LẬP\"}}",
-        "text": "Việc chuyển giao quốc tế tín chỉ các-bon từ các chương trình, dự án tiêu chuẩn các-bon độc lập về Việt Nam chỉ áp dụng với cơ quan, tổ chức tại Việt Nam là một bên tham gia chương trình, dự án tiêu chuẩn các-bon độc lập tại quốc gia khác. Cơ quan, tổ chức tại Việt Nam khi thực hiện chuyển giao quốc tế tín chỉ các-bon từ các chương trình, dự án tiêu chuẩn các-bon độc lập về Việt Nam thực hiện theo quy định pháp luật của quốc gia chủ nhà."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế tín chỉ các-bon từ chương trình, dự án Điều 6.4\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ TÍN CHỈ CÁC-BON TỪ CHƯƠNG TRÌNH, DỰ ÁN THEO CƠ CHẾ ĐIỀU 6.4\"}}",
+        "text": "Cơ quan, tổ chức tham gia thực hiện chương trình, dự án có nhu cầu chuyển giao quốc tế tín chỉ các-bon có điều chỉnh tương ứng từ chương trình, dự án, tổ chức đại diện gửi 01 bộ hồ sơ đề nghị chấp thuận chuyển giao quốc tế tín chỉ các-bon có điều chỉnh tương ứng theo một trong các hình thức: trực tiếp hoặc qua dịch vụ bưu chính đến Bộ Nông nghiệp và Môi trường, hoặc trực tuyến tại Cổng dịch vụ công quốc gia hoặc Ứng dụng định danh quốc gia."
       }
     ]
   },
   {
     "step": 3,
     "action": "get_relationships",
-    "reasoning": "Cần kiểm tra xem Nghị định 112/2026 có bị sửa đổi, thay thế hay bãi bỏ trước ngày 2026-05-19 không",
-    "llm_ms": 894,
-    "tool_ms": 58,
+    "reasoning": "Cần kiểm tra xem Nghị định 112/2026 có bị sửa đổi/bãi bỏ trước ngày 2026-05-19 hay không",
+    "llm_ms": 5298,
+    "tool_ms": 52,
     "error": null,
     "args": {
       "sql": null,
@@ -177,20 +300,20 @@
   },
   {
     "step": 4,
-    "action": "semantic_search",
-    "reasoning": "Tìm các nội dung khác trong cùng Nghị định 112/2026/NĐ-CP (doc_id 187749) về quy định tỷ lệ chuyển giao khi không điều chỉnh tương ứng, để xác nhận và bổ sung bằng chứng cho câu trả lời.",
-    "llm_ms": 1096,
-    "tool_ms": 540,
+    "action": "keyword_search",
+    "reasoning": "Tìm nội dung về trường hợp không điều chỉnh tương ứng để xác định tỷ lệ tối đa",
+    "llm_ms": 179171,
+    "tool_ms": 169,
     "error": null,
     "args": {
       "sql": null,
-      "query": "chuyển giao quốc tế không điều chỉnh tương ứng tỷ lệ 90% tín chỉ các-bon",
+      "query": "chuyển giao quốc tế tín chỉ các-bon không điều chỉnh tương ứng",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.732,
+        "score": 47.1116,
         "chunk_id": "187749_000043_ea22f6552296",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
@@ -202,7 +325,31 @@
       },
       {
         "rank": 2,
-        "score": 0.6416,
+        "score": 46.8056,
+        "chunk_id": "187749_000163_b4c3be59d5db",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Công nhận phương pháp tạo tín chỉ các-bon thuộc các tiêu chuẩn các-bon độc lập\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TỪ CÁC CHƯƠNG TRÌNH, DỰ ÁN THEO CÁC TIÊU CHUẨN CÁC-BON ĐỘC LẬP\"}}",
+        "text": "Danh mục các phương pháp tạo tín chỉ các-bon để chuyển giao quốc tế có điều chỉnh tương ứng thuộc các tiêu chuẩn các-bon độc lập được áp dụng ở Việt Nam bao gồm:"
+      },
+      {
+        "rank": 3,
+        "score": 45.9861,
+        "chunk_id": "187749_000148_a1b9aa176138",
+        "doc_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế tín chỉ các-bon từ chương trình, dự án Điều 6.4\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ TÍN CHỈ CÁC-BON TỪ CHƯƠNG TRÌNH, DỰ ÁN THEO CƠ CHẾ ĐIỀU 6.4\"}}",
+        "text": "Trường hợp chuyển giao quốc tế tín chỉ các-bon không điều chỉnh tương ứng, tổ chức đại diện thông báo theo Mẫu số 12 tại Phụ lục II ban hành kèm theo Nghị định này tới Bộ Nông nghiệp và Môi trường trong thời hạn 15 ngày làm việc kể từ ngày hoàn tất việc chuyển giao quốc tế."
+      },
+      {
+        "rank": 4,
+        "score": 45.3959,
         "chunk_id": "187749_000040_094b46f03d27",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
@@ -213,80 +360,56 @@
         "text": "Trường hợp chuyển giao quốc tế có điều chỉnh tương ứng, tỷ lệ chuyển giao tối đa đối với lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được cấp cho giai đoạn tạo kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được quy định như sau:"
       },
       {
-        "rank": 3,
-        "score": 0.6049,
-        "chunk_id": "187749_000041_11f82cda0378",
-        "doc_id": "187749",
-        "so_ky_hieu": "112/2026/NĐ-CP",
-        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tỷ lệ chuyển giao quốc tế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "90% đối với các chương trình, dự án theo các biện pháp, hoạt động giảm phát thải khí nhà kính thuộc danh mục số 01 tại Phụ lục I ban hành kèm theo Nghị định này;"
-      },
-      {
-        "rank": 4,
-        "score": 0.604,
-        "chunk_id": "187749_000044_70626aaf2221",
-        "doc_id": "187749",
-        "so_ky_hieu": "112/2026/NĐ-CP",
-        "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tỷ lệ chuyển giao quốc tế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "Lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon còn lại sau khi chuyển giao quốc tế được phép sử dụng để trao đổi trong nước."
-      },
-      {
         "rank": 5,
-        "score": 0.5979,
-        "chunk_id": "187749_000038_ef416660bcd9",
+        "score": 45.2771,
+        "chunk_id": "187749_000142_98771168cb04",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
         "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Văn bản chấp thuận chuyển giao quốc tế và điều chỉnh tương ứng\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "Kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon đã bị thu hồi, hoặc hết hiệu lực thì không được chuyển giao quốc tế."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế tín chỉ các-bon từ chương trình, dự án Điều 6.4\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ TÍN CHỈ CÁC-BON TỪ CHƯƠNG TRÌNH, DỰ ÁN THEO CƠ CHẾ ĐIỀU 6.4\"}}",
+        "text": "Cơ quan, tổ chức tham gia thực hiện chương trình, dự án có nhu cầu chuyển giao quốc tế tín chỉ các-bon có điều chỉnh tương ứng từ chương trình, dự án, tổ chức đại diện gửi 01 bộ hồ sơ đề nghị chấp thuận chuyển giao quốc tế tín chỉ các-bon có điều chỉnh tương ứng theo một trong các hình thức: trực tiếp hoặc qua dịch vụ bưu chính đến Bộ Nông nghiệp và Môi trường, hoặc trực tuyến tại Cổng dịch vụ công quốc gia hoặc Ứng dụng định danh quốc gia."
       },
       {
         "rank": 6,
-        "score": 0.5895,
-        "chunk_id": "187749_000180_177cb73b3f6a",
+        "score": 45.1372,
+        "chunk_id": "187749_000188_cf0aa8e6a718",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
         "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ chương trình, dự án tiêu chuẩn các-bon độc lập\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TỪ CÁC CHƯƠNG TRÌNH, DỰ ÁN THEO CÁC TIÊU CHUẨN CÁC-BON ĐỘC LẬP\"}}",
-        "text": "Đơn đề nghị chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon theo Mẫu số 09 tại Phụ lục II ban hành kèm theo Nghị định này;"
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 26\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chuyển giao quốc tế tín chỉ các-bon từ chương trình, dự án tiêu chuẩn các-bon độc lập về Việt Nam\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TỪ CÁC CHƯƠNG TRÌNH, DỰ ÁN THEO CÁC TIÊU CHUẨN CÁC-BON ĐỘC LẬP\"}}",
+        "text": "Bộ Nông nghiệp và Môi trường ghi nhận tín chỉ các-bon chuyển giao về Việt Nam trên Hệ thống đăng ký quốc gia và thực hiện điều chỉnh tương ứng theo quy định của Thỏa thuận Paris."
       },
       {
         "rank": 7,
-        "score": 0.5867,
-        "chunk_id": "187749_000099_15eb9088fd60",
+        "score": 44.7587,
+        "chunk_id": "187749_000157_c6ec080e664a",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
         "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ dự án Điều 6.2\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TRONG KHUÔN KHỔ THỎA THUẬN ĐIỀU 6.2\"}}",
-        "text": "Cơ quan, tổ chức tham gia thực hiện dự án có nhu cầu chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon có điều chỉnh tương ứng (sau đây gọi là chuyển giao quốc tế có điều chỉnh tương ứng) từ dự án, tổ chức đại diện gửi đơn đề nghị chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon theo Mẫu số 09 tại Phụ lục II ban hành kèm theo Nghị định này, theo một trong các hình thức: trực tiếp hoặc qua dịch vụ bưu chính đến Bộ Nông nghiệp và Môi trường hoặc trực tuyến tại Cổng dịch vụ công quốc gia hoặc Ứng dụng định danh quốc gia."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chuyển giao quốc tế tín chỉ các-bon từ chương trình, dự án Điều 6.4 về Việt Nam\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ TÍN CHỈ CÁC-BON TỪ CHƯƠNG TRÌNH, DỰ ÁN THEO CƠ CHẾ ĐIỀU 6.4\"}}",
+        "text": "Bộ Nông nghiệp và Môi trường thực hiện ghi nhận tín chỉ các-bon chuyển giao về Việt Nam trên Hệ thống đăng ký quốc gia và thực hiện điều chỉnh tương ứng theo quy định của Thỏa thuận Paris."
       },
       {
         "rank": 8,
-        "score": 0.5849,
-        "chunk_id": "187749_000032_d7f877d77d98",
+        "score": 44.6036,
+        "chunk_id": "187749_000101_8e01ea71d811",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
         "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "Trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon phải bảo đảm:"
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ dự án Điều 6.2\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TRONG KHUÔN KHỔ THỎA THUẬN ĐIỀU 6.2\"}}",
+        "text": "Trường hợp chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon không điều chỉnh tương ứng, tổ chức đại diện thông báo theo Mẫu số 12 tại Phụ lục II ban hành kèm theo Nghị định này đến Bộ Nông nghiệp và Môi trường trong thời hạn 15 ngày làm việc kể từ ngày hoàn tất việc chuyển giao quốc tế."
       },
       {
         "rank": 9,
-        "score": 0.5826,
+        "score": 44.6036,
         "chunk_id": "187749_000184_2f3b62d12281",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
@@ -298,24 +421,50 @@
       },
       {
         "rank": 10,
-        "score": 0.5794,
-        "chunk_id": "187749_000148_a1b9aa176138",
+        "score": 43.7472,
+        "chunk_id": "187749_000185_4a8139dc6d09",
         "doc_id": "187749",
         "so_ky_hieu": "112/2026/NĐ-CP",
         "title": "Nghị định số 112/2026/NĐ-CP Về trao đổi quốc tế kết quả giảm nhẹ phát thải khí nhà kính và tín chỉ các-bon",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế tín chỉ các-bon từ chương trình, dự án Điều 6.4\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ TÍN CHỈ CÁC-BON TỪ CHƯƠNG TRÌNH, DỰ ÁN THEO CƠ CHẾ ĐIỀU 6.4\"}}",
-        "text": "Trường hợp chuyển giao quốc tế tín chỉ các-bon không điều chỉnh tương ứng, tổ chức đại diện thông báo theo Mẫu số 12 tại Phụ lục II ban hành kèm theo Nghị định này tới Bộ Nông nghiệp và Môi trường trong thời hạn 15 ngày làm việc kể từ ngày hoàn tất việc chuyển giao quốc tế."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon từ chương trình, dự án tiêu chuẩn các-bon độc lập\"}, \"tiêu_đề\": \"TRAO ĐỔI QUỐC TẾ KẾT QUẢ GIẢM NHẸ PHÁT THẢI KHÍ NHÀ KÍNH, TÍN CHỈ CÁC-BON TỪ CÁC CHƯƠNG TRÌNH, DỰ ÁN THEO CÁC TIÊU CHUẨN CÁC-BON ĐỘC LẬP\"}}",
+        "text": "Bộ Nông nghiệp và Môi trường chỉ xem xét, chấp thuận chuyển giao quốc tế kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon có điều chỉnh tương ứng cho các chương trình, dự án tiêu chuẩn các-bon độc lập áp dụng phương pháp tạo tín chỉ các-bon thuộc danh mục quy định tại khoản 2 Điều 22 Nghị định này."
       }
     ]
   },
   {
     "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 112/2026/NĐ-CP có bị sửa đổi/bãi bỏ hay không trước ngày 2026-05-19",
+    "llm_ms": 1244,
+    "tool_ms": 348,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "187749"
+      ],
+      "doc_ids_used": [
+        "187749"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "187749",
+        "so_ky_hieu": "112/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 2195,
-    "reasoning": "Tìm thấy câu trả lời rõ ràng tại chunk_id 187749_000043_ea22f6552296 (Nghị định 112/2026/NĐ-CP, Khoản 2 Điều 6): 'Trường hợp chuyển giao quốc tế không điều chỉnh tương ứng, tỷ lệ chuyển giao tối đa là 90% lượng kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon được cấp cho một giai đoạn tạo kết quả giảm nhẹ phát thải khí nhà kính, tín chỉ các-bon đối với tất cả chương trình, dự án.' Văn bản có hiệu lực tại ngày 2026-05-19 (tinh_trang_hieu_luc: Còn hiệu lực)."
+    "llm_ms": 3694,
+    "reasoning": "Đã tìm thấy câu trả lời rõ ràng trong kết quả keyword_search bước 4: Trường hợp chuyển giao quốc tế không điều chỉnh tương ứng, tỷ lệ chuyển giao tối đa là 90%. Văn bản 112/2026/NĐ-CP còn hiệu lực tại ngày 2026-05-19, không có văn bản sửa đổi/bãi bỏ tác động đến điều khoản này."
   }
 ]

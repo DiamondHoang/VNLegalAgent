@@ -127,20 +127,18 @@ async def test_pg_run_store_roundtrip_and_event_order(pg: PostgresStore) -> None
 
 
 # ------------------------------------------------------------------ Qdrant
-async def test_qdrant_dense_sparse_and_doc_filter(qdrant_url: str) -> None:
+async def test_qdrant_dense_and_doc_filter(qdrant_url: str) -> None:
     store = QdrantStore(AsyncQdrantClient(url=qdrant_url), collection=f"t_{uuid4().hex[:8]}", dim=4)
     await store.ensure_collection()
     await store.upsert(
         [
-            ("c1", "d1", [1, 0, 0, 0], "thời hạn mười ngày làm việc"),
-            ("c2", "d2", [0, 1, 0, 0], "mức phạt vi phạm hành chính"),
+            ("c1", "d1", [1, 0, 0, 0]),
+            ("c2", "d2", [0, 1, 0, 0]),
         ]
     )
     dense = await store.dense_search([1, 0, 0, 0], doc_ids=None, limit=5)
     assert dense[0].chunk_id == "c1" and dense[0].rank == 1
     assert dense[0].qdrant_id == qdrant_id_for("c1")
-    sparse = await store.sparse_search("phạt hành chính", doc_ids=None, limit=5)
-    assert sparse[0].chunk_id == "c2"
     scoped = await store.dense_search([1, 0, 0, 0], doc_ids=["d2"], limit=5)
     assert {c.doc_id for c in scoped} == {"d2"}
 

@@ -1,9 +1,9 @@
 """Test agent 3: Hybrid Retrieval Agent (không LLM), chạy cô lập trên tập gold riêng.
 
-Đường chạy = đường mã chính: BGE-M3 int8 -> Qdrant dense 200 + BM25 200 -> RRF 1:1 k=20 -> PostgreSQL (nguyên văn,
+Đường chạy = `hybrid_search` (đúng đường runtime/e2e): BGE-M3 int8 -> Qdrant dense 200 + BM25 200 -> RRF 1:1 k=20 -> PostgreSQL (nguyên văn,
 tên văn bản, ngữ cảnh điều cha) -> bge-reranker int8 (rerank_top_k cặp).
 
-Chạy:  cd backend && uv run python scripts/agents/test_hybrid_retrieval.py
+Chạy:  cd backend && ../.venv/Scripts/python.exe scripts/agents/test_hybrid_retrieval.py
 Cấu hình từ .env: EMBEDDING_VERSION (chọn collection Qdrant document_chunks_full_v1|v2), BM25_INDEX_DIR,
   EMBEDDING_MODEL_DIR, RERANKER_MODEL_DIR, HYBRID_RETRIEVAL_RERANK, HYBRID_RETRIEVAL_RERANK_TOP_K,
   POSTGRES_*, QDRANT_URL, TEST_LIMIT.
@@ -26,8 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import AgentTest, run_all
 from qdrant_client import AsyncQdrantClient
 
-from vnlegalagent.agents.hybrid_retrieval.reference import retrieve_reference
+from vnlegalagent.agents.hybrid_retrieval import HybridConfig, hybrid_search
 from vnlegalagent.config import REPO_ROOT, Settings, gpu_available
+from vnlegalagent.contracts.agents import SemanticRetrievalRequest
 from vnlegalagent.infrastructure.embedding import OnnxEmbedder
 from vnlegalagent.infrastructure.lexical import Bm25LexicalStore
 from vnlegalagent.infrastructure.postgres import PostgresStore, create_pool
@@ -93,13 +94,18 @@ async def main(version: str):
         )
     pool = await create_pool(st.postgres_dsn)
     client = AsyncQdrantClient(url=st.qdrant_url, check_compatibility=False, timeout=120)
+    config = HybridConfig(use_rerank=rerank, rerank_pool=st.hybrid_retrieval_rerank_top_k)
     kw: dict[str, Any] = dict(
         embedder=OnnxEmbedder(emb_dir),
-        semantic_store=QdrantStore(client, collection=st.qdrant_collection),
-        lexical_store=lexical,
-        document_store=PostgresStore(pool),
+        store=QdrantStore(client, collection=st.qdrant_collection),
+        documents=PostgresStore(pool),
         reranker=OnnxReranker(rr_dir) if rerank else None,
-        rerank_top_k=st.hybrid_retrieval_rerank_top_k,
+        config=config,
+        lexical=lexical,
+    )
+    t.knobs["hybrid"] = (
+        f"RRF {config.dense_weight:g}:{config.lexical_weight:g} k={config.rrf_k}, "
+        f"depth={config.candidate_depth}, rerank_pool={config.rerank_pool}"
     )
     done: dict[int, dict[str, Any]] = {int(k): v for k, v in t.prev.items()}
     todo = [i for i in range(len(entries)) if i not in done]
@@ -112,7 +118,12 @@ async def main(version: str):
             e, t1 = entries[i], time.time()
             for attempt in range(6):  # Qdrant ReadTimeout khi bộ nhớ đệm nguội: thử lại
                 try:
-                    r = await retrieve_reference(e["question"], **kw)
+                    # top_k = độ sâu: cần đủ 200 hạng để tính rec@200 trước/sau rerank
+                    res = await hybrid_search(
+                        SemanticRetrievalRequest(query=e["question"], top_k=config.candidate_depth),
+                        **kw,
+                    )
+                    pre = res.pre_rerank or res.candidates
                     break
                 except Exception:
                     if attempt == 5:
@@ -133,14 +144,14 @@ async def main(version: str):
 
             row = {
                 "index": i, "error": None,
-                "pre": rank_of([m.chunk_id for m in r.pre.matches], gold),
-                "post": rank_of([m.chunk_id for m in r.post.matches], gold),
+                "pre": rank_of([m.chunk_id for m in pre.matches], gold),
+                "post": rank_of([m.chunk_id for m in res.candidates.matches], gold),
                 "ms": round((time.time() - t1) * 1000),
                 "question": e["question"], "stratum": e["stratum"],
                 "gold_chunk_id": gold, "gold_doc_id": e["gold_doc_id"],
-                "doc_hit_post": any(m.doc_id == e["gold_doc_id"] for m in r.post.matches[:TRACE_TOP]),
-                "n_pre": len(r.pre.matches), "missing_chunk_ids": r.missing_chunk_ids[:20],
-                "top_pre": top(r.pre), "top_post": top(r.post),
+                "doc_hit_post": any(m.doc_id == e["gold_doc_id"] for m in res.candidates.matches[:TRACE_TOP]),
+                "n_pre": len(pre.matches), "missing_chunk_ids": res.missing_chunk_ids[:20],
+                "top_pre": top(pre), "top_post": top(res.candidates),
             }  # fmt: skip
             done[i] = row
             t.write_case(row)

@@ -2,122 +2,88 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm văn bản theo tiêu đề 'Thông tư 18/2025/TT-BNNMT' và điều 4",
-    "llm_ms": 1117,
-    "tool_ms": 6,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "reasoning": "Tìm văn bản Thông tư 18/2025/TT-BNNMT theo tiêu đề hoặc số hiệu",
+    "llm_ms": 2486,
+    "tool_ms": 115,
+    "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%Thông tư 18/2025/TT-BNNMT%' AND content_text ILIKE '%Điều 4%' LIMIT 1",
+      "sql": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%18/2025/TT-BNNMT%' OR title ILIKE '%Thông tư 18/2025/TT-BNNMT%' LIMIT 20",
       "query": null,
       "doc_ids": null
     },
-    "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
+    "observation": [
+      {
+        "id": "178668",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "ngay_ban_hanh": "2025-06-19",
+        "loai_van_ban": "Thông tư",
+        "ngay_co_hieu_luc": "2025-07-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Nông nghiệp và Môi trường",
+        "linh_vuc": "Nông nghiệp và Môi trường",
+        "co_quan_ban_hanh": "Bộ Nông nghiệp và Môi trường",
+        "chuc_danh": "Thứ trưởng",
+        "nguoi_ky": "Nguyễn Hoàng Hiệp",
+        "pham_vi": "Trung ương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      }
+    ],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Điều 4 Thông tư 18/2025/TT-BNNMT quy định thành phần hồ sơ thực hiện thủ tục hỗ trợ kinh phí khám bệnh, chữa bệnh, trợ cấp tai nạn gồm những gì?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
-    "action": "sql_query",
-    "reasoning": "Sai cột content_text trong bảng documents, cần JOIN bảng document_chunks để tìm nội dung Điều 4.",
-    "llm_ms": 1229,
-    "tool_ms": 63,
-    "error": null,
-    "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.title ILIKE '%Thông tư 18/2025/TT-BNNMT%' AND c.chunk_type = 'Điều' AND c.content_text ILIKE '%Điều 4%' LIMIT 1",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": []
-  },
-  {
-    "step": 3,
     "action": "semantic_search",
-    "reasoning": "Tìm chunk chứa nội dung Điều 4 của văn bản Thông tư 18/2025/TT-BNNMT bằng cách mô tả nội dung, vì tìm bằng title + chunk_type 'Điều' không kết quả.",
-    "llm_ms": 995,
-    "tool_ms": 330,
+    "reasoning": "",
+    "llm_ms": 3506,
+    "tool_ms": 640,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Thông tư 18/2025/TT-BNNMT Điều 4 hồ sơ thực hiện thủ tục hỗ trợ kinh phí khám bệnh chữa bệnh trợ cấp tai nạn",
+      "query": "Nội dung điều 4 Thông tư 18/2025/TT-BNNMT về thành phần hồ sơ thực hiện thủ tục hỗ trợ kinh phí khám bệnh, chữa bệnh, trợ cấp tai nạn",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.7134,
-        "chunk_id": "185661_000009_472ddb1c5135",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
+        "score": 0.72,
+        "chunk_id": "178668_000007_f9f3667e50ff",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Hồ sơ đề nghị hỗ trợ"
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ hỗ trợ khám chữa bệnh bao gồm: Đơn đề nghị của người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã hoặc người đại diện hợp pháp theo mẫu quy định tại Mẫu số 01 Phụ lục ban hành kèm theo Thông tư này; phiếu xét nghiệm, đơn thuốc, hóa đơn thu tiền, giấy ra viện."
       },
       {
         "rank": 2,
-        "score": 0.6968,
-        "chunk_id": "185449_000016_9b81d25416e5",
-        "doc_id": "185449",
-        "so_ky_hieu": "250/2025/QĐ-UBND",
-        "title": "Quyết định số 250/2025/QĐ-UBND Quy định hình thức, trình tự, thủ tục hỗ trợ tổ chức, cá nhân thuê trực tiếp tài sản kết cấu hạ tầng khoa học và công nghệ không thông qua đấu giá để hoạt động",
+        "score": 0.7167,
+        "chunk_id": "178668_000006_95877fc1447f",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Trình tự, thủ tục hỗ trợ kinh phí\"}}",
-        "text": "Cách thức thực hiện"
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ, biểu mẫu thực hiện thủ tục hỗ trợ kinh phí khám bệnh, chữa bệnh, trợ cấp tai nạn (trừ trường hợp trợ cấp tai nạn làm suy giảm khả năng lao động từ 5% trở lên) cho người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã chưa tham gia bảo hiểm y tế, bảo hiểm xã hội tại khoản 4 Điều 19 như sau:"
       },
       {
         "rank": 3,
-        "score": 0.6855,
-        "chunk_id": "0d9bdd20-75cd-11f1-bf39-1135015d5a9a_000015_184ae569b80f",
-        "doc_id": "0d9bdd20-75cd-11f1-bf39-1135015d5a9a",
-        "so_ky_hieu": "53/2026/QĐ-UBND",
-        "title": "Quyết định số 53/2026/QĐ-UBND Ban hành Quy định về trình tự, thủ tục hỗ trợ đối với các hoạt động bảo vệ đất trồng lúa trên địa bàn tỉnh Thanh Hóa",
+        "score": 0.708,
+        "chunk_id": "185177_000005_06b1612469b0",
+        "doc_id": "185177",
+        "so_ky_hieu": "107/2025/NQ-HĐND",
+        "title": "Nghị quyết số 107/2025/NQ-HĐND Quy định chính sách hỗ trợ chi phí hỏa táng (bao gồm cả điện táng) trên địa bàn tỉnh Bắc Ninh",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự, thủ tục hỗ trợ\"}}",
-        "text": "Trình tự, thủ tục xây dựng kế hoạch kinh phí hỗ trợ"
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, cách thức thực hiện\"}}",
+        "text": "Thành phần hồ sơ"
       },
       {
         "rank": 4,
-        "score": 0.685,
-        "chunk_id": "c4f5bde0-9569-11f1-9b23-5d98dab19ca5_000052_5c1183d33dd7",
-        "doc_id": "c4f5bde0-9569-11f1-9b23-5d98dab19ca5",
-        "so_ky_hieu": "17/2026/NQ-HĐND",
-        "title": "Nghị quyết số 17/2026/NQ-HĐND Về việc ban hành chính sách phát triển nông nghiệp và môi trường trên địa bàn tỉnh Thanh Hóa, giai đoạn 2026 - 2030",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự, thủ tục thực hiện chính sách\"}}",
-        "text": "Trình tự thủ tục xây dựng kế hoạch kinh phí hỗ trợ"
-      },
-      {
-        "rank": 5,
-        "score": 0.6828,
-        "chunk_id": "57a06c60-73a7-11f1-9f3e-1d5dfa54d2b6_000022_94413aad3534",
-        "doc_id": "57a06c60-73a7-11f1-9f3e-1d5dfa54d2b6",
-        "so_ky_hieu": "50/2026/NQ-HĐND",
-        "title": "Nghị quyết số 50/2026/NQ-HĐND Quy định khu vực không được phép chăn nuôi và chính sách hỗ trợ khi di dời cơ sở chăn nuôi ra khỏi khu vực không được phép chăn nuôi trên địa bàn tỉnh Thái Nguyên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nguyên tắc, điều kiện, đối tượng được hưởng chính sách hỗ trợ và kinh phí hỗ trợ\"}}",
-        "text": "Kinh phí hỗ trợ"
-      },
-      {
-        "rank": 6,
-        "score": 0.6791,
-        "chunk_id": "4a2af3a0-558b-11f1-8286-216175772880_000022_2ffbce73a5b5",
-        "doc_id": "4a2af3a0-558b-11f1-8286-216175772880",
-        "so_ky_hieu": "21/2026/QĐ-UBND",
-        "title": "Quyết định số 21/2026/QĐ-UBND Ban hành Quy chế phối hợp thực hiện công tác bồi thường nhà nước trên địa bàn tỉnh Phú Thọ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nội dung phối hợp\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Hướng dẫn, hỗ trợ người bị thiệt hại thực hiện thủ tục yêu cầu bồi thường nhà nước."
-      },
-      {
-        "rank": 7,
-        "score": 0.6784,
+        "score": 0.6996,
         "chunk_id": "184589_000016_eb6c10721730",
         "doc_id": "184589",
         "so_ky_hieu": "68/2025/NQ-HĐND",
@@ -128,484 +94,248 @@
         "text": "Danh mục bệnh được hỗ trợ: theo danh mục tại Phụ lục I ban hành kèm theo Thông tư số 01/2025/TT-BYT ngày 01 tháng 01 năm 2025 của Bộ trưởng Bộ Y tế quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm y tế."
       },
       {
-        "rank": 8,
-        "score": 0.6778,
-        "chunk_id": "185177_000006_02684e7e0aa0",
-        "doc_id": "185177",
-        "so_ky_hieu": "107/2025/NQ-HĐND",
-        "title": "Nghị quyết số 107/2025/NQ-HĐND Quy định chính sách hỗ trợ chi phí hỏa táng (bao gồm cả điện táng) trên địa bàn tỉnh Bắc Ninh",
+        "rank": 5,
+        "score": 0.6984,
+        "chunk_id": "178668_000008_4f853d600df0",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, cách thức thực hiện\"}}",
-        "text": "Tờ khai đề nghị hỗ trợ kinh phí hỏa táng (theo mẫu số 01 ban hành kèm theo Nghị quyết này)."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ trợ cấp tai nạn bao gồm: Đơn đề nghị của người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã hoặc người đại diện hợp pháp theo mẫu quy định tại Mẫu số 02 Phụ lục ban hành kèm theo Thông tư này; giấy ra viện; trích sao hồ sơ bệnh án hoặc bản sao giấy chứng nhận thương tích do cơ sở y tế nơi đã cấp cứu, điều trị; biên bản điều tra của cơ quan công an (trường hợp bị tai nạn giao thông)."
       },
       {
-        "rank": 9,
-        "score": 0.6716,
-        "chunk_id": "c0a30850-84d0-11f1-ae49-4b1142cb7457_000015_4031891a4d69",
-        "doc_id": "c0a30850-84d0-11f1-ae49-4b1142cb7457",
-        "so_ky_hieu": "50/2026/NQ-HĐND",
-        "title": "Nghị quyết số 50/2026/NQ-HĐND Quy định chính sách hỗ trợ lưu học sinh Lào, Campuchia theo các thỏa thuận quốc tế giữa các tỉnh của nước Cộng hòa dân chủ nhân dân Lào, Vương quốc Campuchia và tỉnh Quảng Ngãi",
+        "rank": 6,
+        "score": 0.696,
+        "chunk_id": "178668_000011_35acd9e00ea1",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ trợ cấp tai nạn (đối với trường hợp tai nạn suy giảm khả năng lao động từ 5% trở lên) bao gồm: Đơn đề nghị của người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã hoặc người đại diện hợp pháp theo mẫu quy định tại Mẫu số 02 Phụ lục ban hành kèm theo Thông tư này; giấy ra viện; trích sao hồ sơ bệnh án hoặc bản sao giấy chứng nhận thương tích do cơ sở y tế nơi đã cấp cứu, điều trị; biên bản giám định mức suy giảm khả năng lao động của hội đồng giám định y khoa bệnh viện cấp tỉnh và tương đương trở lên; biên bản điều tra của cơ quan công an (trường hợp bị tai nạn giao thông)."
+      },
+      {
+        "rank": 7,
+        "score": 0.6857,
+        "chunk_id": "185449_000011_073b3809ac05",
+        "doc_id": "185449",
+        "so_ky_hieu": "250/2025/QĐ-UBND",
+        "title": "Quyết định số 250/2025/QĐ-UBND Quy định hình thức, trình tự, thủ tục hỗ trợ tổ chức, cá nhân thuê trực tiếp tài sản kết cấu hạ tầng khoa học và công nghệ không thông qua đấu giá để hoạt động",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nội dung và phương thức hỗ trợ\"}}",
-        "text": "Hỗ trợ chi phí đi lại"
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự, thủ tục hỗ trợ kinh phí\"}}",
+        "text": "Thành phần hồ sơ đề nghị hỗ trợ"
       },
       {
-        "rank": 10,
-        "score": 0.6707,
-        "chunk_id": "185661_000013_4628873fa547",
+        "rank": 8,
+        "score": 0.6774,
+        "chunk_id": "185661_000009_472ddb1c5135",
         "doc_id": "185661",
         "so_ky_hieu": "46/2025/NQ-HĐND",
         "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Trình tự thực hiện hỗ trợ"
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
+        "text": "Hồ sơ đề nghị hỗ trợ"
+      },
+      {
+        "rank": 9,
+        "score": 0.676,
+        "chunk_id": "186992_000018_52719b323196",
+        "doc_id": "186992",
+        "so_ky_hieu": "66.7/2025/NQ-CP",
+        "title": "Nghị quyết số 66.7/2025/NQ-CP Quy định cắt giảm, đơn giản hóa thủ tục hành chính dựa trên dữ liệu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thành phần hồ sơ thủ tục hành chính được thay thế bằng việc sử dụng thông tin trong cơ sở dữ liệu\"}}",
+        "text": "Thẻ bảo hiểm y tế;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6738,
+        "chunk_id": "180158_000147_da0251b0e2e1",
+        "doc_id": "180158",
+        "so_ky_hieu": "215/2025/NĐ-CP",
+        "title": "Nghị định số 215/2025/NĐ-CP Quy định các biện pháp quản lý, bảo vệ và phát huy giá trị  di sản văn hóa và thiên nhiên thế giới, di sản văn hóa dưới nước, \ndi sản văn hóa phi vật thể trong các Danh sách của UNESCO và Danh mục quốc gia về di sản văn hóa phi vật thể và chính sách \nđối với nghệ nhân, chủ thể di sản văn hóa phi vật thể",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Cấp thẻ bảo hiểm y tế, tạm dừng đóng bảo hiểm y tế, thu hồi thẻ bảo hiểm y tế\"}, \"tiêu_đề\": \"CHÍNH SÁCH ĐỐI VỚI NGHỆ NHÂN, CHỦ THỂ DI SẢN VĂN HÓA PHI VẬT THỂ\"}}",
+        "text": "Hồ sơ hưởng trợ cấp bảo hiểm y tế gồm: Tờ khai của người đề nghị hưởng trợ cấp bảo hiểm y tế theo Mẫu số 04 tại Phụ lục I ban hành kèm theo Nghị định này."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản Thông tư 18/2025/TT-BNNMT (doc_id 178668). Cần kiểm tra xem Điều 4 có bị sửa đổi/bãi bỏ trước ngày 2025-07-01 hay không.",
+    "llm_ms": 21508,
+    "tool_ms": 93,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "178668"
+      ],
+      "doc_ids_used": [
+        "178668"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "affected_by": []
       }
     ]
   },
   {
     "step": 4,
     "action": "semantic_search",
-    "reasoning": "Tìm các văn bản liên quan đến Thông tư 18/2025/TT-BNNMT và Điều 4 về hồ sơ thủ tục hỗ trợ kinh phí khám bệnh, chữa bệnh, trợ cấp tai nạn. Kết quả bước 3 cho thấy nhiều văn bản khác nhau, cần xác định chính xác văn bản Thông tư 18/2025/TT-BNNMT.",
-    "llm_ms": 1269,
-    "tool_ms": 74,
+    "reasoning": "Cần tìm nội dung chi tiết cho Điều 4 Thông tư 18/2025/TT-BNNMT về thành phần hồ sơ thực hiện thủ tục hỗ trợ kinh phí khám bệnh, chữa bệnh, trợ cấp tai nạn. Bước 2 đã trả về các chunk liên quan nhưng chưa đọc hết nội dung đầy đủ.",
+    "llm_ms": 3847,
+    "tool_ms": 351,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Thông tư 18/2025/TT-BNNMT Điều 4 hồ sơ thực hiện thủ tục hỗ trợ kinh phí khám bệnh chữa bệnh trợ cấp tai nạn",
-      "doc_ids": null
+      "query": "Nội dung điều 4 Thông tư 18/2025/TT-BNNMT thành phần hồ sơ thực hiện thủ tục hỗ trợ kinh phí khám bệnh chữa bệnh trợ cấp tai nạn",
+      "doc_ids": [
+        "178668"
+      ]
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.7134,
-        "chunk_id": "185661_000009_472ddb1c5135",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
+        "score": 0.6875,
+        "chunk_id": "178668_000011_35acd9e00ea1",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Hồ sơ đề nghị hỗ trợ"
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ trợ cấp tai nạn (đối với trường hợp tai nạn suy giảm khả năng lao động từ 5% trở lên) bao gồm: Đơn đề nghị của người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã hoặc người đại diện hợp pháp theo mẫu quy định tại Mẫu số 02 Phụ lục ban hành kèm theo Thông tư này; giấy ra viện; trích sao hồ sơ bệnh án hoặc bản sao giấy chứng nhận thương tích do cơ sở y tế nơi đã cấp cứu, điều trị; biên bản giám định mức suy giảm khả năng lao động của hội đồng giám định y khoa bệnh viện cấp tỉnh và tương đương trở lên; biên bản điều tra của cơ quan công an (trường hợp bị tai nạn giao thông)."
       },
       {
         "rank": 2,
-        "score": 0.6968,
-        "chunk_id": "185449_000016_9b81d25416e5",
-        "doc_id": "185449",
-        "so_ky_hieu": "250/2025/QĐ-UBND",
-        "title": "Quyết định số 250/2025/QĐ-UBND Quy định hình thức, trình tự, thủ tục hỗ trợ tổ chức, cá nhân thuê trực tiếp tài sản kết cấu hạ tầng khoa học và công nghệ không thông qua đấu giá để hoạt động",
+        "score": 0.6842,
+        "chunk_id": "178668_000008_4f853d600df0",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Trình tự, thủ tục hỗ trợ kinh phí\"}}",
-        "text": "Cách thức thực hiện"
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ trợ cấp tai nạn bao gồm: Đơn đề nghị của người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã hoặc người đại diện hợp pháp theo mẫu quy định tại Mẫu số 02 Phụ lục ban hành kèm theo Thông tư này; giấy ra viện; trích sao hồ sơ bệnh án hoặc bản sao giấy chứng nhận thương tích do cơ sở y tế nơi đã cấp cứu, điều trị; biên bản điều tra của cơ quan công an (trường hợp bị tai nạn giao thông)."
       },
       {
         "rank": 3,
-        "score": 0.6855,
-        "chunk_id": "0d9bdd20-75cd-11f1-bf39-1135015d5a9a_000015_184ae569b80f",
-        "doc_id": "0d9bdd20-75cd-11f1-bf39-1135015d5a9a",
-        "so_ky_hieu": "53/2026/QĐ-UBND",
-        "title": "Quyết định số 53/2026/QĐ-UBND Ban hành Quy định về trình tự, thủ tục hỗ trợ đối với các hoạt động bảo vệ đất trồng lúa trên địa bàn tỉnh Thanh Hóa",
+        "score": 0.68,
+        "chunk_id": "178668_000006_95877fc1447f",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự, thủ tục hỗ trợ\"}}",
-        "text": "Trình tự, thủ tục xây dựng kế hoạch kinh phí hỗ trợ"
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ, biểu mẫu thực hiện thủ tục hỗ trợ kinh phí khám bệnh, chữa bệnh, trợ cấp tai nạn (trừ trường hợp trợ cấp tai nạn làm suy giảm khả năng lao động từ 5% trở lên) cho người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã chưa tham gia bảo hiểm y tế, bảo hiểm xã hội tại khoản 4 Điều 19 như sau:"
       },
       {
         "rank": 4,
-        "score": 0.685,
-        "chunk_id": "c4f5bde0-9569-11f1-9b23-5d98dab19ca5_000052_5c1183d33dd7",
-        "doc_id": "c4f5bde0-9569-11f1-9b23-5d98dab19ca5",
-        "so_ky_hieu": "17/2026/NQ-HĐND",
-        "title": "Nghị quyết số 17/2026/NQ-HĐND Về việc ban hành chính sách phát triển nông nghiệp và môi trường trên địa bàn tỉnh Thanh Hóa, giai đoạn 2026 - 2030",
+        "score": 0.6734,
+        "chunk_id": "178668_000007_f9f3667e50ff",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự, thủ tục thực hiện chính sách\"}}",
-        "text": "Trình tự thủ tục xây dựng kế hoạch kinh phí hỗ trợ"
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ hỗ trợ khám chữa bệnh bao gồm: Đơn đề nghị của người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã hoặc người đại diện hợp pháp theo mẫu quy định tại Mẫu số 01 Phụ lục ban hành kèm theo Thông tư này; phiếu xét nghiệm, đơn thuốc, hóa đơn thu tiền, giấy ra viện."
       },
       {
         "rank": 5,
-        "score": 0.6828,
-        "chunk_id": "57a06c60-73a7-11f1-9f3e-1d5dfa54d2b6_000022_94413aad3534",
-        "doc_id": "57a06c60-73a7-11f1-9f3e-1d5dfa54d2b6",
-        "so_ky_hieu": "50/2026/NQ-HĐND",
-        "title": "Nghị quyết số 50/2026/NQ-HĐND Quy định khu vực không được phép chăn nuôi và chính sách hỗ trợ khi di dời cơ sở chăn nuôi ra khỏi khu vực không được phép chăn nuôi trên địa bàn tỉnh Thái Nguyên",
+        "score": 0.6479,
+        "chunk_id": "178668_000010_8cdbc13659b8",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nguyên tắc, điều kiện, đối tượng được hưởng chính sách hỗ trợ và kinh phí hỗ trợ\"}}",
-        "text": "Kinh phí hỗ trợ"
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ trợ cấp tử tuất bao gồm: Đơn đề nghị của người đại diện hợp pháp của người tham gia lực lượng xung kích phòng, chống thiên tai cấp xã theo mẫu quy định tại Mẫu số 02 Phụ lục ban hành kèm theo Thông tư này; giấy ra viện hoặc trích sao hồ sơ bệnh án hoặc bản sao giấy chứng tử hoặc trích lục khai tử; biên bản điều tra của cơ quan công an (trường hợp bị chết do tai nạn giao thông)."
       },
       {
         "rank": 6,
-        "score": 0.6791,
-        "chunk_id": "4a2af3a0-558b-11f1-8286-216175772880_000022_2ffbce73a5b5",
-        "doc_id": "4a2af3a0-558b-11f1-8286-216175772880",
-        "so_ky_hieu": "21/2026/QĐ-UBND",
-        "title": "Quyết định số 21/2026/QĐ-UBND Ban hành Quy chế phối hợp thực hiện công tác bồi thường nhà nước trên địa bàn tỉnh Phú Thọ",
+        "score": 0.6454,
+        "chunk_id": "178668_000009_a60707bcfd85",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nội dung phối hợp\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Hướng dẫn, hỗ trợ người bị thiệt hại thực hiện thủ tục yêu cầu bồi thường nhà nước."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thành phần hồ sơ, biểu mẫu thực hiện các thủ tục được quy định tại Nghị định số 131/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Nông nghiệp và Môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ, biểu mẫu thực hiện thủ tục trợ cấp tai nạn làm suy giảm khả năng lao động từ 5% trở lên hoặc bị chết cho người tham gia lực lượng xung kích phòng chống thiên tai cấp xã chưa tham gia bảo hiểm y tế, bảo hiểm xã hội tại khoản 5 Điều 19 như sau:"
       },
       {
         "rank": 7,
-        "score": 0.6784,
-        "chunk_id": "184589_000016_eb6c10721730",
-        "doc_id": "184589",
-        "so_ky_hieu": "68/2025/NQ-HĐND",
-        "title": "Nghị quyết số 68/2025/NQ-HĐND Quy định mức hỗ trợ đóng bảo hiểm y tế cho các đối tượng cao hơn mức hỗ trợ tối thiểu; đối tượng được hỗ trợ và mức hỗ trợ cùng chi trả chi phí khám bệnh, chữa bệnh bảo hiểm y tế cho người tham gia bảo hiểm y tế khi đi khám bệnh, chữa bệnh trên địa bàn tỉnh Lâm Đồng",
+        "score": 0.5518,
+        "chunk_id": "178668_000110_46e019be7635",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đối tượng được hỗ trợ và mức hỗ trợ cùng chi trả chi phí khám bệnh, chữa bệnh bảo hiểm y tế cho người tham gia bảo hiểm y tế khi đi khám bệnh, chữa bệnh\"}}",
-        "text": "Danh mục bệnh được hỗ trợ: theo danh mục tại Phụ lục I ban hành kèm theo Thông tư số 01/2025/TT-BYT ngày 01 tháng 01 năm 2025 của Bộ trưởng Bộ Y tế quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm y tế."
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "MẪU ĐƠN ĐỀ NGHỊ (Ban hành kèm theo Thông tư số 18/2025/TT-BNNMT ngày 19 tháng 6 năm 2025 của Bộ trưởng Bộ Nông nghiệp và Môi trường)"
       },
       {
         "rank": 8,
-        "score": 0.6778,
-        "chunk_id": "185177_000006_02684e7e0aa0",
-        "doc_id": "185177",
-        "so_ky_hieu": "107/2025/NQ-HĐND",
-        "title": "Nghị quyết số 107/2025/NQ-HĐND Quy định chính sách hỗ trợ chi phí hỏa táng (bao gồm cả điện táng) trên địa bàn tỉnh Bắc Ninh",
+        "score": 0.5506,
+        "chunk_id": "178668_000113_dd63cd2e0b6d",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, cách thức thực hiện\"}}",
-        "text": "Tờ khai đề nghị hỗ trợ kinh phí hỏa táng (theo mẫu số 01 ban hành kèm theo Nghị quyết này)."
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Mẫu số 02\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc ---------------\nĐƠN ĐỀ NGHỊ\nTrợ cấp tai nạn, tiền tuất\nKính gửi: ..................(1) ......................\nHọ và tên người đề nghị: ....................................(2) ....................................\nĐịa chỉ thường trú: .................................... Số điện thoại: ...........................\nSố Căn cước công dân/Căn cước: ................................................................\nSố tài khoản: .................................................................................................\n(Trình bày tóm tắt lý do, thời gian, nơi bị tai nạn hoặc chết)\nCăn cứ quy định của pháp luật, tôi xin đề nghị được thanh toán trợ cấp tai nạn (tiền tuất) cho ....................... (3) .....................................................................\nSố tiền đề nghị thanh toán là: ........................................................... đồng.\nBằng chữ ......................................................................................................\nXin gửi kèm theo Đơn này gồm:………(4) hoặc (5)……………….………….\nKính đề nghị cấp có thẩm quyền xem xét, giải quyết.\nTôi xin trân trọng cảm ơn!\n<table border=\"1\" style=\"border-collapse: collapse; width: 100%; border-width: 1px; border-color: #ffffff;\">\n   <colgroup>\n    <col style=\"width: 50%;\">\n    <col style=\"width: 50%;\">\n   </colgroup>\n   <tbody>\n    <tr>\n     <td style=\"border-color: #ffffff;\"></td>\n     <td style=\"text-align: center; border…"
       },
       {
         "rank": 9,
-        "score": 0.6716,
-        "chunk_id": "c0a30850-84d0-11f1-ae49-4b1142cb7457_000015_4031891a4d69",
-        "doc_id": "c0a30850-84d0-11f1-ae49-4b1142cb7457",
-        "so_ky_hieu": "50/2026/NQ-HĐND",
-        "title": "Nghị quyết số 50/2026/NQ-HĐND Quy định chính sách hỗ trợ lưu học sinh Lào, Campuchia theo các thỏa thuận quốc tế giữa các tỉnh của nước Cộng hòa dân chủ nhân dân Lào, Vương quốc Campuchia và tỉnh Quảng Ngãi",
+        "score": 0.547,
+        "chunk_id": "178668_000098_1b03d8b5535a",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nội dung và phương thức hỗ trợ\"}}",
-        "text": "Hỗ trợ chi phí đi lại"
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 04/2021/TT- BNNPTNT ngày 28 tháng 6 năm 2021 của Bộ trưởng Bộ Nông nghiệp và Phát triển nông thôn hướng dẫn thực hiện việc chấp thuận, thẩm định các hoạt động liên quan đến đê điều\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA CÁC THÔNG TƯ TRONG LĨNH VỰC ĐÊ ĐIỀU VÀ PHÒNG, CHỐNG THIÊN TAI\"}}",
+        "text": "Sửa đổi, bổ sung khoản 4 Điều 4 như sau:\n“4. Tiếp nhận, xử lý hồ sơ đề nghị thẩm định"
       },
       {
         "rank": 10,
-        "score": 0.6707,
-        "chunk_id": "185661_000013_4628873fa547",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
+        "score": 0.5315,
+        "chunk_id": "178668_000005_3daba357b2d8",
+        "doc_id": "178668",
+        "so_ky_hieu": "18/2025/TT-BNNMT",
+        "title": "Thông tư số 18/2025/TT-BNNMT Quy định chi tiết về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước trong lĩnh vực đê điều và phòng, chống thiên tai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Trình tự thực hiện hỗ trợ"
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Thành phần hồ sơ thực hiện thẩm định dự án đầu tư xây dựng công trình sử dụng bãi sông, bãi nổi hoặc cù lao nơi chưa có công trình xây dựng quy định tại Điều 28 Nghị định số 136/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân quyền, phân cấp trong lĩnh vực nông nghiệp và môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT, HƯỚNG DẪN THI HÀNH CÁC NGHỊ ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP, PHÂN ĐỊNH THẨM QUYỀN TRONG LĨNH VỰC NÔNG NGHIỆP VÀ MÔI TRƯỜNG\"}}",
+        "text": "Thành phần hồ sơ trình Bộ Nông nghiệp và Môi trường thẩm định dự án đầu tư xây dựng công trình tại khoản 3, khoản 4 Điều 26 Luật Đê điều thực hiện theo quy định tại khoản 3 Điều 10 Thông tư này."
       }
     ]
   },
   {
     "step": 5,
-    "action": "get_relationships",
-    "reasoning": "Tìm thấy văn bản có khớp điều 4 về hồ sơ thủ tục hỗ trợ (chunk_id 185661_000009_472ddb1c5135, doc_id 185661, Thông tư 18/2025/TT-BNNMT hoặc các văn bản liên quan). Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2025-07-01 hay không.",
-    "llm_ms": 1130,
-    "tool_ms": 25,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": null,
-      "doc_ids": [
-        "185661"
-      ],
-      "doc_ids_used": [
-        "185661"
-      ],
-      "doc_ids_defaulted": false
-    },
-    "observation": [
-      {
-        "document_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "affected_by": []
-      }
-    ]
-  },
-  {
-    "step": 6,
-    "action": "semantic_search",
-    "reasoning": "Tìm nội dung cụ thể của Điều 4 trong văn bản 46/2025/NQ-HĐND (doc_id 185661) để xác định thành phần hồ sơ",
-    "llm_ms": 1410,
-    "tool_ms": 83,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "Điều 4 Thông tư 18/2025/TT-BNNMT nội dung thành phần hồ sơ hỗ trợ kinh phí khám bệnh chữa bệnh tai nạn",
-      "doc_ids": [
-        "185661"
-      ]
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.6525,
-        "chunk_id": "185661_000009_472ddb1c5135",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Hồ sơ đề nghị hỗ trợ"
-      },
-      {
-        "rank": 2,
-        "score": 0.6094,
-        "chunk_id": "185661_000011_e231da508586",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Hóa đơn theo quy định, chứng từ hợp lệ liên quan đến phí thuê bao dịch vụ thiết bị giám sát hành trình (bản chính)."
-      },
-      {
-        "rank": 3,
-        "score": 0.5739,
-        "chunk_id": "185661_000013_4628873fa547",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Trình tự thực hiện hỗ trợ"
-      },
-      {
-        "rank": 4,
-        "score": 0.5685,
-        "chunk_id": "185661_000012_cf179510d951",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Giấy chứng nhận đăng ký tàu cá, Giấy phép khai thác thủy sản, Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm và Giấy chứng nhận an toàn kỹ thuật tàu cá."
-      },
-      {
-        "rank": 5,
-        "score": 0.5516,
-        "chunk_id": "185661_000010_02e173b4bb76",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Đơn đề nghị hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên (theo mẫu ban hành kèm theo Nghị quyết này)."
-      },
-      {
-        "rank": 6,
-        "score": 0.5282,
-        "chunk_id": "185661_000014_729586108b1c",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Chủ sở hữu tàu cá có chiều dài từ 15m trở lên nộp (trực tiếp hoặc qua đường bưu điện hoặc qua Cổng dịch vụ công quốc gia) 01 bộ hồ sơ hỗ trợ tại Trung tâm Phục vụ hành chính công của Ủy ban nhân dân cấp xã."
-      },
-      {
-        "rank": 7,
-        "score": 0.5219,
-        "chunk_id": "185661_000024_9ef421e2f905",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "MẪU ĐƠN ĐỀ NGHỊ\nHỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình\n(Kèm theo Nghị quyết số /2025/HĐND ngày 25 tháng 12 năm 2025 của\nHội đồng nhân dân thành phố Huế)\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc ---------------\nĐƠN ĐỀ NGHỊ\nHỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình năm ....\n<table border=\"0\" style=\"width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 20px; border: none;\">\n    <tbody>\n     <tr>\n      <td style=\"vertical-align: top; text-align: center; border: none; padding: 5px; font-family: 'Times New Roman', serif;\">\n       <p>Kính gửi:</p></td>\n      <td style=\"vertical-align: top; text-align: center; border: none; padding: 5px; font-family: 'Times New Roman', serif;\">\n       <p>- Ủy ban nhân dân xã/phường……….</p></td>\n     </tr>\n    </tbody>\n   </table>"
-      },
-      {
-        "rank": 8,
-        "score": 0.5041,
-        "chunk_id": "185661_000015_c5f877d45e80",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Trong thời hạn 03 ngày làm việc kể từ ngày nhận hồ sơ hợp lệ, Phòng Kinh tế/Phòng Kinh tế, Hạ tầng và Đô thị cấp xã phối hợp với các đơn vị liên quan tiến hành thẩm định nội dung, kinh phí hỗ trợ. Trường hợp hồ sơ không đảm bảo điều kiện hỗ trợ, Ủy ban nhân dân cấp xã ban hành văn bản thông báo và nêu rõ lý do."
-      },
-      {
-        "rank": 9,
-        "score": 0.5034,
-        "chunk_id": "185661_000007_dc4b522f36ed",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều kiện, hình thức, thời gian hỗ trợ\"}}",
-        "text": "Thời gian hỗ trợ: Từ ngày 04 tháng 01 năm 2026 đến ngày 31 tháng 12 năm 2027."
-      },
-      {
-        "rank": 10,
-        "score": 0.4993,
-        "chunk_id": "185661_000025_0830d39ad551",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "I. Thông tin chung\n1. Tên tổ chức hoặc hộ gia đình, cá nhân:.........................................................\n2. Người đại diện (đối với tổ chức): ................................................................\n3. Số CCCD: …………….; Ngày cấp: ………….; Nơi cấp:..............\n(Hoặc Giấy chứng nhận ĐKKD (đối với tổ chức) ................................................\nNgày cấp: ………………………………. Nơi cấp ...............................................\n4. Địa chỉ: .............................................................................................................\n5. Số đăng ký tàu cá: ............................................................................................\n6. Điện thoại: ........................................................................................................\nII. Nội dung\nĐề nghị hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình với nội dung như sau:\n1. Thông tin thiết bị giám sát hành trình: ..................................................................\n- Nhà sản xuất/đơn vị cung cấp: ..............................................................................\n- Ký hiệu thiết bị: ........................................................................................................\n- Mã số kẹp chì: ...........................................................................................................\n2. Đơn vị cung cấp dịch vụ cho thiết bị giám sát hành trình: ………………………\n3. Phí thuê bao dịch vụ cho thiết bị giám sát h…"
-      }
-    ]
-  },
-  {
-    "step": 7,
-    "action": "semantic_search",
-    "reasoning": "Tìm các chunk chứa nội dung điều 4 Thông tư 18/2025/TT-BNNMT về thành phần hồ sơ thực hiện thủ tục hỗ trợ kinh phí khám bệnh, chữa bệnh, trợ cấp tai nạn trong văn bản 46/2025/NQ-HĐND (đã xác định là văn bản liên quan nhất qua get_relationships).",
-    "llm_ms": 4178,
-    "tool_ms": 68,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "Điều 4 Thông tư 18/2025/TT-BNNMT thành phần hồ sơ hỗ trợ kinh phí khám bệnh chữa bệnh tai nạn",
-      "doc_ids": [
-        "185661"
-      ]
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.6632,
-        "chunk_id": "185661_000009_472ddb1c5135",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Hồ sơ đề nghị hỗ trợ"
-      },
-      {
-        "rank": 2,
-        "score": 0.6094,
-        "chunk_id": "185661_000011_e231da508586",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Hóa đơn theo quy định, chứng từ hợp lệ liên quan đến phí thuê bao dịch vụ thiết bị giám sát hành trình (bản chính)."
-      },
-      {
-        "rank": 3,
-        "score": 0.5748,
-        "chunk_id": "185661_000013_4628873fa547",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Trình tự thực hiện hỗ trợ"
-      },
-      {
-        "rank": 4,
-        "score": 0.5637,
-        "chunk_id": "185661_000012_cf179510d951",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Giấy chứng nhận đăng ký tàu cá, Giấy phép khai thác thủy sản, Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm và Giấy chứng nhận an toàn kỹ thuật tàu cá."
-      },
-      {
-        "rank": 5,
-        "score": 0.5543,
-        "chunk_id": "185661_000010_02e173b4bb76",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Đơn đề nghị hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên (theo mẫu ban hành kèm theo Nghị quyết này)."
-      },
-      {
-        "rank": 6,
-        "score": 0.5249,
-        "chunk_id": "185661_000014_729586108b1c",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Chủ sở hữu tàu cá có chiều dài từ 15m trở lên nộp (trực tiếp hoặc qua đường bưu điện hoặc qua Cổng dịch vụ công quốc gia) 01 bộ hồ sơ hỗ trợ tại Trung tâm Phục vụ hành chính công của Ủy ban nhân dân cấp xã."
-      },
-      {
-        "rank": 7,
-        "score": 0.5188,
-        "chunk_id": "185661_000024_9ef421e2f905",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "MẪU ĐƠN ĐỀ NGHỊ\nHỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình\n(Kèm theo Nghị quyết số /2025/HĐND ngày 25 tháng 12 năm 2025 của\nHội đồng nhân dân thành phố Huế)\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc ---------------\nĐƠN ĐỀ NGHỊ\nHỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình năm ....\n<table border=\"0\" style=\"width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 20px; border: none;\">\n    <tbody>\n     <tr>\n      <td style=\"vertical-align: top; text-align: center; border: none; padding: 5px; font-family: 'Times New Roman', serif;\">\n       <p>Kính gửi:</p></td>\n      <td style=\"vertical-align: top; text-align: center; border: none; padding: 5px; font-family: 'Times New Roman', serif;\">\n       <p>- Ủy ban nhân dân xã/phường……….</p></td>\n     </tr>\n    </tbody>\n   </table>"
-      },
-      {
-        "rank": 8,
-        "score": 0.5012,
-        "chunk_id": "185661_000015_c5f877d45e80",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục thực hiện hỗ trợ\"}}",
-        "text": "Trong thời hạn 03 ngày làm việc kể từ ngày nhận hồ sơ hợp lệ, Phòng Kinh tế/Phòng Kinh tế, Hạ tầng và Đô thị cấp xã phối hợp với các đơn vị liên quan tiến hành thẩm định nội dung, kinh phí hỗ trợ. Trường hợp hồ sơ không đảm bảo điều kiện hỗ trợ, Ủy ban nhân dân cấp xã ban hành văn bản thông báo và nêu rõ lý do."
-      },
-      {
-        "rank": 9,
-        "score": 0.4945,
-        "chunk_id": "185661_000005_01684232b557",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Điều kiện, hình thức, thời gian hỗ trợ\"}}",
-        "text": "Điều kiện hỗ trợ: Tàu cá có chiều dài từ 15m trở lên có các loại giấy tờ còn hiệu lực do cơ quan có thẩm quyền cấp theo quy định ."
-      },
-      {
-        "rank": 10,
-        "score": 0.4922,
-        "chunk_id": "185661_000007_dc4b522f36ed",
-        "doc_id": "185661",
-        "so_ky_hieu": "46/2025/NQ-HĐND",
-        "title": "Nghị quyết số 46/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ phí thuê bao dịch vụ thiết bị giám sát hành trình cho chủ tàu cá có chiều dài từ 15m trở lên trên địa bàn thành phố Huế",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều kiện, hình thức, thời gian hỗ trợ\"}}",
-        "text": "Thời gian hỗ trợ: Từ ngày 04 tháng 01 năm 2026 đến ngày 31 tháng 12 năm 2027."
-      }
-    ]
-  },
-  {
-    "step": 8,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 4294,
-    "reasoning": "Tìm thấy văn bản Nghị quyết số 46/2025/NQ-HĐND (doc_id: 185661) chứa Điều 4 về hồ sơ hỗ trợ kinh phí. Kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ. Các chunk kết quả semantic_search cho thấy Điều 4 quy định thành phần hồ sơ bao gồm: Hồ sơ đề nghị hỗ trợ (chunk_id 185661_000009), Đơn đề nghị hỗ trợ (chunk_id 185661_000010), Giấy chứng nhận đăng ký tàu cá, Giấy phép khai thác thủy sản, Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm, Giấy chứng nhận an toàn kỹ thuật tàu cá (chunk_id 185661_000012), Hóa đơn theo quy định (chunk_id 185661_000011), và các mẫu hồ sơ chi tiết khác."
+    "llm_ms": 7530,
+    "reasoning": "Đã tìm thấy đầy đủ nội dung điều 4 Thông tư 18/2025/TT-BNNMT về thành phần hồ sơ tại ngày 2025-07-01. Văn bản còn hiệu lực, không có văn bản sửa đổi/bãi bỏ."
   }
 ]

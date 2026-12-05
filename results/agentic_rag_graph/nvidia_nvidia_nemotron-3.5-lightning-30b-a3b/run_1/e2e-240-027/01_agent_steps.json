@@ -3,49 +3,33 @@
     "step": 1,
     "action": "sql_query",
     "reasoning": "Tìm các văn bản quy định về nhiệm kỳ người đứng đầu doanh nghiệp nhà nước tại Hà Nội",
-    "llm_ms": 1236,
-    "tool_ms": 9,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "llm_ms": 1441,
+    "tool_ms": 94,
+    "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%doanh nghiệp%' AND (content_text ILIKE '%nhiệm kỳ%' OR content_text ILIKE '%thuê%' OR content_text ILIKE '%tuyển dụng%') LIMIT 20",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%điều lệ%' AND (title ILIKE '%doanh nghiệp nhà nước%' OR title ILIKE '%người đứng đầu%') AND tinh_trang_hieu_luc IN ('CON_HIEU_LUC', 'CHUA_CO_HIEU_LUC') LIMIT 20;",
       "query": null,
       "doc_ids": null
     },
-    "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
+    "observation": [],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-06-15.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Hà Nội, nhiệm kỳ đầu tiên của người đứng đầu doanh nghiệp nhà nước được thuê, tuyển dụng tối đa là bao lâu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
     "step": 2,
-    "action": "sql_query",
-    "reasoning": "Sai cột content_text nằm ở bảng document_chunks, cần JOIN với documents để tìm văn bản về doanh nghiệp nhà nước.",
-    "llm_ms": 1456,
-    "tool_ms": 32,
-    "error": null,
-    "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.loai_van_ban ILIKE '%doanh nghiệp%' AND (c.content_text ILIKE '%nhiệm kỳ%' OR c.content_text ILIKE '%thuê%' OR c.content_text ILIKE '%tuyển dụng%') LIMIT 20",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": []
-  },
-  {
-    "step": 3,
     "action": "semantic_search",
-    "reasoning": "",
-    "llm_ms": 583,
-    "tool_ms": 319,
+    "reasoning": "Bước 1 không tìm thấy văn bản theo từ khóa 'điều lệ' và 'người đứng đầu'. Sử dụng tìm kiếm ngữ nghĩa để tìm các văn bản liên quan đến thời hạn nhiệm kỳ.",
+    "llm_ms": 56456,
+    "tool_ms": 858,
     "error": null,
     "args": {
       "sql": null,
-      "query": "thuê tuyển dụng nhiệm kỳ đầu người đứng đầu doanh nghiệp nhà nước",
+      "query": "thời hạn nhiệm kỳ người đứng đầu doanh nghiệp nhà nước thuê tuyển dụng",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.7713,
+        "score": 0.7992,
         "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000203_6c0bf4f170b0",
         "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
         "so_ky_hieu": "53/2026/NQ-HĐND",
@@ -57,43 +41,43 @@
       },
       {
         "rank": 2,
-        "score": 0.7379,
-        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000237_ae84a0983bc9",
-        "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
-        "so_ky_hieu": "53/2026/NQ-HĐND",
-        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ của người được thuê, tuyển dụng đứng đầu doanh nghiệp\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
-        "text": "Đơn đăng ký tham gia tuyển dụng hoặc đề nghị được xem xét thuê người đứng đầu doanh nghiệp nhà nước; đồng thời cam kết không tham nhũng, không vụ lợi, không lợi dụng chức vụ để trục lợi cá nhân."
-      },
-      {
-        "rank": 3,
-        "score": 0.7362,
-        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000204_2c0159b8d410",
-        "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
-        "so_ky_hieu": "53/2026/NQ-HĐND",
-        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 28\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quy định chung về quy trình, thủ tục\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
-        "text": "Việc thuê, tuyển dụng để bổ nhiệm người đứng đầu doanh nghiệp nhà nước phải có đề án và được cấp có thẩm quyền phê duyệt."
-      },
-      {
-        "rank": 4,
-        "score": 0.7359,
-        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000214_11e5304d45e1",
+        "score": 0.7401,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000247_63a3578383ff",
         "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
         "so_ky_hieu": "53/2026/NQ-HĐND",
         "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quy trình thuê người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
-        "text": "Hồ sơ của người được thuê làm người đứng đầu doanh nghiệp thực hiện theo Điều 31 Nghị quyết này."
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Trước 90 ngày khi hết thời hạn thuê người đứng đầu, căn cứ kết quả điều hành hoạt động, kết quả các mục tiêu đạt được tại Đề án thuê người đứng đầu, tập thể lãnh đạo Công ty họp bàn thống nhất báo cáo cơ quan đại diện chủ sở hữu (thông qua Sở Nội vụ) đề nghị gia hạn thời gian tiếp tục thuê hoặc không thuê đối với người được thuê đứng đầu doanh nghiệp nhà nước;"
+      },
+      {
+        "rank": 3,
+        "score": 0.7378,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000251_fb59be5b1327",
+        "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
+        "so_ky_hieu": "53/2026/NQ-HĐND",
+        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Trước 90 ngày khi hết thời hạn bổ nhiệm người đứng đầu, căn cứ kết quả điều hành hoạt động, kết quả các mục tiêu đạt được tại Đề án tuyển người đứng đầu, tập thể lãnh đạo Công ty họp bàn thống nhất báo cáo cơ quan đại diện chủ sở hữu (thông qua Sở Nội vụ) đề nghị bổ nhiệm lại hoặc không bổ nhiệm lại đối với người được tuyển dụng làm người đứng đầu doanh nghiệp nhà nước;"
+      },
+      {
+        "rank": 4,
+        "score": 0.7177,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000246_d1d2764ba619",
+        "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
+        "so_ky_hieu": "53/2026/NQ-HĐND",
+        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước"
       },
       {
         "rank": 5,
-        "score": 0.7279,
+        "score": 0.7175,
         "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000256_bdd557b6397c",
         "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
         "so_ky_hieu": "53/2026/NQ-HĐND",
@@ -105,31 +89,31 @@
       },
       {
         "rank": 6,
-        "score": 0.7252,
-        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000230_bca68f9760b7",
+        "score": 0.7097,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000250_9db4d91a83be",
         "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
         "so_ky_hieu": "53/2026/NQ-HĐND",
         "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quy trình tuyển dụng người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
-        "text": "Hồ sơ của người được tuyển dụng đứng đầu doanh nghiệp thực hiện theo Điều 31 Nghị quyết này."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Quy trình bổ nhiệm lại đối với người được tuyển dụng đứng đầu doanh nghiệp nhà nước"
       },
       {
         "rank": 7,
-        "score": 0.7248,
-        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000247_63a3578383ff",
+        "score": 0.7094,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000252_3f27c2d29325",
         "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
         "so_ky_hieu": "53/2026/NQ-HĐND",
         "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
-        "text": "Trước 90 ngày khi hết thời hạn thuê người đứng đầu, căn cứ kết quả điều hành hoạt động, kết quả các mục tiêu đạt được tại Đề án thuê người đứng đầu, tập thể lãnh đạo Công ty họp bàn thống nhất báo cáo cơ quan đại diện chủ sở hữu (thông qua Sở Nội vụ) đề nghị gia hạn thời gian tiếp tục thuê hoặc không thuê đối với người được thuê đứng đầu doanh nghiệp nhà nước;"
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Căn cứ tình hình thực tế, kết quả các chỉ tiêu, mục tiêu đạt được của doanh nghiệp, Sở Nội vụ chủ trì, phối hợp với các ngành có liên quan báo cáo cơ quan đại diện chủ sở hữu chủ trương bổ nhiệm lại hoặc không bổ nhiệm lại đối với người được tuyển dụng đứng đầu doanh nghiệp nhà nước;"
       },
       {
         "rank": 8,
-        "score": 0.724,
+        "score": 0.7092,
         "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000255_65bcdd2a7e16",
         "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
         "so_ky_hieu": "53/2026/NQ-HĐND",
@@ -141,27 +125,53 @@
       },
       {
         "rank": 9,
-        "score": 0.7222,
-        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000250_9db4d91a83be",
-        "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
-        "so_ky_hieu": "53/2026/NQ-HĐND",
-        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
-        "text": "Quy trình bổ nhiệm lại đối với người được tuyển dụng đứng đầu doanh nghiệp nhà nước"
-      },
-      {
-        "rank": 10,
-        "score": 0.7216,
-        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000208_f64feb2f0851",
+        "score": 0.7087,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000248_a3db9d72e63c",
         "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
         "so_ky_hieu": "53/2026/NQ-HĐND",
         "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 29\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quy trình thuê người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
-        "text": "Căn cứ nguồn cán bộ tại chỗ, nhu cầu, chỉ tiêu và mục tiêu phát triển doanh nghiệp trong tương lai, cơ quan đại diện chủ sở hữu quyết định chủ trương thuê người đứng đầu doanh nghiệp;"
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Căn cứ tình hình thực tế, kết quả các chỉ tiêu, mục tiêu đạt được của doanh nghiệp, Sở Nội vụ chủ trì phối hợp với các ngành có liên quan báo cáo cơ quan đại diện chủ sở hữu chủ trương tiếp tục thuê hoặc không thuê đối với người được thuê đứng đầu doanh nghiệp nhà nước;"
+      },
+      {
+        "rank": 10,
+        "score": 0.7018,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000254_c7e64a33760c",
+        "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
+        "so_ky_hieu": "53/2026/NQ-HĐND",
+        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Ban hành quyết định bổ nhiệm và công bố"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 53/2026/NQ-HĐND có bị sửa đổi, thay thế hay bãi bỏ trước ngày 2026-06-15 hay không",
+    "llm_ms": 21296,
+    "tool_ms": 155,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "57667bf0-791e-11f1-b222-a9d17a3aa779"
+      ],
+      "doc_ids_used": [
+        "57667bf0-791e-11f1-b222-a9d17a3aa779"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
+        "so_ky_hieu": "53/2026/NQ-HĐND",
+        "affected_by": []
       }
     ]
   },
@@ -170,7 +180,7 @@
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 2819,
-    "reasoning": "Tìm thấy câu trả lời trong kết quả semantic_search: Thời hạn giữ chức vụ cho nhiệm kỳ đầu tiên đối với người được thuê, tuyển dụng là người đứng đầu doanh nghiệp nhà nước là không quá 5 năm (60 tháng) hoặc tùy thuộc vào Đề án thuê, tuyển dụng người đứng đầu doanh nghiệp. Người được thuê, tuyển dụng có thể được xem xét gia hạn hoặc bổ nhiệm lại với nhiệm kỳ không quá 5 năm (60 tháng) đồng thời không giữ chức vụ quá 2 nhiệm kỳ."
+    "llm_ms": 67646,
+    "reasoning": "Tìm thấy nội dung rõ ràng tại Bước 2: Thời hạn nhiệm kỳ đầu tiên là không quá 5 năm (60 tháng). Văn bản 53/2026/NQ-HĐND còn hiệu lực tại ngày 2026-06-15 (tinh_trang_hieu_luc: Còn hiệu lực). Kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ."
   }
 ]

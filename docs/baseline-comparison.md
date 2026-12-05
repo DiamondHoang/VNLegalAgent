@@ -1,6 +1,6 @@
 # Đề xuất bảng kết quả cho paper
 
-Dựa trên 7 paper trong `papers/` và bộ `dataset/e2e/e2e_240.jsonl` (240 câu).
+Dựa trên 7 paper tham khảo và bộ `dataset/e2e/e2e_240.jsonl` (240 câu).
 
 ## 1. Cách các paper tham khảo đánh giá
 
@@ -42,14 +42,14 @@ Lưu ý về bản v3 hiện tại (số liệu đếm trực tiếp từ `datas
 
 | Hệ thống | Answer Correctness | Citation Accuracy | Validity Accuracy | Hit@5 | Context Recall | Thời gian TB (giây/câu) | Nhỏ nhất (giây) | Lớn nhất (giây) |
 |---|---|---|---|---|---|---|---|---|
-| BM25 + LLM | 0,571 | 0,146 | 0,679 | 0,558 | 0,528 | 3,6 | 1,0 | 29,3 |
-| Naive RAG (dense) | 0,638 | 0,163 | 0,704 | 0,696 | 0,711 | 4,9 | 1,5 | 82,8 |
-| Hybrid RAG (BM25 + dense, không rerank) | 0,676 | 0,179 | 0,721 | 0,679 | 0,703 | 5,2 | 1,3 | 63,5 |
-| Agentic RAG (SQL + vector, không đồ thị) | 0,621 | 0,212 | 0,679 | 0,521 | 0,625 | 10,8 | 3,8 | 103,8 |
-| Agentic RAG + đồ thị (SQL + vector + Neo4j) | 0,612 | 0,212 | 0,604 | 0,521 | 0,614 | 14,6 | 3,9 | 109,4 |
-| **Hệ thống của chúng tôi (Multi-agent, top 20, không rerank)** | **0,757** | **0,475** | **0,929** | **0,721** | **0,829** | 28,1 | 3,9 | 240,4 |
+| BM25 + LLM | 0,669 | 0,192 | 0,812 | 0,771 | 0,729 | 12,0 | 3,1 | 38,2 |
+| Naive RAG (dense) | 0,661 | 0,163 | 0,758 | 0,700 | 0,715 | 16,1 | 3,1 | 129,7 |
+| Hybrid RAG (BM25 + dense, không rerank) | 0,698 | 0,138 | 0,792 | 0,800 | 0,805 | 18,0 | 4,9 | 57,9 |
+| Agentic RAG (SQL + vector, không đồ thị) | 0,632 | 0,229 | 0,717 | 0,562 | 0,682 | 132,6 | 14,3 | 417,1 |
+| Agentic RAG + đồ thị (SQL + vector + Neo4j) | 0,630 | 0,229 | 0,654 | 0,521 | 0,634 | 224,9 | 17,3 | 729,6 |
+| **Hệ thống của chúng tôi (Multi-agent, top 20, không rerank)** | **0,784** | **0,512** | **0,958** | **0,750** | **0,866** | 104,3 | 7,2 | 743,8 |
 
-Đã đo (run_1, 240 câu, model NVIDIA nemotron-3.5-lightning-30b-a3b; run_1 của hệ thống chúng tôi là lần chạy 29/11/2026, thay lần chạy cũ): Answer Correctness chấm tay (xem `results/grading/claude/summary.md`), Citation Accuracy, Validity Accuracy, Hit@5, Context Recall, thời gian. Hit@5 của hệ thống chúng tôi lấy từ bước Hybrid Retrieval. Thời gian bổ sung (giây/câu): trung vị 2,8 / 3,6 / 3,7 / 9,0 / 11,1 / 19,1 và P95 7,9 / 8,6 / 12,0 / 21,5 / 34,4 / 78,1 theo thứ tự các hàng. Validity Accuracy nhóm 42 câu có thay đổi nguồn: 0,262 / 0,143 / 0,143 / 0,262 / 0,190 / 0,857.
+Đã đo (run_1, 240 câu, model NVIDIA nemotron-3.5-lightning-30b-a3b, chạy ngày 04-05/12/2026 với kênh BM25 cục bộ `bm25_title`, k1 = 0,9, b = 1,0, RRF 1:1 k = 20, độ sâu ứng viên 200): Answer Correctness chấm tay (xem `results/grading/claude/summary.md`), Citation Accuracy, Validity Accuracy, Hit@5, Context Recall, thời gian. Hit@5 của hệ thống chúng tôi lấy từ bước Hybrid Retrieval. Thời gian bổ sung (giây/câu): trung vị 11,5 / 14,8 / 17,4 / 97,0 / 195,1 / 71,0 và P95 20,9 / 25,9 / 29,7 / 328,2 / 497,2 / 327,8 theo thứ tự các hàng. Validity Accuracy nhóm 42 câu có thay đổi nguồn: 0,357 / 0,214 / 0,262 / 0,262 / 0,262 / 0,976. Thời gian gồm cả thời gian chờ giới hạn tốc độ NVIDIA nên cao hơn nhiều so với số đo cũ; chỉ so sánh tương đối giữa các hệ thống.
 
 Định nghĩa các metric (script tương ứng trong `backend/scripts/experiments/`):
 - **Answer Correctness** (`claude_grading.py`, chấm tay tuần tự): theo công thức của RAGAS `AnswerCorrectness` = 0,75 × điểm factual (F1 của TP/FP/FN giữa các nhận định của câu trả lời và đáp án chuẩn; mỗi nhận định thừa so với đáp án là FP, trả lời "không tìm thấy" hoặc sai văn bản tính 1 FP cùng FN các nhận định của đáp án) + 0,25 × cosine embedding bge-m3 chạy local. Không dùng thư viện RAGAS hay LLM-judge: TP/FP/FN do người chấm (Claude) phân loại từng câu, lệch so với LLM-judge ước tính vài phần trăm.

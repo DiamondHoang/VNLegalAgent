@@ -2,12 +2,12 @@
   {
     "step": 1,
     "action": "sql_query",
-    "reasoning": "Tìm văn bản Nghị định số 248/2025/NĐ-CP để xác định nội dung Khoản 1, Điều 4 về Mức lương cơ bản.",
-    "llm_ms": 1559,
-    "tool_ms": 21,
+    "reasoning": "Tìm văn bản Nghị định số 248/2025/NĐ-CP để lấy số hiệu và nội dung điều 4 khoản 1",
+    "llm_ms": 2154,
+    "tool_ms": 13,
     "error": null,
     "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu = '248/2025/NĐ-CP' OR title ILIKE '%248/2025/NĐ-CP%' LIMIT 1;",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%248/2025/NĐ-CP%' AND loai_van_ban = 'Nghị định' LIMIT 1",
       "query": null,
       "doc_ids": null
     },
@@ -17,8 +17,7 @@
         "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
         "so_ky_hieu": "248/2025/NĐ-CP",
         "ngay_co_hieu_luc": "2025-09-15",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần"
+        "ngay_het_hieu_luc": null
       }
     ],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-09-15.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước, Khoản 1, Điều 4 quy định cụ thể nội dung gì về “Mức lương cơ bản”?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
@@ -26,9 +25,9 @@
   {
     "step": 2,
     "action": "get_relationships",
-    "reasoning": "Văn bản đã tìm thấy (id 183988) có trạng thái 'Hết hiệu lực một phần' tại ngày 2025-09-15. Cần kiểm tra xem nó có bị sửa đổi, bãi bỏ hay thay thế bởi văn bản khác trước ngày này không.",
-    "llm_ms": 1022,
-    "tool_ms": 55,
+    "reasoning": "Cần kiểm tra xem Nghị định 248/2025/NĐ-CP có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2025-09-15 không trước khi đọc nội dung điều khoản.",
+    "llm_ms": 3472,
+    "tool_ms": 172,
     "error": null,
     "args": {
       "sql": null,
@@ -62,13 +61,13 @@
   {
     "step": 3,
     "action": "semantic_search",
-    "reasoning": "Tìm nội dung điều khoản 'Mức lương cơ bản' trong văn bản chính sau khi xác nhận nó có bị sửa đổi bởi 145/2026/NĐ-CP",
-    "llm_ms": 884,
-    "tool_ms": 161,
+    "reasoning": "Tìm nội dung điều 4 khoản 1 về Mức lương cơ bản trong văn bản chính",
+    "llm_ms": 52359,
+    "tool_ms": 408,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Mức lương cơ bản Nghị định 248/2025/NĐ-CP Khoản 1 Điều 4",
+      "query": "Nghị định 248/2025 Điều 4 Mức lương cơ bản",
       "doc_ids": [
         "183988"
       ]
@@ -76,7 +75,7 @@
     "observation": [
       {
         "rank": 1,
-        "score": 0.6872,
+        "score": 0.698,
         "chunk_id": "183988_000014_ffd756d5e7e2",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -88,7 +87,7 @@
       },
       {
         "rank": 2,
-        "score": 0.6296,
+        "score": 0.6263,
         "chunk_id": "183988_000012_c412bcc96bf9",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -100,7 +99,7 @@
       },
       {
         "rank": 3,
-        "score": 0.5946,
+        "score": 0.6062,
         "chunk_id": "183988_000013_3edb89584f2b",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -112,7 +111,7 @@
       },
       {
         "rank": 4,
-        "score": 0.574,
+        "score": 0.5791,
         "chunk_id": "183988_000029_3ea28e0fa94e",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -124,7 +123,7 @@
       },
       {
         "rank": 5,
-        "score": 0.5652,
+        "score": 0.5685,
         "chunk_id": "183988_000028_18fdeb7952bd",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -136,7 +135,19 @@
       },
       {
         "rank": 6,
-        "score": 0.5628,
+        "score": 0.562,
+        "chunk_id": "183988_000027_10cc6c635381",
+        "doc_id": "183988",
+        "so_ky_hieu": "248/2025/NĐ-CP",
+        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
+        "text": "Khối lượng sản phẩm, dịch vụ công thực hiện không thấp hơn kế hoạch thì mức tiền lương tối đa bằng 1,5 lần mức lương cơ bản, trong đó đối với doanh nghiệp thực hiện sản phẩm, dịch vụ công giữ vai trò đặc biệt quan trọng trong lĩnh vực then chốt, thiết yếu của nền kinh tế quốc dân theo quy định của Chính phủ thì mức tiền lương tối đa bằng 02 lần mức lương cơ bản;"
+      },
+      {
+        "rank": 7,
+        "score": 0.5617,
         "chunk_id": "183988_000023_c7167c80f311",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -147,20 +158,8 @@
         "text": "Trường hợp lợi nhuận thực hiện không thấp hơn kế hoạch thì mức tiền lương tối đa bằng: 2,5 lần mức lương cơ bản, nếu lợi nhuận thực hiện cao hơn từ 02 lần so với lợi nhuận tối thiểu; 3,0 lần mức lương cơ bản, nếu lợi nhuận thực hiện cao hơn từ 03 lần so với lợi nhuận tối thiểu; 4,0 lần mức lương cơ bản, nếu lợi nhuận thực hiện cao hơn từ 04 lần trở lên so với lợi nhuận tối thiểu;"
       },
       {
-        "rank": 7,
-        "score": 0.5584,
-        "chunk_id": "183988_000022_2e96810d0e22",
-        "doc_id": "183988",
-        "so_ky_hieu": "248/2025/NĐ-CP",
-        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
-        "text": "Doanh nghiệp có lợi nhuận thực hiện cao hơn từ 02 lần trở lên so với chỉ tiêu lợi nhuận tối thiểu theo quy định đối với mức 1 của nhóm I tương ứng với nhóm ngành, lĩnh vực hoạt động tại Phụ lục II ban hành kèm theo Nghị định này (sau đây gọi tắt là lợi nhuận tối thiểu) mà mức tiền lương sau khi tính theo khoản 1 Điều này vẫn thấp hơn mức tiền lương của chức danh tương đương ở các doanh nghiệp cùng ngành, lĩnh vực hoạt động trên thị trường thì mức tiền lương tối đa được xác định theo quy định sau:"
-      },
-      {
         "rank": 8,
-        "score": 0.5581,
+        "score": 0.5549,
         "chunk_id": "183988_000024_5b0cfabe94d1",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -172,40 +171,40 @@
       },
       {
         "rank": 9,
-        "score": 0.5581,
-        "chunk_id": "183988_000027_10cc6c635381",
+        "score": 0.5549,
+        "chunk_id": "183988_000056_98789ed6481b",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
         "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
         "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
-        "text": "Khối lượng sản phẩm, dịch vụ công thực hiện không thấp hơn kế hoạch thì mức tiền lương tối đa bằng 1,5 lần mức lương cơ bản, trong đó đối với doanh nghiệp thực hiện sản phẩm, dịch vụ công giữ vai trò đặc biệt quan trọng trong lĩnh vực then chốt, thiết yếu của nền kinh tế quốc dân theo quy định của Chính phủ thì mức tiền lương tối đa bằng 02 lần mức lương cơ bản;"
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"TRÁCH NHIỆM THỰC HIỆN VÀ ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Quỹ tiền lương thực hiện 7 tháng năm 2025 của người lao động (bao gồm cả Ban điều hành) được xác định bằng quỹ tiền lương thực hiện năm 2025 chia cho 12 tháng và nhân với 7 tháng, trong đó quỹ tiền lương thực hiện năm 2025 làm cơ sở tính quỹ tiền lương thực hiện 7 tháng năm 2025 được xác định dựa trên số lao động (bao gồm cả Ban điều hành) bình quân thực tế sử dụng và mức tiền lương bình quân thực hiện theo Nghị định số 44/2025/NĐ-CP ngày 28 tháng 02 năm 2025 của Chính phủ quy định quản lý lao động, tiền lương, thù lao, tiền thưởng trong doanh nghiệp nhà nước (sau đây gọi tắt là Nghị định số 44/2025/NĐ-CP) và các văn bản hướng dẫn thi hành (nếu có);"
       },
       {
         "rank": 10,
-        "score": 0.5487,
-        "chunk_id": "183988_000015_a7f2c9d6eb3c",
+        "score": 0.5517,
+        "chunk_id": "183988_000022_2e96810d0e22",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
         "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
         "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
-        "text": "Mức tiền lương tối đa của Thành viên hội đồng, Kiểm soát viên chuyên trách được xác định trên cơ sở mức lương cơ bản quy định tại Điều 4 Nghị định này và lợi nhuận thực hiện của doanh nghiệp như sau:"
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
+        "text": "Doanh nghiệp có lợi nhuận thực hiện cao hơn từ 02 lần trở lên so với chỉ tiêu lợi nhuận tối thiểu theo quy định đối với mức 1 của nhóm I tương ứng với nhóm ngành, lĩnh vực hoạt động tại Phụ lục II ban hành kèm theo Nghị định này (sau đây gọi tắt là lợi nhuận tối thiểu) mà mức tiền lương sau khi tính theo khoản 1 Điều này vẫn thấp hơn mức tiền lương của chức danh tương đương ở các doanh nghiệp cùng ngành, lĩnh vực hoạt động trên thị trường thì mức tiền lương tối đa được xác định theo quy định sau:"
       }
     ]
   },
   {
     "step": 4,
     "action": "keyword_search",
-    "reasoning": "Tìm nội dung cụ thể về Mức lương cơ bản trong Khoản 1 Điều 4 dựa trên kết quả semantic_search đã có (chunk_id 183988_000012).",
-    "llm_ms": 3107,
-    "tool_ms": 44,
+    "reasoning": "",
+    "llm_ms": 23613,
+    "tool_ms": 153,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Mức lương cơ bản Điều 4 Khoản 1",
+      "query": "Mức lương cơ bản Điều 4 Khoản 1 Nghị định 248/2025",
       "doc_ids": [
         "183988"
       ]
@@ -213,7 +212,7 @@
     "observation": [
       {
         "rank": 1,
-        "score": 19.3026,
+        "score": 26.6677,
         "chunk_id": "183988_000015_a7f2c9d6eb3c",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -225,7 +224,7 @@
       },
       {
         "rank": 2,
-        "score": 19.1564,
+        "score": 25.8027,
         "chunk_id": "183988_000029_3ea28e0fa94e",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -237,43 +236,7 @@
       },
       {
         "rank": 3,
-        "score": 18.5139,
-        "chunk_id": "183988_000016_43f998b5b3cb",
-        "doc_id": "183988",
-        "so_ky_hieu": "248/2025/NĐ-CP",
-        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
-        "text": "Doanh nghiệp có lợi nhuận và lợi nhuận thực hiện không thấp hơn kế hoạch thì mức tiền lương tối đa bằng 02 lần mức lương cơ bản, nếu lợi nhuận thực hiện vượt kế hoạch thì thực hiện theo nguyên tắc 1% lợi nhuận vượt so với kế hoạch, được tính thêm 2% mức tiền lương nhưng không quá 20% mức tiền lương tính trên cơ sở 02 lần mức lương cơ bản. Trường hợp lợi nhuận thực hiện thấp hơn kế hoạch thì mức tiền lương tối đa được tính bằng 80% nhân với 02 lần mức lương cơ bản và nhân với tỷ lệ lợi nhuận thực hiện so với lợi nhuận kế hoạch, nhưng không thấp hơn 80% mức lương cơ bản."
-      },
-      {
-        "rank": 4,
-        "score": 17.9166,
-        "chunk_id": "183988_000023_c7167c80f311",
-        "doc_id": "183988",
-        "so_ky_hieu": "248/2025/NĐ-CP",
-        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
-        "text": "Trường hợp lợi nhuận thực hiện không thấp hơn kế hoạch thì mức tiền lương tối đa bằng: 2,5 lần mức lương cơ bản, nếu lợi nhuận thực hiện cao hơn từ 02 lần so với lợi nhuận tối thiểu; 3,0 lần mức lương cơ bản, nếu lợi nhuận thực hiện cao hơn từ 03 lần so với lợi nhuận tối thiểu; 4,0 lần mức lương cơ bản, nếu lợi nhuận thực hiện cao hơn từ 04 lần trở lên so với lợi nhuận tối thiểu;"
-      },
-      {
-        "rank": 5,
-        "score": 17.3211,
-        "chunk_id": "183988_000027_10cc6c635381",
-        "doc_id": "183988",
-        "so_ky_hieu": "248/2025/NĐ-CP",
-        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
-        "text": "Khối lượng sản phẩm, dịch vụ công thực hiện không thấp hơn kế hoạch thì mức tiền lương tối đa bằng 1,5 lần mức lương cơ bản, trong đó đối với doanh nghiệp thực hiện sản phẩm, dịch vụ công giữ vai trò đặc biệt quan trọng trong lĩnh vực then chốt, thiết yếu của nền kinh tế quốc dân theo quy định của Chính phủ thì mức tiền lương tối đa bằng 02 lần mức lương cơ bản;"
-      },
-      {
-        "rank": 6,
-        "score": 17.0782,
+        "score": 24.9488,
         "chunk_id": "183988_000019_2910c1f9243b",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -284,32 +247,8 @@
         "text": "Trường hợp lỗ thì mức tiền lương tối đa bằng 50% mức lương cơ bản;"
       },
       {
-        "rank": 7,
-        "score": 16.9487,
-        "chunk_id": "183988_000024_5b0cfabe94d1",
-        "doc_id": "183988",
-        "so_ky_hieu": "248/2025/NĐ-CP",
-        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
-        "text": "Trường hợp lợi nhuận thực hiện thấp hơn kế hoạch thì mức tiền lương tối đa được tính bằng 80% nhân với số lần mức lương cơ bản tương ứng với lợi nhuận thực hiện cao hơn so với lợi nhuận tối thiểu quy định tại điểm a khoản này và nhân với tỷ lệ lợi nhuận thực hiện so với lợi nhuận kế hoạch, nhưng không thấp hơn mức lương cơ bản."
-      },
-      {
-        "rank": 8,
-        "score": 16.7456,
-        "chunk_id": "183988_000012_c412bcc96bf9",
-        "doc_id": "183988",
-        "so_ky_hieu": "248/2025/NĐ-CP",
-        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức lương cơ bản\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
-        "text": "Mức lương cơ bản của Thành viên hội đồng, Kiểm soát viên chuyên trách được quy định như sau:\nBẢNG MỨC LƯƠNG CƠ BẢN\nĐơn vị: triệu đồng/tháng"
-      },
-      {
-        "rank": 9,
-        "score": 16.7321,
+        "rank": 4,
+        "score": 24.6266,
         "chunk_id": "183988_000017_c8e5f527a35a",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
@@ -320,16 +259,76 @@
         "text": "Doanh nghiệp không có lợi nhuận thì mức tiền lương tối đa bằng 70% mức lương cơ bản."
       },
       {
-        "rank": 10,
-        "score": 16.4486,
-        "chunk_id": "183988_000031_9666cb4282bd",
+        "rank": 5,
+        "score": 24.5993,
+        "chunk_id": "183988_000030_010e77b10500",
         "doc_id": "183988",
         "so_ky_hieu": "248/2025/NĐ-CP",
         "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
         "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
-        "text": "Mức tiền lương của Thành viên hội đồng, Kiểm soát viên là sĩ quan, quân nhân chuyên nghiệp, viên chức quốc phòng, sĩ quan, hạ sĩ quan, người làm công tác cơ yếu khi xác định theo quy định tại khoản 1, khoản 2, khoản 3, khoản 6 và khoản 7 Điều này không thấp hơn mức tiền lương theo chức vụ, chức danh, cấp hàm, ngạch, bậc, các khoản phụ cấp lương theo quy định của Chính phủ đối với Thành viên hội đồng, Kiểm soát viên là sĩ quan, quân nhân chuyên nghiệp, viên chức quốc phòng, sĩ quan, hạ sĩ quan, người làm công tác cơ yếu."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
+        "text": "Doanh nghiệp vừa hoạt động thực hiện sản phẩm, dịch vụ công, vừa hoạt động sản xuất, kinh doanh (ngoài thực hiện sản phẩm, dịch vụ công) thì được lựa chọn xác định mức tiền lương theo hoạt động sản xuất, kinh doanh quy định tại khoản 1, khoản 2, khoản 3, khoản 4 và khoản 5 Điều này hoặc theo hoạt động thực hiện sản phẩm, dịch vụ công theo quy định tại khoản 6 Điều này."
+      },
+      {
+        "rank": 6,
+        "score": 24.2893,
+        "chunk_id": "183988_000012_c412bcc96bf9",
+        "doc_id": "183988",
+        "so_ky_hieu": "248/2025/NĐ-CP",
+        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức lương cơ bản\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
+        "text": "Mức lương cơ bản của Thành viên hội đồng, Kiểm soát viên chuyên trách được quy định như sau:\nBẢNG MỨC LƯƠNG CƠ BẢN\nĐơn vị: triệu đồng/tháng"
+      },
+      {
+        "rank": 7,
+        "score": 23.7374,
+        "chunk_id": "183988_000023_c7167c80f311",
+        "doc_id": "183988",
+        "so_ky_hieu": "248/2025/NĐ-CP",
+        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
+        "text": "Trường hợp lợi nhuận thực hiện không thấp hơn kế hoạch thì mức tiền lương tối đa bằng: 2,5 lần mức lương cơ bản, nếu lợi nhuận thực hiện cao hơn từ 02 lần so với lợi nhuận tối thiểu; 3,0 lần mức lương cơ bản, nếu lợi nhuận thực hiện cao hơn từ 03 lần so với lợi nhuận tối thiểu; 4,0 lần mức lương cơ bản, nếu lợi nhuận thực hiện cao hơn từ 04 lần trở lên so với lợi nhuận tối thiểu;"
+      },
+      {
+        "rank": 8,
+        "score": 23.5903,
+        "chunk_id": "183988_000048_ec19a27eb18b",
+        "doc_id": "183988",
+        "so_ky_hieu": "248/2025/NĐ-CP",
+        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trách nhiệm thực hiện\"}, \"tiêu_đề\": \"TRÁCH NHIỆM THỰC HIỆN VÀ ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Chủ trì, phối hợp với các bộ, ngành liên quan trình Chính phủ xem xét, điều chỉnh mức lương cơ bản cho phù hợp với thực tế của từng thời kỳ;"
+      },
+      {
+        "rank": 9,
+        "score": 23.5207,
+        "chunk_id": "183988_000024_5b0cfabe94d1",
+        "doc_id": "183988",
+        "so_ky_hieu": "248/2025/NĐ-CP",
+        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
+        "text": "Trường hợp lợi nhuận thực hiện thấp hơn kế hoạch thì mức tiền lương tối đa được tính bằng 80% nhân với số lần mức lương cơ bản tương ứng với lợi nhuận thực hiện cao hơn so với lợi nhuận tối thiểu quy định tại điểm a khoản này và nhân với tỷ lệ lợi nhuận thực hiện so với lợi nhuận kế hoạch, nhưng không thấp hơn mức lương cơ bản."
+      },
+      {
+        "rank": 10,
+        "score": 23.4783,
+        "chunk_id": "183988_000027_10cc6c635381",
+        "doc_id": "183988",
+        "so_ky_hieu": "248/2025/NĐ-CP",
+        "title": "Nghị định số 248/2025/NĐ-CP Quy định chế độ tiền lương, thù lao, tiền thưởng của người đại diện chủ sở hữu trực tiếp, người đại diện phần vốn nhà nước và Kiểm soát viên trong doanh nghiệp nhà nước",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức tiền lương tối đa\"}, \"tiêu_đề\": \"MỨC TIỀN LƯƠNG, THÙ LAO, TIỀN THƯỞNG TỐI ĐA\"}}",
+        "text": "Khối lượng sản phẩm, dịch vụ công thực hiện không thấp hơn kế hoạch thì mức tiền lương tối đa bằng 1,5 lần mức lương cơ bản, trong đó đối với doanh nghiệp thực hiện sản phẩm, dịch vụ công giữ vai trò đặc biệt quan trọng trong lĩnh vực then chốt, thiết yếu của nền kinh tế quốc dân theo quy định của Chính phủ thì mức tiền lương tối đa bằng 02 lần mức lương cơ bản;"
       }
     ]
   },
@@ -338,7 +337,7 @@
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 3662,
-    "reasoning": "Đã tìm thấy nội dung Khoản 1 Điều 4 về Mức lương cơ bản trong văn bản Nghị định 248/2025/NĐ-CP. Văn bản này đang có hiệu lực 'Hết hiệu lực một phần' nhưng tại ngày 2025-09-15 (ngày hiệu lực bắt đầu) vẫn còn nguyên bản. Cần trả lời câu hỏi dựa trên nội dung chunk_id 183988_000012_c412bcc96bf9 (Khoản 1 Điều 4) và chunk_id 183988_000014_ffd756d5e7e2 (Khoản 2 Điều 4) đã đọc qua semantic_search."
+    "llm_ms": 6336,
+    "reasoning": "Đã tìm thấy nội dung Khoản 1 Điều 4 về Mức lương cơ bản: Mức lương cơ bản của Thành viên hội đồng, Kiểm soát viên chuyên trách được quy định như Bảng Mức lương cơ bản (đơn vị: triệu đồng/tháng) theo Nhóm I và Nhóm II. Văn bản 248/2025/NĐ-CP đã hết hiệu lực một phần do Nghị định 145/2026/NĐ-CP sửa đổi bổ sung từ 22/06/2026."
   }
 ]

@@ -1,75 +1,44 @@
 [
   {
     "step": 1,
-    "action": "sql_query",
-    "reasoning": "Tìm văn bản liên quan đến bồi thường thiệt hại do cơ quan hải quan tạm dừng thủ tục",
-    "llm_ms": 1622,
-    "tool_ms": 17,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
-    "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%thủ tục%' AND (content_text ILIKE '%bồi thường%' OR content_text ILIKE '%thiệt hại%' OR title ILIKE '%bồi thường%' OR title ILIKE '%thiệt hại%') LIMIT 20;",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-03-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Cơ quan hải quan tạm dừng làm thủ tục hải quan không đúng gây thiệt hại cho chủ hàng thì phải bồi thường những khoản nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
-  },
-  {
-    "step": 2,
-    "action": "sql_query",
-    "reasoning": "Sửa câu truy vấn để JOIN bảng document_chunks và tìm từ khóa 'bồi thường'/'thiệt hại' trong nội dung đoạn luật (content_text) thay vì cột documents không có nội dung.",
-    "llm_ms": 5136,
-    "tool_ms": 34,
-    "error": null,
-    "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.loai_van_ban ILIKE '%thủ tục%' AND (c.content_text ILIKE '%bồi thường%' OR c.content_text ILIKE '%thiệt hại%') LIMIT 20;",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": []
-  },
-  {
-    "step": 3,
     "action": "semantic_search",
     "reasoning": "",
-    "llm_ms": 10158,
-    "tool_ms": 308,
+    "llm_ms": 20217,
+    "tool_ms": 473,
     "error": null,
     "args": {
       "sql": null,
-      "query": "hải quan tạm dừng thủ tục bồi thường thiệt hại",
+      "query": "Cơ quan hải quan tạm dừng làm thủ tục hải quan không đúng gây thiệt hại cho chủ hàng bồi thường",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.569,
-        "chunk_id": "179383_000401_b2fa770ab760",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Cơ quan hải quan tạm dừng làm thủ tục hải quan đối với tàu biển vận chuyển hàng hóa gây ô nhiễm môi trường của Hãng tàu không thực hiện theo quy định tại điểm c khoản 3 hoặc điểm c khoản 4 Điều 68 Nghị định này.\nTrường hợp có yêu cầu bằng văn bản tạm dừng làm thủ tục hải quan từ các cơ quan chức năng khác như Cảng vụ hàng hải, Tòa án, cơ quan Công an, Biên phòng, cơ quan kiểm dịch và cơ quan có thẩm quyền khác thì cơ quan hải quan nơi làm thủ tục tàu biển xuất cảnh, nhập cảnh phối hợp với các cơ quan chức năng xử lý theo quy định."
+        "score": 0.6768,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000046_9907dbfc21ed",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Trường hợp chủ động tạm dừng làm thủ tục hải quan không đúng, gây thiệt hại cho chủ hàng, cơ quan hải quan ra quyết định tạm dừng trong thời hạn 10 ngày làm việc phải bồi thường thiệt hại cho chủ hàng và thanh toán các chi phí phát sinh bao gồm phí lưu kho, bãi, xếp dỡ, bảo quản hàng hóa theo quy định."
       },
       {
         "rank": 2,
-        "score": 0.5532,
-        "chunk_id": "4a2af3a0-558b-11f1-8286-216175772880_000062_6e011bfd0f7b",
-        "doc_id": "4a2af3a0-558b-11f1-8286-216175772880",
-        "so_ky_hieu": "21/2026/QĐ-UBND",
-        "title": "Quyết định số 21/2026/QĐ-UBND Ban hành Quy chế phối hợp thực hiện công tác bồi thường nhà nước trên địa bàn tỉnh Phú Thọ",
+        "score": 0.6744,
+        "chunk_id": "186984_000047_25baf67b0162",
+        "doc_id": "186984",
+        "so_ky_hieu": "06/2026/TT-BTС",
+        "title": "Thông tư số 06/2026/TT-BTС Sửa đổi, bố sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám\nsát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa\nxâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Trách nhiệm gửi văn bản trong quá trình giải quyết yêu cầu bồi thường và xác định trách nhiệm hoàn trả\"}, \"tiêu_đề\": \"NỘI DUNG PHỐI HỢP\"}}",
-        "text": "Quyết định tạm đình chỉ giải quyết yêu cầu bồi thường."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Trường hợp chủ động tạm dừng làm thủ tục hải quan không đúng, gây thiệt hại cho chủ hàng, cơ quan hải quan ra quyết định tạm dừng trong thời hạn 10 ngày làm việc phải bồi thường thiệt hại cho chủ hàng và thanh toán các chi phí phát sinh bao gồm phí lưu kho, bãi, xếp dỡ, bảo quản hàng hóa theo quy định."
       },
       {
         "rank": 3,
-        "score": 0.5491,
+        "score": 0.6513,
         "chunk_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5_000097_dd7a16a20011",
         "doc_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5",
         "so_ky_hieu": "11/2026/QH16",
@@ -81,271 +50,31 @@
       },
       {
         "rank": 4,
-        "score": 0.537,
-        "chunk_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5_000104_1cacd7471373",
-        "doc_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5",
-        "so_ky_hieu": "11/2026/QH16",
-        "title": "Luật sửa đổi, bổ sung một số điều của Luật Hải quan số 11/2026/QH16",
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "score": 0.6415,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000004_708b1bf20103",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 63\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quyền và nghĩa vụ của doanh nghiệp kinh doanh kho ngoại quan, doanh nghiệp kinh doanh địa điểm thu gom hàng lẻ, doanh nghiệp kinh doanh dịch vụ thu gom hàng lẻ, chủ hàng hóa, doanh nghiệp kinh doanh hàng miễn thuế\"}}",
-        "text": "Tạm dừng làm thủ tục hải quan:"
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Tạm dừng làm thủ tục hải quan đối với hàng hóa bị nghi ngờ xâm phạm quyền sở hữu trí tuệ là biện pháp do cơ quan hải quan thực hiện theo yêu cầu của chủ thể quyền sở hữu trí tuệ nhằm thu thập thông tin, chứng cứ về lô hàng để chủ thể quyền sở hữu trí tuệ thực hiện quyền yêu cầu xử lý hành vi xâm phạm quyền và yêu cầu áp dụng các biện pháp khẩn cấp tạm thời hoặc các biện pháp ngăn chặn, bảo đảm xử phạt vi phạm hành chính; hoặc biện pháp do cơ quan hải quan chủ động thực hiện nếu trong quá trình kiểm tra, giám sát và kiểm soát phát hiện căn cứ rõ ràng đề nghi ngờ hàng hóa xuất khẩu, nhập khẩu là hàng hóa giả mạo về sở hữu trí tuệ."
       },
       {
         "rank": 5,
-        "score": 0.5345,
-        "chunk_id": "179383_000560_ba1bcef79692",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 53\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Tạm dừng khi cơ quan hải quan đang thực hiện kiểm tra sau thông quan:\nb.1) Trường hợp cơ quan hải quan tạm dừng để thực hiện xác minh tại cơ quan, tổ chức, cá nhân có liên quan; tạm dừng do sự kiện bất khả kháng hoặc có yếu tố khách quan khác làm ảnh hưởng đến thời gian tiến hành kiểm tra, người ban hành Quyết định kiểm tra ban hành thông báo tạm dừng gửi cho người khai hải quan. Thông báo nêu lý do và thời gian tạm dừng;\nb.2) Trường hợp người khai hải quan đề nghị tạm dừng để có thời gian xử lý, khắc phục sự cố gây ra bởi sự kiện bất khả kháng hoặc có yếu tố khách quan khác làm ảnh hưởng đến thời gian tiến hành kiểm tra, người khai hải quan có văn bản đề nghị tạm dừng nêu lý do và thời gian tạm dừng gửi người ban hành Quyết định kiểm tra xem xét, quyết định và thông tin cho người khai hải quan.\nThời gian tạm dừng này không tính vào thời gian kiểm tra của Quyết định kiểm tra sau thông quan.\""
-      },
-      {
-        "rank": 6,
-        "score": 0.5306,
-        "chunk_id": "179383_000360_df78c1ad1c9a",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Trường hợp Cảng vụ hàng không, Tòa án, Công an và cơ quan có thẩm quyền khác có văn bản yêu cầu tạm dừng làm thủ tục hải quan đối với tàu bay xuất cảnh, nhập cảnh thì cơ quan hải quan nơi làm thủ tục phối hợp với các cơ quan chức năng xử lý theo quy định của pháp luật."
-      },
-      {
-        "rank": 7,
-        "score": 0.5306,
-        "chunk_id": "179383_000559_d03f9a578ca5",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 53\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Tạm dừng khi cơ quan hải quan chưa thực hiện kiểm tra sau thông quan:\na.1) Người khai hải quan đang chịu sự kiểm tra, thanh tra, điều tra của các cơ quan hải quan, thuế, thanh tra, kiểm toán nhà nước, công an;\na.2) Vì sự kiện bất khả kháng mà người khai hải quan không thể chấp hành được quyết định kiểm tra."
-      },
-      {
-        "rank": 8,
-        "score": 0.5284,
-        "chunk_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5_000159_b26f432fb3c2",
-        "doc_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5",
-        "so_ky_hieu": "11/2026/QH16",
-        "title": "Luật sửa đổi, bổ sung một số điều của Luật Hải quan số 11/2026/QH16",
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm h\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của các luật có liên quan\"}}",
-        "text": "Sửa đổi, bổ sung khoản 4 Điều 218 như sau:\n“4. Trong trường hợp cơ quan hải quan chủ động tạm dừng làm thủ tục hải quan, cơ quan hải quan phải thông báo ngay cho chủ thể quyền sở hữu trí tuệ nếu có thông tin liên hệ và cho người nhập khẩu, người xuất khẩu hoặc người thực hiện dịch vụ quá cảnh về việc tạm dừng.\nTrong thời hạn mười ngày làm việc, kể từ ngày thông báo, nếu chủ thể quyền sở hữu trí tuệ không khởi kiện dân sự và cơ quan hải quan không quyết định thụ lý vụ việc theo thủ tục xử lý vi phạm hành chính thì cơ quan hải quan có trách nhiệm tiếp tục làm thủ tục hải quan cho lô hàng.”."
-      },
-      {
-        "rank": 9,
-        "score": 0.528,
-        "chunk_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5_000108_1feb54b851ed",
-        "doc_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5",
-        "so_ky_hieu": "11/2026/QH16",
-        "title": "Luật sửa đổi, bổ sung một số điều của Luật Hải quan số 11/2026/QH16",
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 63\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của doanh nghiệp kinh doanh kho ngoại quan, doanh nghiệp kinh doanh địa điểm thu gom hàng lẻ, doanh nghiệp kinh doanh dịch vụ thu gom hàng lẻ, chủ hàng hóa, doanh nghiệp kinh doanh hàng miễn thuế\"}}",
-        "text": "Trường hợp cơ quan hải quan chủ động tạm dừng làm thủ tục hải quan thì thủ trưởng cơ quan hải quan nơi làm thủ tục hải quan ra quyết định tạm dừng làm thủ tục hải quan, thông báo cho người khai hải quan, chủ thể quyền sở hữu trí tuệ hoặc người được ủy quyền hợp pháp biết để phối hợp xác định vi phạm và xử lý theo quy định của pháp luật về sở hữu trí tuệ."
-      },
-      {
-        "rank": 10,
-        "score": 0.5262,
-        "chunk_id": "179383_000068_34ce37ccb777",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Tạm đình chỉ áp dụng chế độ ưu tiên: Trường hợp doanh nghiệp chưa thực hiện trách nhiệm theo quy định tại Điều 45 Luật Hải quan khi đã được cơ quan hải quan thông báo thì Cục trưởng Cục Hải quan ra quyết định tạm đình chỉ áp dụng chế độ ưu tiên (theo mẫu do Bộ trưởng Bộ Tài chính ban hành) trong thời hạn 90 ngày kể từ ngày ban hành quyết định. Trường hợp doanh nghiệp đã thực hiện quy định tại Điều 45 Luật Hải quan trong thời hạn quy định thì thông báo tới Cục Hải quan để xem xét ban hành Quyết định hủy Quyết định tạm đình chỉ áp dụng chế độ ưu tiên theo mẫu do Bộ trưởng Bộ Tài chính ban hành."
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "action": "get_relationships",
-    "reasoning": "Tìm thấy văn bản Nghị định 167/2025/NĐ-CP (đã hết hiệu lực một phần) chứa nội dung về tạm dừng thủ tục. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-03-01 hay không.",
-    "llm_ms": 4472,
-    "tool_ms": 40,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": null,
-      "doc_ids": [
-        "179383"
-      ],
-      "doc_ids_used": [
-        "179383"
-      ],
-      "doc_ids_defaulted": false
-    },
-    "observation": [
-      {
-        "document_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "affected_by": []
-      }
-    ]
-  },
-  {
-    "step": 5,
-    "action": "semantic_search",
-    "reasoning": "Tìm các văn bản sửa đổi, bãi bỏ hoặc thay thế Nghị định 167/2025/NĐ-CP (doc_id 179383) để kiểm tra hiệu lực tại ngày 2026-03-01.",
-    "llm_ms": 1054,
-    "tool_ms": 272,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "sửa đổi bãi bỏ thay thế Nghị định 167/2025/NĐ-CP hiệu lực 2026",
-      "doc_ids": [
-        "179383"
-      ]
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.7107,
-        "chunk_id": "179383_000624_130811d93b1c",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "score": 0.6412,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000090_655c7eabf0e2",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": null,
         "hierarchy_path": "{}",
-        "text": "Phụ lục\n( Kèm theo Nghị định số 167/2025/NĐ-CP ngày 30 tháng 6 năm 2025 của Chính phủ)"
-      },
-      {
-        "rank": 2,
-        "score": 0.5667,
-        "chunk_id": "179383_000622_05d024047896",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
-        "text": "Nghị định này bãi bỏ Nghị định số 59/2018/NĐ-CP ngày 20 tháng 4 năm 2018 của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan."
-      },
-      {
-        "rank": 3,
-        "score": 0.5638,
-        "chunk_id": "179383_000620_35346fda1c5c",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
-        "text": "Hiệu lực thi hành\nNghị định này có hiệu lực thi hành từ ngày 15 tháng 8 năm 2025.\nRiêng các khoản 5, 6 và 19 Điều 1 Nghị định này sửa đổi, bổ sung Điều 10, Điều 11 và Điều 35 Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ có hiệu lực thi hành từ ngày 01 tháng 7 năm 2025."
-      },
-      {
-        "rank": 4,
-        "score": 0.5486,
-        "chunk_id": "179383_000125_29c82a69d02e",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 12\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Sửa đổi, bổ sung các khoản 2, 3, 4, 5 và 10 Điều 25 như sau:"
-      },
-      {
-        "rank": 5,
-        "score": 0.5471,
-        "chunk_id": "179383_000211_69662b2bbd35",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Thực hiện theo quy định tại khoản 4 Điều 25 Nghị định này;"
+        "text": "ăn cứ văn bản (số/ngày) của (cơ quan hải quan) về việc chấp nhận bảo vệ quyền sở hữu trí tuệ đối với hàng hóa xuất khẩu, nhập khẩu và văn bản (số/ngày) gia hạn, sửa đổi, bổ sung (nếu có)\nTrên cơ sở Chứng thư bảo lãnh (số/ngày) của (tổ chức tín dụng) hoặc khoản bảo đảm đã nộp cho cơ quan hải quan theo (giấy nộp tiền số/ngày/tại Ngân hàng...) và chứng từ nộp phí số.....\nNgười ký tên dưới đây yêu cầu cơ quan hải quan tạm dừng làm thủ tục hải quan đối với lô hàng theo... (thông báo số:... ngày... tháng... năm... của cơ quan hải quan)\nTrường hợp xác định hàng hóa bị tạm dừng làm thủ tục hải quan là hàng hóa xâm phạm quyền sở hữu trí tuệ, chúng tôi đề nghị cơ quan hải quan tiến hành việc xử lý hành vi vi phạm đối với (người vi phạm) theo thẩm quyền quy định của pháp luật\nChúng tôi cam kết bồi thường thiệt hại và các chi phí phát sinh theo quy định của pháp luật cho chủ hàng hóa xuất khẩu, nhập khẩu do việc đề nghị tạm dừng làm thủ tục hải quan không đúng gây ra./.\nHọ tên, chữ ký của người nộp đơn và đóng dấu (nếu có)"
       },
       {
         "rank": 6,
-        "score": 0.5408,
-        "chunk_id": "179383_000614_86964ed73e42",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số cụm từ, điểm, khoản, điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Thay thế cụm từ \"Chi cục Hải quan\" tại điểm c khoản 2 Điều 60 thành \"Hải quan cửa khẩu\";"
-      },
-      {
-        "rank": 7,
-        "score": 0.5403,
-        "chunk_id": "179383_000543_3871b6525466",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 49\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Sửa đổi, bổ sung khoản 4, bổ sung khoản 5 Điều 86 như sau:"
-      },
-      {
-        "rank": 8,
-        "score": 0.5384,
-        "chunk_id": "179383_000028_b84ad0ed937b",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Sửa đổi các khoản 1, 2, 3, 4, 5 và bổ sung khoản 7 Điều 10 như sau:"
-      },
-      {
-        "rank": 9,
-        "score": 0.5377,
-        "chunk_id": "179383_000612_d9d196421eef",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số cụm từ, điểm, khoản, điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Thay thế cụm từ \"Cục Hải quan\" tại khoản 1 Điều 96 bằng cụm từ \"Chi cục Hải quan khu vực\";"
-      },
-      {
-        "rank": 10,
-        "score": 0.5373,
-        "chunk_id": "179383_000592_50b45624ec7e",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 57\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Sửa đổi, bổ sung khoản 2, khoản 4 Điều 104 như sau:"
-      }
-    ]
-  },
-  {
-    "step": 6,
-    "action": "keyword_search",
-    "reasoning": "",
-    "llm_ms": 818,
-    "tool_ms": 49,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "tạm dừng làm thủ tục hải quan bồi thường thiệt hại",
-      "doc_ids": [
-        "179383"
-      ]
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 31.1506,
+        "score": 0.6397,
         "chunk_id": "179383_000401_b2fa770ab760",
         "doc_id": "179383",
         "so_ky_hieu": "167/2025/NĐ-CP",
@@ -356,147 +85,358 @@
         "text": "Cơ quan hải quan tạm dừng làm thủ tục hải quan đối với tàu biển vận chuyển hàng hóa gây ô nhiễm môi trường của Hãng tàu không thực hiện theo quy định tại điểm c khoản 3 hoặc điểm c khoản 4 Điều 68 Nghị định này.\nTrường hợp có yêu cầu bằng văn bản tạm dừng làm thủ tục hải quan từ các cơ quan chức năng khác như Cảng vụ hàng hải, Tòa án, cơ quan Công an, Biên phòng, cơ quan kiểm dịch và cơ quan có thẩm quyền khác thì cơ quan hải quan nơi làm thủ tục tàu biển xuất cảnh, nhập cảnh phối hợp với các cơ quan chức năng xử lý theo quy định."
       },
       {
-        "rank": 2,
-        "score": 30.5461,
-        "chunk_id": "179383_000312_f030af030930",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "rank": 7,
+        "score": 0.6396,
+        "chunk_id": "186984_000004_d7c7c9dd9602",
+        "doc_id": "186984",
+        "so_ky_hieu": "06/2026/TT-BTС",
+        "title": "Thông tư số 06/2026/TT-BTС Sửa đổi, bố sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám\nsát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa\nxâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Địa điểm làm thủ tục hải quan:\nNgười khai hải quan được lựa chọn làm thủ tục hải quan tạm nhập, tái xuất; tạm xuất, tái nhập tại cơ quan Hải quan nơi thuận tiện."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Tạm dừng làm thủ tục hải quan đối với hàng hóa bị nghi ngờ xâm phạm quyền sở hữu trí tuệ là biện pháp do cơ quan hải quan thực hiện theo yêu cầu của chủ thể quyền sở hữu trí tuệ nhằm thu thập thông tin, chứng cứ về lô hàng để chủ thể quyền sở hữu trí tuệ thực hiện quyền yêu cầu xử lý hành vi xâm phạm quyền và yêu cầu áp dụng các biện pháp khẩn cấp tạm thời hoặc các biện pháp ngăn chặn, bảo đảm xử phạt vi phạm hành chính; hoặc biện pháp do cơ quan hải quan chủ động thực hiện nêu trong quá trình kiểm tra, giám sát và kiểm soát phát hiện căn cứ rõ ràng để nghi ngờ hàng hóa xuất khẩu, nhập khẩu là hàng hóa giả mạo về sở hữu trí tuệ."
+      },
+      {
+        "rank": 8,
+        "score": 0.6301,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000110_c0690b58c99d",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "tại Điều 216, 217, 219 Luật Sở hữu trí tuệ số 50/2005/QH11 được sửa đổi, bổ sung bởi Luật số 36/2009/QH12, Luật số 42/2019/QH14 và Luật số 07/2022/QH15;\nCăn cứ quy định tại Điều 73, Điều 74 Luật Hải quan 54/2014/QH13 được sửa đổi, bổ sung bởi Luật số 90/2025/QH15;\nCăn cứ Quyết định số... về việc tạm dừng làm thủ tục Hải quan của ......ngày.......\nTrên cơ sở Chứng thư bảo lãnh (số/ngày) của (tổ chức tín dụng) hoặc khoản bảo đảm đã nộp cho cơ quan hải quan theo (giấy nộp tiền số/ngày/tại Ngân hàng...);\nNgười ký tên dưới đây yêu cầu cơ quan hải quan gia hạn thời gian tạm dừng làm thủ tục hải quan đối với lô hàng theo... (thông báo số:... ngày... tháng... năm... của cơ quan hải quan).\nTrường hợp xác định hàng hóa bị tạm dừng làm thủ tục hải quan là hàng hóa xâm phạm quyền sở hữu trí tuệ, chúng tôi đề nghị cơ quan hải quan tiến hành việc xử lý hành vi vi phạm đối với (người vi phạm) theo thẩm quyền quy định của pháp luật.\nChúng tôi cam kết bồi thường thiệt hại và các chi phí phát sinh theo quy định của pháp luật cho chủ hàng hóa xuất khẩu, nhập khẩu do việc đề nghị tạm dừng làm thủ tục hải quan không đúng gây ra./.\nHọ tên, chữ ký của người nộp đơn và đóng dấu (nếu có)"
+      },
+      {
+        "rank": 9,
+        "score": 0.6292,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000103_f93a41c3151b",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Lý do tạm dừng: Lô hàng có dấu hiệu nghi ngờ giả mạo về sở hữu trí tuệ đối với………………\nĐiều 2. Thời hạn tạm dừng làm thủ tục hải quan: (theo quy định tại Điều 10a Thông tư này).\nĐiều 3. Hải quan cửa khẩu/ngoài cửa khẩu..., người nộp đơn tạm dừng, chủ hàng chịu trách nhiệm thi hành Quyết định này./.\nNơi nhận:\nĐỘI TRƯỜNG\nCác bên có liên quan...\nBan GSOL :\nChi cục Điều tra CBL (đặc biệt):\nChi cục HQ... (đề báo cáo):\nLru: VT,...(...b)\nMầu II\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n-----------------------------\n- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"
+      },
+      {
+        "rank": 10,
+        "score": 0.6194,
+        "chunk_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5_000108_1feb54b851ed",
+        "doc_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5",
+        "so_ky_hieu": "11/2026/QH16",
+        "title": "Luật sửa đổi, bổ sung một số điều của Luật Hải quan số 11/2026/QH16",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 63\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Quyền và nghĩa vụ của doanh nghiệp kinh doanh kho ngoại quan, doanh nghiệp kinh doanh địa điểm thu gom hàng lẻ, doanh nghiệp kinh doanh dịch vụ thu gom hàng lẻ, chủ hàng hóa, doanh nghiệp kinh doanh hàng miễn thuế\"}}",
+        "text": "Trường hợp cơ quan hải quan chủ động tạm dừng làm thủ tục hải quan thì thủ trưởng cơ quan hải quan nơi làm thủ tục hải quan ra quyết định tạm dừng làm thủ tục hải quan, thông báo cho người khai hải quan, chủ thể quyền sở hữu trí tuệ hoặc người được ủy quyền hợp pháp biết để phối hợp xác định vi phạm và xử lý theo quy định của pháp luật về sở hữu trí tuệ."
+      }
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-03-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Cơ quan hải quan tạm dừng làm thủ tục hải quan không đúng gây thiệt hại cho chủ hàng thì phải bồi thường những khoản nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem Thông tư 06/2026/TT-BTC có bị sửa đổi/bãi bỏ trước ngày 2026-03-01 hay không",
+    "llm_ms": 1924,
+    "tool_ms": 40,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "411e8080-5e62-11f1-b028-39725b920663"
+      ],
+      "doc_ids_used": [
+        "411e8080-5e62-11f1-b028-39725b920663"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu thêm về nội dung chi tiết về trách nhiệm bồi thường khi cơ quan hải quan tạm dừng thủ tục không đúng, và kiểm tra các văn bản khác có liên quan đến mức chi phí bồi thường",
+    "llm_ms": 114669,
+    "tool_ms": 2716,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Cơ quan hải quan tạm dừng thủ tục không đúng bồi thường thiệt hại chi phí phát sinh",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6422,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000046_9907dbfc21ed",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Trường hợp chủ động tạm dừng làm thủ tục hải quan không đúng, gây thiệt hại cho chủ hàng, cơ quan hải quan ra quyết định tạm dừng trong thời hạn 10 ngày làm việc phải bồi thường thiệt hại cho chủ hàng và thanh toán các chi phí phát sinh bao gồm phí lưu kho, bãi, xếp dỡ, bảo quản hàng hóa theo quy định."
+      },
+      {
+        "rank": 2,
+        "score": 0.6386,
+        "chunk_id": "186984_000047_25baf67b0162",
+        "doc_id": "186984",
+        "so_ky_hieu": "06/2026/TT-BTС",
+        "title": "Thông tư số 06/2026/TT-BTС Sửa đổi, bố sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám\nsát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa\nxâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Trường hợp chủ động tạm dừng làm thủ tục hải quan không đúng, gây thiệt hại cho chủ hàng, cơ quan hải quan ra quyết định tạm dừng trong thời hạn 10 ngày làm việc phải bồi thường thiệt hại cho chủ hàng và thanh toán các chi phí phát sinh bao gồm phí lưu kho, bãi, xếp dỡ, bảo quản hàng hóa theo quy định."
       },
       {
         "rank": 3,
-        "score": 30.0863,
-        "chunk_id": "179383_000360_df78c1ad1c9a",
+        "score": 0.5911,
+        "chunk_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5_000097_dd7a16a20011",
+        "doc_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5",
+        "so_ky_hieu": "11/2026/QH16",
+        "title": "Luật sửa đổi, bổ sung một số điều của Luật Hải quan số 11/2026/QH16",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 63\", \"khoản\": {\"nhãn\": \"Khoản 22\"}, \"tiêu_đề\": \"Quyền và nghĩa vụ của doanh nghiệp kinh doanh kho ngoại quan, doanh nghiệp kinh doanh địa điểm thu gom hàng lẻ, doanh nghiệp kinh doanh dịch vụ thu gom hàng lẻ, chủ hàng hóa, doanh nghiệp kinh doanh hàng miễn thuế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 2 và khoản 3 Điều 73 như sau:\n“2. Cơ quan hải quan quyết định tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu khi chủ thể quyền sở hữu trí tuệ hoặc người được ủy quyền hợp pháp có đơn đề nghị, bằng chứng về sở hữu hợp pháp quyền sở hữu trí tuệ, bằng chứng về việc xâm phạm quyền sở hữu trí tuệ và đã nộp một khoản tiền hoặc chứng từ bảo lãnh của tổ chức tín dụng để bảo đảm bồi thường thiệt hại và các chi phí phát sinh theo quy định của pháp luật do việc đề nghị tạm dừng làm thủ tục hải quan không đúng.\nCơ quan hải quan chủ động tạm dừng làm thủ tục hải quan nếu trong quá trình thực hiện kiểm tra, giám sát và kiểm soát phát hiện căn cứ rõ ràng để nghi ngờ hàng hóa xuất khẩu, nhập khẩu, quá cảnh là hàng hóa giả mạo về sở hữu trí tuệ."
+      },
+      {
+        "rank": 4,
+        "score": 0.5881,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000103_f93a41c3151b",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Lý do tạm dừng: Lô hàng có dấu hiệu nghi ngờ giả mạo về sở hữu trí tuệ đối với………………\nĐiều 2. Thời hạn tạm dừng làm thủ tục hải quan: (theo quy định tại Điều 10a Thông tư này).\nĐiều 3. Hải quan cửa khẩu/ngoài cửa khẩu..., người nộp đơn tạm dừng, chủ hàng chịu trách nhiệm thi hành Quyết định này./.\nNơi nhận:\nĐỘI TRƯỜNG\nCác bên có liên quan...\nBan GSOL :\nChi cục Điều tra CBL (đặc biệt):\nChi cục HQ... (đề báo cáo):\nLru: VT,...(...b)\nMầu II\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n-----------------------------\n- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"
+      },
+      {
+        "rank": 5,
+        "score": 0.5855,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000004_708b1bf20103",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Tạm dừng làm thủ tục hải quan đối với hàng hóa bị nghi ngờ xâm phạm quyền sở hữu trí tuệ là biện pháp do cơ quan hải quan thực hiện theo yêu cầu của chủ thể quyền sở hữu trí tuệ nhằm thu thập thông tin, chứng cứ về lô hàng để chủ thể quyền sở hữu trí tuệ thực hiện quyền yêu cầu xử lý hành vi xâm phạm quyền và yêu cầu áp dụng các biện pháp khẩn cấp tạm thời hoặc các biện pháp ngăn chặn, bảo đảm xử phạt vi phạm hành chính; hoặc biện pháp do cơ quan hải quan chủ động thực hiện nếu trong quá trình kiểm tra, giám sát và kiểm soát phát hiện căn cứ rõ ràng đề nghi ngờ hàng hóa xuất khẩu, nhập khẩu là hàng hóa giả mạo về sở hữu trí tuệ."
+      },
+      {
+        "rank": 6,
+        "score": 0.5848,
+        "chunk_id": "186984_000004_d7c7c9dd9602",
+        "doc_id": "186984",
+        "so_ky_hieu": "06/2026/TT-BTС",
+        "title": "Thông tư số 06/2026/TT-BTС Sửa đổi, bố sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám\nsát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa\nxâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Tạm dừng làm thủ tục hải quan đối với hàng hóa bị nghi ngờ xâm phạm quyền sở hữu trí tuệ là biện pháp do cơ quan hải quan thực hiện theo yêu cầu của chủ thể quyền sở hữu trí tuệ nhằm thu thập thông tin, chứng cứ về lô hàng để chủ thể quyền sở hữu trí tuệ thực hiện quyền yêu cầu xử lý hành vi xâm phạm quyền và yêu cầu áp dụng các biện pháp khẩn cấp tạm thời hoặc các biện pháp ngăn chặn, bảo đảm xử phạt vi phạm hành chính; hoặc biện pháp do cơ quan hải quan chủ động thực hiện nêu trong quá trình kiểm tra, giám sát và kiểm soát phát hiện căn cứ rõ ràng để nghi ngờ hàng hóa xuất khẩu, nhập khẩu là hàng hóa giả mạo về sở hữu trí tuệ."
+      },
+      {
+        "rank": 7,
+        "score": 0.5725,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000084_3757803c80d2",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\"></td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">Điện thoại: Fax: E-mail/Website:</td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5.2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Số văn bản (số/ngày) của (cơ quan hải quan) về việc chấp nhận bảo vệ quyền sở hữu trí tuệ đối với hàng hóa xuất khẩu, nhập khẩu (nếu có)</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5.3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Chứng thư bảo lãnh (số/ngày) của (tổ chức tín dụng) hoặc khoản bảo đảm đã nộp cho cơ quan hải quan theo (giấy nộp tiền số/ngày/tai Ngân hàng...)</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5.4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Số văn bản thông báo tạm dừng làm thủ tục hải quan số:... ngày... tháng... năm... của cơ quan hải quan (nếu có)</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5.5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Số chứng từ nộp phí</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">Mẫu số 06</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Đơn đề nghị gia hạn tạm dừng làm thủ tục hải quan</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">6.1</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Người…"
+      },
+      {
+        "rank": 8,
+        "score": 0.5724,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000101_2f8f194d58bc",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Điều 1. Tạm dừng làm thủ tục hải quan đối với lô hàng có dấu hiệu giả mạo về sở hữu trí tuệ với các thông tin sau:"
+      },
+      {
+        "rank": 9,
+        "score": 0.5704,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000090_655c7eabf0e2",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ăn cứ văn bản (số/ngày) của (cơ quan hải quan) về việc chấp nhận bảo vệ quyền sở hữu trí tuệ đối với hàng hóa xuất khẩu, nhập khẩu và văn bản (số/ngày) gia hạn, sửa đổi, bổ sung (nếu có)\nTrên cơ sở Chứng thư bảo lãnh (số/ngày) của (tổ chức tín dụng) hoặc khoản bảo đảm đã nộp cho cơ quan hải quan theo (giấy nộp tiền số/ngày/tại Ngân hàng...) và chứng từ nộp phí số.....\nNgười ký tên dưới đây yêu cầu cơ quan hải quan tạm dừng làm thủ tục hải quan đối với lô hàng theo... (thông báo số:... ngày... tháng... năm... của cơ quan hải quan)\nTrường hợp xác định hàng hóa bị tạm dừng làm thủ tục hải quan là hàng hóa xâm phạm quyền sở hữu trí tuệ, chúng tôi đề nghị cơ quan hải quan tiến hành việc xử lý hành vi vi phạm đối với (người vi phạm) theo thẩm quyền quy định của pháp luật\nChúng tôi cam kết bồi thường thiệt hại và các chi phí phát sinh theo quy định của pháp luật cho chủ hàng hóa xuất khẩu, nhập khẩu do việc đề nghị tạm dừng làm thủ tục hải quan không đúng gây ra./.\nHọ tên, chữ ký của người nộp đơn và đóng dấu (nếu có)"
+      },
+      {
+        "rank": 10,
+        "score": 0.5673,
+        "chunk_id": "5306a710-802b-11f1-b894-15ebfe8cffb9_000107_def4954224c1",
+        "doc_id": "5306a710-802b-11f1-b894-15ebfe8cffb9",
+        "so_ky_hieu": "84/2026/TT-BTC",
+        "title": "Thông tư số 84/2026/TT-BTC Quy định về hoàn thuế giá trị gia tăng đối với hàng hóa của người nước ngoài, người Việt Nam định cư ở nước ngoài mua tại Việt Nam mang theo khi xuất cảnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thủ tục lựa chọn, tạm dừng, chấm dứt áp dụng hoàn thuế giá trị gia tăng cho người nước ngoài tại cảng hàng không quốc tế , cảng biển quốc tế\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Trường hợp cảng hàng không quốc tế, cảng biển quốc tế áp dụng hoàn thuế giá trị gia tăng cho người nước ngoài không đảm bảo hiệu quả kinh tế, không đáp ứng yêu cầu quản lý thì Cục Hải quan ban hành văn bản tạm dừng, chấm dứt việc áp dụng hoàn thuế giá trị gia tăng cho người nước ngoài tại cảng hàng không quốc tế, cảng biển quốc tế này."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm nội dung về chi phí phát sinh cụ thể (lưu kho, bãi, xếp dỡ, bảo quản) và cơ chế bồi thường theo Thông tư 06/2026/TT-BTC để xác định chính xác các khoản phải bồi thường",
+    "llm_ms": 1501,
+    "tool_ms": 2474,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Cơ quan hải quan tạm dừng thủ tục không đúng bồi thường thiệt hại chi phí phát sinh lưu kho bãi xếp dỡ bảo quản",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6748,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000046_9907dbfc21ed",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Trường hợp chủ động tạm dừng làm thủ tục hải quan không đúng, gây thiệt hại cho chủ hàng, cơ quan hải quan ra quyết định tạm dừng trong thời hạn 10 ngày làm việc phải bồi thường thiệt hại cho chủ hàng và thanh toán các chi phí phát sinh bao gồm phí lưu kho, bãi, xếp dỡ, bảo quản hàng hóa theo quy định."
+      },
+      {
+        "rank": 2,
+        "score": 0.6708,
+        "chunk_id": "186984_000047_25baf67b0162",
+        "doc_id": "186984",
+        "so_ky_hieu": "06/2026/TT-BTС",
+        "title": "Thông tư số 06/2026/TT-BTС Sửa đổi, bố sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám\nsát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa\nxâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Trường hợp chủ động tạm dừng làm thủ tục hải quan không đúng, gây thiệt hại cho chủ hàng, cơ quan hải quan ra quyết định tạm dừng trong thời hạn 10 ngày làm việc phải bồi thường thiệt hại cho chủ hàng và thanh toán các chi phí phát sinh bao gồm phí lưu kho, bãi, xếp dỡ, bảo quản hàng hóa theo quy định."
+      },
+      {
+        "rank": 3,
+        "score": 0.6239,
+        "chunk_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5_000097_dd7a16a20011",
+        "doc_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5",
+        "so_ky_hieu": "11/2026/QH16",
+        "title": "Luật sửa đổi, bổ sung một số điều của Luật Hải quan số 11/2026/QH16",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 63\", \"khoản\": {\"nhãn\": \"Khoản 22\"}, \"tiêu_đề\": \"Quyền và nghĩa vụ của doanh nghiệp kinh doanh kho ngoại quan, doanh nghiệp kinh doanh địa điểm thu gom hàng lẻ, doanh nghiệp kinh doanh dịch vụ thu gom hàng lẻ, chủ hàng hóa, doanh nghiệp kinh doanh hàng miễn thuế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 2 và khoản 3 Điều 73 như sau:\n“2. Cơ quan hải quan quyết định tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu khi chủ thể quyền sở hữu trí tuệ hoặc người được ủy quyền hợp pháp có đơn đề nghị, bằng chứng về sở hữu hợp pháp quyền sở hữu trí tuệ, bằng chứng về việc xâm phạm quyền sở hữu trí tuệ và đã nộp một khoản tiền hoặc chứng từ bảo lãnh của tổ chức tín dụng để bảo đảm bồi thường thiệt hại và các chi phí phát sinh theo quy định của pháp luật do việc đề nghị tạm dừng làm thủ tục hải quan không đúng.\nCơ quan hải quan chủ động tạm dừng làm thủ tục hải quan nếu trong quá trình thực hiện kiểm tra, giám sát và kiểm soát phát hiện căn cứ rõ ràng để nghi ngờ hàng hóa xuất khẩu, nhập khẩu, quá cảnh là hàng hóa giả mạo về sở hữu trí tuệ."
+      },
+      {
+        "rank": 4,
+        "score": 0.6235,
+        "chunk_id": "179383_000401_b2fa770ab760",
         "doc_id": "179383",
         "so_ky_hieu": "167/2025/NĐ-CP",
         "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
         "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
         "chunk_type": "điểm",
         "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Trường hợp Cảng vụ hàng không, Tòa án, Công an và cơ quan có thẩm quyền khác có văn bản yêu cầu tạm dừng làm thủ tục hải quan đối với tàu bay xuất cảnh, nhập cảnh thì cơ quan hải quan nơi làm thủ tục phối hợp với các cơ quan chức năng xử lý theo quy định của pháp luật."
-      },
-      {
-        "rank": 4,
-        "score": 27.2517,
-        "chunk_id": "179383_000560_ba1bcef79692",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 53\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Tạm dừng khi cơ quan hải quan đang thực hiện kiểm tra sau thông quan:\nb.1) Trường hợp cơ quan hải quan tạm dừng để thực hiện xác minh tại cơ quan, tổ chức, cá nhân có liên quan; tạm dừng do sự kiện bất khả kháng hoặc có yếu tố khách quan khác làm ảnh hưởng đến thời gian tiến hành kiểm tra, người ban hành Quyết định kiểm tra ban hành thông báo tạm dừng gửi cho người khai hải quan. Thông báo nêu lý do và thời gian tạm dừng;\nb.2) Trường hợp người khai hải quan đề nghị tạm dừng để có thời gian xử lý, khắc phục sự cố gây ra bởi sự kiện bất khả kháng hoặc có yếu tố khách quan khác làm ảnh hưởng đến thời gian tiến hành kiểm tra, người khai hải quan có văn bản đề nghị tạm dừng nêu lý do và thời gian tạm dừng gửi người ban hành Quyết định kiểm tra xem xét, quyết định và thông tin cho người khai hải quan.\nThời gian tạm dừng này không tính vào thời gian kiểm tra của Quyết định kiểm tra sau thông quan.\""
+        "text": "Cơ quan hải quan tạm dừng làm thủ tục hải quan đối với tàu biển vận chuyển hàng hóa gây ô nhiễm môi trường của Hãng tàu không thực hiện theo quy định tại điểm c khoản 3 hoặc điểm c khoản 4 Điều 68 Nghị định này.\nTrường hợp có yêu cầu bằng văn bản tạm dừng làm thủ tục hải quan từ các cơ quan chức năng khác như Cảng vụ hàng hải, Tòa án, cơ quan Công an, Biên phòng, cơ quan kiểm dịch và cơ quan có thẩm quyền khác thì cơ quan hải quan nơi làm thủ tục tàu biển xuất cảnh, nhập cảnh phối hợp với các cơ quan chức năng xử lý theo quy định."
       },
       {
         "rank": 5,
-        "score": 24.1931,
-        "chunk_id": "179383_000170_ba20a0cea7e1",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Hàng hoá xuất khẩu, nhập khẩu tại chỗ phải làm thủ tục hải quan; được giao, nhận hàng hóa trước làm thủ tục hải quan sau hoặc được làm thủ tục hải quan trước giao, nhận hàng hoá sau; chịu sự kiểm tra, giám sát hải quan từ khi giao, nhận hàng hóa đến khi hoàn thành thủ tục hải quan hoặc từ khi làm thủ tục hải quan cho đến khi hoàn thành việc giao, nhận hàng hóa."
+        "score": 0.6187,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000103_f93a41c3151b",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Lý do tạm dừng: Lô hàng có dấu hiệu nghi ngờ giả mạo về sở hữu trí tuệ đối với………………\nĐiều 2. Thời hạn tạm dừng làm thủ tục hải quan: (theo quy định tại Điều 10a Thông tư này).\nĐiều 3. Hải quan cửa khẩu/ngoài cửa khẩu..., người nộp đơn tạm dừng, chủ hàng chịu trách nhiệm thi hành Quyết định này./.\nNơi nhận:\nĐỘI TRƯỜNG\nCác bên có liên quan...\nBan GSOL :\nChi cục Điều tra CBL (đặc biệt):\nChi cục HQ... (đề báo cáo):\nLru: VT,...(...b)\nMầu II\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n-----------------------------\n- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"
       },
       {
         "rank": 6,
-        "score": 23.8126,
-        "chunk_id": "179383_000473_a70abdfd0b64",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Tờ khai phương tiện vận tải đường bộ tạm nhập - tái xuất hoặc Tờ khai phương tiện vận tải đường bộ tạm xuất - tái nhập có xác nhận tạm xuất của Hải quan cửa khẩu làm thủ tục tạm xuất: Nộp 01 bản chính;"
+        "score": 0.6059,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000090_655c7eabf0e2",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ăn cứ văn bản (số/ngày) của (cơ quan hải quan) về việc chấp nhận bảo vệ quyền sở hữu trí tuệ đối với hàng hóa xuất khẩu, nhập khẩu và văn bản (số/ngày) gia hạn, sửa đổi, bổ sung (nếu có)\nTrên cơ sở Chứng thư bảo lãnh (số/ngày) của (tổ chức tín dụng) hoặc khoản bảo đảm đã nộp cho cơ quan hải quan theo (giấy nộp tiền số/ngày/tại Ngân hàng...) và chứng từ nộp phí số.....\nNgười ký tên dưới đây yêu cầu cơ quan hải quan tạm dừng làm thủ tục hải quan đối với lô hàng theo... (thông báo số:... ngày... tháng... năm... của cơ quan hải quan)\nTrường hợp xác định hàng hóa bị tạm dừng làm thủ tục hải quan là hàng hóa xâm phạm quyền sở hữu trí tuệ, chúng tôi đề nghị cơ quan hải quan tiến hành việc xử lý hành vi vi phạm đối với (người vi phạm) theo thẩm quyền quy định của pháp luật\nChúng tôi cam kết bồi thường thiệt hại và các chi phí phát sinh theo quy định của pháp luật cho chủ hàng hóa xuất khẩu, nhập khẩu do việc đề nghị tạm dừng làm thủ tục hải quan không đúng gây ra./.\nHọ tên, chữ ký của người nộp đơn và đóng dấu (nếu có)"
       },
       {
         "rank": 7,
-        "score": 23.516,
-        "chunk_id": "179383_000320_da4a55147eb0",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "score": 0.6058,
+        "chunk_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5_000104_1cacd7471373",
+        "doc_id": "9e4921a0-a2b1-11f1-8b6e-45ba51c9efb5",
+        "so_ky_hieu": "11/2026/QH16",
+        "title": "Luật sửa đổi, bổ sung một số điều của Luật Hải quan số 11/2026/QH16",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Trường hợp doanh nghiệp tạm nhập, tạm xuất thay đổi mục đích sử dụng, chuyển tiêu thụ nội địa thì phải làm thủ tục hải quan nhập khẩu, xuất khẩu theo quy định tại Mục 5 Chương này."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 63\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quyền và nghĩa vụ của doanh nghiệp kinh doanh kho ngoại quan, doanh nghiệp kinh doanh địa điểm thu gom hàng lẻ, doanh nghiệp kinh doanh dịch vụ thu gom hàng lẻ, chủ hàng hóa, doanh nghiệp kinh doanh hàng miễn thuế\"}}",
+        "text": "Tạm dừng làm thủ tục hải quan:"
       },
       {
         "rank": 8,
-        "score": 23.3057,
-        "chunk_id": "179383_000285_b42cab83b5c1",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "score": 0.6029,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000004_708b1bf20103",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Thời hạn tạm nhập, tái xuất, tạm xuất, tái nhập thực hiện theo thỏa thuận của thương nhân với bên đối tác và đăng ký với cơ quan hải quan nơi làm thủ tục. Trường hợp cần gia hạn thời hạn tạm nhập, tạm xuất, người khai hải quan thực hiện khai bổ sung tờ khai hải quan hoặc gửi văn bản đề nghị gia hạn thời hạn tạm nhập, tạm xuất đối với trường hợp khai Bản kê và nộp 01 bản chụp văn bản thỏa thuận với đối tác về việc gia hạn thời hạn tạm nhập, tái xuất, tạm xuất, tái nhập cho Chi cục Hải quan nơi làm thủ tục tạm nhập, tạm xuất trước thời điểm hết hạn tạm nhập, tạm xuất đã đăng ký với cơ quan hải quan.\nRiêng đối với phương tiện chứa hàng hóa theo phương thức quay vòng quy định tại điểm a, điểm b khoản 1 Điều này, thời hạn tạm nhập, tái xuất, tạm xuất, tái nhập không quá 24 tháng trừ trường hợp phương tiện chứa hàng hóa theo phương thức quay vòng đang chứa hàng hóa tồn đọng tại khu vực giám sát hải quan."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Tạm dừng làm thủ tục hải quan đối với hàng hóa bị nghi ngờ xâm phạm quyền sở hữu trí tuệ là biện pháp do cơ quan hải quan thực hiện theo yêu cầu của chủ thể quyền sở hữu trí tuệ nhằm thu thập thông tin, chứng cứ về lô hàng để chủ thể quyền sở hữu trí tuệ thực hiện quyền yêu cầu xử lý hành vi xâm phạm quyền và yêu cầu áp dụng các biện pháp khẩn cấp tạm thời hoặc các biện pháp ngăn chặn, bảo đảm xử phạt vi phạm hành chính; hoặc biện pháp do cơ quan hải quan chủ động thực hiện nếu trong quá trình kiểm tra, giám sát và kiểm soát phát hiện căn cứ rõ ràng đề nghi ngờ hàng hóa xuất khẩu, nhập khẩu là hàng hóa giả mạo về sở hữu trí tuệ."
       },
       {
         "rank": 9,
-        "score": 23.2548,
-        "chunk_id": "179383_000510_980088423c40",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Tờ khai phương tiện vận tải đường thủy nội địa tạm nhập - tái xuất hoặc Tờ khai phương tiện vận tải đường thủy nội địa tạm xuất - tái nhập có xác nhận tạm xuất của Hải quan cửa khẩu làm thủ tục tạm xuất: Nộp 01 bản chính;"
+        "score": 0.601,
+        "chunk_id": "186984_000004_d7c7c9dd9602",
+        "doc_id": "186984",
+        "so_ky_hieu": "06/2026/TT-BTС",
+        "title": "Thông tư số 06/2026/TT-BTС Sửa đổi, bố sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám\nsát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa\nxâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC đã được sửa đổi, bổ sung một số điều bởi Thông tư số 13/2020/TT-BTC\"}}",
+        "text": "Tạm dừng làm thủ tục hải quan đối với hàng hóa bị nghi ngờ xâm phạm quyền sở hữu trí tuệ là biện pháp do cơ quan hải quan thực hiện theo yêu cầu của chủ thể quyền sở hữu trí tuệ nhằm thu thập thông tin, chứng cứ về lô hàng để chủ thể quyền sở hữu trí tuệ thực hiện quyền yêu cầu xử lý hành vi xâm phạm quyền và yêu cầu áp dụng các biện pháp khẩn cấp tạm thời hoặc các biện pháp ngăn chặn, bảo đảm xử phạt vi phạm hành chính; hoặc biện pháp do cơ quan hải quan chủ động thực hiện nêu trong quá trình kiểm tra, giám sát và kiểm soát phát hiện căn cứ rõ ràng để nghi ngờ hàng hóa xuất khẩu, nhập khẩu là hàng hóa giả mạo về sở hữu trí tuệ."
       },
       {
         "rank": 10,
-        "score": 23.2548,
-        "chunk_id": "179383_000518_a6af15e2ff62",
-        "doc_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "title": "Nghị định số 167/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 08/2015/NĐ-CP ngày 21 tháng 01 năm 2015 của Chính phủ quy định chi tiết và biện pháp thi hành Luật Hải quan về thủ tục hải quan, kiểm tra, giám sát, kiểm soát hải quan\"}}",
-        "text": "Tờ khai phương tiện vận tải đường thủy nội địa tạm xuất - tái nhập hoặc Tờ khai phương tiện vận tải đường thủy nội địa tạm nhập - tái xuất có xác nhận tạm nhập của Hải quan cửa khẩu làm thủ tục tạm nhập: Nộp 01 bản chính;"
+        "score": 0.6001,
+        "chunk_id": "411e8080-5e62-11f1-b028-39725b920663_000110_c0690b58c99d",
+        "doc_id": "411e8080-5e62-11f1-b028-39725b920663",
+        "so_ky_hieu": "06/2026/TT-BTC",
+        "title": "Thông tư 06/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 13/2015/TT-BTC ngày 30 tháng 01 năm 2015 của Bộ trưởng Bộ Tài chính quy định về kiểm tra, giám sát, tạm dừng làm thủ tục hải quan đối với hàng hóa xuất khẩu, nhập khẩu có yêu cầu bảo vệ quyền sở hữu trí tuệ; kiểm soát hàng giả và hàng hóa xâm phạm quyền sở hữu trí tuệ được sửa đổi, bổ sung bởi Thông tư số 13/2020/TT-BTC",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "tại Điều 216, 217, 219 Luật Sở hữu trí tuệ số 50/2005/QH11 được sửa đổi, bổ sung bởi Luật số 36/2009/QH12, Luật số 42/2019/QH14 và Luật số 07/2022/QH15;\nCăn cứ quy định tại Điều 73, Điều 74 Luật Hải quan 54/2014/QH13 được sửa đổi, bổ sung bởi Luật số 90/2025/QH15;\nCăn cứ Quyết định số... về việc tạm dừng làm thủ tục Hải quan của ......ngày.......\nTrên cơ sở Chứng thư bảo lãnh (số/ngày) của (tổ chức tín dụng) hoặc khoản bảo đảm đã nộp cho cơ quan hải quan theo (giấy nộp tiền số/ngày/tại Ngân hàng...);\nNgười ký tên dưới đây yêu cầu cơ quan hải quan gia hạn thời gian tạm dừng làm thủ tục hải quan đối với lô hàng theo... (thông báo số:... ngày... tháng... năm... của cơ quan hải quan).\nTrường hợp xác định hàng hóa bị tạm dừng làm thủ tục hải quan là hàng hóa xâm phạm quyền sở hữu trí tuệ, chúng tôi đề nghị cơ quan hải quan tiến hành việc xử lý hành vi vi phạm đối với (người vi phạm) theo thẩm quyền quy định của pháp luật.\nChúng tôi cam kết bồi thường thiệt hại và các chi phí phát sinh theo quy định của pháp luật cho chủ hàng hóa xuất khẩu, nhập khẩu do việc đề nghị tạm dừng làm thủ tục hải quan không đúng gây ra./.\nHọ tên, chữ ký của người nộp đơn và đóng dấu (nếu có)"
       }
     ]
   },
   {
-    "step": 7,
-    "action": "get_relationships",
-    "reasoning": "Cần kiểm tra xem Nghị định 167/2025/NĐ-CP có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-03-01 để xác định hiệu lực pháp lý thực tế",
-    "llm_ms": 1136,
-    "tool_ms": 24,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": null,
-      "doc_ids": [
-        "179383"
-      ],
-      "doc_ids_used": [
-        "179383"
-      ],
-      "doc_ids_defaulted": false
-    },
-    "observation": [
-      {
-        "document_id": "179383",
-        "so_ky_hieu": "167/2025/NĐ-CP",
-        "affected_by": []
-      }
-    ]
-  },
-  {
-    "step": 8,
+    "step": 5,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 5280,
-    "reasoning": "Đã tìm thấy nội dung trong Nghị định 167/2025/NĐ-CP quy định về tạm dừng thủ tục hải quan và các trường hợp bồi thường thiệt hại khi tạm dừng không đúng quy định."
+    "llm_ms": 179062,
+    "reasoning": "Đã tìm thấy văn bản Thông tư 06/2026/TT-BTC (còn hiệu lực tại 2026-03-01) quy định trường hợp tạm dừng không đúng gây thiệt hại phải bồi thường thiệt hại và chi phí phát sinh bao gồm: phí lưu kho, bãi, xếp dỡ, bảo quản hàng hóa."
   }
 ]

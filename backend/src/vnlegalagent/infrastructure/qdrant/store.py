@@ -1,43 +1,11 @@
 from __future__ import annotations
 
-import re
-import zlib
-from collections import Counter
-
 from qdrant_client import AsyncQdrantClient, models
 
 from vnlegalagent.contracts.agents import SemanticCandidate
 from vnlegalagent.contracts.ids import qdrant_id_for
 
 DENSE = "dense"
-SPARSE = "bm25"
-_TOKEN = re.compile(r"\w+", re.UNICODE)
-
-
-BM25_K1, BM25_B = 1.2, 0.75
-BM25_AVGDL = 61.68  # độ dài token trung bình của đoạn (đo bằng scripts/reindex_bm25.py)
-
-
-def _tokens(text: str) -> Counter[int]:
-    return Counter(zlib.crc32(t.encode("utf-8")) for t in _TOKEN.findall(text.lower()))
-
-
-def sparse_vector(text: str) -> models.SparseVector:
-    """Vector thưa phía CÂU TRUY VẤN: mỗi token duy nhất trọng số 1 (Qdrant nhân IDF khi chấm)."""
-    items = sorted(_tokens(text))
-    return models.SparseVector(indices=list(items), values=[1.0] * len(items))
-
-
-def bm25_doc_vector(text: str, avgdl: float = BM25_AVGDL) -> models.SparseVector:
-    """Vector thưa phía ĐOẠN theo BM25: tf*(k1+1)/(tf+k1*(1-b+b*dl/avgdl)); IDF do Qdrant (Modifier.IDF)."""
-    counts = _tokens(text)
-    dl = sum(counts.values())
-    norm = BM25_K1 * (1 - BM25_B + BM25_B * dl / avgdl)
-    items = sorted(counts.items())
-    return models.SparseVector(
-        indices=[i for i, _ in items],
-        values=[tf * (BM25_K1 + 1) / (tf + norm) for _, tf in items],
-    )
 
 
 class QdrantStore:
@@ -61,22 +29,21 @@ class QdrantStore:
                     on_disk=True,
                 )
             },
-            sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
             hnsw_config=models.HnswConfigDiff(m=16, ef_construct=64, on_disk=True),
         )
         await self._client.create_payload_index(
             self._collection, "doc_id", models.PayloadSchemaType.KEYWORD
         )
 
-    async def upsert(self, items: list[tuple[str, str, list[float], str]]) -> None:
-        """Mỗi phần tử: (chunk_id, doc_id, vector dày, nội dung để dựng vector thưa)."""
+    async def upsert(self, items: list[tuple[str, str, list[float]]]) -> None:
+        """Mỗi phần tử: (chunk_id, doc_id, vector dày). Kênh từ khóa là BM25 store, không nằm trong Qdrant."""
         points = [
             models.PointStruct(
                 id=qdrant_id_for(chunk_id),
-                vector={DENSE: [float(x) for x in vec], SPARSE: bm25_doc_vector(text)},
+                vector={DENSE: [float(x) for x in vec]},
                 payload={"chunk_id": chunk_id, "doc_id": doc_id},
             )
-            for chunk_id, doc_id, vec, text in items
+            for chunk_id, doc_id, vec in items
         ]
         await self._client.upsert(self._collection, points=points, wait=True)
 
@@ -90,7 +57,7 @@ class QdrantStore:
 
     async def _query(
         self,
-        query: list[float] | models.SparseVector,
+        query: list[float],
         using: str,
         doc_ids: list[str] | None,
         limit: int,
@@ -118,14 +85,6 @@ class QdrantStore:
         self, vector: list[float], *, doc_ids: list[str] | None, limit: int
     ) -> list[SemanticCandidate]:
         return await self._query([float(x) for x in vector], DENSE, doc_ids, limit)
-
-    async def sparse_search(
-        self, query: str, *, doc_ids: list[str] | None, limit: int
-    ) -> list[SemanticCandidate]:
-        sv = sparse_vector(query)
-        if not sv.indices:
-            return []
-        return await self._query(sv, SPARSE, doc_ids, limit)
 
     async def all_chunk_ids(self) -> set[str]:
         ids: set[str] = set()

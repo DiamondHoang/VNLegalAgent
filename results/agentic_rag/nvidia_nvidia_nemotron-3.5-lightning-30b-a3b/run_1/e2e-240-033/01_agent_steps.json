@@ -1,222 +1,32 @@
 [
   {
     "step": 1,
-    "action": "sql_query",
-    "reasoning": "Tìm các văn bản liên quan đến tặng phẩm cho trưởng đoàn khách tại tỉnh Gia Lai, lọc theo địa lý và chức vụ.",
-    "llm_ms": 1504,
-    "tool_ms": 8,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
-    "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%thuế%' OR loai_van_ban ILIKE '%chỉ%' OR content_text ILIKE '%tặng%' AND (title ILIKE '%Gia Lai%' OR content_text ILIKE '%Gia Lai%') LIMIT 20;",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-06-08.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Gia Lai, mức chi tặng phẩm cho trưởng đoàn khách hạng B là bao nhiêu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
-  },
-  {
-    "step": 2,
-    "action": "sql_query",
-    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm từ khóa 'tặng' và 'Gia Lai'.",
-    "llm_ms": 1365,
-    "tool_ms": 27,
-    "error": null,
-    "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%Gia Lai%' OR c.content_text ILIKE '%Gia Lai%') AND (d.title ILIKE '%tặng%' OR c.content_text ILIKE '%tặng%') AND d.loai_van_ban ILIKE '%thuế%' LIMIT 20;",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": []
-  },
-  {
-    "step": 3,
     "action": "keyword_search",
-    "reasoning": "",
-    "llm_ms": 565,
-    "tool_ms": 36,
+    "reasoning": "Tìm thông tin chi tiết về mức chi tặng phẩm cho trưởng đoàn khách hạng B tại tỉnh Gia Lai",
+    "llm_ms": 15539,
+    "tool_ms": 75,
     "error": null,
     "args": {
       "sql": null,
-      "query": "tặng phẩm Gia Lai",
+      "query": "Gia Lai mức chi tặng phẩm trưởng đoàn khách hạng B",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 16.7071,
-        "chunk_id": "184815_000001_12d6b2db6f22",
-        "doc_id": "184815",
-        "so_ky_hieu": "31/2025/NQ-HĐND",
-        "title": "Nghị quyết số 31/2025/NQ-HĐND Quy định mức chi chúc thọ, mừng thọ và tặng quà cho người cao tuổi trên địa bàn tỉnh Gia Lai",
+        "score": 44.3502,
+        "chunk_id": "c16e2f80-646e-11f1-a20e-efdcc106646a_000013_0860c981b8a6",
+        "doc_id": "c16e2f80-646e-11f1-a20e-efdcc106646a",
+        "so_ky_hieu": "67/2026/NQ-HĐND",
+        "title": "Nghị quyết số 67/2026/NQ-HĐND Ban hành quy định mức chi tiếp khách nước ngoài, tổ chức hội nghị quốc tế tại Việt Nam, chi tiếp khách trong nước trên địa bàn tỉnh Gia Lai",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
-        "text": "Nghị quyết này quy định mức chi chúc thọ, mừng thọ và tặng quà cho người cao tuổi trên địa bàn tỉnh Gia Lai."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chi đón, tiễn khách tại sân bay\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI\"}}",
+        "text": "Đối với Trưởng đoàn khách hạng A, hạng B: Mức chi tặng hoa tối đa 750.000 đồng/người."
       },
       {
         "rank": 2,
-        "score": 16.0617,
-        "chunk_id": "e4fbb190-8190-11f1-9822-f9219787251e_000026_0869becc5539",
-        "doc_id": "e4fbb190-8190-11f1-9822-f9219787251e",
-        "so_ky_hieu": "39/2026/QĐ-UBND",
-        "title": "Quyết định số 39/2026/QĐ-UBND Ban hành Quy chế xét tặng Giải thưởng Lê Quý Đôn tỉnh Hưng Yên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Nguyên tắc đề nghị, xét tặng Giải thưởng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Tác giả, công trình, tác phẩm tham gia xét tặng Giải thưởng được xét qua Hội đồng xét tặng Giải thưởng."
-      },
-      {
-        "rank": 3,
-        "score": 15.7022,
-        "chunk_id": "aa498b50-646f-11f1-b1ce-b1122074f2fe_000013_cd1c6de4ec16",
-        "doc_id": "aa498b50-646f-11f1-b1ce-b1122074f2fe",
-        "so_ky_hieu": "69/2026/NQ-HĐND",
-        "title": "Nghị quyết số 69/2026/NQ-HĐND Quy định về tặng Kỷ niệm chương “Vì sự nghiệp xây dựng và phát triển tỉnh Gia Lai”",
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Đối tượng, tiêu chuẩn xét tặng\"}}",
-        "text": "Kỷ niệm chương “Vì sự nghiệp xây dựng và phát triển tỉnh Gia Lai” được xét tặng cho cá nhân chấp hành tốt chủ trương của Đảng, chính sách pháp luật của Nhà nước, có đóng góp tích cực vào sự nghiệp xây dựng và phát triển tỉnh Gia Lai, thuộc một trong các trường hợp sau đây:"
-      },
-      {
-        "rank": 4,
-        "score": 15.6034,
-        "chunk_id": "aa498b50-646f-11f1-b1ce-b1122074f2fe_000001_985643aab0d0",
-        "doc_id": "aa498b50-646f-11f1-b1ce-b1122074f2fe",
-        "so_ky_hieu": "69/2026/NQ-HĐND",
-        "title": "Nghị quyết số 69/2026/NQ-HĐND Quy định về tặng Kỷ niệm chương “Vì sự nghiệp xây dựng và phát triển tỉnh Gia Lai”",
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}}",
-        "text": "Phạm vi điều chỉnh\nNghị quyết này quy định về đối tượng, nguyên tắc, tiêu chuẩn xét tặng Kỷ niệm chương “Vì sự nghiệp xây dựng và phát triển tỉnh Gia Lai”."
-      },
-      {
-        "rank": 5,
-        "score": 15.5723,
-        "chunk_id": "e4fbb190-8190-11f1-9822-f9219787251e_000035_f97b15596bc4",
-        "doc_id": "e4fbb190-8190-11f1-9822-f9219787251e",
-        "so_ky_hieu": "39/2026/QĐ-UBND",
-        "title": "Quyết định số 39/2026/QĐ-UBND Ban hành Quy chế xét tặng Giải thưởng Lê Quý Đôn tỉnh Hưng Yên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nguyên tắc đề nghị, xét tặng Giải thưởng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Tác giả công trình, tác phẩm có hồ sơ đề nghị xét tặng Giải thưởng không được tham gia là thành viên Hội đồng xét tặng Giải thưởng của kỳ xét tặng đó."
-      },
-      {
-        "rank": 6,
-        "score": 15.4401,
-        "chunk_id": "e4fbb190-8190-11f1-9822-f9219787251e_000037_ed25b80e4d7a",
-        "doc_id": "e4fbb190-8190-11f1-9822-f9219787251e",
-        "so_ky_hieu": "39/2026/QĐ-UBND",
-        "title": "Quyết định số 39/2026/QĐ-UBND Ban hành Quy chế xét tặng Giải thưởng Lê Quý Đôn tỉnh Hưng Yên",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 8\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nguyên tắc đề nghị, xét tặng Giải thưởng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
-        "text": "Toàn bộ công trình, tác phẩm hoặc một phần của công trình, tác phẩm đã được xét tặng Giải thưởng trong các kỳ xét tặng trước đó; đã bán bản quyền hoặc không còn công trình, tác phẩm gốc; tác phẩm không trong thời gian tham gia xét tặng hoặc đã được tặng Giải thưởng Văn học - Nghệ thuật tỉnh Thái Bình mang tên Nhà bác học Lê Quý Đôn, Giải thưởng Văn học - Nghệ thuật Phố Hiến."
-      },
-      {
-        "rank": 7,
-        "score": 15.2192,
-        "chunk_id": "4d2f0800-6546-11f1-81e4-cdaa592b0795_000008_96c2d9779646",
-        "doc_id": "4d2f0800-6546-11f1-81e4-cdaa592b0795",
-        "so_ky_hieu": "2336/QĐ-UBND",
-        "title": "Quyết định số 2336/QĐ-UBND Về việc bãi bỏ các Quyết định quy phạm pháp luật của Ủy ban nhân dân tỉnh Gia Lai và Ủy ban nhân dân tỉnh Bình Định (trước sắp xếp) ban hành thuộc lĩnh vực nông nghiệp và môi trường",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Bãi bỏ các Quyết định quy phạm pháp luật của Ủy ban nhân dân tỉnh Gia Lai, tỉnh Bình Định (trước sắp xếp) ban hành thuộc lĩnh vực nông nghiệp và môi trường, gồm:\"}}",
-        "text": "Quyết định số 45/2023/QĐ-UBND ngày 11 tháng 12 năm 2023 của Ủy ban nhân dân tỉnh Gia Lai quy định giá sản phẩm lập, điều chỉnh quy hoạch, kế hoạch sử dụng đất áp dụng trên địa bàn tỉnh Gia Lai."
-      },
-      {
-        "rank": 8,
-        "score": 15.2192,
-        "chunk_id": "4d2f0800-6546-11f1-81e4-cdaa592b0795_000007_dcbc386903a4",
-        "doc_id": "4d2f0800-6546-11f1-81e4-cdaa592b0795",
-        "so_ky_hieu": "2336/QĐ-UBND",
-        "title": "Quyết định số 2336/QĐ-UBND Về việc bãi bỏ các Quyết định quy phạm pháp luật của Ủy ban nhân dân tỉnh Gia Lai và Ủy ban nhân dân tỉnh Bình Định (trước sắp xếp) ban hành thuộc lĩnh vực nông nghiệp và môi trường",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Bãi bỏ các Quyết định quy phạm pháp luật của Ủy ban nhân dân tỉnh Gia Lai, tỉnh Bình Định (trước sắp xếp) ban hành thuộc lĩnh vực nông nghiệp và môi trường, gồm:\"}}",
-        "text": "Quyết định số 13/2019/QĐ-UBND ngày 26 tháng 4 năm 2019 của Ủy ban nhân dân tỉnh Gia Lai về việc ban hành Bộ đơn giá sản phẩm Xây dựng cơ sở dữ liệu đất đai trên địa bàn tỉnh Gia Lai."
-      },
-      {
-        "rank": 9,
-        "score": 15.109,
-        "chunk_id": "aa498b50-646f-11f1-b1ce-b1122074f2fe_000029_80691b76f689",
-        "doc_id": "aa498b50-646f-11f1-b1ce-b1122074f2fe",
-        "so_ky_hieu": "69/2026/NQ-HĐND",
-        "title": "Nghị quyết số 69/2026/NQ-HĐND Quy định về tặng Kỷ niệm chương “Vì sự nghiệp xây dựng và phát triển tỉnh Gia Lai”",
-        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
-        "text": "Nghị quyết số 79/2024/NQ-HĐND ngày 10 tháng 7 năm 2024 của Hội đồng nhân dân tỉnh Gia Lai về việc quy định tên Kỷ niệm chương, đối tượng và tiêu chuẩn tặng Kỷ niệm chương tỉnh Gia Lai và Nghị quyết số 41/2024/NQ-HĐND ngày 12 tháng 12 năm 2024 của Hội đồng nhân dân tỉnh Bình Định quy định về việc tặng Kỷ niệm chương “Vì sự nghiệp xây dựng và phát triển tỉnh Bình Định” hết hiệu lực kể từ ngày Nghị quyết này có hiệu lực thi hành.\nNghị quyết này đã được Hội đồng nhân dân tỉnh Gia Lai khóa XIII, Kỳ họp thứ 3 (chuyên đề) thông qua ngày 29 tháng 5 năm 2026."
-      },
-      {
-        "rank": 10,
-        "score": 14.8152,
-        "chunk_id": "182349_000006_4b2149fbbae7",
-        "doc_id": "182349",
-        "so_ky_hieu": "72/2025/QĐ-UBND",
-        "title": "Quyết định số 72/2025/QĐ-UBND Quy định tiêu chuẩn và trình tự, thủ tục, hồ sơ xét tặng danh hiệu “Gia đình văn hóa”, “Thôn, tổ dân phố văn hóa”, “Xã, phường tiêu biểu” trên địa bàn tỉnh Lai Châu",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Trách nhiệm tổ chức thực hiện\"}}",
-        "text": "QUY ĐỊNH\nTIÊU CHUẨN VÀ TRÌNH TỰ, THỦ TỤC, HỒ SƠ XÉT TẶNG DANH HIỆU “GIA ĐÌNH VĂN HÓA”, “THÔN, TỔ DÂN PHỐ VĂN HÓA”, “XÃ, PHƯỜNG TIÊU BIỂU” TRÊN ĐỊA BÀN TỈNH LAI CHÂU (Kèm theo Quyết định số 72/2025/QĐ-UBND ngày 26 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Lai Châu)"
-      }
-    ]
-  },
-  {
-    "step": 4,
-    "action": "semantic_search",
-    "reasoning": "Tìm các văn bản về quy định chi tặng phẩm cho trưởng đoàn khách tại tỉnh Gia Lai",
-    "llm_ms": 750,
-    "tool_ms": 205,
-    "error": null,
-    "args": {
-      "sql": null,
-      "query": "tặng phẩm trưởng đoàn khách hạng B Gia Lai",
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "rank": 1,
-        "score": 0.6124,
-        "chunk_id": "bb0278d0-8026-11f1-bdab-7920d5e56e2d_000039_a3aa62f5dd2c",
-        "doc_id": "bb0278d0-8026-11f1-bdab-7920d5e56e2d",
-        "so_ky_hieu": "09/2026/NQ-HĐND",
-        "title": "Nghị quyết số 09/2026/NQ-HĐND Quy định mức chi tiếp khách nước ngoài, chi tổ chức hội nghị, hội thảo quốc tế và chi tiếp khách trong nước đối với các cơ quan, đơn vị thuộc phạm vi quản lý của tỉnh Cao Bằng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 8\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chi tiếp khách nước ngoài làm việc với tỉnh Cao Bằng do cơ quan, đơn vị được giao nhiệm vụ đón tiếp chi toàn bộ chi phí\"}}",
-        "text": "Chi tặng phẩm: Tặng phẩm là sản phẩm do Việt Nam sản xuất và thể hiện bản sắc văn hóa dân tộc, mức mua quà tặng cụ thể như sau:\nĐối với đoàn khách hạng đặc biệt: Thủ trưởng cơ quan được giao nhiệm vụ đón tiếp phê duyệt trong chương trình, đề án đón đoàn.\nĐối với đoàn khách hạng A: Trưởng đoàn khách: 2.600.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 2.600.000 đồng/người. Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người.\nĐối với đoàn khách hạng B: Trưởng đoàn khách: 1.800.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 1.800.000 đồng/người. Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người.\nĐối với đoàn khách hạng C và khách mời quốc tế khác: Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên của đoàn khách trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người."
-      },
-      {
-        "rank": 2,
-        "score": 0.602,
-        "chunk_id": "6e5962b0-9240-11f1-ba04-e5b381b1a1e0_000010_75fe7a51120a",
-        "doc_id": "6e5962b0-9240-11f1-ba04-e5b381b1a1e0",
-        "so_ky_hieu": "13/2026/NQ-HĐND",
-        "title": "Nghị quyết số 13/2026/NQ-HĐND Quy định mức chi tiếp khách nước ngoài, mức chi tổ chức hội nghị quốc tế và mức chi tiếp khách trong nước tại tỉnh Bắc Ninh",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Mức chi đón tiếp khách nước ngoài vào làm việc tại tỉnh\"}}",
-        "text": "Chi tặng phẩm\nTặng phẩm là sản phẩm do Việt Nam sản xuất và thể hiện bản sắc văn hóa dân tộc, mức mua quà tặng cụ thể như sau:\nĐối với đoàn khách hạng đặc biệt: Thủ trưởng cơ quan, đơn vị được giao nhiệm vụ đón tiếp phê duyệt trong chương trình, đề án đón đoàn;\nĐối với đoàn khách hạng A:\nTrưởng đoàn khách: 2.600.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 2.600.000 đồng/người.\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn: 1.000.000 đồng/người.\nĐối với đoàn khách hạng B:\nTrưởng đoàn khách: 1.800.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 1.800.000 đồng/người.\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn: 1.000.000 đồng/người.\nĐối với đoàn khách hạng C và khách mời quốc tế khác:\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên của đoàn khách trong kế hoạch, đề án đón đoàn: 1.000.000 đồng/người."
-      },
-      {
-        "rank": 3,
-        "score": 0.5835,
-        "chunk_id": "673d0a80-9179-11f1-8d1d-0193a5292ce5_000011_e6a4b046e0b5",
-        "doc_id": "673d0a80-9179-11f1-8d1d-0193a5292ce5",
-        "so_ky_hieu": "16/2026/NQ-HĐND",
-        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định mức chi cụ thể tiếp khách nước ngoài, tổ chức hội nghị, hội thảo quốc tế tại tỉnh, chi tiếp khách trong nước của các cơ quan, đơn vị thuộc phạm vi quản lý của tỉnh Thanh Hóa",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "<table><tr><td data-col=\"0\">16</td><td data-col=\"1\">Tặng phẩm đối với đoàn khách hạng B</td><td data-col=\"2\">Trưởng đoàn: 1.800.000 đồng/người; Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn: 1.800.000 đồng/người; thành viên chính thức và quan chức tùy tùng trong trường hợp đặc biệt: 1.000.000 đồng/người</td></tr><tr><td data-col=\"0\">17</td><td data-col=\"1\">Tặng phẩm đối với đoàn khách hạng C và khách mời quốc tế khác</td><td data-col=\"2\">Thành viên của đoàn trong trường hợp đặc biệt: 1.000.000 đồng/người</td></tr><tr><td data-col=\"0\">18</td><td data-col=\"1\">Mời cơm thân mật khi tiếp đại sứ, trưởng đại diện các tổ chức quốc tế kết thúc nhiệm kỳ công tác tại Việt Nam</td><td data-col=\"2\">2.000.000 đồng/người (bao gồm cả đại diện phía Việt Nam; đã bao gồm đồ uống)</td></tr><tr><td data-col=\"0\">19</td><td data-col=\"1\">Tặng phẩm cho đại sứ, trưởng đại diện các tổ chức quốc tế kết thúc nhiệm kỳ công tác tại Việt Nam</td><td data-col=\"2\">1.800.000 đồng/người/suất tặng phẩm</td></tr><tr><td data-col=\"0\">20</td><td data-col=\"1\">Ăn tập trung cho lực lượng phục vụ hội nghị, hội thảo quốc tế (theo kế hoạch, chương trình, đề án tổ chức hội nghị, hội thảo quốc tế được phê duyệt)</td><td data-col=\"2\">500.000 đồng/người/ngày (đã bao gồm đồ uống); không phát tiền nếu không tổ chức ăn tập trung</td></tr><tr><td data-col=\"0\">21</td><td data-col=\"1\">Tiền bồi dưỡng làm nhiệm vụ cho cán bộ, chiến sĩ thuộc lực lượng vũ trang, công chức, viên chức, nhân viên trực tiếp phục vụ hội nghị, hội thảo q…"
-      },
-      {
-        "rank": 4,
-        "score": 0.5708,
+        "score": 42.3473,
         "chunk_id": "c16e2f80-646e-11f1-a20e-efdcc106646a_000063_b02baca70c47",
         "doc_id": "c16e2f80-646e-11f1-a20e-efdcc106646a",
         "so_ky_hieu": "67/2026/NQ-HĐND",
@@ -227,85 +37,110 @@
         "text": "Đối với đoàn khách hạng B\nTrưởng đoàn khách: 1.800.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 1.800.000 đồng/người.\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người;"
       },
       {
-        "rank": 5,
-        "score": 0.5664,
-        "chunk_id": "183174_000086_6a12882dfdc6",
-        "doc_id": "183174",
-        "so_ky_hieu": "07/2025/NQ-HĐND",
-        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "rank": 3,
+        "score": 39.2705,
+        "chunk_id": "c16e2f80-646e-11f1-a20e-efdcc106646a_000064_29ae5aaf39b6",
+        "doc_id": "c16e2f80-646e-11f1-a20e-efdcc106646a",
+        "so_ky_hieu": "67/2026/NQ-HĐND",
+        "title": "Nghị quyết số 67/2026/NQ-HĐND Ban hành quy định mức chi tiếp khách nước ngoài, tổ chức hội nghị quốc tế tại Việt Nam, chi tiếp khách trong nước trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chi tiếp đoàn khách nước ngoài đến làm việc tại tỉnh do tỉnh chi toàn bộ chi phí\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI, HỘI NGHỊ QUỐC TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
-        "text": "Mức chi tặng phẩm cụ thể như sau:\n- Đối với đoàn khách hạng đặc biệt: Thủ trưởng cơ quan, đơn vị được giao nhiệm vụ đón tiếp phê duyệt trong chương trình, đề án đón đoàn.\n- Đối với đoàn khách hạng A:\n+ Trưởng đoàn khách: 1.300.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 1.300.000 đồng/người.\n+ Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 500.000 đồng/người.\n- Đối với đoàn khách hạng B:\n+ Trưởng đoàn khách: 900.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 900.000 đồng/người.\n+ Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 500.000 đồng/người."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Chi văn hoá, văn nghệ và tặng phẩm\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI\"}}",
+        "text": "Đối với đoàn khách hạng C và khách mời quốc tế khác\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên của đoàn khách trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người."
       },
       {
-        "rank": 6,
-        "score": 0.5623,
-        "chunk_id": "6efef300-9abb-11f1-9ea0-191ac1b55b82_000067_6de79f950ff7",
+        "rank": 4,
+        "score": 39.2246,
+        "chunk_id": "c16e2f80-646e-11f1-a20e-efdcc106646a_000062_a784c946f322",
+        "doc_id": "c16e2f80-646e-11f1-a20e-efdcc106646a",
+        "so_ky_hieu": "67/2026/NQ-HĐND",
+        "title": "Nghị quyết số 67/2026/NQ-HĐND Ban hành quy định mức chi tiếp khách nước ngoài, tổ chức hội nghị quốc tế tại Việt Nam, chi tiếp khách trong nước trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chi văn hoá, văn nghệ và tặng phẩm\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI\"}}",
+        "text": "Đối với đoàn khách hạng A\nTrưởng đoàn khách: 2.600.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 2.600.000 đồng/người.\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người;"
+      },
+      {
+        "rank": 5,
+        "score": 38.3433,
+        "chunk_id": "6efef300-9abb-11f1-9ea0-191ac1b55b82_000017_f43f3245f142",
         "doc_id": "6efef300-9abb-11f1-9ea0-191ac1b55b82",
         "so_ky_hieu": "83/2026/NQ-HĐND",
         "title": "Nghị quyết số 83/2026/NQ-HĐND Ban hành Quy định mức chi tiếp khách nước ngoài, chi tổ chức hội nghị, hội thảo quốc tế và mức chi tiếp khách trong nước đối với các cơ quan, đơn vị thuộc phạm vi quản lý của tỉnh Thái Nguyên",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Chi văn hóa, văn nghệ và tặng phẩm\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI VÀO LÀM VIỆC DO TỈNH THÁI NGUYÊN CHI TOÀN BỘ CHI PHÍ TRONG NƯỚC\"}}",
-        "text": "Đối với đoàn khách hạng B\nTrưởng đoàn khách: 900.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 900.000 đồng/người. Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 550.000 đồng/người."
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chi đón, tiễn khách tại sân bay\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI VÀO LÀM VIỆC DO TỈNH THÁI NGUYÊN CHI TOÀN BỘ CHI PHÍ TRONG NƯỚC\"}}",
+        "text": "Chi tặng hoa cho các đối tượng: Trưởng đoàn và Phu nhân (Phu quân) của đoàn khách hạng đặc biệt; trưởng đoàn khách hạng A, hạng B. Mức chi tặng hoa: 500.000 đồng/người."
+      },
+      {
+        "rank": 6,
+        "score": 38.2574,
+        "chunk_id": "184643_000016_5f93a9ff4e47",
+        "doc_id": "184643",
+        "so_ky_hieu": "37/2025/NQ-HĐND",
+        "title": "Nghị quyết số 37/2025/NQ-HĐND Ban hành quy định mức chi tiếp khách nước ngoài, chi tổ chức hội nghị, hội thảo quốc tế và mức chi tiếp khách trong nước đối với các cơ quan, đơn vị thuộc phạm vi quản lý của tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chi đón, tiễn khách tại sân bay\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI VÀO LÀM VIỆC DO TỈNH THÁI NGUYÊN ĐÀI THỌ TOÀN BỘ CHI PHÍ ĂN, Ở, ĐI LẠI TRONG NƯỚC\"}}",
+        "text": "Chi tặng hoa cho các đối tượng: Trưởng đoàn và Phu nhân (Phu quân) đối với hạng khách đặc biệt; tặng hoa trưởng đoàn khách hạng A, hạng B. Mức chi tặng hoa: 500.000 đồng/người."
       },
       {
         "rank": 7,
-        "score": 0.5594,
-        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000039_1f56ece4f3bd",
-        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
-        "so_ky_hieu": "52/2026/NQ-HĐND",
-        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "score": 38.1251,
+        "chunk_id": "185438_000010_fa3409fd0769",
+        "doc_id": "185438",
+        "so_ky_hieu": "115/2025/NQ-HĐND",
+        "title": "Nghị quyết số 115/2025/NQ-HĐND Quy định mức chi tiếp khách nước ngoài, mức chi tổ chức hội nghị quốc tế và mức chi tiếp khách trong nước tại tỉnh Bắc Ninh",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
-        "text": "Mức chi tặng phẩm: Tặng phẩm là sản phẩm do Việt Nam sản xuất và thể hiện bản sắc văn hoá dân tộc, mức mua quà tặng cụ thể như sau:\nĐối với đoàn khách hạng đặc biệt: Thủ trưởng cơ quan, đơn vị được giao nhiệm vụ đón tiếp phê duyệt trong chương trình, đề án đón đoàn;\nĐối với đoàn khách hạng A:\n- Trưởng đoàn khách: 2.000.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 2.000.000 đồng/người;\n- Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi tối đa 800.000 đồng/người.\nĐối với đoàn khách hạng B:\n- Trưởng đoàn khách: 1.500.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 1.500.000 đồng/người;\n- Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi tối đa 600.000 đồng/người;\nĐối với đoàn khách hạng C và khách mời quốc tế khác Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên của đoàn khách trong kế hoạch, đề án đón đoàn, mức chi …"
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Mức chi đón tiếp khách nước ngoài vào làm việc tại tỉnh\"}}",
+        "text": "Chi tặng phẩm\nTặng phẩm là sản phẩm do Việt Nam sản xuất và thể hiện bản sắc văn hóa dân tộc, mức mua quà tặng cụ thể như sau:\nĐối với đoàn khách hạng đặc biệt: Thủ trưởng cơ quan, đơn vị được giao nhiệm vụ đón tiếp phê duyệt trong chương trình, đề án đón đoàn;\nĐối với đoàn khách hạng A:\nTrưởng đoàn khách: 1.300.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 1.300.000 đồng/người.\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn: 500.000 đồng/người.\nĐối với đoàn khách hạng B:\nTrưởng đoàn khách: 900.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 900.000 đồng/người.\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn: 500.000 đồng/người."
       },
       {
         "rank": 8,
-        "score": 0.5568,
-        "chunk_id": "f8a04a30-8415-11f1-8cec-b35cf9eab371_000079_bc11c798999a",
-        "doc_id": "f8a04a30-8415-11f1-8cec-b35cf9eab371",
-        "so_ky_hieu": "20/2026/NQ-HĐND",
-        "title": "Nghị quyết số 20/2026/NQ-HĐND Quy định mức chi tiếp khách nước ngoài vào làm việc, chi tổ chức hội nghị quốc tế và chế độ chi tiếp khách trong nước áp dụng trên địa bàn tỉnh Quảng Ngãi",
+        "score": 37.7856,
+        "chunk_id": "6e5962b0-9240-11f1-ba04-e5b381b1a1e0_000010_75fe7a51120a",
+        "doc_id": "6e5962b0-9240-11f1-ba04-e5b381b1a1e0",
+        "so_ky_hieu": "13/2026/NQ-HĐND",
+        "title": "Nghị quyết số 13/2026/NQ-HĐND Quy định mức chi tiếp khách nước ngoài, mức chi tổ chức hội nghị quốc tế và mức chi tiếp khách trong nước tại tỉnh Bắc Ninh",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Chi văn hoá, văn nghệ và tặng phẩm\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI VÀO LÀM VIỆC TẠI TỈNH QUẢNG NGÃI DO TỈNH QUẢNG NGÃI CHI TOÀN BỘ CHI PHÍ TRONG NƯỚC\"}}",
-        "text": "Đối với đoàn khách hạng B\nTrưởng đoàn khách 1.800.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân) 1.800.000 đồng/người.\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người;"
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Mức chi đón tiếp khách nước ngoài vào làm việc tại tỉnh\"}}",
+        "text": "Chi tặng phẩm\nTặng phẩm là sản phẩm do Việt Nam sản xuất và thể hiện bản sắc văn hóa dân tộc, mức mua quà tặng cụ thể như sau:\nĐối với đoàn khách hạng đặc biệt: Thủ trưởng cơ quan, đơn vị được giao nhiệm vụ đón tiếp phê duyệt trong chương trình, đề án đón đoàn;\nĐối với đoàn khách hạng A:\nTrưởng đoàn khách: 2.600.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 2.600.000 đồng/người.\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn: 1.000.000 đồng/người.\nĐối với đoàn khách hạng B:\nTrưởng đoàn khách: 1.800.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 1.800.000 đồng/người.\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn: 1.000.000 đồng/người.\nĐối với đoàn khách hạng C và khách mời quốc tế khác:\nTrường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên của đoàn khách trong kế hoạch, đề án đón đoàn: 1.000.000 đồng/người."
       },
       {
         "rank": 9,
-        "score": 0.5549,
-        "chunk_id": "187159_000060_74914ea9253f",
-        "doc_id": "187159",
-        "so_ky_hieu": "02/2026/NQ-HĐND",
-        "title": "Nghị quyết số 02/2026/NQ-HĐND Quy định mức chi tiếp khách nước ngoài vào làm việc, chi tổ chức hội nghị, hội thảo quốc tế và chi tiếp khách trong nước thuộc phạm vi quản lý của tỉnh Cà Mau",
+        "score": 37.6595,
+        "chunk_id": "bb0278d0-8026-11f1-bdab-7920d5e56e2d_000039_a3aa62f5dd2c",
+        "doc_id": "bb0278d0-8026-11f1-bdab-7920d5e56e2d",
+        "so_ky_hieu": "09/2026/NQ-HĐND",
+        "title": "Nghị quyết số 09/2026/NQ-HĐND Quy định mức chi tiếp khách nước ngoài, chi tổ chức hội nghị, hội thảo quốc tế và chi tiếp khách trong nước đối với các cơ quan, đơn vị thuộc phạm vi quản lý của tỉnh Cao Bằng",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Chi văn hóa, văn nghệ và tặng phẩm\"}, \"tiêu_đề\": \"CHI TIẾP KHÁCH NƯỚC NGOÀI VÀO LÀM VIỆC TẠI ĐỊA PHƯƠNG DO ĐỊA PHƯƠNG CHI TOÀN BỘ CHI PHÍ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"CHI TIẾP KHÁCH NƯỚC NGOÀI VÀO LÀM VIỆC TẠI ĐỊA PHƯƠNG DO ĐỊA PHƯƠNG CHI TOÀN BỘ CHI PHÍ, CHI TIẾP KHÁCH NƯỚC NGOÀI VÀO LÀM VIỆC TẠI ĐỊA PHƯƠNG DO ĐỊA PHƯƠNG CHI MỘT PHẦN CHI PHÍ TRONG NƯỚC, CHI TIẾP KHÁCH TRONG NƯỚC\"}}",
-        "text": "Đối với đoàn khách hạng B: Trưởng đoàn khách: 900.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 900.000 đồng/người. Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 500.000 đồng/người."
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 8\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chi tiếp khách nước ngoài làm việc với tỉnh Cao Bằng do cơ quan, đơn vị được giao nhiệm vụ đón tiếp chi toàn bộ chi phí\"}}",
+        "text": "Chi tặng phẩm: Tặng phẩm là sản phẩm do Việt Nam sản xuất và thể hiện bản sắc văn hóa dân tộc, mức mua quà tặng cụ thể như sau:\nĐối với đoàn khách hạng đặc biệt: Thủ trưởng cơ quan được giao nhiệm vụ đón tiếp phê duyệt trong chương trình, đề án đón đoàn.\nĐối với đoàn khách hạng A: Trưởng đoàn khách: 2.600.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 2.600.000 đồng/người. Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người.\nĐối với đoàn khách hạng B: Trưởng đoàn khách: 1.800.000 đồng/người. Trường hợp có Phu nhân (Phu quân) của Trưởng đoàn đi cùng đoàn, mức chi tặng phẩm đối với Phu nhân (Phu quân): 1.800.000 đồng/người. Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên chính thức và quan chức tùy tùng trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người.\nĐối với đoàn khách hạng C và khách mời quốc tế khác: Trường hợp đặc biệt theo yêu cầu đối ngoại hoặc theo thông lệ ngoại giao giữa hai nước, thủ trưởng cơ quan đón tiếp đoàn xem xét, quyết định việc tặng phẩm tặng thành viên của đoàn khách trong kế hoạch, đề án đón đoàn, mức chi: 1.000.000 đồng/người."
       },
       {
         "rank": 10,
-        "score": 0.5539,
-        "chunk_id": "83f775e0-a2b1-11f1-9beb-0bb1af191aa5_000078_7baff79b2602",
-        "doc_id": "83f775e0-a2b1-11f1-9beb-0bb1af191aa5",
-        "so_ky_hieu": "38/2026/NQ-CP",
-        "title": "Nghị quyết số 38/2026/NQ-CP Quy định chế độ, mức đài thọ của Chính phủ Việt Nam cho đại biểu tham dự các hội nghị trong Năm APEC 2027",
+        "score": 37.5696,
+        "chunk_id": "184528_000004_ea6b811e1707",
+        "doc_id": "184528",
+        "so_ky_hieu": "48/2025/NQ-HĐND",
+        "title": "Nghị quyết số 48/2025/NQ-HĐND Quy định mức chi tiếp khách nước ngoài, tổ chức hội nghị, hội thảo quốc tế tại Việt Nam và mức cho tiếp khách trong nước đối với các cơ quan, đơn vị thuộc phạm vi quản lý tỉnh Phú Thọ",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chế độ tặng phẩm, quà lưu niệm\"}, \"tiêu_đề\": \"CHẾ ĐỘ ĐÀI THỌ CỦA CHÍNH PHỦ VIỆT NAM CHO ĐẠI BIỂU CÁC NỀN KINH TẾ THAM DỰ TUẦN LỄ CẤP CAO APEC 2027\"}}",
-        "text": "Trưởng đoàn; phu nhân/phu quân Trưởng đoàn và khách mời cấp Nguyên thủ: mức chi tối đa là 10.000.000 đồng/tặng phẩm."
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi tiếp khách nước ngoài vào làm việc tại tỉnh Phú Thọ do tỉnh chi toàn bộ chi phí trong nước\"}}",
+        "text": "Chi tặng hoa cho các đối tượng sau: Trưởng đoàn và phu nhân (phu quân) đối với khách hạng đặc biệt, Trưởng đoàn khách hạng A, hạng B. Mức chi tặng hoa: 500.000 đồng/1 người."
       }
-    ]
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-06-08.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Gia Lai, mức chi tặng phẩm cho trưởng đoàn khách hạng B là bao nhiêu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
-    "step": 5,
+    "step": 2,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 2849,
-    "reasoning": "Tìm thấy 2 văn bản có liên quan đến mức chi tặng phẩm cho trưởng đoàn khách hạng B tại tỉnh Gia Lai: Nghị quyết số 09/2026/NQ-HĐND (Cao Bằng) và Nghị quyết số 67/2026/NQ-HĐND (Gia Lai). Cả hai đều quy định mức 1.800.000 đồng/người cho Trưởng đoàn khách hạng B. Văn bản tại tỉnh Gia Lai cụ thể là Nghị quyết số 67/2026/NQ-HĐND."
+    "llm_ms": 19789,
+    "reasoning": "Tìm thấy câu trả lời trong chunk_id c16e2f80-646e-11f1-a20e-efdcc106646a_000063_b02baca70c47 (Nghị quyết 67/2026/NQ-HĐND). Theo đó, đối với Trưởng đoàn khách hạng B tại tỉnh Gia Lai, mức chi tặng phẩm là 1.800.000 đồng/người."
   }
 ]

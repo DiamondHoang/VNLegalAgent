@@ -3,11 +3,11 @@
     "step": 1,
     "action": "sql_query",
     "reasoning": "Tìm văn bản có số hiệu '219/2025/NĐ-CP' trong bảng documents.",
-    "llm_ms": 1059,
-    "tool_ms": 16,
+    "llm_ms": 1699,
+    "tool_ms": 40,
     "error": null,
     "args": {
-      "sql": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '219/2025/NĐ-CP' LIMIT 1",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%219/2025/NĐ-CP%' LIMIT 1;",
       "query": null,
       "doc_ids": null
     },
@@ -16,18 +16,9 @@
         "id": "180273",
         "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
         "so_ky_hieu": "219/2025/NĐ-CP",
-        "ngay_ban_hanh": "2025-08-07",
-        "loai_van_ban": "Nghị định",
         "ngay_co_hieu_luc": "2025-08-07",
         "ngay_het_hieu_luc": null,
-        "nganh": "Nội vụ",
-        "linh_vuc": "Việc làm",
-        "co_quan_ban_hanh": "Chính phủ",
-        "chuc_danh": "Phó Thủ tướng Chính phủ",
-        "nguoi_ky": "Nguyễn Hòa Bình",
-        "pham_vi": "Trung ương",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "has_relationship": true
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
       }
     ],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-08-07.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam, Khoản 2, Điều 4 quy định cụ thể nội dung gì về “Thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động”?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
@@ -35,9 +26,9 @@
   {
     "step": 2,
     "action": "get_relationships",
-    "reasoning": "Cần kiểm tra xem Nghị định 219/2025 có bị sửa đổi, thay thế hay bãi bỏ trước ngày 2025-08-07",
-    "llm_ms": 1004,
-    "tool_ms": 16,
+    "reasoning": "Cần kiểm tra xem Nghị định 219/2025 có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2025-08-07 (ngày có hiệu lực) theo các văn bản liên quan.",
+    "llm_ms": 57391,
+    "tool_ms": 149,
     "error": null,
     "args": {
       "sql": null,
@@ -61,13 +52,13 @@
   {
     "step": 3,
     "action": "semantic_search",
-    "reasoning": "Tìm nội dung Khoản 2 Điều 4 trong văn bản đã xác định",
-    "llm_ms": 744,
-    "tool_ms": 291,
+    "reasoning": "Cần tìm nội dung cụ thể trong văn bản 180273 về quyền hạn tại Khoản 2 Điều 4",
+    "llm_ms": 3652,
+    "tool_ms": 702,
     "error": null,
     "args": {
       "sql": null,
-      "query": "Thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động",
+      "query": "Thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động Điều 4 Khoản 2",
       "doc_ids": [
         "180273"
       ]
@@ -75,19 +66,7 @@
     "observation": [
       {
         "rank": 1,
-        "score": 0.814,
-        "chunk_id": "180273_000026_79fa4accd03c",
-        "doc_id": "180273",
-        "so_ky_hieu": "219/2025/NĐ-CP",
-        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
-        "text": "Ủy ban nhân dân cấp tỉnh có thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động đối với người lao động nước ngoài làm việc cho người sử dụng lao động có trụ sở, chi nhánh, văn phòng đại diện hoặc địa điểm kinh doanh tại địa phương nơi người lao động nước ngoài dự kiến làm việc.\nTrường hợp người lao động nước ngoài làm việc cho một người sử dụng lao động tại nhiều tỉnh, thành phố trực thuộc trung ương, Ủy ban nhân dân cấp tỉnh nơi người sử dụng lao động có trụ sở chính có thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động."
-      },
-      {
-        "rank": 2,
-        "score": 0.8021,
+        "score": 0.8629,
         "chunk_id": "180273_000027_25c391ac7c79",
         "doc_id": "180273",
         "so_ky_hieu": "219/2025/NĐ-CP",
@@ -98,20 +77,56 @@
         "text": "Ủy ban nhân dân cấp tỉnh quyết định việc phân cấp cho cơ quan có thẩm quyền thực hiện việc cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động theo quy định của pháp luật."
       },
       {
-        "rank": 3,
-        "score": 0.7429,
-        "chunk_id": "180273_000074_0476e22dd3ae",
+        "rank": 2,
+        "score": 0.8477,
+        "chunk_id": "180273_000026_79fa4accd03c",
         "doc_id": "180273",
         "so_ky_hieu": "219/2025/NĐ-CP",
         "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hồ sơ đề nghị cấp lại giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP LẠI GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI VÀ GIA HẠN GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
-        "text": "Giấy xác nhận không thuộc diện cấp giấy phép lao động còn thời hạn, trừ trường hợp bị mất theo quy định tại khoản 1 Điều 11 Nghị định này."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Ủy ban nhân dân cấp tỉnh có thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động đối với người lao động nước ngoài làm việc cho người sử dụng lao động có trụ sở, chi nhánh, văn phòng đại diện hoặc địa điểm kinh doanh tại địa phương nơi người lao động nước ngoài dự kiến làm việc.\nTrường hợp người lao động nước ngoài làm việc cho một người sử dụng lao động tại nhiều tỉnh, thành phố trực thuộc trung ương, Ủy ban nhân dân cấp tỉnh nơi người sử dụng lao động có trụ sở chính có thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động."
+      },
+      {
+        "rank": 3,
+        "score": 0.8028,
+        "chunk_id": "180273_000184_483158b52385",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Trường hợp bị thu hồi giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"THU HỒI GIẤY PHÉP LAO ĐỘNG HOẶC GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
+        "text": "Người sử dụng lao động hoặc người lao động nước ngoài không thực hiện đúng quy định về cấp, cấp lại, gia hạn giấy xác nhận không thuộc diện cấp giấy phép lao động quy định tại Nghị định này."
       },
       {
         "rank": 4,
-        "score": 0.7401,
+        "score": 0.7984,
+        "chunk_id": "180273_000191_b79cc8b5bab9",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 34\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Quy định chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động đã được cấp theo quy định tại Nghị định số 152/2020/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 70/2023/NĐ-CP thuộc trường hợp phải thu hồi theo quy định tại Điều 30 và Điều 32 Nghị định này do cơ quan có thẩm quyền cấp giấy phép lao động hoặc giấy xác nhận không thuộc diện cấp giấy phép lao động nơi người sử dụng lao động có trụ sở chính thu hồi."
+      },
+      {
+        "rank": 5,
+        "score": 0.7934,
+        "chunk_id": "180273_000157_cef77ff1745f",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Hồ sơ đề nghị cấp lại giấy phép lao động\"}, \"tiêu_đề\": \"CẤP LẠI GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Giấy phép lao động còn thời hạn, trừ trường hợp bị mất theo quy định tại khoản 1 Điều 23 Nghị định này."
+      },
+      {
+        "rank": 6,
+        "score": 0.7891,
         "chunk_id": "180273_000141_79e652cb3113",
         "doc_id": "180273",
         "so_ky_hieu": "219/2025/NĐ-CP",
@@ -122,8 +137,169 @@
         "text": "Thời hạn đã được xác định trong giấy phép kinh doanh, thành lập, hoạt động của cơ quan, tổ chức, doanh nghiệp;"
       },
       {
+        "rank": 7,
+        "score": 0.7883,
+        "chunk_id": "180273_000187_9db29ed32349",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 33\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự thu hồi giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"THU HỒI GIẤY PHÉP LAO ĐỘNG HOẶC GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
+        "text": "Đối với trường hợp quy định tại khoản 4 và 5 Điều 32 Nghị định này, cơ quan có thẩm quyền đã cấp giấy xác nhận không thuộc diện cấp giấy phép lao động ra quyết định thu hồi giấy xác nhận, gửi thông báo cho người sử dụng lao động nộp lại giấy xác nhận và Cục Quản lý xuất nhập cảnh (Bộ Công an) để biết, phối hợp quản lý."
+      },
+      {
+        "rank": 8,
+        "score": 0.7873,
+        "chunk_id": "180273_000189_f157a61ef3a3",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 34\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy định chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Trường hợp người sử dụng lao động đã nộp hồ sơ đề nghị cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động trước ngày Nghị định này có hiệu lực tiếp tục được xem xét, giải quyết theo quy định tại Nghị định số 152/2020/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 70/2023/NĐ-CP."
+      },
+      {
+        "rank": 9,
+        "score": 0.786,
+        "chunk_id": "180273_000180_f9320ccf8775",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 31\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự thu hồi giấy phép lao động\"}, \"tiêu_đề\": \"THU HỒI GIẤY PHÉP LAO ĐỘNG HOẶC GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
+        "text": "Đối với trường hợp quy định tại khoản 2 và 3 Điều 30 Nghị định này, cơ quan có thẩm quyền đã cấp giấy phép lao động ra quyết định thu hồi giấy phép lao động, gửi thông báo cho người sử dụng lao động đề nghị nộp lại giấy phép lao động và Cục Quản lý xuất nhập cảnh (Bộ Công an) để biết, phối hợp quản lý."
+      },
+      {
+        "rank": 10,
+        "score": 0.781,
+        "chunk_id": "180273_000136_595715268cef",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thời hạn của giấy phép lao động, giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Thời hạn của hợp đồng lao động dự kiến sẽ ký kết;"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung cụ thể cho Khoản 2 Điều 4 về thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động.",
+    "llm_ms": 28160,
+    "tool_ms": 639,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động Khoản 2 Điều 4",
+      "doc_ids": [
+        "180273"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.8587,
+        "chunk_id": "180273_000027_25c391ac7c79",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Ủy ban nhân dân cấp tỉnh quyết định việc phân cấp cho cơ quan có thẩm quyền thực hiện việc cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động theo quy định của pháp luật."
+      },
+      {
+        "rank": 2,
+        "score": 0.8425,
+        "chunk_id": "180273_000026_79fa4accd03c",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Ủy ban nhân dân cấp tỉnh có thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động đối với người lao động nước ngoài làm việc cho người sử dụng lao động có trụ sở, chi nhánh, văn phòng đại diện hoặc địa điểm kinh doanh tại địa phương nơi người lao động nước ngoài dự kiến làm việc.\nTrường hợp người lao động nước ngoài làm việc cho một người sử dụng lao động tại nhiều tỉnh, thành phố trực thuộc trung ương, Ủy ban nhân dân cấp tỉnh nơi người sử dụng lao động có trụ sở chính có thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động."
+      },
+      {
+        "rank": 3,
+        "score": 0.7948,
+        "chunk_id": "180273_000184_483158b52385",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Trường hợp bị thu hồi giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"THU HỒI GIẤY PHÉP LAO ĐỘNG HOẶC GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
+        "text": "Người sử dụng lao động hoặc người lao động nước ngoài không thực hiện đúng quy định về cấp, cấp lại, gia hạn giấy xác nhận không thuộc diện cấp giấy phép lao động quy định tại Nghị định này."
+      },
+      {
+        "rank": 4,
+        "score": 0.7924,
+        "chunk_id": "180273_000191_b79cc8b5bab9",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 34\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Quy định chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động đã được cấp theo quy định tại Nghị định số 152/2020/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 70/2023/NĐ-CP thuộc trường hợp phải thu hồi theo quy định tại Điều 30 và Điều 32 Nghị định này do cơ quan có thẩm quyền cấp giấy phép lao động hoặc giấy xác nhận không thuộc diện cấp giấy phép lao động nơi người sử dụng lao động có trụ sở chính thu hồi."
+      },
+      {
         "rank": 5,
-        "score": 0.7356,
+        "score": 0.7851,
+        "chunk_id": "180273_000189_f157a61ef3a3",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 34\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy định chuyển tiếp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Trường hợp người sử dụng lao động đã nộp hồ sơ đề nghị cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động trước ngày Nghị định này có hiệu lực tiếp tục được xem xét, giải quyết theo quy định tại Nghị định số 152/2020/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 70/2023/NĐ-CP."
+      },
+      {
+        "rank": 6,
+        "score": 0.785,
+        "chunk_id": "180273_000157_cef77ff1745f",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Hồ sơ đề nghị cấp lại giấy phép lao động\"}, \"tiêu_đề\": \"CẤP LẠI GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Giấy phép lao động còn thời hạn, trừ trường hợp bị mất theo quy định tại khoản 1 Điều 23 Nghị định này."
+      },
+      {
+        "rank": 7,
+        "score": 0.7805,
+        "chunk_id": "180273_000187_9db29ed32349",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 33\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự thu hồi giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"THU HỒI GIẤY PHÉP LAO ĐỘNG HOẶC GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
+        "text": "Đối với trường hợp quy định tại khoản 4 và 5 Điều 32 Nghị định này, cơ quan có thẩm quyền đã cấp giấy xác nhận không thuộc diện cấp giấy phép lao động ra quyết định thu hồi giấy xác nhận, gửi thông báo cho người sử dụng lao động nộp lại giấy xác nhận và Cục Quản lý xuất nhập cảnh (Bộ Công an) để biết, phối hợp quản lý."
+      },
+      {
+        "rank": 8,
+        "score": 0.7798,
+        "chunk_id": "180273_000141_79e652cb3113",
+        "doc_id": "180273",
+        "so_ky_hieu": "219/2025/NĐ-CP",
+        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Thời hạn của giấy phép lao động, giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
+        "text": "Thời hạn đã được xác định trong giấy phép kinh doanh, thành lập, hoạt động của cơ quan, tổ chức, doanh nghiệp;"
+      },
+      {
+        "rank": 9,
+        "score": 0.7777,
         "chunk_id": "180273_000059_9b6a1ba119f1",
         "doc_id": "180273",
         "so_ky_hieu": "219/2025/NĐ-CP",
@@ -134,73 +310,25 @@
         "text": "Hộ chiếu còn thời hạn."
       },
       {
-        "rank": 6,
-        "score": 0.7338,
-        "chunk_id": "180273_000061_19ad2a8dc8a5",
-        "doc_id": "180273",
-        "so_ky_hieu": "219/2025/NĐ-CP",
-        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ đề nghị cấp giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI VÀ GIA HẠN GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
-        "text": "Văn bản của cơ quan có thẩm quyền cấp theo quy định của pháp luật đối với trường hợp quy định tại khoản 3 Điều 154 Bộ luật Lao động hoặc một trong các trường hợp quy định tại các khoản 9, 14 và 15 Điều 7 Nghị định này;"
-      },
-      {
-        "rank": 7,
-        "score": 0.7334,
-        "chunk_id": "180273_000072_403589d9e698",
-        "doc_id": "180273",
-        "so_ky_hieu": "219/2025/NĐ-CP",
-        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ đề nghị cấp lại giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP LẠI GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI VÀ GIA HẠN GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
-        "text": "Văn bản đề nghị cấp lại giấy xác nhận không thuộc diện cấp giấy phép lao động của người sử dụng lao động theo Mẫu số 01 Phụ lục ban hành kèm theo Nghị định này."
-      },
-      {
-        "rank": 8,
-        "score": 0.7329,
-        "chunk_id": "180273_000075_758acf42e527",
-        "doc_id": "180273",
-        "so_ky_hieu": "219/2025/NĐ-CP",
-        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trình tự cấp lại giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP LẠI GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI VÀ GIA HẠN GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
-        "text": "Người sử dụng lao động nộp hồ sơ đề nghị cấp lại giấy xác nhận không thuộc diện cấp giấy phép lao động trực tiếp hoặc thông qua dịch vụ bưu chính công ích hoặc qua thuê dịch vụ của doanh nghiệp, cá nhân hoặc qua ủy quyền đến Trung tâm Phục vụ hành chính công tại địa phương nơi người lao động nước ngoài đang làm việc."
-      },
-      {
-        "rank": 9,
-        "score": 0.7315,
-        "chunk_id": "180273_000076_a9e6be2abde7",
-        "doc_id": "180273",
-        "so_ky_hieu": "219/2025/NĐ-CP",
-        "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự cấp lại giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP LẠI GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI VÀ GIA HẠN GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
-        "text": "Trung tâm Phục vụ hành chính công tại địa phương chuyển hồ sơ theo quy định của pháp luật về thực hiện thủ tục hành chính theo cơ chế một cửa, một cửa liên thông tại bộ phận một cửa và Cổng Dịch vụ công quốc gia đến cơ quan có thẩm quyền cấp lại giấy xác nhận không thuộc diện cấp giấy phép lao động."
-      },
-      {
         "rank": 10,
-        "score": 0.7305,
-        "chunk_id": "180273_000146_292bfc7f02dd",
+        "score": 0.7765,
+        "chunk_id": "180273_000073_85bc72ecc061",
         "doc_id": "180273",
         "so_ky_hieu": "219/2025/NĐ-CP",
         "title": "Nghị định số 219/2025/NĐ-CP Quy định về người lao động nước ngoài làm việc tại Việt Nam",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thời hạn của giấy phép lao động, giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI\"}}",
-        "text": "Thời hạn của giấy xác nhận không thuộc diện cấp giấy phép lao động đối với trường hợp quy định tại khoản 14, 15 Điều 7 Nghị định này là thời hạn do các bộ, cơ quan ngang bộ hoặc Ủy ban nhân dân cấp tỉnh xác nhận, nhưng tối đa không quá 02 năm."
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ đề nghị cấp lại giấy xác nhận không thuộc diện cấp giấy phép lao động\"}, \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP LẠI GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC CẤP, CẤP LẠI VÀ GIA HẠN GIẤY XÁC NHẬN KHÔNG THUỘC DIỆN CẤP GIẤY PHÉP LAO ĐỘNG\"}}",
+        "text": "Giấy tờ chứng minh việc thay đổi nội dung theo quy định tại khoản 2 Điều 11 Nghị định này."
       }
     ]
   },
   {
-    "step": 4,
+    "step": 5,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 2053,
-    "reasoning": "Đã tìm thấy nội dung Khoản 2 Điều 4 về thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động tại Nghị định 219/2025/NĐ-CP. Cần tổng hợp câu trả lời chính xác từ các đoạn chunk đã đọc."
+    "llm_ms": 59162,
+    "reasoning": "Đã tìm thấy nội dung Khoản 2 Điều 4: Ủy ban nhân dân cấp tỉnh có thẩm quyền cấp, cấp lại, gia hạn, thu hồi giấy phép lao động và giấy xác nhận không thuộc diện cấp giấy phép lao động đối với người lao động nước ngoài làm việc cho người sử dụng lao động có trụ sở tại địa phương đó. Trường hợp người lao động nước ngoài làm việc tại nhiều tỉnh, Ủy ban nhân dân cấp tỉnh nơi người sử dụng lao động có trụ sở chính có thẩm quyền."
   }
 ]

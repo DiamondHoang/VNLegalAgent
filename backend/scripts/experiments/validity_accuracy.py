@@ -7,7 +7,7 @@ Kết quả: results/grading/validity/<hệ thống>.jsonl + results/grading/val
 Nguồn trạng thái của từng hệ thống (cho văn bản gốc `root_doc_id` của câu):
   e2e (hệ thống chính)      `validity_result` do Temporal Validity Engine tính
   Agentic RAG (±đồ thị)     `validity_claimed` (doc_id, status) do agent nêu ở bước final
-  BM25/Naive/Hybrid RAG     `validity_claimed` (từ run_2 trở đi; run_1 cũ không có trường này nên bị bỏ qua, n/a)
+  BM25/Naive/Hybrid RAG     `validity_claimed` (`validity_claimed` do prompt baseline yêu cầu nêu)
 Chỉ số:
   Accuracy (cả 240 câu)  câu không nêu trạng thái, failed hoặc error tính là SAI (mẫu số = số câu)
   Accuracy (câu có nêu)  chỉ tính các câu hệ thống có nêu trạng thái cho văn bản gốc

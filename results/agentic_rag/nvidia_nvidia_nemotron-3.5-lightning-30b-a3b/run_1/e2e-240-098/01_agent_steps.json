@@ -1,20 +1,212 @@
 [
   {
     "step": 1,
-    "action": "semantic_search",
+    "action": "sql_query",
     "reasoning": "Tìm các văn bản quy định về quy trình giải ngân vốn đầu tư cho dự án đầu tư lớn tại Hà Nội",
-    "llm_ms": 1013,
-    "tool_ms": 300,
+    "llm_ms": 66462,
+    "tool_ms": 41,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%giải ngân%' OR d.title ILIKE '%xuất vốn%' OR d.title ILIKE '%vốn đầu tư%' OR d.content_text ILIKE '%giải ngân%' OR d.content_text ILIKE '%xuất vốn%') AND (d.title ILIKE '%Hà Nội%' OR d.title ILIKE '%Hanoi%') AND d.tinh_trang_hieu_luc != 'DA_BI_BAI_BO' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Hà Nội, dự án đầu tư có quy mô vốn trên 6.000 tỷ đồng, từ 30.000 tỷ đồng và từ 50.000 tỷ đồng phải giải ngân tổng vốn đầu tư trong thời hạn bao lâu kể từ ngày bàn giao đất?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm nội dung về giải ngân và vốn đầu tư tại Hà Nội.",
+    "llm_ms": 29248,
+    "tool_ms": 460,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (c.content_text ILIKE '%giải ngân%' OR c.content_text ILIKE '%xuất vốn%' OR c.content_text ILIKE '%vốn đầu tư%') AND (d.title ILIKE '%Hà Nội%' OR d.title ILIKE '%Hanoi%') AND d.tinh_trang_hieu_luc != 'DA_BI_BAI_BO' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "fe0cff80-8c90-11f1-b668-d3c0fe5acd80",
+        "title": "Quyết định số 105/2026/QĐ-UBND Ban hành quy định về điều chỉnh, sửa đổi, bổ sung, bãi bỏ một số nội dung của quyết định số 33/2026/QĐ-UBND ngày 25/3/2026 của UBND Thành phố về việc phân cấp thực hiện một số nhiệm vụ trong lĩnh vực đất đai trên địa bàn thành phố hà nội; ban hành trình tự, thủ tục hành chính về đất đai trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "105/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": "2027-02-28",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "fe0cff80-8c90-11f1-b668-d3c0fe5acd80",
+        "title": "Quyết định số 105/2026/QĐ-UBND Ban hành quy định về điều chỉnh, sửa đổi, bổ sung, bãi bỏ một số nội dung của quyết định số 33/2026/QĐ-UBND ngày 25/3/2026 của UBND Thành phố về việc phân cấp thực hiện một số nhiệm vụ trong lĩnh vực đất đai trên địa bàn thành phố hà nội; ban hành trình tự, thủ tục hành chính về đất đai trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "105/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": "2027-02-28",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "fe0cff80-8c90-11f1-b668-d3c0fe5acd80",
+        "title": "Quyết định số 105/2026/QĐ-UBND Ban hành quy định về điều chỉnh, sửa đổi, bổ sung, bãi bỏ một số nội dung của quyết định số 33/2026/QĐ-UBND ngày 25/3/2026 của UBND Thành phố về việc phân cấp thực hiện một số nhiệm vụ trong lĩnh vực đất đai trên địa bàn thành phố hà nội; ban hành trình tự, thủ tục hành chính về đất đai trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "105/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": "2027-02-28",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "fe0cff80-8c90-11f1-b668-d3c0fe5acd80",
+        "title": "Quyết định số 105/2026/QĐ-UBND Ban hành quy định về điều chỉnh, sửa đổi, bổ sung, bãi bỏ một số nội dung của quyết định số 33/2026/QĐ-UBND ngày 25/3/2026 của UBND Thành phố về việc phân cấp thực hiện một số nhiệm vụ trong lĩnh vực đất đai trên địa bàn thành phố hà nội; ban hành trình tự, thủ tục hành chính về đất đai trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "105/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": "2027-02-28",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "fe0cff80-8c90-11f1-b668-d3c0fe5acd80",
+        "title": "Quyết định số 105/2026/QĐ-UBND Ban hành quy định về điều chỉnh, sửa đổi, bổ sung, bãi bỏ một số nội dung của quyết định số 33/2026/QĐ-UBND ngày 25/3/2026 của UBND Thành phố về việc phân cấp thực hiện một số nhiệm vụ trong lĩnh vực đất đai trên địa bàn thành phố hà nội; ban hành trình tự, thủ tục hành chính về đất đai trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "105/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": "2027-02-28",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "fe0cff80-8c90-11f1-b668-d3c0fe5acd80",
+        "title": "Quyết định số 105/2026/QĐ-UBND Ban hành quy định về điều chỉnh, sửa đổi, bổ sung, bãi bỏ một số nội dung của quyết định số 33/2026/QĐ-UBND ngày 25/3/2026 của UBND Thành phố về việc phân cấp thực hiện một số nhiệm vụ trong lĩnh vực đất đai trên địa bàn thành phố hà nội; ban hành trình tự, thủ tục hành chính về đất đai trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "105/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": "2027-02-28",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "fe0cff80-8c90-11f1-b668-d3c0fe5acd80",
+        "title": "Quyết định số 105/2026/QĐ-UBND Ban hành quy định về điều chỉnh, sửa đổi, bổ sung, bãi bỏ một số nội dung của quyết định số 33/2026/QĐ-UBND ngày 25/3/2026 của UBND Thành phố về việc phân cấp thực hiện một số nhiệm vụ trong lĩnh vực đất đai trên địa bàn thành phố hà nội; ban hành trình tự, thủ tục hành chính về đất đai trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "105/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": "2027-02-28",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "187616",
+        "title": "Quyết định số 35/2026/QĐ-UBND Quy định trình tự, thủ tục triển khai thực hiện Nghị quyết số 53/2025/NQHĐND ngày 26/11/2025 của Hội đồng nhân dân Thành phố quy định về một số chính sách phát triển nông nghiệp thành phố Hà Nội",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-04-09",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "184262",
+        "title": "Quyết định số 74/2025/QĐ-UBND Ban hành quy định về phân cấp một số nội dung thuộc lĩnh vực xây dựng, giao thông trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "74/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-12-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "182505",
+        "title": "Quyết định số 61/2025/QĐ-UBND Về phân cấp và quy định thẩm quyền quản lý nhà nước một số lĩnh vực kinh tế - xã hội trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "61/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-09-26",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần"
+      },
+      {
+        "id": "182505",
+        "title": "Quyết định số 61/2025/QĐ-UBND Về phân cấp và quy định thẩm quyền quản lý nhà nước một số lĩnh vực kinh tế - xã hội trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "61/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-09-26",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần"
+      },
+      {
+        "id": "182299",
+        "title": "Quyết định số 56/2025/QĐ-UBND Về việc quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Xây dựng thành phố Hà Nội",
+        "so_ky_hieu": "56/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-10-02",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "182299",
+        "title": "Quyết định số 56/2025/QĐ-UBND Về việc quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Xây dựng thành phố Hà Nội",
+        "so_ky_hieu": "56/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-10-02",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "181854",
+        "title": "Quyết định số 52/2025/QĐ-UBND Sửa đổi, bổ sung một số điều tại các Quyết định của UBND Thành phố: Quyết định số 31/2020/QĐ-UBND ngày 30 tháng 11 năm 2020 ban hành quy định giao nhiệm vụ, đặt hàng hoặc đấu thầu cung cấp sản phẩm, dịch vụ công sử dụng ngân sách nhà nước từ nguồn kinh phí chi thường xuyên của thành phố Hà Nội; Quyết định số 03/2025/QĐ-UBND ngày 17 tháng 01 năm 2025 quy định việc sử dụng nguồn kinh phí chi thường xuyên của ngân sách thành phố Hà Nội (thực hiện khoản 3 Điều 35 của Luật Thủ đô); Quyết định số 34/2025/QĐ-UBND ngày 07 tháng 5 năm 2025 quy định việc lập, phê duyệt danh mục và bố trí kinh phí sửa chữa công trình tài sản công sử dụng nguồn kinh phí chi thường xuyên của ngân sách thành phố Hà Nội; Quyết định số 08/2024/QĐ-UBND ngày 24 tháng 01 năm 2024 quy định đối tượng khách được mời theo quy định tại Phụ lục 05 ban hành kèm theo Nghị quyết số 06/2023/NQ- HĐND ngày 04 tháng 7 năm 2023 của HĐND thành phố Hà Nội",
+        "so_ky_hieu": "52/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-09-19",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "181854",
+        "title": "Quyết định số 52/2025/QĐ-UBND Sửa đổi, bổ sung một số điều tại các Quyết định của UBND Thành phố: Quyết định số 31/2020/QĐ-UBND ngày 30 tháng 11 năm 2020 ban hành quy định giao nhiệm vụ, đặt hàng hoặc đấu thầu cung cấp sản phẩm, dịch vụ công sử dụng ngân sách nhà nước từ nguồn kinh phí chi thường xuyên của thành phố Hà Nội; Quyết định số 03/2025/QĐ-UBND ngày 17 tháng 01 năm 2025 quy định việc sử dụng nguồn kinh phí chi thường xuyên của ngân sách thành phố Hà Nội (thực hiện khoản 3 Điều 35 của Luật Thủ đô); Quyết định số 34/2025/QĐ-UBND ngày 07 tháng 5 năm 2025 quy định việc lập, phê duyệt danh mục và bố trí kinh phí sửa chữa công trình tài sản công sử dụng nguồn kinh phí chi thường xuyên của ngân sách thành phố Hà Nội; Quyết định số 08/2024/QĐ-UBND ngày 24 tháng 01 năm 2024 quy định đối tượng khách được mời theo quy định tại Phụ lục 05 ban hành kèm theo Nghị quyết số 06/2023/NQ- HĐND ngày 04 tháng 7 năm 2023 của HĐND thành phố Hà Nội",
+        "so_ky_hieu": "52/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-09-19",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "180113",
+        "title": "Quyết định số 46/2025/QĐ-UBND Về việc ban hành điều lệ tổ chức và hoạt động của quỹ phát triển đất thành phố Hà Nội",
+        "so_ky_hieu": "46/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-08-08",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "d27b37f0-8fb1-11f1-bfad-358d03a69afb",
+        "title": "Nghị quyết số 84/2026/NQ-HĐND Quy định cơ chế hỗ trợ bữa ăn bán trú cho học sinh tiểu học trên địa bàn thành phố hà nội từ năm học 2026-2027",
+        "so_ky_hieu": "84/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "d27b37f0-8fb1-11f1-bfad-358d03a69afb",
+        "title": "Nghị quyết số 84/2026/NQ-HĐND Quy định cơ chế hỗ trợ bữa ăn bán trú cho học sinh tiểu học trên địa bàn thành phố hà nội từ năm học 2026-2027",
+        "so_ky_hieu": "84/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "d27b37f0-8fb1-11f1-bfad-358d03a69afb",
+        "title": "Nghị quyết số 84/2026/NQ-HĐND Quy định cơ chế hỗ trợ bữa ăn bán trú cho học sinh tiểu học trên địa bàn thành phố hà nội từ năm học 2026-2027",
+        "so_ky_hieu": "84/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-25",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "88c099c0-a1cc-11f1-9a02-09e7b3c59438",
+        "title": "Quyết định số 112/2026/QĐ-UBND Ban hành Quy định về biện pháp quản lý, khai thác, sử dụng không gian ngầm, không gian tầm thấp; quản lý hạ tầng, công nghệ, phương tiện hoạt động trong không gian ngầm, không gian tầm thấp trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-16",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản liên quan đến quy định về thời gian giải ngân vốn đầu tư cho dự án đầu tư lớn tại Hà Nội",
+    "llm_ms": 10902,
+    "tool_ms": 620,
     "error": null,
     "args": {
       "sql": null,
-      "query": "dự án đầu tư quy mô vốn trên 6.000 tỷ đồng giải ngân tổng vốn đầu tư thời hạn bàn giao đất",
+      "query": "giải ngân vốn đầu tư dự án đầu tư trên 6000 tỷ đồng Hà Nội",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6247,
+        "score": 0.601,
         "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000034_d176b15abe2c",
         "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
         "so_ky_hieu": "46/2026/NQ-HĐND",
@@ -26,7 +218,7 @@
       },
       {
         "rank": 2,
-        "score": 0.6059,
+        "score": 0.5823,
         "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000035_1424aabe5963",
         "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
         "so_ky_hieu": "46/2026/NQ-HĐND",
@@ -38,19 +230,7 @@
       },
       {
         "rank": 3,
-        "score": 0.5976,
-        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000033_a4f817d0f1ab",
-        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
-        "so_ky_hieu": "46/2026/NQ-HĐND",
-        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
-        "text": "Nhà đầu tư chiến lược phải hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 03 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa đối với dự án có quy mô vốn đầu tư dưới 6.000 tỷ đồng; giải ngân tối thiểu 6.000 tỷ đồng trong thời hạn 03 năm đối với dự án có quy mô vốn đầu tư từ 6.000 tỷ đồng trở lên kể từ ngày bàn giao đất, đất có mặt nước trên thực địa và đáp ứng điều kiện giải ngân như sau:"
-      },
-      {
-        "rank": 4,
-        "score": 0.5938,
+        "score": 0.5766,
         "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000037_436569b5e631",
         "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
         "so_ky_hieu": "46/2026/NQ-HĐND",
@@ -61,8 +241,20 @@
         "text": "Dự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên thì phải giải ngân tối thiểu 50.000 tỷ đồng trong thời hạn 10 năm đầu tiên và hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 15 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;\nĐối với các dự án không thuộc trường hợp được bàn giao đất, đất có mặt nước trên thực địa, thời gian giải ngân tính kể từ ngày được cấp Giấy chứng nhận đăng ký đầu tư, Quyết định chấp thuận chủ trương đầu tư đồng thời với chấp thuận nhà đầu tư, Quyết định phê duyệt dự án đồng thời phê duyệt nhà đầu tư hoặc Quyết định phê duyệt thông tin dự án đồng thời phê duyệt nhà đầu tư. Trường hợp nhà đầu tư chiến lược chậm được bàn giao mặt bằng, thời gian chậm bàn giao không tính vào thời hạn giải ngân của nhà đầu tư."
       },
       {
+        "rank": 4,
+        "score": 0.5711,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000033_a4f817d0f1ab",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Nhà đầu tư chiến lược phải hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 03 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa đối với dự án có quy mô vốn đầu tư dưới 6.000 tỷ đồng; giải ngân tối thiểu 6.000 tỷ đồng trong thời hạn 03 năm đối với dự án có quy mô vốn đầu tư từ 6.000 tỷ đồng trở lên kể từ ngày bàn giao đất, đất có mặt nước trên thực địa và đáp ứng điều kiện giải ngân như sau:"
+      },
+      {
         "rank": 5,
-        "score": 0.5908,
+        "score": 0.5689,
         "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000036_aee54e297a06",
         "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
         "so_ky_hieu": "46/2026/NQ-HĐND",
@@ -74,19 +266,55 @@
       },
       {
         "rank": 6,
-        "score": 0.5678,
-        "chunk_id": "179382_000404_831f68b6e945",
-        "doc_id": "179382",
-        "so_ky_hieu": "90/2025/QH15",
-        "title": "Luật Sửa đổi, bổ sung một số điều của Luật Đấu thầu, Luật Đầu tư theo phương thức đối tác công tư, Luật Hải quan, Luật Thuế giá trị gia tăng, Luật Thuế xuất khẩu, thuế nhập khẩu, Luật Đầu tư, Luật Đầu tư công, Luật Quản lý, sử dụng tài sản công số 90/2025/QH15",
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Luật Đầu tư\"}}",
-        "text": "Sửa đổi, bổ sung điểm b như sau:\n“b) Dự án đầu tư (bao gồm dự án đầu tư mới và dự án đầu tư mở rộng) thuộc ngành, nghề đặc biệt ưu đãi đầu tư có quy mô vốn đầu tư từ 30.000 tỷ đồng trở lên, thực hiện giải ngân tối thiểu 10.000 tỷ đồng trong thời hạn 03 năm kể từ ngày được cấp Giấy chứng nhận đăng ký đầu tư hoặc chấp thuận chủ trương đầu tư.”."
+        "score": 0.5554,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000020_3567c6d0d064",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Danh mục lĩnh vực, ngành, nghề ưu tiên thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Đầu tư trong lĩnh vực xử lý ô nhiễm môi trường có quy mô vốn đầu tư từ 12.000 tỷ đồng trở lên."
       },
       {
         "rank": 7,
-        "score": 0.5622,
+        "score": 0.5525,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000016_fd32bb8f73df",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Danh mục lĩnh vực, ngành, nghề ưu tiên thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Đầu tư xây dựng hạ tầng tại khu thương mại tự do, khu kinh tế tự do bao gồm: Đầu tư trung tâm logistics quy mô vốn đầu tư từ 25.000 tỷ đồng trở lên; đầu tư khu công nghệ cao, đô thị, dịch vụ với quy mô vốn đầu tư từ 20.000 tỷ đồng trở lên."
+      },
+      {
+        "rank": 8,
+        "score": 0.5486,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000022_3486ff9ddf34",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 12\"}, \"tiêu_đề\": \"Danh mục lĩnh vực, ngành, nghề ưu tiên thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Đầu tư trong lĩnh vực nông nghiệp ứng dụng công nghệ cao có quy mô vốn đầu tư từ 2.000 tỷ đồng trở lên."
+      },
+      {
+        "rank": 9,
+        "score": 0.5475,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000026_fa63af7dd366",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 16\"}, \"tiêu_đề\": \"Danh mục lĩnh vực, ngành, nghề ưu tiên thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Đầu tư xây dựng, quản trị tổ hợp trung tâm tài chính có quy mô vốn đầu tư từ 30.000 tỷ đồng trở lên."
+      },
+      {
+        "rank": 10,
+        "score": 0.5472,
         "chunk_id": "179382_000403_cfcc2547d2b5",
         "doc_id": "179382",
         "so_ky_hieu": "90/2025/QH15",
@@ -95,52 +323,15 @@
         "chunk_type": "điểm",
         "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Luật Đầu tư\"}}",
         "text": "Bổ sung điểm a1 vào sau điểm a như sau:\n“a1) Dự án đầu tư sản xuất sản phẩm công nghệ số trọng điểm, dự án nghiên cứu và phát triển, thiết kế, sản xuất, đóng gói, kiểm thử chip bán dẫn, dự án xây dựng trung tâm dữ liệu trí tuệ nhân tạo theo pháp luật về công nghiệp công nghệ số đáp ứng quy mô tổng vốn đầu tư từ 6.000 tỷ đồng trở lên, thực hiện giải ngân tối thiểu 6.000 tỷ đồng trong thời hạn 05 năm kể từ ngày được cấp Giấy chứng nhận đăng ký đầu tư hoặc chấp thuận chủ trương đầu tư;”;"
-      },
-      {
-        "rank": 8,
-        "score": 0.5619,
-        "chunk_id": "182643_000014_42f9fffde2dd",
-        "doc_id": "182643",
-        "so_ky_hieu": "107/2025/QĐ-UBND",
-        "title": "Quyết định số 107/2025/QĐ-UBND Quy định điều kiện, tiêu chí, quy mô, tỷ lệ để tách diện tích đất do cơ quan, tổ chức của Nhà nước quản lý trong khu vực đất thực hiện dự án thành dự án độc lập để thực hiện dự án đầu tư trên địa bàn tỉnh Thanh Hóa",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điều",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Thời hạn phải hoàn thành việc thỏa thuận nhận chuyển nhượng, thuê quyền sử dụng đất, nhận góp vốn bằng quyền sử dụng đất để thực hiện dự án đầu tư\"}}",
-        "text": "Thời hạn phải hoàn thành việc thỏa thuận nhận chuyển nhượng, thuê quyền sử dụng đất, nhận góp vốn bằng quyền sử dụng đất để thực hiện dự án đầu tư không quá 36 tháng kể từ ngày cơ quan có thẩm quyền ký ban hành quyết định chấp thuận."
-      },
-      {
-        "rank": 9,
-        "score": 0.561,
-        "chunk_id": "187504_000001_0b3a4ec84bac",
-        "doc_id": "187504",
-        "so_ky_hieu": "05/2026/QĐ-UBND",
-        "title": "Quyết định số 05/2026/QĐ-UBND Phân cấp cho Sở Khoa học và Công nghệ thực hiện một số nhiệm vụ, quyền hạn của UBND tỉnh trong lĩnh vực khoa học và công nghệ, sở hữu trí tuệ trên địa bàn tỉnh Thanh Hoá",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "xuất của dự án đầu tư ;"
-      },
-      {
-        "rank": 10,
-        "score": 0.5606,
-        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000067_466bb22af697",
-        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
-        "so_ky_hieu": "259/2025/QH15",
-        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
-        "text": "Dự án có quy mô vốn đầu tư từ 10.000 tỷ đồng đến dưới 30.000 tỷ đồng thì phải giải ngân vốn đầu tư của dự án trong thời hạn 08 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
       }
-    ],
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Hà Nội, dự án đầu tư có quy mô vốn trên 6.000 tỷ đồng, từ 30.000 tỷ đồng và từ 50.000 tỷ đồng phải giải ngân tổng vốn đầu tư trong thời hạn bao lâu kể từ ngày bàn giao đất?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+    ]
   },
   {
-    "step": 2,
+    "step": 4,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 5646,
-    "reasoning": "Tìm thấy đủ bằng chứng trong Nghị quyết 46/2026/NQ-HĐND. Dự án từ 30.000 đến dưới 50.000 tỷ đồng giải ngân 07 năm; từ 50.000 đến dưới 100.000 tỷ đồng giải ngân 10 năm; dưới 6.000 tỷ đồng giải ngân 05 năm."
+    "llm_ms": 11153,
+    "reasoning": "Tìm thấy Nghị quyết số 46/2026/NQ-HĐND quy định rõ thời gian giải ngân theo quy mô vốn: dưới 6.000 tỷ đồng: 03 năm; từ 6.000 đến dưới 30.000 tỷ đồng: 05 năm; từ 30.000 đến dưới 50.000 tỷ đồng: 07 năm; từ 50.000 đến dưới 100.000 tỷ đồng: 10 năm; trên 100.000 tỷ đồng: tối thiểu 50.000 tỷ đồng trong 10 năm đầu và tối đa 15 năm. Dự án trên 6.000 tỷ đồng phù hợp với các mức này."
   }
 ]

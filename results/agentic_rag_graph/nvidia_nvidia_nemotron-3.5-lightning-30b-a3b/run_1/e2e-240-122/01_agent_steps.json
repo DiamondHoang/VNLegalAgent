@@ -3,11 +3,11 @@
     "step": 1,
     "action": "sql_query",
     "reasoning": "Tìm văn bản có số hiệu '66.3/2025/NQ-CP' trong bảng documents.",
-    "llm_ms": 1048,
-    "tool_ms": 48,
+    "llm_ms": 114875,
+    "tool_ms": 31,
     "error": null,
     "args": {
-      "sql": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%66.3/2025/NQ-CP%' LIMIT 1;",
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%66.3/2025/NQ-CP%' LIMIT 1;",
       "query": null,
       "doc_ids": null
     },
@@ -16,18 +16,9 @@
         "id": "186275",
         "title": "Nghị quyết số 66.3/2025/NQ-CP Tháo gỡ, xử lý vướng mắc để triển khai các dự án trong thời gian Quy hoạch sử dụng đất quốc gia thời kỳ 2021 - 2030, tầm nhìn đến năm 2050 chưa được phê duyệt điều chỉnh",
         "so_ky_hieu": "66.3/2025/NQ-CP",
-        "ngay_ban_hanh": "2025-09-15",
-        "loai_van_ban": "Nghị quyết",
         "ngay_co_hieu_luc": "2025-09-15",
         "ngay_het_hieu_luc": null,
-        "nganh": null,
-        "linh_vuc": null,
-        "co_quan_ban_hanh": "Chính phủ",
-        "chuc_danh": "Phó Thủ tướng",
-        "nguoi_ky": "Trần Hồng Hà",
-        "pham_vi": "Trung ương",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "has_relationship": true
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
       }
     ],
     "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-09-15.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Nghị quyết số 66.3/2025/NQ-CP Tháo gỡ, xử lý vướng mắc để triển khai các dự án trong thời gian Quy hoạch sử dụng đất quốc gia thời kỳ 2021 - 2030, tầm nhìn đến năm 2050 chưa được phê duyệt điều chỉnh, Khoản 2, Điều 2 quy định cụ thể nội dung gì về “Quy định về biện pháp tổ chức thực hiện quy hoạch, kế hoạch sử dụng đất sau khi sắp xếp đơn vị hành chính cấp tỉnh, cấp xã”?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
@@ -36,8 +27,8 @@
     "step": 2,
     "action": "get_relationships",
     "reasoning": "Cần kiểm tra xem Nghị quyết 66.3/2025/NQ-CP có bị sửa đổi, thay thế hay bãi bỏ trước ngày 2025-09-15 không trước khi đọc nội dung điều khoản.",
-    "llm_ms": 824,
-    "tool_ms": 116,
+    "llm_ms": 3548,
+    "tool_ms": 122,
     "error": null,
     "args": {
       "sql": null,
@@ -60,10 +51,26 @@
   },
   {
     "step": 3,
+    "action": "sql_query",
+    "reasoning": "Tìm nội dung chunk chứa điều khoản Khoản 2, Điều 2 cần hỏi trong văn bản đã tìm được (id 186275).",
+    "llm_ms": 5202,
+    "tool_ms": 19,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: jsonb ~~ unknown\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT chunk_id, content_text FROM document_chunks WHERE doc_id = '186275' AND hierarchy_path LIKE '%\\\"2\\\"%' OR content_text ILIKE '%Khoản 2, Điều 2%' OR content_text ILIKE '%biên chế biện pháp tổ chức thực hiện quy hoạch%' LIMIT 10;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: jsonb ~~ unknown\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 4,
     "action": "semantic_search",
-    "reasoning": "Tìm nội dung điều khoản liên quan đến biện pháp tổ chức thực hiện quy hoạch sau khi sắp xếp đơn vị hành chính",
-    "llm_ms": 837,
-    "tool_ms": 249,
+    "reasoning": "Tìm nội dung cụm từ 'Quy định về biện pháp tổ chức thực hiện quy hoạch, kế hoạch sử dụng đất sau khi sắp xếp đơn vị hành chính cấp tỉnh, cấp xã' trong nội dung văn bản đã tìm được (doc_id 186275).",
+    "llm_ms": 22024,
+    "tool_ms": 721,
     "error": null,
     "args": {
       "sql": null,
@@ -196,11 +203,11 @@
     ]
   },
   {
-    "step": 4,
+    "step": 5,
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 2647,
-    "reasoning": "Tìm thấy nội dung tại Khoản 2, Điều 2 mô tả biện pháp tổ chức thực hiện quy hoạch sau khi sắp xếp đơn vị hành chính cấp tỉnh, cấp xã: Cơ quan, người có thẩm quyền căn cứ vào quy hoạch sử dụng đất cấp huyện, kế hoạch sử dụng đất hằng năm cấp huyện đã được phê duyệt trước ngày 01 tháng 7 năm 2025 hoặc chỉ tiêu sử dụng đất trong phương án phân bổ và khoanh vùng đất đai của quy hoạch tỉnh được phân bổ đến đơn vị hành chính cấp xã sau sắp xếp để thực hiện việc thu hồi đất, giao đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất theo quy định của pháp luật về đất đai."
+    "llm_ms": 55467,
+    "reasoning": "Tìm thấy nội dung chính trong chunk_id 186275_000004_01cbf34eb597 (Khoản 2, Điều 2) trả lời câu hỏi về biện pháp tổ chức thực hiện quy hoạch sau khi sắp xếp đơn vị hành chính cấp tỉnh, cấp xã."
   }
 ]

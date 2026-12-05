@@ -1,212 +1,20 @@
 [
   {
     "step": 1,
-    "action": "sql_query",
-    "reasoning": "Tìm các văn bản luật liên quan đến nguồn gen đưa ra nước ngoài để học tập, nghiên cứu theo số hiệu hoặc từ khóa.",
-    "llm_ms": 1917,
-    "tool_ms": 15,
-    "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
-    "args": {
-      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%gen%' OR title ILIKE '%gen%' OR content_text ILIKE '%gen%' LIMIT 20",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": {
-      "error": "ValueError: UndefinedColumnError: column \"content_text\" does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
-    },
-    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Nguồn gen đưa ra nước ngoài để học tập, nghiên cứu thì phải tuân thủ những nguyên tắc nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
-  },
-  {
-    "step": 2,
-    "action": "sql_query",
-    "reasoning": "Bước 1 gặp lỗi do truy vấn cột không tồn tại. Cần sửa câu lệnh để JOIN bảng document_chunks để tìm nội dung chunk chứa từ 'gen'.",
-    "llm_ms": 1021,
-    "tool_ms": 716,
-    "error": null,
-    "args": {
-      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE c.content_text ILIKE '%gen%' LIMIT 20",
-      "query": null,
-      "doc_ids": null
-    },
-    "observation": [
-      {
-        "id": "cce8b500-7e8c-11f1-a1cc-bf6c8764eb98",
-        "title": "Quyết định số 91/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ giáo dục trung học cơ sở của thành phố Hà Nội",
-        "so_ky_hieu": "91/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "cce8b500-7e8c-11f1-a1cc-bf6c8764eb98",
-        "title": "Quyết định số 91/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ giáo dục trung học cơ sở của thành phố Hà Nội",
-        "so_ky_hieu": "91/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "cce8b500-7e8c-11f1-a1cc-bf6c8764eb98",
-        "title": "Quyết định số 91/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ giáo dục trung học cơ sở của thành phố Hà Nội",
-        "so_ky_hieu": "91/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "cce8b500-7e8c-11f1-a1cc-bf6c8764eb98",
-        "title": "Quyết định số 91/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ giáo dục trung học cơ sở của thành phố Hà Nội",
-        "so_ky_hieu": "91/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "cce8b500-7e8c-11f1-a1cc-bf6c8764eb98",
-        "title": "Quyết định số 91/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ giáo dục trung học cơ sở của thành phố Hà Nội",
-        "so_ky_hieu": "91/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "cce8b500-7e8c-11f1-a1cc-bf6c8764eb98",
-        "title": "Quyết định số 91/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ giáo dục trung học cơ sở của thành phố Hà Nội",
-        "so_ky_hieu": "91/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "cce8b500-7e8c-11f1-a1cc-bf6c8764eb98",
-        "title": "Quyết định số 91/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ giáo dục trung học cơ sở của thành phố Hà Nội",
-        "so_ky_hieu": "91/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "cce8b500-7e8c-11f1-a1cc-bf6c8764eb98",
-        "title": "Quyết định số 91/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật dịch vụ giáo dục trung học cơ sở của thành phố Hà Nội",
-        "so_ky_hieu": "91/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "e7c6f0b0-79a7-11f1-aa01-29c4c65ba463",
-        "title": "Quyết định số 39/2026/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Nông nghiệp và Môi trường thành phố Đồng Nai",
-        "so_ky_hieu": "39/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-06-30",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "e7c6f0b0-79a7-11f1-aa01-29c4c65ba463",
-        "title": "Quyết định số 39/2026/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Nông nghiệp và Môi trường thành phố Đồng Nai",
-        "so_ky_hieu": "39/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-06-30",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "e7c6f0b0-79a7-11f1-aa01-29c4c65ba463",
-        "title": "Quyết định số 39/2026/QĐ-UBND Ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Nông nghiệp và Môi trường thành phố Đồng Nai",
-        "so_ky_hieu": "39/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-06-30",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "24571b70-7b4e-11f1-a172-b5fd048bf0ad",
-        "title": "Quyết định số 37/2026/QĐ-UBND Quy định cấp dự báo cháy rừng, bảng tra cấp dự báo cháy rừng và mức hỗ trợ cho người tham gia chữa cháy rừng trên địa bàn tỉnh Lâm Đồng",
-        "so_ky_hieu": "37/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-07-09",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "4df57040-7102-11f1-9e49-f1c5ad04aa52",
-        "title": "Quyết định số 52/2026/QĐ-UBND Ban hành Định mức kinh tế - kỹ thuật hoạt động quan trắc môi trường của Trạm quan trắc môi trường nước biển tự động, liên tục tỉnh Quảng Ninh",
-        "so_ky_hieu": "52/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-06-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "4df57040-7102-11f1-9e49-f1c5ad04aa52",
-        "title": "Quyết định số 52/2026/QĐ-UBND Ban hành Định mức kinh tế - kỹ thuật hoạt động quan trắc môi trường của Trạm quan trắc môi trường nước biển tự động, liên tục tỉnh Quảng Ninh",
-        "so_ky_hieu": "52/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-06-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "4df57040-7102-11f1-9e49-f1c5ad04aa52",
-        "title": "Quyết định số 52/2026/QĐ-UBND Ban hành Định mức kinh tế - kỹ thuật hoạt động quan trắc môi trường của Trạm quan trắc môi trường nước biển tự động, liên tục tỉnh Quảng Ninh",
-        "so_ky_hieu": "52/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-06-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "4df57040-7102-11f1-9e49-f1c5ad04aa52",
-        "title": "Quyết định số 52/2026/QĐ-UBND Ban hành Định mức kinh tế - kỹ thuật hoạt động quan trắc môi trường của Trạm quan trắc môi trường nước biển tự động, liên tục tỉnh Quảng Ninh",
-        "so_ky_hieu": "52/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-06-17",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "3a3c4bd0-63d5-11f1-9a30-0512c55821aa",
-        "title": "Quyết định 77/2026/QĐ-UBND Quy định về canh tác trên vùng canh tác hữu cơ trên địa bàn tỉnh Tuyên Quang",
-        "so_ky_hieu": "77/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-06-11",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "3a3c4bd0-63d5-11f1-9a30-0512c55821aa",
-        "title": "Quyết định 77/2026/QĐ-UBND Quy định về canh tác trên vùng canh tác hữu cơ trên địa bàn tỉnh Tuyên Quang",
-        "so_ky_hieu": "77/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-06-11",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "5d19a810-6569-11f1-8f3f-d7244cf04422",
-        "title": "Quyết định số 114/2026/QĐ-UBND Ban hành Định mức kinh tế kỹ thuật về khuyến nông trên địa bàn tỉnh Cà Mau",
-        "so_ky_hieu": "114/2026/QĐ-UBND",
-        "ngay_co_hieu_luc": "2026-05-31",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Còn hiệu lực"
-      },
-      {
-        "id": "71ea8b20-58d9-11f1-bfdc-319e86b27658",
-        "title": "Quyết định 31/2026/QĐ-CTUBND Phân cấp cho Sở Nông nghiệp và Môi trường tổ chức, thực hiện một số nhiệm vụ trong lĩnh vực trồng trọt và bảo vệ thực vật thuộc thẩm quyền của Chủ tịch Ủy ban nhân dân thành phố trên địa bàn thành phố Hải Phòng",
-        "so_ky_hieu": "31/2026/QĐ-CTUBND",
-        "ngay_co_hieu_luc": "2026-05-14",
-        "ngay_het_hieu_luc": null,
-        "tinh_trang_hieu_luc": "Hết hiệu lực một phần"
-      }
-    ]
-  },
-  {
-    "step": 3,
     "action": "semantic_search",
-    "reasoning": "Tìm các văn bản liên quan đến nguồn gen đưa ra nước ngoài để học tập, nghiên cứu theo nghĩa ngữ nghĩa",
-    "llm_ms": 667,
-    "tool_ms": 340,
+    "reasoning": "",
+    "llm_ms": 23442,
+    "tool_ms": 394,
     "error": null,
     "args": {
       "sql": null,
-      "query": "nguồn gen nước ngoài học tập nghiên cứu",
+      "query": "nguồn gen đưa ra nước ngoài để học tập nghiên cứu nguyên tắc pháp lý",
       "doc_ids": null
     },
     "observation": [
       {
         "rank": 1,
-        "score": 0.6487,
+        "score": 0.648,
         "chunk_id": "178654_000018_cb04c939fda5",
         "doc_id": "178654",
         "so_ky_hieu": "11/2025/TT-BNNMT",
@@ -218,7 +26,7 @@
       },
       {
         "rank": 2,
-        "score": 0.6451,
+        "score": 0.6267,
         "chunk_id": "178654_000147_e4a966d2d2c9",
         "doc_id": "178654",
         "so_ky_hieu": "11/2025/TT-BNNMT",
@@ -230,7 +38,7 @@
       },
       {
         "rank": 3,
-        "score": 0.6433,
+        "score": 0.614,
         "chunk_id": "178654_000023_3d39f88b09e7",
         "doc_id": "178654",
         "so_ky_hieu": "11/2025/TT-BNNMT",
@@ -242,55 +50,31 @@
       },
       {
         "rank": 4,
-        "score": 0.6284,
-        "chunk_id": "178654_000021_9c708fbffcf0",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Đối với học sinh, sinh viên, nghiên cứu sinh Việt Nam\nĐơn đề nghị theo Mẫu số 12 Phụ lục I ban hành kèm theo Thông tư này;\nGiấy giới thiệu của tổ chức khoa học và công nghệ hoặc cơ sở đào tạo ở nước ngoài mà học sinh, sinh viên, nghiên cứu sinh Việt Nam học tập (gồm các thông tin cơ bản: họ và tên, số thẻ Căn cước công dân/số thẻ Căn cước/số Căn cước điện tử/số định danh cá nhân/số giấy chứng nhận căn cước, địa chỉ liên hệ, điện thoại)."
-      },
-      {
-        "rank": 5,
-        "score": 0.6271,
-        "chunk_id": "178654_000148_848ee2396e1d",
+        "score": 0.6104,
+        "chunk_id": "178654_000144_cfadce214320",
         "doc_id": "178654",
         "so_ky_hieu": "11/2025/TT-BNNMT",
         "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
         "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
         "chunk_type": null,
         "hierarchy_path": "{}",
-        "text": "cơ sở đào tạo mà học sinh, sinh viên, nghiên cứu sinh đang học tập.\nĐiều 2 . Thông tin về nguồn gen được cho phép đưa ra khỏi lãnh thổ Việt Nam phục vụ học tập/nghiên cứu không vì mục đích thương mại:\n1. Nguồn gen (tên thông thường, tên khoa học, tên khác).\n2. Mẫu nguồn gen.\n3. Thông tin về Bên cung cấp (tên, chi tiết liên hệ)."
+        "text": "- Chịu trách nhiệm trước pháp luật của nước Cộng hòa xã hội chủ nghĩa Việt Nam trong trường hợp vi phạm các cam kết quy định tại Đơn này.\nĐề nghị quý cơ quan xem xét cho phép đưa nguồn gen đề nghị nêu trên ra nước ngoài phục vụ học tập/nghiên cứu không vì mục đích thương mại./."
+      },
+      {
+        "rank": 5,
+        "score": 0.6077,
+        "chunk_id": "186739_000219_53fa00f4776a",
+        "doc_id": "186739",
+        "so_ky_hieu": "43/2026/NĐ-CP",
+        "title": "Nghị định số 43/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các nghị định trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 27\", \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 10 như sau:\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 59/2017/NĐ-CP NGÀY 12 THÁNG 5 NĂM 2017 CỦA CHÍNH PHỦ VỀ QUẢN LÝ TIẾP CẬN NGUỒN GEN VÀ CHIA SẺ LỢI ÍCH TỪ VIỆC SỬ DỤNG NGUỒN GEN\"}}",
+        "text": "“Điều 10. Đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại"
       },
       {
         "rank": 6,
-        "score": 0.6197,
-        "chunk_id": "178654_000019_3b45f78791be",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Thẩm quyền: Chủ tịch Ủy ban nhân dân cấp tỉnh có thẩm quyền cho phép đưa nguồn gen được tiếp cận trên địa bàn của tỉnh ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại."
-      },
-      {
-        "rank": 7,
-        "score": 0.6193,
-        "chunk_id": "178654_000020_9f89b0083a7e",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Hồ sơ gồm:"
-      },
-      {
-        "rank": 8,
-        "score": 0.614,
+        "score": 0.6032,
         "chunk_id": "186269_000244_4255c0bdab38",
         "doc_id": "186269",
         "so_ky_hieu": "146/2025/QH15",
@@ -301,20 +85,32 @@
         "text": "Tổ chức, cá nhân trong nước đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại."
       },
       {
-        "rank": 9,
-        "score": 0.6134,
-        "chunk_id": "178654_000092_1b3dc02e2c26",
+        "rank": 7,
+        "score": 0.5975,
+        "chunk_id": "178654_000019_3b45f78791be",
         "doc_id": "178654",
         "so_ky_hieu": "11/2025/TT-BNNMT",
         "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
         "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "<table><tr><td data-col=\"0\">Mẫu số 01</td><td data-col=\"1\">Mẫu Đơn đăng ký tiếp cận nguồn gen</td></tr><tr><td data-col=\"0\">Mẫu số 02</td><td data-col=\"1\">Mẫu Văn bản bảo lãnh của tổ chức khoa học và công nghệ cho cá nhân đề nghị cấp giấy phép tiếp cận nguồn gen</td></tr><tr><td data-col=\"0\">Mẫu số 03</td><td data-col=\"1\">Mẫu Hợp đồng tiếp cận nguồn gen và chia sẻ lợi ích</td></tr><tr><td data-col=\"0\">Mẫu số 04</td><td data-col=\"1\">Mẫu Quyết định thành lập hội đồng thẩm định hồ sơ đề nghị cấp giấy phép tiếp cận nguồn gen để nghiên cứu vì mục đích thương mại, phát triển sản phẩm thương mại</td></tr><tr><td data-col=\"0\">Mẫu số 05</td><td data-col=\"1\">Mẫu Giấy phép tiếp cận nguồn gen</td></tr><tr><td data-col=\"0\">Mẫu số 06</td><td data-col=\"1\">Mẫu Bản nhận xét hồ sơ đề nghị cấp giấy phép tiếp cận nguồn gen để nghiên cứu vì mục đích thương mại, phát triển sản phẩm thương mại</td></tr><tr><td data-col=\"0\">Mẫu số 07</td><td data-col=\"1\">Mẫu Phiếu đánh giá hồ sơ đề nghị cấp giấy phép tiếp cận nguồn gen để nghiên cứu vì mục đích thương mại, phát triển sản phẩm thương mại</td></tr><tr><td data-col=\"0\">Mẫu số 08</td><td data-col=\"1\">Mẫu Biên bản cuộc họp hội đồng thẩm định hồ sơ đề nghị cấp giấy phép tiếp cận nguồn gen để nghiên cứu vì mục đích thương mại, phát triển sản phẩm thương mại</td></tr><tr><td data-col=\"0\">Mẫu số 09</td><td data-col=\"1\">Mẫu Đơn đề nghị gia hạn giấy phép tiếp cận nguồn gen</td></tr><tr><td data-col=\"0\">Mẫu số 10</td><td data-col=\"1\">Mẫu Quyết định gia hạn giấy…"
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
+        "text": "Thẩm quyền: Chủ tịch Ủy ban nhân dân cấp tỉnh có thẩm quyền cho phép đưa nguồn gen được tiếp cận trên địa bàn của tỉnh ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại."
       },
       {
-        "rank": 10,
-        "score": 0.6068,
+        "rank": 8,
+        "score": 0.5949,
+        "chunk_id": "178654_000020_9f89b0083a7e",
+        "doc_id": "178654",
+        "so_ky_hieu": "11/2025/TT-BNNMT",
+        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
+        "text": "Hồ sơ gồm:"
+      },
+      {
+        "rank": 9,
+        "score": 0.5937,
         "chunk_id": "178654_000022_8347f98885a0",
         "doc_id": "178654",
         "so_ky_hieu": "11/2025/TT-BNNMT",
@@ -323,15 +119,28 @@
         "chunk_type": "điểm",
         "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
         "text": "Đối với tổ chức khoa học và công nghệ Việt Nam\nVăn bản đề nghị theo Mẫu số 12 Phụ lục I ban hành kèm theo Thông tư này;\nVăn bản chứng minh tư cách pháp nhân của tổ chức khoa học và công nghệ;\nVăn bản đồng ý tiếp nhận nguồn gen của tổ chức nước ngoài theo đề nghị của tổ chức khoa học và công nghệ Việt Nam;\nChương trình, đề tài, dự án, nhiệm vụ đã được cơ quan nhà nước có thẩm quyền phê duyệt có liên quan đến nguồn gen đề nghị đưa ra nước ngoài."
+      },
+      {
+        "rank": 10,
+        "score": 0.5758,
+        "chunk_id": "186739_000222_7e2cc8f6b963",
+        "doc_id": "186739",
+        "so_ky_hieu": "43/2026/NĐ-CP",
+        "title": "Nghị định số 43/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các nghị định trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 10 như sau:\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 59/2017/NĐ-CP NGÀY 12 THÁNG 5 NĂM 2017 CỦA CHÍNH PHỦ VỀ QUẢN LÝ TIẾP CẬN NGUỒN GEN VÀ CHIA SẺ LỢI ÍCH TỪ VIỆC SỬ DỤNG NGUỒN GEN\"}}",
+        "text": "Bản chính Đơn đề nghị đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại theo quy định tại Mẫu số 10 Phụ lục IV ban hành kèm theo Nghị định này;"
       }
-    ]
+    ],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực\n  tại ngày trên: CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Nguồn gen đưa ra nước ngoài để học tập, nghiên cứu thì phải tuân thủ những nguyên tắc nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
   },
   {
-    "step": 4,
+    "step": 2,
     "action": "get_relationships",
-    "reasoning": "Tìm thấy văn bản Thông tư 11/2025/TT-BNNMT (doc_id: 178654) quy định về nguồn gen. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2025-07-01 hay không.",
-    "llm_ms": 1161,
-    "tool_ms": 57,
+    "reasoning": "Văn bản 11/2025/TT-BNNMT đã hết hiệu lực toàn bộ, cần kiểm tra xem có văn bản sửa đổi/bổ sung nào thay thế hoặc có hiệu lực tại ngày 2025-07-01 không.",
+    "llm_ms": 56235,
+    "tool_ms": 59,
     "error": null,
     "args": {
       "sql": null,
@@ -363,33 +172,234 @@
     ]
   },
   {
-    "step": 5,
-    "action": "semantic_search",
-    "reasoning": "Tìm thêm nội dung chi tiết về quy định về nguồn gen trong văn bản Thông tư 11/2025/TT-BNNMT (doc_id 178654) để trả lời câu hỏi về nguyên tắc cần tuân thủ khi đưa nguồn gen ra nước ngoài cho học tập, nghiên cứu.",
-    "llm_ms": 9859,
-    "tool_ms": 193,
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Cần đọc nội dung chi tiết của văn bản 186315 (thay thế cho 11/2025/TT-BNNMT) để xác định các nguyên tắc cụ thể về việc đưa nguồn gen ra nước ngoài",
+    "llm_ms": 3233,
+    "tool_ms": 11,
+    "error": "ValueError: PostgresSyntaxError: each UNION query must have the same number of columns [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT * FROM documents WHERE id = '186315' UNION ALL SELECT * FROM document_chunks WHERE doc_id = '186315' ORDER BY chunk_id LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: PostgresSyntaxError: each UNION query must have the same number of columns [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 4,
+    "action": "sql_query",
+    "reasoning": "Cần đọc nội dung chi tiết của văn bản thay thế (186315) để kiểm tra điều kiện hiệu lực tại ngày 2025-07-01",
+    "llm_ms": 124398,
+    "tool_ms": 32,
     "error": null,
     "args": {
-      "sql": null,
-      "query": "nguồn gen nước ngoài học tập nghiên cứu điều khoản cụ thể",
+      "sql": "SELECT * FROM document_chunks WHERE doc_id = '186315' ORDER BY chunk_id LIMIT 20",
+      "query": null,
       "doc_ids": null
     },
     "observation": [
       {
-        "rank": 1,
-        "score": 0.6261,
-        "chunk_id": "186269_000244_4255c0bdab38",
-        "doc_id": "186269",
-        "so_ky_hieu": "146/2025/QH15",
-        "title": "Luật Sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường số 146/2025/QH15",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Luật Đa dạng sinh học\"}}",
-        "text": "Tổ chức, cá nhân trong nước đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại."
+        "id": 220683,
+        "qdrant_id": "27eeb210-0ef5-5ad2-8cd0-51ff45568053",
+        "chunk_id": "186315_000000_01259d03a0cf",
+        "doc_id": "186315",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "content_text": "Căn cứ Luật Tổ chức Chính phủ số 63/2025/QH15;\nCăn cứ Luật Đa dạng sinh học số 20/2008/QH12, được sửa đổi, bổ sung tại Luật số 35/2018/QH14 và Luật số 146/2025/QH15;\nCăn cứ Luật Bảo vệ môi trường số 72/2020/QH14, được sửa đổi, bổ sung tại Luật số 146/2025/QH15;\nCăn cứ Nghị định số 35/2025/NĐ-CP ngày 25 tháng 02 năm 2025 của Chính phủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Nông nghiệp và Môi trường;\nCăn cứ Nghị định số 66/2019/NĐ-CP ngày 29 tháng 7 năm 2019 của Chính phủ về bảo tồn và sử dụng bền vững các vùng đất ngập nước;\nCăn cứ Nghị định số 08/2022/NĐ-CP ngày 10 tháng 01 năm 2022 của Chính phủ quy định chi tiết một số điều của Luật Bảo vệ môi trường;\nTheo đề nghị của Cục trưởng Cục Bảo tồn thiên nhiên và Đa dạng sinh học;\nBộ trưởng Bộ Nông nghiệp và Môi trường ban hành Thông tư quy định chi tiết một số điều của Luật Đa dạng sinh học, một số nghị định hướng dẫn thực hiện Luật Đa dạng sinh học và Luật Bảo vệ môi trường."
       },
       {
-        "rank": 2,
-        "score": 0.6254,
+        "id": 220684,
+        "qdrant_id": "3383999f-23da-5f47-b315-990d77ee36c5",
+        "chunk_id": "186315_000001_bdc85377f5db",
+        "doc_id": "186315",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "content_text": "Thông tư này quy định chi tiết một số điều của Luật Đa dạng sinh học, một số nghị định hướng dẫn thực hiện Luật Đa dạng sinh học và Luật Bảo vệ môi trường về: điều tra cơ bản về đa dạng sinh học; thông tin, cơ sở dữ liệu đa dạng sinh học; quy chế quản lý khu bảo tồn; bảo tồn và sử dụng bền vững các vùng đất ngập nước và quản lý di sản thiên nhiên trừ các trường hợp thực hiện theo quy định của pháp luật về di sản văn hóa."
+      },
+      {
+        "id": 220685,
+        "qdrant_id": "4793bf61-23f0-5f19-bf30-8aff707e11ba",
+        "chunk_id": "186315_000002_b117c46cb7dc",
+        "doc_id": "186315",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Đối tượng áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "content_text": "Thông tư này áp dụng đối với tổ chức, cá nhân có hoạt động liên quan đến nội dung quy định tại Điều 1 Thông tư này."
+      },
+      {
+        "id": 220686,
+        "qdrant_id": "2b4e04f6-d1b1-5e02-acaa-a9e478c65d8f",
+        "chunk_id": "186315_000003_7917e8ae0aa2",
+        "doc_id": "186315",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Nội dung, chỉ tiêu điều tra:"
+      },
+      {
+        "id": 220687,
+        "qdrant_id": "4d7c9fab-7d33-52cc-8338-64e1c0e281bb",
+        "chunk_id": "186315_000004_331536e75987",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Nội dung điều tra, bao gồm: điều tra cơ bản hệ sinh thái tự nhiên, loài hoang dã, giống cây trồng, giống vật nuôi, vi sinh vật và nấm, nguồn gen có giá trị phục vụ công tác bảo tồn và phát triển bền vững đa dạng sinh học;"
+      },
+      {
+        "id": 220688,
+        "qdrant_id": "34f10cad-ff89-5682-a8db-4f7a67cd7e9f",
+        "chunk_id": "186315_000005_033cefaa5455",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Chỉ tiêu điều tra theo quy định tại Phụ lục I ban hành kèm theo Thông tư này."
+      },
+      {
+        "id": 220689,
+        "qdrant_id": "d30d917c-1604-58df-b1ce-6619a657af45",
+        "chunk_id": "186315_000006_ab0f02cb4ba7",
+        "doc_id": "186315",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Nguyên tắc điều tra:"
+      },
+      {
+        "id": 220690,
+        "qdrant_id": "aeb1fdf7-9420-5fd5-9dbb-d13344541783",
+        "chunk_id": "186315_000007_d1a7cefd2b48",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Tuân thủ quy định của pháp luật về đa dạng sinh học và quy định của pháp luật có liên quan;"
+      },
+      {
+        "id": 220691,
+        "qdrant_id": "a78a1611-7396-5a78-baf5-e5b30303f8ce",
+        "chunk_id": "186315_000008_49959cb1014a",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Bảo đảm tính khoa học, đồng bộ, thống nhất các chỉ tiêu điều tra, phương pháp kỹ thuật trên phạm vi toàn quốc; kết hợp thực hiện các nội dung, chỉ tiêu điều tra có phương pháp tương đồng trên cùng tuyến, điểm điều tra thực địa nhằm nâng cao hiệu quả và tiết kiệm nguồn lực; có tính kế thừa kết quả của hoạt động có liên quan; phù hợp với điều kiện tự nhiên, kinh tế - xã hội của khu vực điều tra;"
+      },
+      {
+        "id": 220692,
+        "qdrant_id": "edc44bf1-705f-58ae-9a8b-4fd90c79448c",
+        "chunk_id": "186315_000009_d2c70e6956c0",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Ưu tiên ứng dụng công nghệ tiên tiến, công nghệ viễn thám, hệ thống thông tin địa lý, trí tuệ nhân tạo trong điều tra, phân tích, xử lý dữ liệu ."
+      },
+      {
+        "id": 220693,
+        "qdrant_id": "845e02b2-6ea0-5832-9188-00cf4d880219",
+        "chunk_id": "186315_000010_8b0db16b841a",
+        "doc_id": "186315",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Quy trình thực hiện điều tra:"
+      },
+      {
+        "id": 220694,
+        "qdrant_id": "45be3cd0-dc48-515f-9ea9-770a04713afd",
+        "chunk_id": "186315_000011_fc3dc7330737",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Công tác chuẩn bị, bao gồm: xây dựng đề cương và dự toán kinh phí; chuẩn bị vật liệu và trang thiết bị cần thiết; thu thập ảnh, bản đồ, tài liệu liên quan; xác định chỉ tiêu cần điều tra; xác định dung lượng mẫu cần thiết theo nội dung điều tra; thiết kế hệ thống tuyến, điểm, ô điều tra trên bản đồ;"
+      },
+      {
+        "id": 220695,
+        "qdrant_id": "7fb1216c-e92d-598e-b5f4-83b4d2622425",
+        "chunk_id": "186315_000012_790ec46869e6",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Điều tra ngoại nghiệp thực hiện theo phương pháp quy định tại khoản 4 Điều này;"
+      },
+      {
+        "id": 220696,
+        "qdrant_id": "f9d7239b-d518-5151-ba62-d500ee1caf77",
+        "chunk_id": "186315_000013_4174d6786446",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Xử lý, tính toán nội nghiệp, bao gồm: biên tập, hoàn thiện bản đồ hiện trạng và bản đồ chuyên đề (nếu có); xử lý thông tin, dữ liệu điều tra; tổng hợp kết quả vào các biểu mẫu quy định; viết báo cáo kết quả điều tra; cập nhật dữ liệu vào Cơ sở dữ liệu đa dạng sinh học quốc gia."
+      },
+      {
+        "id": 220697,
+        "qdrant_id": "d9fc4357-7c60-57c7-b847-7347f2ac2f40",
+        "chunk_id": "186315_000014_c2023be621b4",
+        "doc_id": "186315",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Phương pháp điều tra:"
+      },
+      {
+        "id": 220698,
+        "qdrant_id": "1343b9a2-f3e0-513a-a293-b5abf0959710",
+        "chunk_id": "186315_000015_aab43106e2b5",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Đối với các chỉ tiêu điều tra về hệ sinh thái rừng thực hiện quy định của pháp luật về lâm nghiệp;"
+      },
+      {
+        "id": 220699,
+        "qdrant_id": "f9db326e-aa9f-5843-9d2e-302dfa6353de",
+        "chunk_id": "186315_000016_f3e1576f9ef8",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Đối với các chỉ tiêu điều tra về hệ sinh thái đất ngập nước thực hiện theo quy định của pháp luật về đất ngập nước;"
+      },
+      {
+        "id": 220700,
+        "qdrant_id": "a59e7070-d2e6-59d2-b338-892473821b00",
+        "chunk_id": "186315_000017_a884c2c46bd8",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Đối với các chỉ tiêu điều tra về hệ sinh thái rạn san hô, thảm cỏ biển thực hiện theo pháp luật về tài nguyên, môi trường biển và hải đảo;"
+      },
+      {
+        "id": 220701,
+        "qdrant_id": "822cf74f-b43a-5d85-bc8c-66ead32e04aa",
+        "chunk_id": "186315_000018_4a69b15fda6a",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Đối với các chỉ tiêu điều tra về giống cây trồng, giống vật nuôi thực hiện theo pháp luật về trồng trọt, pháp luật về chăn nuôi;"
+      },
+      {
+        "id": 220702,
+        "qdrant_id": "c402463c-1650-51ee-9b7f-d009981c76e4",
+        "chunk_id": "186315_000019_a004f665c85e",
+        "doc_id": "186315",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Điều tra cơ bản về đa dạng sinh học\"}, \"tiêu_đề\": \"ĐIỀU TRA CƠ BẢN, THÔNG TIN, CƠ SỞ DỮ LIỆU VỀ ĐA DẠNG SINH HỌC\"}}",
+        "content_text": "Đối với các chỉ tiêu điều tra về loài sinh vật thực hiện theo các phương pháp: quan sát, ghi nhận loài theo tuyến, điểm hoặc ô mẫu; sử dụng thiết bị ghi hình, ghi âm, bẫy ảnh, bẫy sáng, bẫy hố, thiết bị giám sát tự động; ứng dụng công nghệ viễn thám, ảnh vệ tinh, máy bay không người lái và thiết bị định vị để xác định loài và phân bố loài."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung chi tiết về điều khoản về việc đưa nguồn gen ra nước ngoài trong Nghị định 43/2026/NĐ-CP (doc_id 186739) và các văn bản liên quan để xác định điều khoản hiện hành tại ngày 2025-07-01.",
+    "llm_ms": 4073,
+    "tool_ms": 314,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 43/2026/NĐ-CP điều 10 đưa nguồn gen ra nước ngoài học tập nghiên cứu",
+      "doc_ids": [
+        "186739"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7516,
         "chunk_id": "186739_000219_53fa00f4776a",
         "doc_id": "186739",
         "so_ky_hieu": "43/2026/NĐ-CP",
@@ -400,8 +410,8 @@
         "text": "“Điều 10. Đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại"
       },
       {
-        "rank": 3,
-        "score": 0.6211,
+        "rank": 2,
+        "score": 0.7195,
         "chunk_id": "186739_000222_7e2cc8f6b963",
         "doc_id": "186739",
         "so_ky_hieu": "43/2026/NĐ-CP",
@@ -412,56 +422,44 @@
         "text": "Bản chính Đơn đề nghị đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại theo quy định tại Mẫu số 10 Phụ lục IV ban hành kèm theo Nghị định này;"
       },
       {
-        "rank": 4,
-        "score": 0.6198,
-        "chunk_id": "178654_000018_cb04c939fda5",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "rank": 3,
+        "score": 0.6558,
+        "chunk_id": "186739_000240_ae9a28b5da6b",
+        "doc_id": "186739",
+        "so_ky_hieu": "43/2026/NĐ-CP",
+        "title": "Nghị định số 43/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các nghị định trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Nguyên tắc:\nNguồn gen đưa ra nước ngoài chỉ để phục vụ học tập, nghiên cứu không nhằm mục đích sinh lợi theo quy định của pháp luật về thương mại.\nĐối với nguồn gen đề nghị đưa ra nước ngoài thuộc danh mục nguồn gen tiếp cận, sử dụng có điều kiện, tổ chức, cá nhân phải gửi kèm theo ý kiến bằng văn bản của Bộ quản lý ngành, lĩnh vực theo quy định của pháp luật."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 30\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 25 như sau:\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 59/2017/NĐ-CP NGÀY 12 THÁNG 5 NĂM 2017 CỦA CHÍNH PHỦ VỀ QUẢN LÝ TIẾP CẬN NGUỒN GEN VÀ CHIA SẺ LỢI ÍCH TỪ VIỆC SỬ DỤNG NGUỒN GEN\"}}",
+        "text": "Đối tượng quy định tại khoản 1 Điều 10 Nghị định số 59/2017/NĐ-CP được sửa đổi, bổ sung tại Điều 27 Nghị định này, chậm nhất sau 03 tháng, kể từ ngày kết thúc chương trình học tập, nghiên cứu, có trách nhiệm báo cáo bằng văn bản gửi cơ quan nhà nước có thẩm quyền đã cho phép đưa nguồn gen ra nước ngoài theo quy định tại Mẫu số 13 Phụ lục IV ban hành kèm theo Nghị định này.”."
+      },
+      {
+        "rank": 4,
+        "score": 0.6249,
+        "chunk_id": "186739_000228_b67a52521b8b",
+        "doc_id": "186739",
+        "so_ky_hieu": "43/2026/NĐ-CP",
+        "title": "Nghị định số 43/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các nghị định trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 10 như sau:\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 59/2017/NĐ-CP NGÀY 12 THÁNG 5 NĂM 2017 CỦA CHÍNH PHỦ VỀ QUẢN LÝ TIẾP CẬN NGUỒN GEN VÀ CHIA SẺ LỢI ÍCH TỪ VIỆC SỬ DỤNG NGUỒN GEN\"}}",
+        "text": "Trong thời hạn 07 ngày làm việc kể từ ngày nhận được hồ sơ hợp lệ, Cơ quan chuyên môn được Ủy ban nhân dân cấp tỉnh phân công thẩm định hồ sơ và trình Chủ tịch Ủy ban nhân dân cấp tỉnh quyết định cho phép đưa nguồn gen ra nước ngoài theo hình thức bản giấy hoặc bản điện tử theo quy định tại Mẫu số 11 Phụ lục IV ban hành kèm theo Nghị định này; trường hợp từ chối, trả lời bằng văn bản và nêu rõ lý do.”."
       },
       {
         "rank": 5,
-        "score": 0.618,
-        "chunk_id": "178654_000023_3d39f88b09e7",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "score": 0.6231,
+        "chunk_id": "186739_000220_d42d0c6cfe9b",
+        "doc_id": "186739",
+        "so_ky_hieu": "43/2026/NĐ-CP",
+        "title": "Nghị định số 43/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các nghị định trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Trình tự, thủ tục: Thực hiện theo quy định tại mục 5 Phụ lục VIII Nghị định số 136/2025/NĐ-CP. Mẫu quyết định cho phép đưa nguồn gen ra nước ngoài phục vụ học tập/nghiên cứu không vì mục đích thương mại theo Mẫu số 13 Phụ lục I ban hành kèm theo Thông tư này."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 10 như sau:\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 59/2017/NĐ-CP NGÀY 12 THÁNG 5 NĂM 2017 CỦA CHÍNH PHỦ VỀ QUẢN LÝ TIẾP CẬN NGUỒN GEN VÀ CHIA SẺ LỢI ÍCH TỪ VIỆC SỬ DỤNG NGUỒN GEN\"}}",
+        "text": "Tổ chức, cá nhân Việt Nam có nhu cầu tiếp cận nguồn gen phục vụ học tập, nghiên cứu khoa học theo quy định tại điểm c khoản 1 Điều 57 Luật Đa dạng sinh học được sửa đổi tại khoản 13 Điều 4 Luật sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường trừ trường hợp mẫu vật thuộc Danh mục loài nguy cấp, quý hiếm và các loài hoang dã thuộc Phụ lục Công ước về buôn bán quốc tế các loài động vật, thực vật hoang dã nguy cấp (CITES); giống cây trồng, giống vật nuôi, mẫu bệnh phẩm được cơ quan có thẩm quyền cấp phép xuất khẩu."
       },
       {
         "rank": 6,
-        "score": 0.6129,
-        "chunk_id": "178654_000020_9f89b0083a7e",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Hồ sơ gồm:"
-      },
-      {
-        "rank": 7,
-        "score": 0.6009,
-        "chunk_id": "178654_000147_e4a966d2d2c9",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "QUYẾT ĐỊNH\nVề việc cho phép đưa nguồn gen ra nước ngoài phục vụ nghiên cứu, học tập không vì mục đích thương mại\nCHỦ TỊCH ỦY BAN NHÂN DÂN (CẤP TỈNH) ...\nCăn cứ Luật Tổ chức chính quyền địa phương năm 2025;\nCăn cứ Nghị định số 59/2017/NĐ-CP ngày 12 tháng 5 năm 2017 của Chính phủ về quản lý tiếp cận nguồn gen và chia sẻ lợi ích từ việc sử dụng nguồn gen;\nCăn cứ Nghị định số 136/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân quyền, phân cấp trong lĩnh vực nông nghiệp và môi trường;\n- Căn cứ Thông tư số …./2025/TT-BNNMT ngày tháng 6 năm 2025 của Bộ trưởng Bộ Nông nghiệp và Môi trường quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học;\nXét hồ sơ đề nghị đưa nguồn gen ra khỏi lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam phục vụ học tập/nghiên cứu không vì mục đích thương mại của... (tổ chức khoa học và công nghệ/cá nhân)….;\nTheo đề nghị của (tên cơ quan thường trực thẩm định),\nQUYẾT ĐỊNH:\nĐiều 1. Thông tin về tổ chức khoa học và công nghệ/cá nhân được cho phép đưa nguồn gen ra nước ngoài phục vụ học tập/nghiên cứu không vì mục đích thương mại:\n- Đối với tổ chức khoa học và công nghệ: Tên đầy đủ của tổ chức; số, ký hiệu của giấy chứng nhận đăng ký hoạt động khoa học và công nghệ, ngày cấp, nơi cấp; tên người đại diện của tổ chức; chức vụ; địa chỉ liên hệ; điện thoại; fax.\n- Đối với cá nhân: Họ và tên; số Thẻ Căn cước công dân/thẻ Căn cước/Căn cước điện tử/số định danh cá nhân/số giấy chứng nhận căn cước hoặc …"
-      },
-      {
-        "rank": 8,
-        "score": 0.6005,
+        "score": 0.6155,
         "chunk_id": "186739_000317_05c63bc8d243",
         "doc_id": "186739",
         "so_ky_hieu": "43/2026/NĐ-CP",
@@ -472,163 +470,95 @@
         "text": "Đối với Hồ sơ đề nghị đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại đã tiếp nhận trước ngày Nghị định này có hiệu lực thì tiếp tục được giải quyết theo quy định của pháp luật tại thời điểm tiếp nhận."
       },
       {
-        "rank": 9,
-        "score": 0.5977,
-        "chunk_id": "178654_000021_9c708fbffcf0",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "rank": 7,
+        "score": 0.606,
+        "chunk_id": "186739_000033_0e30a22f155d",
+        "doc_id": "186739",
+        "so_ky_hieu": "43/2026/NĐ-CP",
+        "title": "Nghị định số 43/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các nghị định trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 14 như sau:\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 69 /2010/NĐ-CP NGÀY 21 THÁNG 6 NĂM 2010 CỦA CHÍNH PHỦ VỀ AN TOÀN SINH HỌC ĐỐI VỚI SINH VẬT BIẾN ĐỔI GEN, MẪU VẬT DI TRUYỀN VÀ SẢN PHẨM CỦA SINH VẬT BIẾN ĐỔI GEN , ĐƯỢC SỬA ĐỔI, BỔ SUNG TẠI NGHỊ ĐỊNH SỐ 123/20 1 8/NĐ-CP NGÀY 17 THÁNG 9 NĂM 2018 CỦA CHÍNH PHỦ SỬA ĐỔI, BỔ SUNG MỘT SỐ QUY ĐỊNH VỀ ĐIỀU KIỆN ĐẦU TƯ, KINH DOANH TRONG LĨNH VỰC NÔNG NGHIỆP\"}}",
+        "text": "Cơ sở khảo nghiệm sinh vật biến đổi gen phải đáp ứng yêu cầu theo quy định tại Điều 16 Nghị định số 69/2010/NĐ-CP được sửa đổi, bổ sung tại Điều 12 Nghị định này."
+      },
+      {
+        "rank": 8,
+        "score": 0.5981,
+        "chunk_id": "186739_000125_1a155c71d647",
+        "doc_id": "186739",
+        "so_ky_hieu": "43/2026/NĐ-CP",
+        "title": "Nghị định số 43/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các nghị định trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Đối với học sinh, sinh viên, nghiên cứu sinh Việt Nam\nĐơn đề nghị theo Mẫu số 12 Phụ lục I ban hành kèm theo Thông tư này;\nGiấy giới thiệu của tổ chức khoa học và công nghệ hoặc cơ sở đào tạo ở nước ngoài mà học sinh, sinh viên, nghiên cứu sinh Việt Nam học tập (gồm các thông tin cơ bản: họ và tên, số thẻ Căn cước công dân/số thẻ Căn cước/số Căn cước điện tử/số định danh cá nhân/số giấy chứng nhận căn cước, địa chỉ liên hệ, điện thoại)."
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 32 như sau:\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 69 /2010/NĐ-CP NGÀY 21 THÁNG 6 NĂM 2010 CỦA CHÍNH PHỦ VỀ AN TOÀN SINH HỌC ĐỐI VỚI SINH VẬT BIẾN ĐỔI GEN, MẪU VẬT DI TRUYỀN VÀ SẢN PHẨM CỦA SINH VẬT BIẾN ĐỔI GEN , ĐƯỢC SỬA ĐỔI, BỔ SUNG TẠI NGHỊ ĐỊNH SỐ 123/20 1 8/NĐ-CP NGÀY 17 THÁNG 9 NĂM 2018 CỦA CHÍNH PHỦ SỬA ĐỔI, BỔ SUNG MỘT SỐ QUY ĐỊNH VỀ ĐIỀU KIỆN ĐẦU TƯ, KINH DOANH TRONG LĨNH VỰC NÔNG NGHIỆP\"}}",
+        "text": "Sinh vật biến đổi gen được ít nhất 05 nước phát triển có nền công nghệ sinh học tiên tiến trong nhóm các nước thuộc Tổ chức hợp tác và phát triển kinh tế (OECD) hoặc Nhóm các nước có nền kinh tế lớn (G20) cho phép sử dụng làm thực phẩm, thức ăn chăn nuôi và chưa xảy ra rủi ro ở các nước đó."
+      },
+      {
+        "rank": 9,
+        "score": 0.5976,
+        "chunk_id": "186739_000032_f91b64d28cb9",
+        "doc_id": "186739",
+        "so_ky_hieu": "43/2026/NĐ-CP",
+        "title": "Nghị định số 43/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các nghị định trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 14 như sau:\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 69 /2010/NĐ-CP NGÀY 21 THÁNG 6 NĂM 2010 CỦA CHÍNH PHỦ VỀ AN TOÀN SINH HỌC ĐỐI VỚI SINH VẬT BIẾN ĐỔI GEN, MẪU VẬT DI TRUYỀN VÀ SẢN PHẨM CỦA SINH VẬT BIẾN ĐỔI GEN , ĐƯỢC SỬA ĐỔI, BỔ SUNG TẠI NGHỊ ĐỊNH SỐ 123/20 1 8/NĐ-CP NGÀY 17 THÁNG 9 NĂM 2018 CỦA CHÍNH PHỦ SỬA ĐỔI, BỔ SUNG MỘT SỐ QUY ĐỊNH VỀ ĐIỀU KIỆN ĐẦU TƯ, KINH DOANH TRONG LĨNH VỰC NÔNG NGHIỆP\"}}",
+        "text": "Sinh vật biến đổi gen phải được khảo nghiệm trước khi nuôi, trồng, thả có chủ đích vào môi trường."
       },
       {
         "rank": 10,
-        "score": 0.5921,
-        "chunk_id": "186269_000242_cd2557ae51f5",
-        "doc_id": "186269",
-        "so_ky_hieu": "146/2025/QH15",
-        "title": "Luật Sửa đổi, bổ sung một số điều của 15 luật trong lĩnh vực nông nghiệp và môi trường số 146/2025/QH15",
+        "score": 0.5952,
+        "chunk_id": "186739_000059_bf3cc499543f",
+        "doc_id": "186739",
+        "so_ky_hieu": "43/2026/NĐ-CP",
+        "title": "Nghị định số 43/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các nghị định trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
         "tinh_trang_hieu_luc": "Còn hiệu lực",
         "chunk_type": "điểm",
-        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Luật Đa dạng sinh học\"}}",
-        "text": "Tổ chức, cá nhân nước ngoài tiếp cận nguồn gen của Việt Nam;"
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 18 như sau:\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 69 /2010/NĐ-CP NGÀY 21 THÁNG 6 NĂM 2010 CỦA CHÍNH PHỦ VỀ AN TOÀN SINH HỌC ĐỐI VỚI SINH VẬT BIẾN ĐỔI GEN, MẪU VẬT DI TRUYỀN VÀ SẢN PHẨM CỦA SINH VẬT BIẾN ĐỔI GEN , ĐƯỢC SỬA ĐỔI, BỔ SUNG TẠI NGHỊ ĐỊNH SỐ 123/20 1 8/NĐ-CP NGÀY 17 THÁNG 9 NĂM 2018 CỦA CHÍNH PHỦ SỬA ĐỔI, BỔ SUNG MỘT SỐ QUY ĐỊNH VỀ ĐIỀU KIỆN ĐẦU TƯ, KINH DOANH TRONG LĨNH VỰC NÔNG NGHIỆP\"}}",
+        "text": "Sinh vật biến đổi gen đã được quốc gia xuất khẩu cấp giấy phép để phóng thích ra môi trường."
       }
     ]
   },
   {
     "step": 6,
-    "action": "semantic_search",
-    "reasoning": "Tìm nội dung chi tiết hơn về điều khoản cụ thể trong Nghị định 43/2026/NĐ-CP và các văn bản liên quan để xác định điều kiện hiệu lực tại ngày 2025-07-01",
-    "llm_ms": 1178,
-    "tool_ms": 360,
+    "action": "get_relationships",
+    "reasoning": "Văn bản gốc 11/2025/TT-BNNMT đã hết hiệu lực, cần kiểm tra xem có văn bản nào thay thế/bãi bỏ nó trước ngày 2025-07-01 không (kết quả bước 2 chỉ tìm thấy 83/2025/TT-BNNMT có ngày hiệu lực 2026-02-15, tức sau ngày xét). Cần kiểm tra nội dung văn bản thay thế và tình trạng hiệu lực tại 2025-07-01.",
+    "llm_ms": 24398,
+    "tool_ms": 157,
     "error": null,
     "args": {
       "sql": null,
-      "query": "nguồn gen nước ngoài học tập nghiên cứu điều khoản cụ thể Nghị định 43/2026",
-      "doc_ids": null
+      "query": null,
+      "doc_ids": [
+        "178654",
+        "186315"
+      ],
+      "doc_ids_used": [
+        "178654",
+        "186315"
+      ],
+      "doc_ids_defaulted": false
     },
     "observation": [
       {
-        "rank": 1,
-        "score": 0.6658,
-        "chunk_id": "178654_000023_3d39f88b09e7",
-        "doc_id": "178654",
+        "document_id": "178654",
         "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Trình tự, thủ tục: Thực hiện theo quy định tại mục 5 Phụ lục VIII Nghị định số 136/2025/NĐ-CP. Mẫu quyết định cho phép đưa nguồn gen ra nước ngoài phục vụ học tập/nghiên cứu không vì mục đích thương mại theo Mẫu số 13 Phụ lục I ban hành kèm theo Thông tư này."
+        "affected_by": [
+          {
+            "document_id": "186315",
+            "so_ky_hieu": "83/2025/TT-BNNMT",
+            "relationship": "THAY_THE",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-02-15",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
       },
       {
-        "rank": 2,
-        "score": 0.6504,
-        "chunk_id": "178654_000147_e4a966d2d2c9",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "QUYẾT ĐỊNH\nVề việc cho phép đưa nguồn gen ra nước ngoài phục vụ nghiên cứu, học tập không vì mục đích thương mại\nCHỦ TỊCH ỦY BAN NHÂN DÂN (CẤP TỈNH) ...\nCăn cứ Luật Tổ chức chính quyền địa phương năm 2025;\nCăn cứ Nghị định số 59/2017/NĐ-CP ngày 12 tháng 5 năm 2017 của Chính phủ về quản lý tiếp cận nguồn gen và chia sẻ lợi ích từ việc sử dụng nguồn gen;\nCăn cứ Nghị định số 136/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định phân quyền, phân cấp trong lĩnh vực nông nghiệp và môi trường;\n- Căn cứ Thông tư số …./2025/TT-BNNMT ngày tháng 6 năm 2025 của Bộ trưởng Bộ Nông nghiệp và Môi trường quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học;\nXét hồ sơ đề nghị đưa nguồn gen ra khỏi lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam phục vụ học tập/nghiên cứu không vì mục đích thương mại của... (tổ chức khoa học và công nghệ/cá nhân)….;\nTheo đề nghị của (tên cơ quan thường trực thẩm định),\nQUYẾT ĐỊNH:\nĐiều 1. Thông tin về tổ chức khoa học và công nghệ/cá nhân được cho phép đưa nguồn gen ra nước ngoài phục vụ học tập/nghiên cứu không vì mục đích thương mại:\n- Đối với tổ chức khoa học và công nghệ: Tên đầy đủ của tổ chức; số, ký hiệu của giấy chứng nhận đăng ký hoạt động khoa học và công nghệ, ngày cấp, nơi cấp; tên người đại diện của tổ chức; chức vụ; địa chỉ liên hệ; điện thoại; fax.\n- Đối với cá nhân: Họ và tên; số Thẻ Căn cước công dân/thẻ Căn cước/Căn cước điện tử/số định danh cá nhân/số giấy chứng nhận căn cước hoặc …"
-      },
-      {
-        "rank": 3,
-        "score": 0.6286,
-        "chunk_id": "178654_000020_9f89b0083a7e",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Hồ sơ gồm:"
-      },
-      {
-        "rank": 4,
-        "score": 0.6255,
-        "chunk_id": "178654_000021_9c708fbffcf0",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "điểm",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Đối với học sinh, sinh viên, nghiên cứu sinh Việt Nam\nĐơn đề nghị theo Mẫu số 12 Phụ lục I ban hành kèm theo Thông tư này;\nGiấy giới thiệu của tổ chức khoa học và công nghệ hoặc cơ sở đào tạo ở nước ngoài mà học sinh, sinh viên, nghiên cứu sinh Việt Nam học tập (gồm các thông tin cơ bản: họ và tên, số thẻ Căn cước công dân/số thẻ Căn cước/số Căn cước điện tử/số định danh cá nhân/số giấy chứng nhận căn cước, địa chỉ liên hệ, điện thoại)."
-      },
-      {
-        "rank": 5,
-        "score": 0.6229,
-        "chunk_id": "178654_000018_cb04c939fda5",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Nguyên tắc:\nNguồn gen đưa ra nước ngoài chỉ để phục vụ học tập, nghiên cứu không nhằm mục đích sinh lợi theo quy định của pháp luật về thương mại.\nĐối với nguồn gen đề nghị đưa ra nước ngoài thuộc danh mục nguồn gen tiếp cận, sử dụng có điều kiện, tổ chức, cá nhân phải gửi kèm theo ý kiến bằng văn bản của Bộ quản lý ngành, lĩnh vực theo quy định của pháp luật."
-      },
-      {
-        "rank": 6,
-        "score": 0.6194,
-        "chunk_id": "178654_000148_848ee2396e1d",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "cơ sở đào tạo mà học sinh, sinh viên, nghiên cứu sinh đang học tập.\nĐiều 2 . Thông tin về nguồn gen được cho phép đưa ra khỏi lãnh thổ Việt Nam phục vụ học tập/nghiên cứu không vì mục đích thương mại:\n1. Nguồn gen (tên thông thường, tên khoa học, tên khác).\n2. Mẫu nguồn gen.\n3. Thông tin về Bên cung cấp (tên, chi tiết liên hệ)."
-      },
-      {
-        "rank": 7,
-        "score": 0.6166,
-        "chunk_id": "178654_000019_3b45f78791be",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thủ tục đề nghị cho phép đưa nguồn gen ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại\"}, \"tiêu_đề\": \"QUẢN LÝ NGUỒN GEN VÀ AN TOÀN SINH HỌC\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP TRONG LĨNH VỰC QUẢN LÝ NHÀ NƯỚC VỀ BẢO TỒN THIÊN NHIÊN VÀ ĐA DẠNG SINH HỌC\"}}",
-        "text": "Thẩm quyền: Chủ tịch Ủy ban nhân dân cấp tỉnh có thẩm quyền cho phép đưa nguồn gen được tiếp cận trên địa bàn của tỉnh ra nước ngoài phục vụ học tập, nghiên cứu không vì mục đích thương mại."
-      },
-      {
-        "rank": 8,
-        "score": 0.6156,
-        "chunk_id": "178654_000092_1b3dc02e2c26",
-        "doc_id": "178654",
-        "so_ky_hieu": "11/2025/TT-BNNMT",
-        "title": "Thông tư số 11/2025/TT-BNNMT Quy định về phân quyền, phân cấp quản lý nhà nước trong lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
-        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
-        "chunk_type": null,
-        "hierarchy_path": "{}",
-        "text": "<table><tr><td data-col=\"0\">Mẫu số 01</td><td data-col=\"1\">Mẫu Đơn đăng ký tiếp cận nguồn gen</td></tr><tr><td data-col=\"0\">Mẫu số 02</td><td data-col=\"1\">Mẫu Văn bản bảo lãnh của tổ chức khoa học và công nghệ cho cá nhân đề nghị cấp giấy phép tiếp cận nguồn gen</td></tr><tr><td data-col=\"0\">Mẫu số 03</td><td data-col=\"1\">Mẫu Hợp đồng tiếp cận nguồn gen và chia sẻ lợi ích</td></tr><tr><td data-col=\"0\">Mẫu số 04</td><td data-col=\"1\">Mẫu Quyết định thành lập hội đồng thẩm định hồ sơ đề nghị cấp giấy phép tiếp cận nguồn gen để nghiên cứu vì mục đích thương mại, phát triển sản phẩm thương mại</td></tr><tr><td data-col=\"0\">Mẫu số 05</td><td data-col=\"1\">Mẫu Giấy phép tiếp cận nguồn gen</td></tr><tr><td data-col=\"0\">Mẫu số 06</td><td data-col=\"1\">Mẫu Bản nhận xét hồ sơ đề nghị cấp giấy phép tiếp cận nguồn gen để nghiên cứu vì mục đích thương mại, phát triển sản phẩm thương mại</td></tr><tr><td data-col=\"0\">Mẫu số 07</td><td data-col=\"1\">Mẫu Phiếu đánh giá hồ sơ đề nghị cấp giấy phép tiếp cận nguồn gen để nghiên cứu vì mục đích thương mại, phát triển sản phẩm thương mại</td></tr><tr><td data-col=\"0\">Mẫu số 08</td><td data-col=\"1\">Mẫu Biên bản cuộc họp hội đồng thẩm định hồ sơ đề nghị cấp giấy phép tiếp cận nguồn gen để nghiên cứu vì mục đích thương mại, phát triển sản phẩm thương mại</td></tr><tr><td data-col=\"0\">Mẫu số 09</td><td data-col=\"1\">Mẫu Đơn đề nghị gia hạn giấy phép tiếp cận nguồn gen</td></tr><tr><td data-col=\"0\">Mẫu số 10</td><td data-col=\"1\">Mẫu Quyết định gia hạn giấy…"
-      },
-      {
-        "rank": 9,
-        "score": 0.6139,
-        "chunk_id": "186142_000052_036d3e82faa9",
-        "doc_id": "186142",
-        "so_ky_hieu": "43/2025/TT-BKHCN",
-        "title": "Thông tư số 43/2025/TT-BKHCN Quy định quản lý hỗ trợ hoạt động nâng cao năng lực khoa học và công nghệ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ thực tập, nghiên cứu ngắn hạn ở nước ngoài\"}, \"tiêu_đề\": \"NỘI DUNG, ĐIỀU KIỆN, TIÊU CHÍ, HỒ SƠ ĐĂNG KÝ HỖ TRỢ HOẠT ĐỘNG NÂNG CAO NĂNG LỰC KHOA HỌC VÀ CÔNG NGHỆ\"}}",
-        "text": "Nội dung hỗ trợ thực hiện theo quy định tại khoản 1 Điều 47 Nghị định số 267/2025/NĐ-CP."
-      },
-      {
-        "rank": 10,
-        "score": 0.6113,
-        "chunk_id": "186142_000053_327b82dbb4eb",
-        "doc_id": "186142",
-        "so_ky_hieu": "43/2025/TT-BKHCN",
-        "title": "Thông tư số 43/2025/TT-BKHCN Quy định quản lý hỗ trợ hoạt động nâng cao năng lực khoa học và công nghệ",
-        "tinh_trang_hieu_luc": "Còn hiệu lực",
-        "chunk_type": "khoản",
-        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hỗ trợ thực tập, nghiên cứu ngắn hạn ở nước ngoài\"}, \"tiêu_đề\": \"NỘI DUNG, ĐIỀU KIỆN, TIÊU CHÍ, HỒ SƠ ĐĂNG KÝ HỖ TRỢ HOẠT ĐỘNG NÂNG CAO NĂNG LỰC KHOA HỌC VÀ CÔNG NGHỆ\"}}",
-        "text": "Điều kiện xem xét hỗ trợ thực hiện theo quy định tại khoản 2 Điều 47 Nghị định số 267/2025/NĐ-CP."
+        "document_id": "186315",
+        "so_ky_hieu": "83/2025/TT-BNNMT",
+        "affected_by": []
       }
     ]
   },
@@ -637,7 +567,7 @@
     "action": "final",
     "args": {},
     "observation": null,
-    "llm_ms": 5005,
-    "reasoning": "Đã tìm thấy các điều khoản cụ thể về việc đưa nguồn gen ra nước ngoài cho mục đích học tập, nghiên cứu không vì mục đích thương mại từ Thông tư 11/2025/TT-BNNMT (hết hiệu lực toàn bộ) và Nghị định 43/2026/NĐ-CP (còn hiệu lực). Cần kiểm tra tình trạng hiệu lực tại ngày 2025-07-01 của các văn bản này."
+    "llm_ms": 8054,
+    "reasoning": "Đã tìm thấy văn bản gốc (Thông tư 11/2025/TT-BNNMT) và văn bản thay thế (Thông tư 83/2025/TT-BNNMT có hiệu lực từ 15/2/2026). Ngày xét là 2025-07-01, văn bản gốc 11/2025/TT-BNNMT có trạng thái 'Hết hiệu lực toàn bộ', trong khi văn bản thay thế 83/2025/TT-BNNMT có trạng thái 'Còn hiệu lực' nhưng chỉ có hiệu lực từ 15/2/2026, tức là chưa có hiệu lực tại ngày 2025-07-01. Câu hỏi về nguyên tắc cho nguồn gen đưa ra nước ngoài để học tập, nghiên cứu không vì mục đích thương mại dựa trên văn bản 11/2025/TT-BNNMT (mục 5 Phụ lục VIII): Nguyên tắc: Nguồn gen đưa ra nước ngoài chỉ để phục vụ học tập, nghiên cứu không nhằm mục đích sinh lợi. Đối với nguồn gen đề xuất đưa ra nước ngoài thuộc danh mục nguồn gen tiếp cận, sử dụng có điều kiện, tổ chức, cá nhân phải gửi kèm theo ý kiến bằng văn bản của Bộ quản lý ngành, lĩnh vực. Cần nêu rõ: 1) Nguyên tắc không nhằm mục đích thương mại; 2) Yêu cầu gửi ý kiến Bộ ngành; 3) Thủ tục theo Phụ lục VIII (Mẫu quyết định). Văn bản 43/2026/NĐ-CP (Điều 10) sửa đổi, bổ sung điều 10 Luật 59/2017/NĐ-CP nhưng có hiệu lực từ ngày 15/2/2026, không áp dụng cho ngày 2025-07-01."
   }
 ]
