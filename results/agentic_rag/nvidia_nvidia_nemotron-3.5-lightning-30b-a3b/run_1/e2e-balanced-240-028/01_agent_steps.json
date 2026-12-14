@@ -1,0 +1,160 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến cơ quan thuế phân nhóm và chế độ ưu tiên để xác định cơ sở pháp lý.",
+    "llm_ms": 3769,
+    "tool_ms": 59,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%phân nhóm%' OR title ILIKE '%cơ quan thuế%' OR so_ky_hieu ILIKE '%phân nhóm%') AND tinh_trang_hieu_luc = 'CÓ Hiệu lực' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Cơ quan thuế phân nhóm người nộp thuế dựa trên những tiêu chí nào để xác định chế độ ưu tiên?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa để tìm văn bản về cơ chế phân nhóm và tiêu chí xác định chế độ ưu tiên, vì sql_query không kết quả.",
+    "llm_ms": 3385,
+    "tool_ms": 475,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Cơ quan thuế phân nhóm người nộp thuế chế độ ưu tiên tiêu chí",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7416,
+        "chunk_id": "187043_000012_ab12318faf87",
+        "doc_id": "187043",
+        "so_ky_hieu": "108/2025/QH15",
+        "title": "Luật Quản lý thuế số 108/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân nhóm người nộp thuế trong quản lý thuế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Cơ quan thuế thực hiện phân nhóm người nộp thuế theo các tiêu chí quy định tại khoản 2 Điều này để xác định chế độ ưu tiên đối với người nộp thuế trong quản lý thuế, phân bổ nguồn lực quản lý; áp dụng biện pháp quản lý thuế, giám sát thực hiện nghĩa vụ thuế, quy trình nghiệp vụ quản lý thuế phù hợp với từng phân nhóm người nộp thuế; áp dụng phương pháp phân tích và đánh giá mức độ rủi ro về thuế, mức độ tuân thủ pháp luật về thuế của người nộp thuế và lịch sử tuân thủ pháp luật của người nộp thuế."
+      },
+      {
+        "rank": 2,
+        "score": 0.7171,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000037_c2e1bc72295d",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phân nhóm người nộp thuế trong quản lý thuế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Tiêu chí phân nhóm người nộp thuế:\nCăn cứ mục đích quản lý quy định tại khoản 1 Điều này, cơ quan thuế xác định các tiêu chí phân nhóm người nộp thuế theo các đặc điểm tương đồng về địa bàn, quy mô, ngành nghề hoạt động sản xuất kinh doanh."
+      },
+      {
+        "rank": 3,
+        "score": 0.696,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000034_f01af20d0094",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Phân nhóm người nộp thuế trong quản lý thuế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Xác định chế độ ưu tiên đối với người nộp thuế trong quản lý thuế theo quy định tại Điều 48 Nghị định số 252/2026/NĐ-CP;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6911,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000043_a68666f20e80",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phân nhóm người nộp thuế trong quản lý thuế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Trên cơ sở tiêu chí phân nhóm người nộp thuế theo quy định tại khoản 2 Điều này, cơ quan thuế thực hiện phân tích dữ liệu, thông tin của người nộp thuế để đánh giá, xếp hạng người nộp thuế theo mức độ tuân thủ pháp luật về thuế và mức độ rủi ro về thuế, gồm:"
+      },
+      {
+        "rank": 5,
+        "score": 0.6836,
+        "chunk_id": "187043_000013_b6d85050c912",
+        "doc_id": "187043",
+        "so_ky_hieu": "108/2025/QH15",
+        "title": "Luật Quản lý thuế số 108/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phân nhóm người nộp thuế trong quản lý thuế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Tiêu chí phân nhóm người nộp thuế bao gồm:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6808,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000046_fe47621ce853",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Phân nhóm người nộp thuế trong quản lý thuế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Với các phân nhóm người nộp thuế, cơ quan thuế áp dụng các biện pháp quản lý phù hợp với các mức độ rủi ro và phân loại tuân thủ (tuân thủ tốt, tuân thủ trung bình, tuân thủ thấp, không tuân thủ):\nc.1) Người nộp thuế tuân thủ tốt và rủi ro thấp được áp dụng chế độ ưu tiên trong quản lý thuế theo quy định;\nc.2) Người nộp thuế tuân thủ trung bình và rủi ro thấp hoặc trung bình được áp dụng các chương trình hỗ trợ tuân thủ của cơ quan thuế, các biện pháp tuyên truyền, hỗ trợ, hướng dẫn, đào tạo nhằm nâng cao mức độ tuân thủ tự nguyện;\nc.3) Người nộp thuế tuân thủ thấp hoặc rủi ro cao được áp dụng biện pháp cảnh báo, giám sát, theo dõi để phòng ngừa rủi ro phát sinh; Trường hợp người nộp thuế tuân thủ thấp và rủi ro cao thì thuộc đối tượng áp dụng các biện pháp quản lý tăng cường, bao gồm kiểm tra, giám sát, cưỡng chế theo quy định của pháp luật và khi cần thiết, phối hợp với các cơ quan chức năng theo quy định;\nc.4) Người nộp thuế không tuân thủ sẽ đưa vào trường hợp giám sát trọng điểm về thuế."
+      },
+      {
+        "rank": 7,
+        "score": 0.6801,
+        "chunk_id": "187043_000018_0464648714a3",
+        "doc_id": "187043",
+        "so_ky_hieu": "108/2025/QH15",
+        "title": "Luật Quản lý thuế số 108/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Phân nhóm người nộp thuế trong quản lý thuế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Các tiêu chí khác theo quy định của Bộ trưởng Bộ Tài chính."
+      },
+      {
+        "rank": 8,
+        "score": 0.6715,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000033_ef005531aa0a",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phân nhóm người nộp thuế trong quản lý thuế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Cơ quan thuế thực hiện phân nhóm người nộp thuế phục vụ mục đích quản lý thuế:"
+      },
+      {
+        "rank": 9,
+        "score": 0.6676,
+        "chunk_id": "187043_000040_aca86f87a704",
+        "doc_id": "187043",
+        "so_ky_hieu": "108/2025/QH15",
+        "title": "Luật Quản lý thuế số 108/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung quản lý thuế\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Cơ quan thuế thực hiện quản lý thuế theo phân nhóm người nộp thuế."
+      },
+      {
+        "rank": 10,
+        "score": 0.6649,
+        "chunk_id": "f989a690-80e5-11f1-abb8-b75cd8c90162_000039_4bf4d8eab4b6",
+        "doc_id": "f989a690-80e5-11f1-abb8-b75cd8c90162",
+        "so_ky_hieu": "89/2026/TT-BTC",
+        "title": "Thông tư số 89/2026/TT-BTC Quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Phân nhóm người nộp thuế trong quản lý thuế\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Theo người nộp thuế là tổ chức, doanh nghiệp; người nộp thuế là hộ kinh doanh, cá nhân kinh doanh và cá nhân phát sinh nghĩa vụ thuế với ngân sách nhà nước và người nộp thuế là các tổ chức, loại người nộp thuế khác;"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 5818,
+    "reasoning": "Đã tìm thấy đủ bằng chứng trong kết quả semantic_search (chunks rank 2-7) giải thích rõ tiêu chí phân nhóm (địa bàn, quy mô, ngành nghề) và chế độ ưu tiên dựa trên mức độ tuân thủ/rủi ro (thông tư 89/2026/TT-BTC và Luật 108/2025/QH15). Cần tổng hợp trả lời cuối cùng."
+  }
+]

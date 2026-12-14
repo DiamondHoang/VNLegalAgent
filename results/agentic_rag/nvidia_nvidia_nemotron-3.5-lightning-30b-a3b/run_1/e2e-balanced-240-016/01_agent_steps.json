@@ -1,0 +1,607 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến 'đấu thầu quốc tế', 'lựa chọn nhà đầu tư dự án', 'hồ sơ mời thầu' và 'thu phí' để xác định loại văn bản và nội dung pháp lý.",
+    "llm_ms": 2510,
+    "tool_ms": 20,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE d.title ILIKE '%đấu thầu%' OR d.title ILIKE '%lựa chọn nhà đầu tư%' OR d.title ILIKE '%hồ sơ mời thầu%' OR d.title ILIKE '%thu phí%' OR d.content_text ILIKE '%đấu thầu%' OR d.content_text ILIKE '%lựa chọn nhà đầu tư%' OR d.content_text ILIKE '%hồ sơ mời thầu%' OR d.content_text ILIKE '%thu phí%' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-08-26.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Khi đấu thầu quốc tế lựa chọn nhà đầu tư dự án đầu tư kinh doanh, hồ sơ mời thầu được phát hành và thu phí thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm từ khóa.",
+    "llm_ms": 1737,
+    "tool_ms": 331,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE d.title ILIKE '%đấu thầu%' OR d.title ILIKE '%lựa chọn nhà đầu tư%' OR d.title ILIKE '%hồ sơ mời thầu%' OR d.title ILIKE '%thu phí%' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "9ebd25f0-9f8c-11f1-bb2c-3350b67f0e44",
+        "title": "Quyết định số 125/2026/QĐ-UBND Ban hành Quy định giao nhiệm vụ, đặt hàng hoặc đấu thầu cung cấp sản phẩm, dịch vụ công sử dụng ngân sách nhà nước từ nguồn kinh phí chi thường xuyên trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "125/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-03",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "9ebd25f0-9f8c-11f1-bb2c-3350b67f0e44",
+        "title": "Quyết định số 125/2026/QĐ-UBND Ban hành Quy định giao nhiệm vụ, đặt hàng hoặc đấu thầu cung cấp sản phẩm, dịch vụ công sử dụng ngân sách nhà nước từ nguồn kinh phí chi thường xuyên trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "125/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-03",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "9ebd25f0-9f8c-11f1-bb2c-3350b67f0e44",
+        "title": "Quyết định số 125/2026/QĐ-UBND Ban hành Quy định giao nhiệm vụ, đặt hàng hoặc đấu thầu cung cấp sản phẩm, dịch vụ công sử dụng ngân sách nhà nước từ nguồn kinh phí chi thường xuyên trên địa bàn thành phố Đà Nẵng",
+        "so_ky_hieu": "125/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-03",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản trong tài liệu Thông tư 129/2026/TT-BTC liên quan đến hồ sơ mời thầu và thu phí khi đấu thầu quốc tế lựa chọn nhà đầu tư dự án đầu tư kinh doanh.",
+    "llm_ms": 3143,
+    "tool_ms": 2251,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hồ sơ mời thầu thu phí đấu thầu quốc tế lựa chọn nhà đầu tư dự án đầu tư kinh doanh",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6904,
+        "chunk_id": "187357_000096_6494a3735e5c",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Đối với dự án áp dụng đấu thầu quốc tế, hồ sơ mời thầu được phát hành trên Hệ thống. Nhà đầu tư nộp một khoản tiền bằng giá bán 01 bộ hồ sơ mời thầu bản điện tử khi nộp hồ sơ dự thầu theo quy định tại điểm a khoản 9 Điều 6, điểm c khoản 2 Điều 16 Nghị định số 23/2024/NĐ-CP (được sửa đổi tại điểm a khoản 11 Điều 66 Nghị định số 115/2024/NĐ-CP) và điểm a khoản 9 Điều 7, điểm c khoản 2 Điều 17 Nghị định số 115/2024/NĐ-CP;"
+      },
+      {
+        "rank": 2,
+        "score": 0.6746,
+        "chunk_id": "0e343320-a82e-11f1-b262-51fb030e2e1b_000040_c57020da5279",
+        "doc_id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia như sau:\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Sửa đổi, bổ sung điểm c khoản 2 Điều 12 như sau:\n“c) Đối với dự án áp dụng đấu thầu quốc tế, hồ sơ mời thầu được phát hành trên Hệ thống. Nhà đầu tư nộp một khoản tiền bằng giá bán 01 bộ hồ sơ mời thầu bản điện tử khi nộp hồ sơ dự thầu theo quy định tại điểm a khoản 9 Điều 7 và điểm c khoản 2 Điều 17 Nghị định số 274/2026/NĐ-CP ;”."
+      },
+      {
+        "rank": 3,
+        "score": 0.6644,
+        "chunk_id": "187357_000074_20fc92ffe613",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án PPP\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Đối với dự án áp dụng lựa chọn nhà đầu tư quốc tế, hồ sơ mời thầu được phát hành trên Hệ thống. Nhà đầu tư nộp một khoản tiền bằng giá bán 01 bộ hồ sơ mời thầu bản điện tử khi nộp hồ sơ dự thầu theo quy định tại điểm c khoản 2 Điều 44 của Nghị định số 243/2025/NĐ-CP;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6577,
+        "chunk_id": "6fb7dd80-59a6-11f1-a013-532655e6581a_000041_1afa75fd5317",
+        "doc_id": "6fb7dd80-59a6-11f1-a013-532655e6581a",
+        "so_ky_hieu": "20/2026/TT-BTC",
+        "title": "Thông tư 20/2026/TT-BTC Quy định chi tiết một số điều của Luật Thuế thu nhập doanh nghiệp và Nghị định số 320/2025/NĐ-CP ngày 15 tháng 12 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 9\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ của khoản chi được tính vào chi phí được trừ quy định tại điểm b và điểm c khoản 1 Điều 9 của Luật Thuế thu nhập doanh nghiệp\"}}",
+        "text": "Đối với chi phí của bên tham gia dự thầu phải bỏ ra cho hoạt động tham gia đấu thầu nhưng không trúng thầu, hồ sơ gồm: Hồ sơ mời thầu của chủ đầu tư, bên mời thầu; hồ sơ dự thầu khi tham gia đấu thầu gửi chủ đầu tư, bên mời thầu; kết quả lựa chọn nhà thầu do chủ đầu tư, bên mời thầu phát hành (nếu có); các hồ sơ khác theo quy định của pháp luật về đấu thầu (nếu có);"
+      },
+      {
+        "rank": 5,
+        "score": 0.6526,
+        "chunk_id": "187357_000105_d465188b6b65",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Đối với dự án áp dụng hình thức đấu thầu quốc tế, nhà đầu tư gửi văn bản đề nghị làm rõ hồ sơ mời thầu trực tiếp đến bên mời thầu trong thời hạn tối thiểu 15 ngày trước ngày có thời điểm đóng thầu;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6481,
+        "chunk_id": "187357_000040_c020c7e4b7bb",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Lập thông báo mời quan tâm, hồ sơ mời quan tâm, hồ sơ mời thầu, hồ sơ yêu cầu dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Hồ sơ mời thầu đối với dự án áp dụng hình thức đấu thầu rộng rãi theo phương thức một giai đoạn hai túi hồ sơ được lập theo mẫu quy định tại Phụ lục VII kèm theo Thông tư này;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6466,
+        "chunk_id": "187357_000004_68aebfde4097",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư (PPP), dự án đầu tư kinh doanh."
+      },
+      {
+        "rank": 8,
+        "score": 0.6398,
+        "chunk_id": "187357_000044_bf43a912c4a2",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Lập thông báo mời quan tâm, hồ sơ mời quan tâm, hồ sơ mời thầu, hồ sơ yêu cầu dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối với dự án áp dụng hình thức lựa chọn nhà đầu tư trong trường hợp đặc biệt, yêu cầu về năng lực tài chính, điều kiện thực hiện dự án của nhà đầu tư được xây dựng trên cơ sở quy định của mẫu hồ sơ yêu cầu tại Phụ lục VIII kèm theo Thông tư này."
+      },
+      {
+        "rank": 9,
+        "score": 0.6397,
+        "chunk_id": "187357_000039_9d7aed9f1432",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Lập thông báo mời quan tâm, hồ sơ mời quan tâm, hồ sơ mời thầu, hồ sơ yêu cầu dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Hồ sơ mời thầu đối với dự án áp dụng hình thức đấu thầu rộng rãi, đấu thầu hạn chế theo phương thức một giai đoạn một túi hồ sơ được lập theo mẫu quy định tại Phụ lục VI kèm theo Thông tư này;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6388,
+        "chunk_id": "187357_000094_6d157cd61869",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Đối với dự án áp dụng hình thức đấu thầu rộng rãi trong nước, hồ sơ mời thầu được phát hành miễn phí và đầy đủ tệp tin (file) hồ sơ mời thầu trên Hệ thống;"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "keyword_search",
+    "reasoning": "Tìm nội dung cụm từ 'thu phí' và 'đấu thầu quốc tế' để xác định quy trình thu phí khi lựa chọn nhà đầu tư dự án đầu tư kinh doanh",
+    "llm_ms": 1708,
+    "tool_ms": 105,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hồ sơ mời thầu thu phí đấu thầu quốc tế",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 32.8696,
+        "chunk_id": "6fb7dd80-59a6-11f1-a013-532655e6581a_000041_1afa75fd5317",
+        "doc_id": "6fb7dd80-59a6-11f1-a013-532655e6581a",
+        "so_ky_hieu": "20/2026/TT-BTC",
+        "title": "Thông tư 20/2026/TT-BTC Quy định chi tiết một số điều của Luật Thuế thu nhập doanh nghiệp và Nghị định số 320/2025/NĐ-CP ngày 15 tháng 12 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 9\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ của khoản chi được tính vào chi phí được trừ quy định tại điểm b và điểm c khoản 1 Điều 9 của Luật Thuế thu nhập doanh nghiệp\"}}",
+        "text": "Đối với chi phí của bên tham gia dự thầu phải bỏ ra cho hoạt động tham gia đấu thầu nhưng không trúng thầu, hồ sơ gồm: Hồ sơ mời thầu của chủ đầu tư, bên mời thầu; hồ sơ dự thầu khi tham gia đấu thầu gửi chủ đầu tư, bên mời thầu; kết quả lựa chọn nhà thầu do chủ đầu tư, bên mời thầu phát hành (nếu có); các hồ sơ khác theo quy định của pháp luật về đấu thầu (nếu có);"
+      },
+      {
+        "rank": 2,
+        "score": 32.8371,
+        "chunk_id": "186677_000086_1df6fd5163bc",
+        "doc_id": "186677",
+        "so_ky_hieu": "141/2025/TT-BQP",
+        "title": "Thông tư số 141/2025/TT-BQP Quy định một số nội dung về hoạt động đấu thầu trong phạm vi quản lý của Bộ Quốc phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Lập, thẩm định, phê duyệt hồ sơ mời quan tâm, hồ sơ mời sơ tuyển, hồ sơ mời thầu, hồ sơ yêu cầu, kết quả đánh giá hồ sơ dự sơ tuyển, danh sách nhà thầu đáp ứng yêu cầu về kỹ thuật, kết quả lựa chọn nhà thầu\"}, \"tiêu_đề\": \"LẬP, THẨM ĐỊNH, PHÊ DUYỆT HỒ SƠ MỜI QUAN TÂM, HỒ SƠ MỜI SƠ TUYỂN, HỒ SƠ MỜI THẦU, HỒ SƠ YÊU CẦU, KẾT QUẢ ĐÁNH GIÁ HỒ SƠ DỰ SƠ TUYỂN, DANH SÁCH NHÀ THẦU ĐÁP ỨNG YÊU CẦU VỀ KỸ THUẬT, KẾT QUẢ LỰA CHỌN NHÀ THẦU VÀ HỢP ĐỒNG VỚI NHÀ THẦU\"}}",
+        "text": "Lập và trình duyệt hồ sơ mời quan tâm, hồ sơ mời sơ tuyển, hồ sơ mời thầu, hồ sơ yêu cầu:"
+      },
+      {
+        "rank": 3,
+        "score": 32.6742,
+        "chunk_id": "187357_000094_6d157cd61869",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Đối với dự án áp dụng hình thức đấu thầu rộng rãi trong nước, hồ sơ mời thầu được phát hành miễn phí và đầy đủ tệp tin (file) hồ sơ mời thầu trên Hệ thống;"
+      },
+      {
+        "rank": 4,
+        "score": 32.6742,
+        "chunk_id": "187357_000073_44dadaed1cca",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án PPP\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Đối với dự án áp dụng hình thức đấu thầu rộng rãi trong nước, hồ sơ mời thầu được phát hành miễn phí và đầy đủ tệp tin (file) hồ sơ mời thầu trên Hệ thống;"
+      },
+      {
+        "rank": 5,
+        "score": 32.2972,
+        "chunk_id": "187357_000056_dbb8e97e366f",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Phát hành, sửa đổi, làm rõ hồ sơ mời quan tâm; gia hạn thời gian nộp hồ sơ đăng ký thực hiện dự án đối với dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Hồ sơ mời quan tâm được phát hành miễn phí và đồng thời với thông báo mời quan tâm trên Hệ thống. Trong quá trình đăng tải thông báo mời quan tâm, bên mời quan tâm đính kèm quyết định phê duyệt hồ sơ mời quan tâm và hồ sơ mời quan tâm đã được phê duyệt;"
+      },
+      {
+        "rank": 6,
+        "score": 31.9441,
+        "chunk_id": "186629_000004_1828f3fb02f5",
+        "doc_id": "186629",
+        "so_ky_hieu": "09/2026/QĐ-UBND",
+        "title": "Quyết định số 09/2026/QĐ-UBND Ban hành Quy định định mức kinh tế - kỹ thuật xây dựng, điều chỉnh, sửa đổi, bổ sung bảng giá đất; định giá đất cụ thể trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Trường hợp nhiệm vụ định giá đất được chỉ định thầu nhưng chưa kýkết hợp đồng dịch vụ tư vấn hoặc phải thực hiện đấu thầu nhưng chưa đăng tảihồ sơ mời thầu trên trang đấu thầu quốc gia hoặc chưa gia hạn hồ sơ mời thầutrên trang đấu thầu quốc gia hoặc giao nhiệm vụ cho đơn vị sự nghiệp công lậpđủ điều kiện hoạt động tư vấn xác định giá đất mà chưa ký kết hợp đồng giaonhiệm vụ thì phải rà soát, điều chỉnh dự toán kinh phí nhiệm vụ trước khi ký kết hợp đồng dịch vụ tư vấn hoặc dự toán kinh phí nhiệm vụ trong hồ sơ mời thầutrước khi đăng tải, gia hạn."
+      },
+      {
+        "rank": 7,
+        "score": 31.8774,
+        "chunk_id": "187357_000095_9d8273def37e",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Đối với dự án áp dụng hình thức đấu thầu hạn chế trong nước, hồ sơ mời thầu được phát hành miễn phí và đầy đủ tệp tin (file) hồ sơ mời thầu trên Hệ thống cho các nhà đầu tư có tên trong danh sách ngắn;"
+      },
+      {
+        "rank": 8,
+        "score": 31.5244,
+        "chunk_id": "187357_000098_36244bd5b8e4",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Trong quá trình đăng tải thông báo mời thầu, bên mời thầu đính kèm quyết định phê duyệt hồ sơ mời thầu và hồ sơ mời thầu đã được phê duyệt;"
+      },
+      {
+        "rank": 9,
+        "score": 31.5244,
+        "chunk_id": "187357_000076_5e687370b9cc",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án PPP\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Trong quá trình đăng tải thông báo mời thầu, bên mời thầu đính kèm quyết định phê duyệt hồ sơ mời thầu và hồ sơ mời thầu đã được phê duyệt."
+      },
+      {
+        "rank": 10,
+        "score": 31.3921,
+        "chunk_id": "187357_000014_48fc9ceaba84",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Hồ sơ mời quan tâm, hồ sơ mời thầu;"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu rõ quy định về việc phát hành hồ sơ mời thầu và thu phí cho dự án đấu thầu quốc tế theo phương thức đối tác công tư",
+    "llm_ms": 3984,
+    "tool_ms": 762,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hồ sơ mời thầu phát hành thu phí đối tác công tư đấu thầu quốc tế",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6593,
+        "chunk_id": "0e343320-a82e-11f1-b262-51fb030e2e1b_000040_c57020da5279",
+        "doc_id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia như sau:\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Sửa đổi, bổ sung điểm c khoản 2 Điều 12 như sau:\n“c) Đối với dự án áp dụng đấu thầu quốc tế, hồ sơ mời thầu được phát hành trên Hệ thống. Nhà đầu tư nộp một khoản tiền bằng giá bán 01 bộ hồ sơ mời thầu bản điện tử khi nộp hồ sơ dự thầu theo quy định tại điểm a khoản 9 Điều 7 và điểm c khoản 2 Điều 17 Nghị định số 274/2026/NĐ-CP ;”."
+      },
+      {
+        "rank": 2,
+        "score": 0.6585,
+        "chunk_id": "187357_000096_6494a3735e5c",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Đối với dự án áp dụng đấu thầu quốc tế, hồ sơ mời thầu được phát hành trên Hệ thống. Nhà đầu tư nộp một khoản tiền bằng giá bán 01 bộ hồ sơ mời thầu bản điện tử khi nộp hồ sơ dự thầu theo quy định tại điểm a khoản 9 Điều 6, điểm c khoản 2 Điều 16 Nghị định số 23/2024/NĐ-CP (được sửa đổi tại điểm a khoản 11 Điều 66 Nghị định số 115/2024/NĐ-CP) và điểm a khoản 9 Điều 7, điểm c khoản 2 Điều 17 Nghị định số 115/2024/NĐ-CP;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6398,
+        "chunk_id": "187357_000074_20fc92ffe613",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mời thầu, phát hành, sửa đổi, làm rõ hồ sơ mời thầu; gia hạn thời điểm đóng thầu đối với dự án PPP\"}, \"tiêu_đề\": \"CUNG CẤP, ĐĂNG TẢI THÔNG TIN VỀ ĐẦU TƯ THEO PHƯƠNG THỨC PPP, ĐẤU THẦU LỰA CHỌN NHÀ ĐẦU TƯ TRÊN HỆ THỐNG\"}}",
+        "text": "Đối với dự án áp dụng lựa chọn nhà đầu tư quốc tế, hồ sơ mời thầu được phát hành trên Hệ thống. Nhà đầu tư nộp một khoản tiền bằng giá bán 01 bộ hồ sơ mời thầu bản điện tử khi nộp hồ sơ dự thầu theo quy định tại điểm c khoản 2 Điều 44 của Nghị định số 243/2025/NĐ-CP;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6362,
+        "chunk_id": "0e343320-a82e-11f1-b262-51fb030e2e1b_000031_47b6ccfaada5",
+        "doc_id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia như sau:\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Bên mời quan tâm không được phát hành bản giấy hồ sơ mời quan tâm, E-HSMQT. Trường hợp bên mời quan tâm phát hành bản giấy cho nhà đầu tư thì bản giấy không có giá trị pháp lý để lập, đánh giá hồ sơ đăng ký thực hiện dự án, E-HSĐKTHDA."
+      },
+      {
+        "rank": 5,
+        "score": 0.6243,
+        "chunk_id": "186282_000013_2b57d9e7abaa",
+        "doc_id": "186282",
+        "so_ky_hieu": "113/2025/TT-BTC",
+        "title": "Thông tư số 113/2025/TT-BTC Quy định về biên lai thu thuế đối vói hàng hóa xuất khẩu, nhập khâu, phí hải quan, lệ phí hàng hoá, phương tiện vận tải quá cảnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc tạo, phát hành biên lai\"}}",
+        "text": "Doanh nghiệp cung ứng dịch vụ bưu chính quốc tế, dịch vụ chuyển phát nhanh quốc tế thu thuế, phí, lệ phí, tổ chức được ủy nhiệm thu phí hải quan và lệ phí hàng hóa, phương tiện vận tải quá cảnh (gọi tắt là tổ chức thu) phải tạo, phát hành biên lai thu thuế, phí, lệ phí giao cho tổ chức, cá nhân nộp thuế, phí, lệ phí, nội dung biên lai theo quy định tại Điều 3 Thông tư này."
+      },
+      {
+        "rank": 6,
+        "score": 0.6199,
+        "chunk_id": "0e343320-a82e-11f1-b262-51fb030e2e1b_000030_24fe1173a49c",
+        "doc_id": "0e343320-a82e-11f1-b262-51fb030e2e1b",
+        "so_ky_hieu": "129/2026/TT-BTC",
+        "title": "Thông tư số 129/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 98/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng tải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia như sau:\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Hồ sơ mời quan tâm, E-HSMQT được phát hành miễn phí và đồng thời với thông báo mời quan tâm, E-TBMQT trên Hệ thống. Trong quá trình đăng tải thông báo mời quan tâm, E-TBMQT, bên mời quan tâm đính kèm quyết định phê duyệt hồ sơ mời quan tâm, E-HSMQT và hồ sơ mời quan tâm, E-HSMQT đã được phê duyệt;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6178,
+        "chunk_id": "187357_000040_c020c7e4b7bb",
+        "doc_id": "187357",
+        "so_ky_hieu": "98/2025/TT-BTC",
+        "title": "Thông tư số 98/2025/TT-BTC Quy định mẫu hồ sơ đấu thầu lựa chọn nhà đầu tư thực hiện dự án đầu tư theo phương thức đối tác công tư, dự án đầu tư kinh doanh; cung cấp, đăng\ntải thông tin về đầu tư theo phương thức đối tác công tư, đấu thầu lựa chọn nhà đầu tư trên Hệ thống mạng đấu thầu quốc gia",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Lập thông báo mời quan tâm, hồ sơ mời quan tâm, hồ sơ mời thầu, hồ sơ yêu cầu dự án đầu tư kinh doanh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Hồ sơ mời thầu đối với dự án áp dụng hình thức đấu thầu rộng rãi theo phương thức một giai đoạn hai túi hồ sơ được lập theo mẫu quy định tại Phụ lục VII kèm theo Thông tư này;"
+      },
+      {
+        "rank": 8,
+        "score": 0.616,
+        "chunk_id": "186086_000016_2d1771b842de",
+        "doc_id": "186086",
+        "so_ky_hieu": "153/2025/TT-BTC",
+        "title": "Thông tư số 153/2025/TT-BTC Quy định mức thu, chế độ thu, nộp một số khoản phí, lệ phí thuộc lĩnh vực văn hóa, thể thao, du lịch",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Người nộp phí lệ phí\"}}",
+        "text": "Tổ chức, cá nhân khi nộp hồ sơ đề nghị cấp giấy phép hợp tác, liên doanh sản xuất phim, cung cấp dịch vụ sản xuất phim cho tổ chức, cá nhân nước ngoài phải nộp phí thẩm định cấp giấy phép hợp tác, liên doanh sản xuất phim, cung cấp dịch vụ sản xuất phim cho tổ chức, cá nhân nước ngoài."
+      },
+      {
+        "rank": 9,
+        "score": 0.6121,
+        "chunk_id": "6fb7dd80-59a6-11f1-a013-532655e6581a_000041_1afa75fd5317",
+        "doc_id": "6fb7dd80-59a6-11f1-a013-532655e6581a",
+        "so_ky_hieu": "20/2026/TT-BTC",
+        "title": "Thông tư 20/2026/TT-BTC Quy định chi tiết một số điều của Luật Thuế thu nhập doanh nghiệp và Nghị định số 320/2025/NĐ-CP ngày 15 tháng 12 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 9\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ của khoản chi được tính vào chi phí được trừ quy định tại điểm b và điểm c khoản 1 Điều 9 của Luật Thuế thu nhập doanh nghiệp\"}}",
+        "text": "Đối với chi phí của bên tham gia dự thầu phải bỏ ra cho hoạt động tham gia đấu thầu nhưng không trúng thầu, hồ sơ gồm: Hồ sơ mời thầu của chủ đầu tư, bên mời thầu; hồ sơ dự thầu khi tham gia đấu thầu gửi chủ đầu tư, bên mời thầu; kết quả lựa chọn nhà thầu do chủ đầu tư, bên mời thầu phát hành (nếu có); các hồ sơ khác theo quy định của pháp luật về đấu thầu (nếu có);"
+      },
+      {
+        "rank": 10,
+        "score": 0.6113,
+        "chunk_id": "186182_000006_5b7d7080dee1",
+        "doc_id": "186182",
+        "so_ky_hieu": "156/2025/TT-BTC",
+        "title": "Thông tư số 156/2025/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 199/2016/TT-BTC ngày 08 tháng 11 năm 2016 của Bộ trưởng Bộ Tài chính quy định mức thu, chế độ thu, nộp, quản lý lệ phí cấp giấy chứng nhận bảo đảm chất lượng, an toàn kỹ thuật đổi với máy, thiết bị, phương tiện giao thông vận tải có yêu cầu nghiêm ngặt về an toàn và Thông tư số 38/2022/TT-BTC ngày 24 tháng 6 năm 2022 của Bộ trưởng Bộ Tài chính quy định mức thu, chế độ thu, nộp lệ phí cấp giấy phép hoạt động xây dựng, lệ phí cấp chứng chỉ hành nghề kiến trúc sư",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản của Điều 4 Thông tư số 38/2022/TT-BTC ngày 24 tháng 6 năm 2022 của Bộ trưởng Bộ Tài chính quy định mức thu, chế độ thu, nộp lệ phí cấp giấy phép hoạt động xây dựng, lệ phí cấp chứng chỉ hành nghề kiến trúc sư\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 4 như sau:\n“3. Mức thu lệ phí cấp giấy phép hoạt động xây dựng cho nhà thầu nước ngoài: 500.000 đồng/giấy phép.”"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 5875,
+    "reasoning": "Đã tìm thấy các quy định cụ thể về việc phát hành hồ sơ mời thầu và thu phí đối với dự án đấu thầu quốc tế theo Thông tư 129/2026/TT-BTC và Thông tư 98/2025/TT-BTC. Cần tổng hợp trả lời."
+  }
+]

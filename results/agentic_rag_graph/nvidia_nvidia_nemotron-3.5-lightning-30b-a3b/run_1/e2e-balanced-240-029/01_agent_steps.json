@@ -1,0 +1,521 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến 'biện pháp khắc phục hậu quả buộc trang bị phương tiện phòng cháy chữa cháy, thiết bị báo cháy và thiết bị chữa cháy' theo số hiệu hoặc tiêu đề.",
+    "llm_ms": 2940,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%phương tiện%' AND loai_van_ban ILIKE '%thiết bị%' AND tinh_trang_hieu_luc = 'Còn hiệu lực' LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-04-20.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Biện pháp khắc phục hậu quả buộc trang bị phương tiện phòng cháy chữa cháy, thiết bị báo cháy và thiết bị chữa cháy áp dụng đối với những hành vi vi phạm nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Cần tìm các văn bản liên quan đến 'phương tiện phòng cháy', 'thiết bị báo cháy' và 'thiết bị chữa cháy'. Lệnh trước bị lỗi do nhiều mệnh đề, nên tôi sẽ viết lại câu SELECT đơn giản hơn tìm theo từ khóa khóa chính.",
+    "llm_ms": 4067,
+    "tool_ms": 11,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.so_ky_hieu, d.title, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.so_ky_hieu ILIKE '%phương tiện%' OR d.title ILIKE '%phương tiện%' OR d.content_text ILIKE '%phương tiện%') AND (d.loai_van_ban ILIKE '%thiết bị%' OR d.title ILIKE '%thiết bị%' OR d.content_text ILIKE '%thiết bị%') AND d.tinh_trang_hieu_luc = 'Còn hiệu lực' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi bước 1: Chỉ dùng SELECT, tránh cột content_text không tồn tại ở bảng documents. Kết nối document_chunks để tìm nội dung về phương tiện và thiết bị.",
+    "llm_ms": 4223,
+    "tool_ms": 77,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.so_ky_hieu, d.title, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.so_ky_hieu ILIKE '%phương tiện%' OR d.title ILIKE '%phương tiện%') AND (c.content_text ILIKE '%thiết bị%' OR d.title ILIKE '%thiết bị%') AND d.tinh_trang_hieu_luc = 'Còn hiệu lực' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "88c099c0-a1cc-11f1-9a02-09e7b3c59438",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "title": "Quyết định số 112/2026/QĐ-UBND Ban hành Quy định về biện pháp quản lý, khai thác, sử dụng không gian ngầm, không gian tầm thấp; quản lý hạ tầng, công nghệ, phương tiện hoạt động trong không gian ngầm, không gian tầm thấp trên địa bàn thành phố Hà Nội",
+        "ngay_co_hieu_luc": "2026-08-16",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "88c099c0-a1cc-11f1-9a02-09e7b3c59438",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "title": "Quyết định số 112/2026/QĐ-UBND Ban hành Quy định về biện pháp quản lý, khai thác, sử dụng không gian ngầm, không gian tầm thấp; quản lý hạ tầng, công nghệ, phương tiện hoạt động trong không gian ngầm, không gian tầm thấp trên địa bàn thành phố Hà Nội",
+        "ngay_co_hieu_luc": "2026-08-16",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "88c099c0-a1cc-11f1-9a02-09e7b3c59438",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "title": "Quyết định số 112/2026/QĐ-UBND Ban hành Quy định về biện pháp quản lý, khai thác, sử dụng không gian ngầm, không gian tầm thấp; quản lý hạ tầng, công nghệ, phương tiện hoạt động trong không gian ngầm, không gian tầm thấp trên địa bàn thành phố Hà Nội",
+        "ngay_co_hieu_luc": "2026-08-16",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "88c099c0-a1cc-11f1-9a02-09e7b3c59438",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "title": "Quyết định số 112/2026/QĐ-UBND Ban hành Quy định về biện pháp quản lý, khai thác, sử dụng không gian ngầm, không gian tầm thấp; quản lý hạ tầng, công nghệ, phương tiện hoạt động trong không gian ngầm, không gian tầm thấp trên địa bàn thành phố Hà Nội",
+        "ngay_co_hieu_luc": "2026-08-16",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "88c099c0-a1cc-11f1-9a02-09e7b3c59438",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "title": "Quyết định số 112/2026/QĐ-UBND Ban hành Quy định về biện pháp quản lý, khai thác, sử dụng không gian ngầm, không gian tầm thấp; quản lý hạ tầng, công nghệ, phương tiện hoạt động trong không gian ngầm, không gian tầm thấp trên địa bàn thành phố Hà Nội",
+        "ngay_co_hieu_luc": "2026-08-16",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "88c099c0-a1cc-11f1-9a02-09e7b3c59438",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "title": "Quyết định số 112/2026/QĐ-UBND Ban hành Quy định về biện pháp quản lý, khai thác, sử dụng không gian ngầm, không gian tầm thấp; quản lý hạ tầng, công nghệ, phương tiện hoạt động trong không gian ngầm, không gian tầm thấp trên địa bàn thành phố Hà Nội",
+        "ngay_co_hieu_luc": "2026-08-16",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "88c099c0-a1cc-11f1-9a02-09e7b3c59438",
+        "so_ky_hieu": "112/2026/QĐ-UBND",
+        "title": "Quyết định số 112/2026/QĐ-UBND Ban hành Quy định về biện pháp quản lý, khai thác, sử dụng không gian ngầm, không gian tầm thấp; quản lý hạ tầng, công nghệ, phương tiện hoạt động trong không gian ngầm, không gian tầm thấp trên địa bàn thành phố Hà Nội",
+        "ngay_co_hieu_luc": "2026-08-16",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "4efdb440-a030-11f1-8d3c-991e832f5f48",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định khu vực bảo vệ; khu vực cấm tập trung đông người, cấm ghi âm, ghi hình, chụp ảnh; khu vực cấm hoặc hạn chế người và phương tiện giao thông trên địa bàn tỉnh Vĩnh Long",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "b78ee260-9bb0-11f1-9934-6f369b9044da",
+        "so_ky_hieu": "60/2026/QĐ-UBND",
+        "title": "Quyết định 60/2026/QĐ-UBND Ban hành Quy định về thời gian hoạt động của xe vệ sinh môi trường, xe ô tô chở vật liệu xây dựng, phế thải rời trên đường phố; hoạt động vận tải đường bộ trong đô thị và tỷ lệ phương tiện vận chuyển hành khách công cộng có thiết bị hỗ trợ cho người khuyết tật trong đô thị trên địa bàn tỉnh Khánh Hòa",
+        "ngay_co_hieu_luc": "2026-08-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "b78ee260-9bb0-11f1-9934-6f369b9044da",
+        "so_ky_hieu": "60/2026/QĐ-UBND",
+        "title": "Quyết định 60/2026/QĐ-UBND Ban hành Quy định về thời gian hoạt động của xe vệ sinh môi trường, xe ô tô chở vật liệu xây dựng, phế thải rời trên đường phố; hoạt động vận tải đường bộ trong đô thị và tỷ lệ phương tiện vận chuyển hành khách công cộng có thiết bị hỗ trợ cho người khuyết tật trong đô thị trên địa bàn tỉnh Khánh Hòa",
+        "ngay_co_hieu_luc": "2026-08-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "b78ee260-9bb0-11f1-9934-6f369b9044da",
+        "so_ky_hieu": "60/2026/QĐ-UBND",
+        "title": "Quyết định 60/2026/QĐ-UBND Ban hành Quy định về thời gian hoạt động của xe vệ sinh môi trường, xe ô tô chở vật liệu xây dựng, phế thải rời trên đường phố; hoạt động vận tải đường bộ trong đô thị và tỷ lệ phương tiện vận chuyển hành khách công cộng có thiết bị hỗ trợ cho người khuyết tật trong đô thị trên địa bàn tỉnh Khánh Hòa",
+        "ngay_co_hieu_luc": "2026-08-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "b78ee260-9bb0-11f1-9934-6f369b9044da",
+        "so_ky_hieu": "60/2026/QĐ-UBND",
+        "title": "Quyết định 60/2026/QĐ-UBND Ban hành Quy định về thời gian hoạt động của xe vệ sinh môi trường, xe ô tô chở vật liệu xây dựng, phế thải rời trên đường phố; hoạt động vận tải đường bộ trong đô thị và tỷ lệ phương tiện vận chuyển hành khách công cộng có thiết bị hỗ trợ cho người khuyết tật trong đô thị trên địa bàn tỉnh Khánh Hòa",
+        "ngay_co_hieu_luc": "2026-08-20",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "77033760-96e6-11f1-aebb-9f616ebad49b",
+        "so_ky_hieu": "79/2026/QĐ-UBND",
+        "title": "Quyết định số 79/2026/QĐ-UBND Quy định tiêu chuẩn, định mức sử dụng vật tư, phương tiện, trang thiết bị chuyên dùng phòng, chống thiên tai trên địa bàn thành phố Cần Thơ",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "77033760-96e6-11f1-aebb-9f616ebad49b",
+        "so_ky_hieu": "79/2026/QĐ-UBND",
+        "title": "Quyết định số 79/2026/QĐ-UBND Quy định tiêu chuẩn, định mức sử dụng vật tư, phương tiện, trang thiết bị chuyên dùng phòng, chống thiên tai trên địa bàn thành phố Cần Thơ",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "77033760-96e6-11f1-aebb-9f616ebad49b",
+        "so_ky_hieu": "79/2026/QĐ-UBND",
+        "title": "Quyết định số 79/2026/QĐ-UBND Quy định tiêu chuẩn, định mức sử dụng vật tư, phương tiện, trang thiết bị chuyên dùng phòng, chống thiên tai trên địa bàn thành phố Cần Thơ",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "77033760-96e6-11f1-aebb-9f616ebad49b",
+        "so_ky_hieu": "79/2026/QĐ-UBND",
+        "title": "Quyết định số 79/2026/QĐ-UBND Quy định tiêu chuẩn, định mức sử dụng vật tư, phương tiện, trang thiết bị chuyên dùng phòng, chống thiên tai trên địa bàn thành phố Cần Thơ",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "77033760-96e6-11f1-aebb-9f616ebad49b",
+        "so_ky_hieu": "79/2026/QĐ-UBND",
+        "title": "Quyết định số 79/2026/QĐ-UBND Quy định tiêu chuẩn, định mức sử dụng vật tư, phương tiện, trang thiết bị chuyên dùng phòng, chống thiên tai trên địa bàn thành phố Cần Thơ",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "77033760-96e6-11f1-aebb-9f616ebad49b",
+        "so_ky_hieu": "79/2026/QĐ-UBND",
+        "title": "Quyết định số 79/2026/QĐ-UBND Quy định tiêu chuẩn, định mức sử dụng vật tư, phương tiện, trang thiết bị chuyên dùng phòng, chống thiên tai trên địa bàn thành phố Cần Thơ",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "77033760-96e6-11f1-aebb-9f616ebad49b",
+        "so_ky_hieu": "79/2026/QĐ-UBND",
+        "title": "Quyết định số 79/2026/QĐ-UBND Quy định tiêu chuẩn, định mức sử dụng vật tư, phương tiện, trang thiết bị chuyên dùng phòng, chống thiên tai trên địa bàn thành phố Cần Thơ",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "77033760-96e6-11f1-aebb-9f616ebad49b",
+        "so_ky_hieu": "79/2026/QĐ-UBND",
+        "title": "Quyết định số 79/2026/QĐ-UBND Quy định tiêu chuẩn, định mức sử dụng vật tư, phương tiện, trang thiết bị chuyên dùng phòng, chống thiên tai trên địa bàn thành phố Cần Thơ",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến biện pháp khắc phục hậu quả buộc trang bị phương tiện phòng cháy chữa cháy, thiết bị báo cháy và thiết bị chữa cháy trong kết quả đã tìm được (Quyết định 112/2026/QĐ-UBND).",
+    "llm_ms": 2879,
+    "tool_ms": 388,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "biện pháp khắc phục hậu quả buộc trang bị phương tiện phòng cháy chữa cháy thiết bị báo cháy thiết bị chữa cháy",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6682,
+        "chunk_id": "8929ec30-8c7e-11f1-9ca5-c3e2ad8fcfe9_000033_1d141fd66ef6",
+        "doc_id": "8929ec30-8c7e-11f1-9ca5-c3e2ad8fcfe9",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định về xử lý các cơ sở không đảm bảo yêu cầu về phòng cháy, chữa cháy trên địa bàn tỉnh Lâm Đồng đưa vào sử dụng trước ngày Luật Phòng cháy, chữa cháy số 27/2001/QH10 có hiệu lực",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Trường hợp không trang bị bổ sung hệ thống chữa cháy tự động, có thể thay thế bằng việc trang bị các hệ thống, phương tiện về PCCC gồm: hệ thống báo cháy tự động, hệ thống cấp nước chữa cháy trong nhà và bình chữa cháy xách tay.\nĐối với công trình công nghiệp:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6576,
+        "chunk_id": "d96f7e60-9aef-11f1-ac10-d7ef7209d69f_000015_0658e1fd4c79",
+        "doc_id": "d96f7e60-9aef-11f1-ac10-d7ef7209d69f",
+        "so_ky_hieu": "81/2026/NQ-HĐND",
+        "title": "Nghị quyết số 81/2026/NQ-HĐND Quy định xử lý các cơ sở không bảo đảm yêu cầu về phòng cháy và chữa cháy được đưa vào sử dụng trước ngày Luật Phòng cháy và chữa cháy số 27/2001/QH10 có hiệu lực thi hành trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quy định về giải pháp xử lý đối với các cơ sở không bảo đảm yêu cầu về phòng cháy và chữa cháy trên địa bàn tỉnh Thái Nguyên đưa vào sử dụng trước ngày Luật Phòng cháy và chữa cháy số 27/2001/QH10 có hiệu lực\"}}",
+        "text": "Trường hợp cơ sở thuộc diện phải trang bị hệ thống chữa cháy tự động theo quy định tại QCVN 10:2025/BCA nhưng không lắp đặt được do kết cấu công trình không đảm bảo khả năng chịu lực thì phải áp dụng đồng thời các giải pháp sau:\nb1) Trang bị hệ thống báo cháy tự động theo quy định;\nb2) Trang bị bổ sung hệ thống loa thông báo và hướng dẫn thoát nạn theo quy định;\nb3) Trang bị họng nước chữa cháy trong nhà với lưu lượng, cột áp, số tia phun đến một điểm bảo đảm theo QCVN 10:2025/BCA;\nb4) Trang bị bình bột chữa cháy tự động kích hoạt loại treo tại các phòng kỹ thuật điện, khu vực để xe kín, khu vực có nguy cơ cao về cháy, nổ;\nb5) Trang bị bổ sung tối thiểu 10% số lượng bình chữa cháy xách tay (nhưng không ít hơn 02 bình) so với quy định tại QCVN 10:2025/BCA, TCVN 7435-1:2004;\nb6) Đối với nhà sản xuất, nhà kho ngoài bình chữa cháy xách tay phải trang bị tối thiểu 02 bình chữa cháy có bánh xe;\nb7) Trang bị camera giám sát tại các khu vực hành lang, khu vực công cộng, khu vực sản xuất, kho chứa, có hình ảnh gửi về nơi thường xuyên có người trực suốt ngày đêm;\nb8) Trang bị tối thiểu 02 bộ dụng cụ phá dỡ thô sơ theo QCVN 10:2025/BCA."
+      },
+      {
+        "rank": 3,
+        "score": 0.6503,
+        "chunk_id": "185169_000013_420e62d1a2d7",
+        "doc_id": "185169",
+        "so_ky_hieu": "81/2025/NQ-HĐND",
+        "title": "Nghị quyết số 81/2025/NQ-HĐND Quy định về giải pháp xử lý các cơ sở trên địa bàn tỉnh Phú Thọ không bảo đảm yêu cầu về phòng cháy và chữa cháy được đưa vào  sử dụng trước ngày Luật Phòng cháy và chữa cháy số 27/2001/QH10 có hiệu lực thi hành",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Giải pháp xử lý đối với cơ sở không bảo đảm yêu cầu về phòng cháy và chữa cháy đưa vào sử dụng trước ngày 04 tháng 10 năm 2001\"}}",
+        "text": "Đối với yêu cầu về trang bị hệ thống, phương tiện, thiết bị phòng cháy và chữa cháy\n- Trang bị các hệ thống, thiết bị phòng cháy và chữa cháy phù hợp công trình hiện hữu, không phải thi công, sửa chữa nhiều làm ảnh hưởng đến kết cấu của công trình…\n- Sử dụng các bồn, bể nước chữa cháy của các cơ sở lân cận đáp ứng đồng thời các điều kiện về lượng nước dự trữ, khả năng tiếp cận, sử dụng của lực lượng chữa cháy chuyên nghiệp và được sự đồng thuận của chủ cơ sở lân cận để bổ sung lượng nước còn thiếu so với yêu cầu.\n- Khi trang bị các hệ thống, thiết bị chưa có tiêu chuẩn, quy chuẩn về phòng cháy, chữa cháy của Việt Nam thì áp dụng các quy chuẩn, tiêu chuẩn phòng cháy, chữa cháy của nước ngoài theo quy định của pháp luật."
+      },
+      {
+        "rank": 4,
+        "score": 0.645,
+        "chunk_id": "174ac5d0-79af-11f1-8fd6-25d5d0f27c7c_000034_218c039db3e7",
+        "doc_id": "174ac5d0-79af-11f1-8fd6-25d5d0f27c7c",
+        "so_ky_hieu": "61/2026/QĐ-UBND",
+        "title": "Quyết định số 61/2026/QĐ-UBND Ban hành Quy chế quản lý, sử dụng phương tiện phòng cháy, chữa cháy, cứu nạn, cứu hộ cho lực lượng dân phòng trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Tổ chức quản lý, sử dụng phương tiện phòng cháy, chữa cháy, cứu nạn, cứu hộ trang bị cho lực lượng dân phòng\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ VÀ TRÁCH NHIỆM\"}}",
+        "text": "Khi phát hiện phương tiện phòng cháy, chữa cháy, cứu nạn, cứu hộ bị hư hỏng, sự cố phải báo cáo người có thẩm quyền để tổ chức sửa chữa, bổ sung, thay thế kịp thời. Phương tiện phòng cháy, chữa cháy, cứu nạn, cứu hộ được sử dụng trong vùng có dịch bệnh hoặc chất độc, chất phóng xạ phải được khử trùng, tiêu độc sau khi sử dụng."
+      },
+      {
+        "rank": 5,
+        "score": 0.6324,
+        "chunk_id": "183065_000014_9cd36cb8493f",
+        "doc_id": "183065",
+        "so_ky_hieu": "108/2025/QĐ-UBND",
+        "title": "Quyết định số 108/2025/QĐ-UBND Quy định khu vực không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quy định khu vực không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy\"}}",
+        "text": "Lộ trình trang bị, kết nối thiết bị truyền tin báo cháy với hệ thống Cơ sở dữ liệu về phòng cháy, chữa cháy, cứu nạn, cứu hộ và truyền tin báo cháy.\nĐối với nhà ở tại các khu vực không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy trong hoạt động phòng cháy, chữa cháy thì phải trang bị bình chữa cháy, thiết bị truyền tin báo cháy kết nối với hệ thống Cơ sở dữ liệu về phòng cháy, chữa cháy, cứu nạn, cứu hộ và truyền tin báo cháy bảo đảm theo lộ trình được quy định tại điểm b khoản 1 Điều 27 Nghị định số 105/2025/NĐ-CP của Chính phủ về quy định chi tiết một số điều và biện pháp thi hành Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ."
+      },
+      {
+        "rank": 6,
+        "score": 0.6304,
+        "chunk_id": "187271_000152_ffb9245fccb2",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 5\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tổ chức thi hành cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"BUỘC THỰC HIỆN BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
+        "text": "Khi nhận được quyết định cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả, cá nhân, tổ chức được giao nhiệm vụ tổ chức thi hành quyết định cưỡng chế phải phối hợp với các cơ quan có liên quan huy động lực lượng, phương tiện để thực hiện biện pháp đã ghi trong quyết định."
+      },
+      {
+        "rank": 7,
+        "score": 0.6253,
+        "chunk_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c_000023_77e92af54730",
+        "doc_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c",
+        "so_ky_hieu": "69/2026/NĐ-CP",
+        "title": "Nghị định 69/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 106/2025/NĐ-CP ngày 15 tháng 5 năm 2025 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực phòng cháy, chữa cháy và cứu nạn, cứu hộ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản của Điều 20 như sau:\"}}",
+        "text": "Buộc trang bị, lắp đặt thiết bị thuộc hệ thống báo cháy, hệ thống báo cháy bảo đảm theo quy định đối với hành vi vi phạm quy định tại điểm a khoản 8 và điểm a khoản 9 Điều này;"
+      },
+      {
+        "rank": 8,
+        "score": 0.624,
+        "chunk_id": "187271_000151_4547eb2bf79b",
+        "doc_id": "187271",
+        "so_ky_hieu": "296/2025/NĐ-CP",
+        "title": "Nghị định số 296/2025/NĐ-CP Quy định về cưỡng chế thi hành quyết định xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 5\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quyết định cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"BUỘC THỰC HIỆN BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"TRÌNH TỰ, THỦ TỤC ÁP DỤNG CÁC BIỆN PHÁP CƯỠNG CHẾ\"}}",
+        "text": "Quyết định cưỡng chế buộc thực hiện biện pháp khắc phục hậu quả phải được thông báo rõ ràng và đầy đủ đến cá nhân hoặc tổ chức bị áp dụng biện pháp cưỡng chế cũng như các cơ quan, tổ chức tham gia cưỡng chế để đảm bảo việc thực hiện đúng quy định pháp luật."
+      },
+      {
+        "rank": 9,
+        "score": 0.6239,
+        "chunk_id": "187481_000015_c8f33c522242",
+        "doc_id": "187481",
+        "so_ky_hieu": "18/2026/QĐ-UBND",
+        "title": "Quyết định số 18/2026/QĐ-UBND Quy định về cải tạo, chỉnh trang đối với các khu vực đô thị không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy theo quy định của pháp luật, quy chuẩn kỹ thuật trong hoạt động phòng cháy và chữa cháy trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy định về cải tạo, chỉnh trang đối với các khu vực đô thị không bảo đảm hạ tầng giao thông phục vụ chữa cháy theo quy định của pháp luật, quy chuẩn kỹ thuật trong hoạt động phòng cháy và chữa cháy\"}}",
+        "text": "Đối với các khu vực đô thị không bảo đảm hạ tầng giao thông phục vụ chữa cháy và không có khả năng cải tạo, chỉnh trang đường giao thông phục vụ phòng cháy chữa cháy: Nhà ở tại khu vực này phải trang bị bình chữa cháy, thiết bị truyền tin báo cháy kết nối với hệ thống Cơ sở dữ liệu về phòng cháy, chữa cháy, cứu nạn, cứu hộ và truyền tin báo cháy theo lộ trình do Chính phủ quy định thực hiện theo khoản 5 Điều 20 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ và khoản 1 Điều 27 Nghị định số 105/2025/NĐ-CP."
+      },
+      {
+        "rank": 10,
+        "score": 0.6234,
+        "chunk_id": "185910_000018_189e22c17264",
+        "doc_id": "185910",
+        "so_ky_hieu": "53/2025/QĐ-UBND",
+        "title": "Quyết định số 53/2025/QĐ-UBND Quy định về cải tạo, chỉnh trang đối với các khu vực đô thị không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy theo quy định của pháp luật, quy chuẩn kỹ thuật trong hoạt động phòng cháy và chữa cháy trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quy định về cải tạo, chỉnh trang đối với các khu vực đô thị không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy\"}}",
+        "text": "Trường hợp không đủ điều kiện cải tạo hoặc mở rộng tuyến đường:\n- Tổ chức bố trí bổ sung các lối ra thoát nạn, lối ra khẩn cấp;\n- Tăng cường các giải pháp phòng cháy chủ động, như: sử dụng vật liệu chống cháy, hệ thống báo cháy sớm, chữa cháy bán tự động hoặc tự động;\n- Tổ chức lực lượng chữa cháy tại chỗ, thường xuyên huấn luyện, bố trí phương tiện chữa cháy ban đầu, dụng cụ cứu nạn cứu hộ đơn giản và dễ vận hành;\n- Rà soát, huấn luyện, tuyên truyền định kỳ cho cộng đồng dân cư về kỹ năng thoát nạn và chữa cháy ban đầu."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản 44/2026/NQ-HĐND và 81/2026/NQ-HĐND liên quan đến biện pháp trang bị phương tiện PCCC. Cần kiểm tra xem chúng có bị sửa đổi/bãi bỏ trước ngày 2026-04-20 hay không.",
+    "llm_ms": 4529,
+    "tool_ms": 67,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "8929ec30-8c7e-11f1-9ca5-c3e2ad8fcfe9",
+        "d96f7e60-9aef-11f1-ac10-d7ef7209d69f"
+      ],
+      "doc_ids_used": [
+        "8929ec30-8c7e-11f1-9ca5-c3e2ad8fcfe9",
+        "d96f7e60-9aef-11f1-ac10-d7ef7209d69f"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "8929ec30-8c7e-11f1-9ca5-c3e2ad8fcfe9",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "d96f7e60-9aef-11f1-ac10-d7ef7209d69f",
+        "so_ky_hieu": "81/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản quy định cụ thể về biện pháp khắc phục hậu quả buộc trang bị phương tiện PCCC theo từ khóa chính xác",
+    "llm_ms": 3036,
+    "tool_ms": 164,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "biện pháp khắc phục hậu quả buộc trang bị phương tiện phòng cháy chữa cháy thiết bị báo cháy thiết bị chữa cháy vi phạm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6852,
+        "chunk_id": "185169_000013_420e62d1a2d7",
+        "doc_id": "185169",
+        "so_ky_hieu": "81/2025/NQ-HĐND",
+        "title": "Nghị quyết số 81/2025/NQ-HĐND Quy định về giải pháp xử lý các cơ sở trên địa bàn tỉnh Phú Thọ không bảo đảm yêu cầu về phòng cháy và chữa cháy được đưa vào  sử dụng trước ngày Luật Phòng cháy và chữa cháy số 27/2001/QH10 có hiệu lực thi hành",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Giải pháp xử lý đối với cơ sở không bảo đảm yêu cầu về phòng cháy và chữa cháy đưa vào sử dụng trước ngày 04 tháng 10 năm 2001\"}}",
+        "text": "Đối với yêu cầu về trang bị hệ thống, phương tiện, thiết bị phòng cháy và chữa cháy\n- Trang bị các hệ thống, thiết bị phòng cháy và chữa cháy phù hợp công trình hiện hữu, không phải thi công, sửa chữa nhiều làm ảnh hưởng đến kết cấu của công trình…\n- Sử dụng các bồn, bể nước chữa cháy của các cơ sở lân cận đáp ứng đồng thời các điều kiện về lượng nước dự trữ, khả năng tiếp cận, sử dụng của lực lượng chữa cháy chuyên nghiệp và được sự đồng thuận của chủ cơ sở lân cận để bổ sung lượng nước còn thiếu so với yêu cầu.\n- Khi trang bị các hệ thống, thiết bị chưa có tiêu chuẩn, quy chuẩn về phòng cháy, chữa cháy của Việt Nam thì áp dụng các quy chuẩn, tiêu chuẩn phòng cháy, chữa cháy của nước ngoài theo quy định của pháp luật."
+      },
+      {
+        "rank": 2,
+        "score": 0.678,
+        "chunk_id": "d96f7e60-9aef-11f1-ac10-d7ef7209d69f_000015_0658e1fd4c79",
+        "doc_id": "d96f7e60-9aef-11f1-ac10-d7ef7209d69f",
+        "so_ky_hieu": "81/2026/NQ-HĐND",
+        "title": "Nghị quyết số 81/2026/NQ-HĐND Quy định xử lý các cơ sở không bảo đảm yêu cầu về phòng cháy và chữa cháy được đưa vào sử dụng trước ngày Luật Phòng cháy và chữa cháy số 27/2001/QH10 có hiệu lực thi hành trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Quy định về giải pháp xử lý đối với các cơ sở không bảo đảm yêu cầu về phòng cháy và chữa cháy trên địa bàn tỉnh Thái Nguyên đưa vào sử dụng trước ngày Luật Phòng cháy và chữa cháy số 27/2001/QH10 có hiệu lực\"}}",
+        "text": "Trường hợp cơ sở thuộc diện phải trang bị hệ thống chữa cháy tự động theo quy định tại QCVN 10:2025/BCA nhưng không lắp đặt được do kết cấu công trình không đảm bảo khả năng chịu lực thì phải áp dụng đồng thời các giải pháp sau:\nb1) Trang bị hệ thống báo cháy tự động theo quy định;\nb2) Trang bị bổ sung hệ thống loa thông báo và hướng dẫn thoát nạn theo quy định;\nb3) Trang bị họng nước chữa cháy trong nhà với lưu lượng, cột áp, số tia phun đến một điểm bảo đảm theo QCVN 10:2025/BCA;\nb4) Trang bị bình bột chữa cháy tự động kích hoạt loại treo tại các phòng kỹ thuật điện, khu vực để xe kín, khu vực có nguy cơ cao về cháy, nổ;\nb5) Trang bị bổ sung tối thiểu 10% số lượng bình chữa cháy xách tay (nhưng không ít hơn 02 bình) so với quy định tại QCVN 10:2025/BCA, TCVN 7435-1:2004;\nb6) Đối với nhà sản xuất, nhà kho ngoài bình chữa cháy xách tay phải trang bị tối thiểu 02 bình chữa cháy có bánh xe;\nb7) Trang bị camera giám sát tại các khu vực hành lang, khu vực công cộng, khu vực sản xuất, kho chứa, có hình ảnh gửi về nơi thường xuyên có người trực suốt ngày đêm;\nb8) Trang bị tối thiểu 02 bộ dụng cụ phá dỡ thô sơ theo QCVN 10:2025/BCA."
+      },
+      {
+        "rank": 3,
+        "score": 0.6687,
+        "chunk_id": "180281_000148_416414ccf9b1",
+        "doc_id": "180281",
+        "so_ky_hieu": "218/2025/NĐ-CP",
+        "title": "Nghị định số 218/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực quốc phòng, cơ yếu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Vi phạm quy định về huy động phương tiện kỹ thuật\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ LỰC LƯỢNG DỰ BỊ ĐỘNG VIÊN\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC XỬ PHẠT, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ; THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC QUỐC PHÒNG\"}}",
+        "text": "Biện pháp khắc phục hậu quả: Buộc thực hiện quyết định hoặc lệnh huy động, điều động phương tiện kỹ thuật dự bị đối với hành vi vi phạm quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 4,
+        "score": 0.6606,
+        "chunk_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c_000024_f2e4e2fd4799",
+        "doc_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c",
+        "so_ky_hieu": "69/2026/NĐ-CP",
+        "title": "Nghị định 69/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 106/2025/NĐ-CP ngày 15 tháng 5 năm 2025 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực phòng cháy, chữa cháy và cứu nạn, cứu hộ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản của Điều 20 như sau:\"}}",
+        "text": "Buộc trang bị, lắp đặt thiết bị thuộc hệ thống chữa cháy, hệ thống chữa cháy bảo đảm theo quy định đối với hành vi vi phạm quy định tại điểm b khoản 8 và điểm b khoản 9 Điều này;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6597,
+        "chunk_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c_000023_77e92af54730",
+        "doc_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c",
+        "so_ky_hieu": "69/2026/NĐ-CP",
+        "title": "Nghị định 69/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 106/2025/NĐ-CP ngày 15 tháng 5 năm 2025 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực phòng cháy, chữa cháy và cứu nạn, cứu hộ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản của Điều 20 như sau:\"}}",
+        "text": "Buộc trang bị, lắp đặt thiết bị thuộc hệ thống báo cháy, hệ thống báo cháy bảo đảm theo quy định đối với hành vi vi phạm quy định tại điểm a khoản 8 và điểm a khoản 9 Điều này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6571,
+        "chunk_id": "8929ec30-8c7e-11f1-9ca5-c3e2ad8fcfe9_000033_1d141fd66ef6",
+        "doc_id": "8929ec30-8c7e-11f1-9ca5-c3e2ad8fcfe9",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định về xử lý các cơ sở không đảm bảo yêu cầu về phòng cháy, chữa cháy trên địa bàn tỉnh Lâm Đồng đưa vào sử dụng trước ngày Luật Phòng cháy, chữa cháy số 27/2001/QH10 có hiệu lực",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Trường hợp không trang bị bổ sung hệ thống chữa cháy tự động, có thể thay thế bằng việc trang bị các hệ thống, phương tiện về PCCC gồm: hệ thống báo cháy tự động, hệ thống cấp nước chữa cháy trong nhà và bình chữa cháy xách tay.\nĐối với công trình công nghiệp:"
+      },
+      {
+        "rank": 7,
+        "score": 0.655,
+        "chunk_id": "174ac5d0-79af-11f1-8fd6-25d5d0f27c7c_000034_218c039db3e7",
+        "doc_id": "174ac5d0-79af-11f1-8fd6-25d5d0f27c7c",
+        "so_ky_hieu": "61/2026/QĐ-UBND",
+        "title": "Quyết định số 61/2026/QĐ-UBND Ban hành Quy chế quản lý, sử dụng phương tiện phòng cháy, chữa cháy, cứu nạn, cứu hộ cho lực lượng dân phòng trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Tổ chức quản lý, sử dụng phương tiện phòng cháy, chữa cháy, cứu nạn, cứu hộ trang bị cho lực lượng dân phòng\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ VÀ TRÁCH NHIỆM\"}}",
+        "text": "Khi phát hiện phương tiện phòng cháy, chữa cháy, cứu nạn, cứu hộ bị hư hỏng, sự cố phải báo cáo người có thẩm quyền để tổ chức sửa chữa, bổ sung, thay thế kịp thời. Phương tiện phòng cháy, chữa cháy, cứu nạn, cứu hộ được sử dụng trong vùng có dịch bệnh hoặc chất độc, chất phóng xạ phải được khử trùng, tiêu độc sau khi sử dụng."
+      },
+      {
+        "rank": 8,
+        "score": 0.6483,
+        "chunk_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c_000022_0e65f865f816",
+        "doc_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c",
+        "so_ky_hieu": "69/2026/NĐ-CP",
+        "title": "Nghị định 69/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 106/2025/NĐ-CP ngày 15 tháng 5 năm 2025 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực phòng cháy, chữa cháy và cứu nạn, cứu hộ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản của Điều 20 như sau:\"}}",
+        "text": "Buộc trang bị phương tiện phòng cháy, chữa cháy, cứu nạn, cứu hộ bảo đảm theo quy định cho Đội phòng cháy, chữa cháy và cứu nạn, cứu hộ cơ sở, Đội phòng cháy, chữa cháy và cứu nạn, cứu hộ chuyên ngành đối với hành vi vi phạm tại khoản 4, khoản 6 và khoản 7 Điều này;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6481,
+        "chunk_id": "183065_000018_63bef1f8d95d",
+        "doc_id": "183065",
+        "so_ky_hieu": "108/2025/QĐ-UBND",
+        "title": "Quyết định số 108/2025/QĐ-UBND Quy định khu vực không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Hướng dẫn đối với nhà ở tại các khu vực không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy theo quy định của pháp luật, quy chuẩn kỹ thuật trong hoạt động phòng cháy, chữa cháy phải trang bị bình chữa cháy, thiết bị truyền tin báo cháy kết nối với hệ thống Cơ sở dữ liệu về phòng cháy, chữa cháy, cứu nạn, cứu hộ và truyền tin báo cháy theo lộ trình quy định tại điểm b khoản 1 Điều 27 Nghị định số 105/2025/NĐ-CP."
+      },
+      {
+        "rank": 10,
+        "score": 0.6479,
+        "chunk_id": "183065_000014_9cd36cb8493f",
+        "doc_id": "183065",
+        "so_ky_hieu": "108/2025/QĐ-UBND",
+        "title": "Quyết định số 108/2025/QĐ-UBND Quy định khu vực không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quy định khu vực không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy\"}}",
+        "text": "Lộ trình trang bị, kết nối thiết bị truyền tin báo cháy với hệ thống Cơ sở dữ liệu về phòng cháy, chữa cháy, cứu nạn, cứu hộ và truyền tin báo cháy.\nĐối với nhà ở tại các khu vực không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy trong hoạt động phòng cháy, chữa cháy thì phải trang bị bình chữa cháy, thiết bị truyền tin báo cháy kết nối với hệ thống Cơ sở dữ liệu về phòng cháy, chữa cháy, cứu nạn, cứu hộ và truyền tin báo cháy bảo đảm theo lộ trình được quy định tại điểm b khoản 1 Điều 27 Nghị định số 105/2025/NĐ-CP của Chính phủ về quy định chi tiết một số điều và biện pháp thi hành Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 8659,
+    "reasoning": "Đã tìm thấy các văn bản quy định biện pháp khắc phục hậu quả buộc trang bị phương tiện PCCC đối với hành vi vi phạm (chunks d96f7e60 và e23574c0). Cần tổng hợp câu trả lời và trích dẫn nguồn."
+  }
+]

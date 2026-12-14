@@ -1,0 +1,446 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về trục tải mỏ trong khai thác khoáng sản hầm lò năm 2025 và các thay đổi đến tháng 5/2026",
+    "llm_ms": 4261,
+    "tool_ms": 9,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban, d.tinh_trang_hieu_luc FROM documents d WHERE (d.so_ky_hieu ILIKE '%trục tải%' OR d.title ILIKE '%trục tải%' OR d.content_text ILIKE '%trục tải%') AND d.ngay_co_hieu_luc <= '2025-01-01' AND (d.ngay_het_hieu_luc IS NULL OR d.ngay_het_hieu_luc > '2025-01-01') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-29.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Đối với trục tải mỏ dùng trong khai thác khoáng sản hầm lò, hãy đối chiếu quy định ban đầu năm 2025 và hai lần thay đổi đến tháng 5/2026 về hồ sơ kiểm tra trước vận hành và kiểm tra định kỳ. Khoản mục hồ sơ nào bị bãi bỏ và quy chuẩn nào dùng cho kiểm tra định kỳ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi cột không tồn tại: content_text nằm ở document_chunks, không phải documents. Sử dụng JOIN để tìm văn bản liên quan đến 'trục tải mỏ' năm 2025.",
+    "llm_ms": 3811,
+    "tool_ms": 64,
+    "error": null,
+    "args": {
+      "sql": "SELECT DISTINCT d.id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.so_ky_hieu ILIKE '%trục tải%' OR d.title ILIKE '%trục tải%' OR c.content_text ILIKE '%trục tải%') AND d.ngay_co_hieu_luc <= '2025-01-01' AND (d.ngay_het_hieu_luc IS NULL OR d.ngay_het_hieu_luc > '2025-01-01') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến trục tải trong khoáng sản hầm lò bằng tìm kiếm ngữ nghĩa để bù đắp cho việc ILIKE không kết quả ở bước 2.",
+    "llm_ms": 37461,
+    "tool_ms": 268,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trục tải mỏ khoáng sản hầm lò",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.5241,
+        "chunk_id": "44a7c660-8295-11f1-986c-07755fd34e7e_000096_f15f60f5a80f",
+        "doc_id": "44a7c660-8295-11f1-986c-07755fd34e7e",
+        "so_ky_hieu": "59/2026/TT-BXD",
+        "title": "Thông tư số 59/2026/TT-BXD Ban hành Định mức kinh tế - kỹ thuật công tác nạo vét công trình hàng hải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td rowspan=\"2\" data-col=\"0\">VCHH.129</td><td rowspan=\"2\" data-col=\"1\">Vận chuyển chất nạo vét đổ đi bằng tàu hút bụng tự hành công suất 1636 cv</td><td data-col=\"2\">Máy thi công</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">Tàu hút bụng tự hành công suất 1636 cv (hoặc tương tự)</td><td data-col=\"1\">ca</td><td data-col=\"2\">0,0103</td><td data-col=\"3\">0,0071</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\"></td><td data-col=\"3\"></td><td data-col=\"4\">21</td><td data-col=\"5\">22</td></tr></table>"
+      },
+      {
+        "rank": 2,
+        "score": 0.5158,
+        "chunk_id": "0ba970f0-838c-11f1-b799-7f5fcadee0a3_000066_f3f16cae0fbf",
+        "doc_id": "0ba970f0-838c-11f1-b799-7f5fcadee0a3",
+        "so_ky_hieu": "34/2026/TT-BXD",
+        "title": "Thông tư 34/2026/TT-BXD Quy định chi tiết về cấp công trình xây dựng phục vụ quản lý hoạt động xây dựng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">đ) Cơ sở đóng mới tàu biển</td><td data-col=\"1\">Tải trọng của tàu (nghìn DWT)</td><td data-col=\"2\">&gt;70</td><td data-col=\"3\">&gt;40 ÷ 70</td><td data-col=\"4\">&gt;20 ÷ 40</td><td data-col=\"5\">&gt;5 ÷ 20</td><td data-col=\"6\">≤5</td></tr><tr><td rowspan=\"8\" data-col=\"0\">1.2.3</td><td colspan=\"7\" data-col=\"1\">Công trình khai thác mỏ và chế biến khoáng sản</td></tr><tr><td data-col=\"0\">1.2.3.1 Mỏ than hầm lò</td><td data-col=\"1\">TSL (triệu tấn than/năm)</td><td data-col=\"2\"></td><td data-col=\"3\">&gt;1</td><td data-col=\"4\">0,3 ÷ 1</td><td data-col=\"5\">&lt;0,3</td><td data-col=\"6\"></td></tr><tr><td data-col=\"0\">1.2.3.2 Mỏ quặng hầm lò</td><td data-col=\"1\">TSL (triệu tấn quặng/năm)</td><td data-col=\"2\"></td><td data-col=\"3\">&gt;3</td><td data-col=\"4\">1 ÷ 3</td><td data-col=\"5\">&lt;1</td><td data-col=\"6\"></td></tr><tr><td data-col=\"0\">1.2.3.3 Mỏ than lộ thiên</td><td data-col=\"1\">TSL (triệu tấn than/năm)</td><td data-col=\"2\"></td><td data-col=\"3\"></td><td data-col=\"4\">≥2</td><td data-col=\"5\">&lt;2</td><td data-col=\"6\"></td></tr><tr><td data-col=\"0\">1.2.3.4 Mỏ quặng lộ thiên</td><td data-col=\"1\">TSL (triệu tấn quặng/năm)</td><td data-col=\"2\"></td><td data-col=\"3\"></td><td data-col=\"4\">≥2</td><td data-col=\"5\">&lt;2</td><td data-col=\"6\"></td></tr><tr><td data-col=\"0\">1.2.3.5 Nhà máy sàng tuyển than</td><td data-col=\"1\">TSL (triệu tấn/năm)</td><td data-col=\"2\"></td><td data-col=\"3\">&gt;5</td><td data-col=\"4\">2 ÷ 5</td><td data-col=\"5\">&lt;2</td><td data-col=\"…"
+      },
+      {
+        "rank": 3,
+        "score": 0.5137,
+        "chunk_id": "073f7ee0-736c-11f1-a4cb-338710215c02_000054_22d18ca87d67",
+        "doc_id": "073f7ee0-736c-11f1-a4cb-338710215c02",
+        "so_ky_hieu": "19/2026/QĐ-UBND",
+        "title": "Quyết định số 19/2026/QĐ-UBND Bổ sung Quy định định mức kinh tế - kỹ thuật thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt trên địa bàn tỉnh Lạng Sơn ban hành kèm theo Quyết định số 33/2025/QĐ-UBND ngày 14 tháng 6 năm 2025 của Ủy ban nhân dân tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td rowspan=\"2\" data-col=\"0\">TT</td><td rowspan=\"2\" data-col=\"1\">Hạng mục công việc</td><td rowspan=\"2\" data-col=\"2\">Định biên</td><td colspan=\"2\" data-col=\"3\">Định mức (công nhóm/tấn)</td></tr><tr><td data-col=\"0\">VC.01</td><td data-col=\"1\">VC.02</td></tr><tr><td data-col=\"0\">1</td><td data-col=\"1\">Vận chuyển chất thải rắn hỗn hợp chưa phân loại từ điểm tập kết đến trạm trung chuyển (hoặc từ trạm trung chuyển đến cơ sở tiếp nhận) bằng xe cuốn ép tải trọng ≤ 5 tấn</td><td data-col=\"2\">01 NC II.IV 01 LX II</td><td data-col=\"3\">0,0950</td><td data-col=\"4\"></td></tr><tr><td data-col=\"0\">2</td><td data-col=\"1\">Vận chuyển chất thải rắn hỗn hợp chưa phân loại từ điểm tập kết đến trạm trung chuyển (hoặc từ trạm trung chuyển đến cơ sở tiếp nhận) bằng xe cuốn ép tải trọng &gt; 5 tấn đến ≤ 10 tấn</td><td data-col=\"2\">02 NC II.IV 01 LX II</td><td data-col=\"3\"></td><td data-col=\"4\">0,0605</td></tr></table>"
+      },
+      {
+        "rank": 4,
+        "score": 0.5135,
+        "chunk_id": "185496_000046_69be0e27abc4",
+        "doc_id": "185496",
+        "so_ky_hieu": "'50/2025/QĐ-UBND",
+        "title": "Quyết định số '50/2025/QĐ-UBND Ban hành định mức dự toán cho các công tác xây dựng đặc thù trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 15\"}, \"tiêu_đề\": \"Định mức chi tiết\"}, \"tiêu_đề\": \"THUYẾT MINH TÍNH TOÁN\"}}",
+        "text": "20-23. Công tác vận chuyển đất, cát đổ đi bằng xà lan 100÷250 tấn, tàu kéo ≤ 150cv\nThành phần công việc: Đối với công tác nạo vét bằng tàu hút bùn: Vận chuyển đất, cát 1km đầu và 1 km tiếp đổ lên xà lan và tàu kéo.\nĐơn vị tính: 100m 3 /1km"
+      },
+      {
+        "rank": 5,
+        "score": 0.5133,
+        "chunk_id": "185496_000044_536848f7015d",
+        "doc_id": "185496",
+        "so_ky_hieu": "'50/2025/QĐ-UBND",
+        "title": "Quyết định số '50/2025/QĐ-UBND Ban hành định mức dự toán cho các công tác xây dựng đặc thù trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 15\"}, \"tiêu_đề\": \"Định mức chi tiết\"}, \"tiêu_đề\": \"THUYẾT MINH TÍNH TOÁN\"}}",
+        "text": "Ghi chú: Trường hợp sử dụng máy đào gầu 0,65m 3 để thực hiện vận chuyển xà lan qua các địa hình phức tạp mà cần trục ô tô không đến được thì định mức nhân công, máy thi công nói trên nhân với hệ số k=0,90. Cần xác định biện pháp thi công phù hợp để đáp ứng tiến độ, hiệu quả công việc.\n* NHÓM CÁC CÔNG TÁC VẬN CHUYỂN ĐẤT, CÁT ĐỔ ĐI:\n16-19. Công tác vận chuyển đất, cát đổ đi bằng phao thép 60 tấn, tàu kéo ≤75cv\nThành phần công việc: Nạo vét bằng tàu hút bùn: Vận chuyển đất, cát bằng tàu kéo, phao thép sau khi đất, cát được đổ lên phao thép.\nĐơn vị tính: 100m 3 /1km"
+      },
+      {
+        "rank": 6,
+        "score": 0.5121,
+        "chunk_id": "179258_000076_7cedabaa7812",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hệ thống thiết bị, phương tiện trước khi đưa vào vận hành lần đầu trong mỏ hầm lò\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Trục tải mỏ;"
+      },
+      {
+        "rank": 7,
+        "score": 0.5064,
+        "chunk_id": "179198_000071_aa563d8a0cb0",
+        "doc_id": "179198",
+        "so_ky_hieu": "12/2025/TT-BXD",
+        "title": "Thông tư số 12/2025/TT-BXD Quy định về tải trọng, khổ giới hạn của đường bộ; lưu hành xe quá khổ giới hạn, xe quá tải trọng, xe bánh xích trên đường bộ; hàng siêu trường, siêu trọng, vận chuyển hàng siêu trường, siêu trọng; xếp hàng hóa trên phương tiện giao thông đường bộ; cấp giấy phép lưu hành cho xe quá tải trọng, xe quá khổ giới hạn, xe bánh xích, xe vận chuyển hàng siêu trường, siêu trọng trên đường bộ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giới hạn tải trọng trục xe, cụm trục xe\"}, \"tiêu_đề\": \"XẾP HÀNG HÓA TRÊN PHƯƠNG TIỆN GIAO THÔNG ĐƯỜNG BỘ\"}}",
+        "text": "Trục đơn: tải trọng trục xe ≤ 10 tấn."
+      },
+      {
+        "rank": 8,
+        "score": 0.5058,
+        "chunk_id": "44a7c660-8295-11f1-986c-07755fd34e7e_000121_dc7faad332c8",
+        "doc_id": "44a7c660-8295-11f1-986c-07755fd34e7e",
+        "so_ky_hieu": "59/2026/TT-BXD",
+        "title": "Thông tư số 59/2026/TT-BXD Ban hành Định mức kinh tế - kỹ thuật công tác nạo vét công trình hàng hải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\"></td><td data-col=\"1\">MHH.109.0108</td><td data-col=\"2\">Sà lan công tác trọng tải 1200 t</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">MHH.109.0101</td><td data-col=\"2\">Sà lan tự hành xả đáy trọng tải 400 t</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">MHH.109.0102</td><td data-col=\"2\">Sà lan tự hành xả đáy trọng tải 800 t</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">MHH.109.0103</td><td data-col=\"2\">Sà lan tự hành xả đáy trọng tải 1200 t</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">MHH.109.0104</td><td data-col=\"2\">Sà lan tự hành xả đáy trọng tải 1600 t</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">MHH101.0301</td><td data-col=\"2\">Máy đào gầu dây - dung tích gầu: 5 m 3</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">MHH101.0302</td><td data-col=\"2\">Máy đào gầu dây - dung tích gầu: 8 m 3</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">MHH101.0303</td><td data-col=\"2\">Máy đào gầu dây - dung tích gầu: 12 m 3</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">MHH101.0304</td><td data-col=\"2\">Máy đào gầu dây - dung tích gầu: 13 m 3</td></tr></table>"
+      },
+      {
+        "rank": 9,
+        "score": 0.5023,
+        "chunk_id": "44a7c660-8295-11f1-986c-07755fd34e7e_000094_4dc5d62d8d2b",
+        "doc_id": "44a7c660-8295-11f1-986c-07755fd34e7e",
+        "so_ky_hieu": "59/2026/TT-BXD",
+        "title": "Thông tư số 59/2026/TT-BXD Ban hành Định mức kinh tế - kỹ thuật công tác nạo vét công trình hàng hải",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td rowspan=\"2\" data-col=\"0\">Mã hiệu</td><td rowspan=\"2\" data-col=\"1\">Công tác vận chuyển</td><td rowspan=\"2\" data-col=\"2\">Thành phần hao phí</td><td rowspan=\"2\" data-col=\"3\">Đơn vị</td><td colspan=\"2\" data-col=\"4\">Vận chuyển</td></tr><tr><td data-col=\"0\">Cự ly &gt; 6km đến 20km</td><td data-col=\"1\">Cự ly &gt; 20km</td></tr><tr><td rowspan=\"2\" data-col=\"0\">VCHH.121</td><td rowspan=\"2\" data-col=\"1\">Vận chuyển chất nạo vét đổ đi bằng tàu hút bụng tự hành công suất 7602 cv</td><td data-col=\"2\">Máy thi công</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">Tàu hút bụng tự hành công suất 7602 cv (hoặc tương tự)</td><td data-col=\"1\">ca</td><td data-col=\"2\">0,0014</td><td data-col=\"3\">0,001</td></tr><tr><td rowspan=\"2\" data-col=\"0\">VCHH.122</td><td rowspan=\"2\" data-col=\"1\">Vận chuyển chất nạo vét đổ đi bằng tàu hút bụng tự hành công suất 5600 cv</td><td data-col=\"2\">Máy thi công</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">Tàu hút bụng tự hành công suất 5600 cv (hoặc tương tự)</td><td data-col=\"1\">ca</td><td data-col=\"2\">0,0023</td><td data-col=\"3\">0,0016</td></tr><tr><td rowspan=\"2\" data-col=\"0\">VCHH.123</td><td rowspan=\"2\" data-col=\"1\">Vận chuyển chất nạo vét đổ đi bằng tàu hút bụng tự hành công suất 5200 cv</td><td data-col=\"2\">Máy thi công</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td></tr><tr><td data-col=\"0\">Tàu hút bụng tự hành công suất 5200 cv …"
+      },
+      {
+        "rank": 10,
+        "score": 0.4982,
+        "chunk_id": "6b2b3690-68a6-11f1-9d50-f53660f50332_000471_ff65c5e0869a",
+        "doc_id": "6b2b3690-68a6-11f1-9d50-f53660f50332",
+        "so_ky_hieu": "143/2026/NĐ-CP",
+        "title": "Nghị định số 143/2026/NĐ-CP Biểu thuế nhập khẩu ưu đãi đặc biệt của Việt Nam để thực hiện Hiệp định Đối tác kinh tế toàn diện giữa Chính phủ nước Cộng hòa xã hội chủ nghĩa Việt Nam và Chính phủ Các Tiểu vương quốc Ả-rập Thống nhất giai đoạn 2026 - 2027",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">4009.42</td><td data-col=\"1\">- - Có kèm phụ kiện ghép nối:</td><td data-col=\"2\"></td><td data-col=\"3\"></td></tr><tr><td data-col=\"0\">4009.42.10</td><td data-col=\"1\">- - - Ống hút và xả bùn dùng trong khai thác mỏ</td><td data-col=\"2\">2,6</td><td data-col=\"3\">2,3</td></tr><tr><td data-col=\"0\">4009.42.20</td><td data-col=\"1\">- - - Ống vòi cao su dùng cho bếp ga</td><td data-col=\"2\">0</td><td data-col=\"3\">0</td></tr><tr><td data-col=\"0\">4009.42.90</td><td data-col=\"1\">- - - Loại khác</td><td data-col=\"2\">0</td><td data-col=\"3\">0</td></tr><tr><td data-col=\"0\">40.10</td><td data-col=\"1\">Băng tải hoặc đai tải hoặc băng truyền (dây cu roa) hoặc đai truyền, bằng cao su lưu hóa.</td><td data-col=\"2\"></td><td data-col=\"3\"></td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">- Băng tải hoặc đai tải:</td><td data-col=\"2\"></td><td data-col=\"3\"></td></tr><tr><td data-col=\"0\">4010.11.00</td><td data-col=\"1\">- - Chỉ được gia cố bằng kim loại</td><td data-col=\"2\">4,4</td><td data-col=\"3\">3,8</td></tr><tr><td data-col=\"0\">4010.12.00</td><td data-col=\"1\">- - Chỉ được gia cố bằng vật liệu dệt</td><td data-col=\"2\">0</td><td data-col=\"3\">0</td></tr><tr><td data-col=\"0\">4010.19.00</td><td data-col=\"1\">- - Loại khác</td><td data-col=\"2\">0</td><td data-col=\"3\">0</td></tr><tr><td data-col=\"0\"></td><td data-col=\"1\">- Băng truyền hoặc đai truyền:</td><td data-col=\"2\"></td><td data-col=\"3\"></td></tr><tr><td data-col=\"0\">4010.31.00</td><td data-col=\"1\">- - Băng truyền liên tục …"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản liên quan đến trục tải mỏ (chunk 179258). Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ hay không trước ngày 2026-05-29 bằng get_relationships.",
+    "llm_ms": 3378,
+    "tool_ms": 119,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179258"
+      ],
+      "doc_ids_used": [
+        "179258"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "affected_by": [
+          {
+            "document_id": "185893",
+            "so_ky_hieu": "67/2025/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-31",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+            "so_ky_hieu": "26/2026/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-05-29",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Văn bản 43/2025/TT-BCT đã bị sửa đổi/bổ sung hai lần: lần 1 bởi 67/2025/TT-BCT (hiệu lực từ 2025-12-31) và lần 2 bởi 26/2026/TT-BCT (hiệu lực từ 2026-05-29, tức ngày hiện tại). Cần kiểm tra xem 26/2026/TT-BCT có thay đổi quy định về hồ sơ kiểm tra trước vận hành và kiểm tra định kỳ cho trục tải mỏ không.",
+    "llm_ms": 2589,
+    "tool_ms": 36,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179258"
+      ],
+      "doc_ids_used": [
+        "179258"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "affected_by": [
+          {
+            "document_id": "185893",
+            "so_ky_hieu": "67/2025/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-31",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+            "so_ky_hieu": "26/2026/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-05-29",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản quy định về hồ sơ kiểm tra trước vận hành và kiểm tra định kỳ cho khoáng sản hầm lò",
+    "llm_ms": 1321,
+    "tool_ms": 305,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hồ sơ kiểm tra trước vận hành kiểm tra định kỳ khoáng sản hầm lò 2025 2026",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6457,
+        "chunk_id": "179258_000054_f7db7dc87697",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Tổ chức, cá nhân khai thác khoáng sản hầm lò lập 01 bộ hồ sơ đề nghị kiểm tra theo quy định tại khoản 1 Điều này gửi tới Ủy ban nhân dân cấp tỉnh bằng một trong các phương thức sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6448,
+        "chunk_id": "179258_000063_f7f2d858afe8",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Nội dung kiểm tra phù hợp với nội dung huấn luyện quy định tại Điều 5 Thông tư này cho các đối tượng tương ứng."
+      },
+      {
+        "rank": 3,
+        "score": 0.6413,
+        "chunk_id": "179258_000049_99af6996828e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Hồ sơ đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò bao gồm:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6412,
+        "chunk_id": "179258_000051_cebab600bdcd",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Danh sách người đề nghị được kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản theo Mẫu số 02 tại Phụ lục ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6401,
+        "chunk_id": "179258_000050_abc33cffd36a",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy đề nghị theo Mẫu số 01 tại Phụ lục ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6345,
+        "chunk_id": "179258_000052_16229fa14058",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "02 ảnh (3x4 cm) của người trong danh sách đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6332,
+        "chunk_id": "179258_000059_ec48fb69f46c",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Trình tự kiểm tra, cấp Giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6323,
+        "chunk_id": "179258_000053_af360c10e60a",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Tài liệu chứng minh trình độ chuyên môn đáp ứng các quy định tại Điều 4 Thông tư này."
+      },
+      {
+        "rank": 9,
+        "score": 0.6277,
+        "chunk_id": "179258_000062_1249e72d2aa0",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Nội dung, kết quả kiểm tra"
+      },
+      {
+        "rank": 10,
+        "score": 0.6271,
+        "chunk_id": "179258_000061_0b44fddab893",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Trong thời hạn 07 ngày làm việc, kể từ ngày thông báo kế hoạch kiểm tra, Ủy ban nhân dân cấp tỉnh này tổ chức kiểm tra."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 43/2025/TT-BCT (doc_id 179258) có bị sửa đổi/bãi bỏ hay không trước ngày 2026-05-29 bằng cách gọi get_relationships với doc_ids đã tìm thấy.",
+    "llm_ms": 1958,
+    "tool_ms": 41,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179258"
+      ],
+      "doc_ids_used": [
+        "179258"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "affected_by": [
+          {
+            "document_id": "185893",
+            "so_ky_hieu": "67/2025/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-31",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+            "so_ky_hieu": "26/2026/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-05-29",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 9166,
+    "reasoning": "Đã tìm thấy văn bản gốc (43/2025/TT-BCT) và các văn bản sửa đổi bù sung (67/2025/TT-BCT có hiệu lực từ 2025-12-31 và 26/2026/TT-BCT có hiệu lực từ 2026-05-29). Kiểm tra nội dung quy định về hồ sơ kiểm tra trước vận hành và kiểm tra định kỳ cho mỏ hầm lò."
+  }
+]

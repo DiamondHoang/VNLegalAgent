@@ -1,0 +1,426 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản có so_ky_hieu hoặc title liên quan đến 'chế độ công tác phí, chi hội nghị và tiếp khách' tại Tuyên Quang",
+    "llm_ms": 2100,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%Tuyên Quang%' AND (title ILIKE '%công tác phí%' OR title ILIKE '%hội nghị%' OR title ILIKE '%tiếp khách%') OR title ILIKE '%Tuyên Quang%' AND (content_text ILIKE '%công tác phí%' OR content_text ILIKE '%hội nghị%' OR content_text ILIKE '%tiếp khách%') LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-05.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Tuyên Quang, nghị quyết về chế độ công tác phí, chi hội nghị và tiếp khách điều chỉnh những nội dung nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Câu lệnh trước bị lỗi do nhiều SELECT. Tìm lại văn bản Tuyên Quang liên quan đến công tác phí, hội nghị, tiếp khách bằng một câu SELECT hợp lệ.",
+    "llm_ms": 2183,
+    "tool_ms": 92,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE d.title ILIKE '%Tuyên Quang%' AND (d.title ILIKE '%công tác phí%' OR d.title ILIKE '%hội nghị%' OR d.title ILIKE '%tiếp khách%') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "179525",
+        "title": "Quyết định số 24/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Trung tâm Hội nghị và Nhà khách trực thuộc Văn phòng Uỷ ban nhân dân tỉnh Tuyên Quang",
+        "so_ky_hieu": "24/2025/QĐ-UBND",
+        "ngay_co_hieu_luc": "2025-07-14",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-06",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "183174",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "ngay_co_hieu_luc": "2025-10-24",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy 3 văn bản liên quan đến Tuyên Quang về công tác phí, hội nghị, tiếp khách. Văn bản số 52/2026/NQ-HĐND có ngày có hiệu lực 2026-07-06, ngay sau ngày xét (2026-07-05), có thể là văn bản mới nhất sửa đổi. Cần kiểm tra xem văn bản này hay các văn bản khác có bị sửa đổi/bãi bỏ trước ngày 2026-07-05 không.",
+    "llm_ms": 1596,
+    "tool_ms": 126,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179525",
+        "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "183174"
+      ],
+      "doc_ids_used": [
+        "179525",
+        "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "183174"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179525",
+        "so_ky_hieu": "24/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+            "so_ky_hieu": "52/2026/NQ-HĐND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-06",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung chi tiết trong văn bản Nghị quyết 52/2026/NQ-HĐND (đã biết là sửa đổi, bổ sung Nghị quyết 07/2025) để trả lời nội dung điều chỉnh về công tác phí, chi hội nghị và tiếp khách tại Tuyên Quang.",
+    "llm_ms": 3578,
+    "tool_ms": 235,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị quyết Tuyên Quang chế độ công tác phí chi hội nghị tiếp khách nội dung điều chỉnh",
+      "doc_ids": [
+        "c8d396a0-7915-11f1-a01e-e129bae7158b"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.8351,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000055_54a944ad0108",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Tiêu chuẩn chi đón tiếp và mức chi theo từng hạng khách thực hiện theo quy định tại khoản 1, khoản 2, khoản 5, khoản 6, khoản 7, khoản 8 Điều 10 Nghị quyết này."
+      },
+      {
+        "rank": 2,
+        "score": 0.8327,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000049_ea2d83d5c1e3",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Được áp dụng chế độ công tác phí theo quy định tại Điều 4, Điều 5, Điều 6 Nghị quyết này;"
+      },
+      {
+        "rank": 3,
+        "score": 0.8311,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000047_5f95d320f996",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Cơ quan, đơn vị ở xã, phường nơi khách đến thăm và làm việc chi tiếp khách xã giao và các buổi làm việc theo quy định tại khoản 6 Điều 10; chi dịch nói theo quy định tại khoản 8 Điều 10 Nghị quyết này (nếu có)."
+      },
+      {
+        "rank": 4,
+        "score": 0.8258,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000007_780a3ce54fc1",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Chi phí đi lại, phụ cấp lưu trú: Thực hiện theo quy định tại Điều 4, Điều 5 Nghị quyết này và Quy chế chi tiêu nội bộ của cơ quan, đơn vị chủ trì tổ chức hội nghị."
+      },
+      {
+        "rank": 5,
+        "score": 0.8256,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000001_4b6f068f1c1d",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Sửa đổi, bổ sung Điều 1 như sau:\n“ Điều 1. Phạm vi điều chỉnh\nNghị quyết này quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang theo quy định tại khoản 3 Điều 14 Thông tư số 40/2017/TT-BTC Quy định chế độ công tác phí, chế độ chi hội nghị, được sửa đổi, bổ sung bởi Thông tư số 12/2025/TT-BTC; khoản 1, khoản 2 Điều 33 Thông tư số 35/2026/TT-BTC Quy định chế độ tiếp khách nước ngoài vào làm việc tại Việt Nam, chế độ chi tổ chức hội nghị, hội thảo quốc tế tại Việt Nam và chế độ tiếp khách trong nước.”"
+      },
+      {
+        "rank": 6,
+        "score": 0.8239,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000056_1fd01b7b8bca",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Trường hợp cần thiết phải đưa khách đi thăm, làm việc tại các xã, phường theo chương trình, kế hoạch đã được cấp có thẩm quyền quyết định thì thực hiện chi đón tiếp theo quy định tại Điều 11 Nghị quyết này (trừ các khoản khách tự túc ăn, ở).”"
+      },
+      {
+        "rank": 7,
+        "score": 0.8233,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000053_8fc7fcb3da68",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Đối với khách hạng A, hạng B, hạng C:"
+      },
+      {
+        "rank": 8,
+        "score": 0.8231,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000044_2c41c01668d6",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Sửa đổi, bổ sung Điều 11 như sau:\n“ Điều 11. Mức chi khi đưa đoàn khách nước ngoài đi công tác tại cơ sở trên địa bàn tỉnh"
+      },
+      {
+        "rank": 9,
+        "score": 0.8225,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000006_70ada219acb8",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Chi thuê phòng nghỉ: Thực hiện theo quy định tại Điều 6 Nghị quyết này và Quy chế chi tiêu nội bộ của cơ quan, đơn vị chủ trì tổ chức hội nghị."
+      },
+      {
+        "rank": 10,
+        "score": 0.8215,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000011_40c7f457c07b",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Sửa đổi, bổ sung Điều 10 như sau:\n“ Điều 10. Mức chi tiếp đoàn khách nước ngoài đến làm việc tại tỉnh do tỉnh chi toàn bộ chi phí"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 3337,
+    "tool_ms": 45,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị quyết Tuyên Quang công tác phí chi hội nghị điều chỉnh nội dung",
+      "doc_ids": [
+        "183174"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 25.5254,
+        "chunk_id": "183174_000017_d00134f0c271",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Các nội dung liên quan đến chế độ chi công tác phí, chế độ chi hội nghị; chế độ chi tiếp khách nước ngoài, chi tổ chức hội nghị quốc tế và chi tiếp khách trong nước không được quy định tại Nghị quyết này thì thực hiện theo quy định của pháp luật hiện hành."
+      },
+      {
+        "rank": 2,
+        "score": 24.8876,
+        "chunk_id": "183174_000060_58e7214bd1c6",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chi Hội nghị, hội thảo quốc tế tổ chức tại tỉnh do tỉnh đài thọ toàn bộ chi phí\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI, HỘI NGHỊ QUỐC TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chi phí đi lại, phụ cấp lưu trú: Thực hiện theo quy định tại Điều 4, Điều 5 Nghị quyết này và Quy chế chi tiêu nội bộ của cơ quan, đơn vị chủ trì tổ chức hội nghị."
+      },
+      {
+        "rank": 3,
+        "score": 24.843,
+        "chunk_id": "183174_000114_cfd35877d1e4",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Nghị quyết số 19/2017/NQ-HĐND ngày 06 tháng 12 năm 2017 của Hội đồng nhân dân tỉnh Tuyên Quang Ban hành Quy định chế độ chi công tác phí, chế độ chi hội nghị, chế độ chi tiếp khách áp dụng trên địa bàn tỉnh Tuyên Quang;"
+      },
+      {
+        "rank": 4,
+        "score": 24.4744,
+        "chunk_id": "183174_000059_adcc7bcd9fdf",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chi Hội nghị, hội thảo quốc tế tổ chức tại tỉnh do tỉnh đài thọ toàn bộ chi phí\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI, HỘI NGHỊ QUỐC TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chi thuê phòng nghỉ: Thực hiện theo quy định tại Điều 6 Nghị quyết này và Quy chế chi tiêu nội bộ của cơ quan, đơn vị chủ trì tổ chức hội nghị."
+      },
+      {
+        "rank": 5,
+        "score": 24.322,
+        "chunk_id": "183174_000002_db0cad59d4d4",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối tượng được hưởng chế độ chi công tác phí:"
+      },
+      {
+        "rank": 6,
+        "score": 24.0947,
+        "chunk_id": "183174_000096_2c4520818578",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chi đưa đoàn khách nước ngoài đi công tác cơ sở trên địa bàn tỉnh\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI, HỘI NGHỊ QUỐC TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Cán bộ phía tỉnh tháp tùng đoàn công tác được thực hiện chế độ công tác phí theo quy định tại Điều 4, Điều 5, Điều 6 và Điều 7 Nghị quyết này."
+      },
+      {
+        "rank": 7,
+        "score": 23.8584,
+        "chunk_id": "183174_000088_4e85a4d4d952",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Chi tiếp đoàn khách nước ngoài đến làm việc tại tỉnh do tỉnh chi toàn bộ chi phí\"}, \"tiêu_đề\": \"MỨC CHI TIẾP KHÁCH NƯỚC NGOÀI, HỘI NGHỊ QUỐC TẾ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chi dịch thuật."
+      },
+      {
+        "rank": 8,
+        "score": 23.834,
+        "chunk_id": "183174_000049_b0be754efb9d",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Mức chi Hội nghị\"}, \"tiêu_đề\": \"MỨC CHI CÔNG TÁC PHÍ, CHI HỘI NGHỊ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chi thù lao, chi công tác phí cho giảng viên, báo cáo viên; chi cho người có báo cáo tham luận trình bày tại hội nghị: Thực hiện theo quy định tại Nghị quyết số 06/2018/NQ-HĐND của Hội đồng nhân dân tỉnh Tuyên Quang Quy định mức chi cho công tác đào tạo, bồi dưỡng cán bộ, công chức, viên chức trên địa bàn tỉnh Tuyên Quang, được sửa đổi, bổ sung bởi Nghị quyết số 06/2024/NQ-HĐND."
+      },
+      {
+        "rank": 9,
+        "score": 23.7075,
+        "chunk_id": "183174_000009_78bfb9689957",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Đối tượng áp dụng chế độ chi hội nghị, hội thảo quốc tế tổ chức tại Việt Nam trên địa bàn tỉnh Tuyên Quang:"
+      },
+      {
+        "rank": 10,
+        "score": 23.6246,
+        "chunk_id": "183174_000053_2f551ba44e91",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức chi Hội nghị\"}, \"tiêu_đề\": \"MỨC CHI CÔNG TÁC PHÍ, CHI HỘI NGHỊ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Chi giải khát giữa giờ:"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem Nghị quyết 07/2025 đã bị sửa đổi/bãi bỏ trước ngày 2026-07-05 (ngày hiệu lực của Nghị quyết 52/2026) chưa. Kết quả bước 3 cho thấy Nghị quyết 07/2025 bị ảnh hưởng bởi Nghị quyết 52/2026 (relationship: SUA_DOI_BO_SUNG). Cần xác định nội dung thay đổi cụ thể thông qua get_relationships cho văn bản gốc 07/2025.",
+    "llm_ms": 4931,
+    "tool_ms": 54,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "183174"
+      ],
+      "doc_ids_used": [
+        "183174"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "affected_by": [
+          {
+            "document_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+            "so_ky_hieu": "52/2026/NQ-HĐND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-06",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 10364,
+    "reasoning": "Đã tìm thấy Nghị quyết số 52/2026/NQ-HĐND (còn hiệu lực từ 2026-07-06) sửa đổi, bổ sung Nghị quyết số 07/2025/NQ-HĐND (hết hiệu lực một phần). Cần tổng hợp nội dung điều chỉnh về công tác phí, chi hội nghị, tiếp khách theo văn bản mới có hiệu lực tại ngày 2026-07-05."
+  }
+]

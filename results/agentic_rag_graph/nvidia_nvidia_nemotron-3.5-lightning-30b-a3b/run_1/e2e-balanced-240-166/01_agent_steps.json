@@ -1,0 +1,369 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản quy định về hỗ trợ trực tiếp cho người được giáo dục tại xã/phường tại tỉnh Thái Nguyên",
+    "llm_ms": 4662,
+    "tool_ms": 6,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%Thái Nguyên%' OR d.so_ky_hieu ILIKE '%Thái Nguyên%') AND (d.title ILIKE '%hỗ trợ%' OR d.title ILIKE '%giúp đỡ%' OR d.title ILIKE '%người được giáo dục%' OR d.title ILIKE '%xã%' OR d.title ILIKE '%phường%') AND d.tinh_trang_hieu_luc = true ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Thái Nguyên, người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường được hỗ trợ bao nhiêu mỗi tháng, và nếu thời gian giúp đỡ chưa đủ một tháng thì tính thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Cần sửa lỗi kiểu dữ liệu trong câu lệnh SQL. Cột ngay_co_hieu_luc và ngay_het_hieu_luc là kiểu DATE, nên phải ép sang TEXT trước khi dùng ILIKE. Tối ưu truy vấn tìm văn bản liên quan đến hỗ trợ người được giáo dục tại Thái Nguyên.",
+    "llm_ms": 2461,
+    "tool_ms": 6,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc::text, d.ngay_het_hieu_luc::text, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%Thái Nguyên%' OR d.so_ky_hieu ILIKE '%Thái Nguyên%') AND (d.title ILIKE '%hỗ trợ%' OR d.title ILIKE '%giúp đỡ%' OR d.title ILIKE '%người được giáo dục%' OR d.title ILIKE '%xã%' OR d.title ILIKE '%phường%') AND d.tinh_trang_hieu_luc = true ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Cần sửa lỗi kiểu dữ liệu cho phép so sánh ILIKE. Cột ngay_co_hieu_luc và ngay_het_hieu_luc là DATE, cần ép sang TEXT trước khi dùng ILIKE.",
+    "llm_ms": 4187,
+    "tool_ms": 4,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc::text, d.ngay_het_hieu_luc::text, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%Thai Nguyen%' OR d.so_ky_hieu ILIKE '%Thai Nguyen%') AND (d.title ILIKE '%hỗ trợ%' OR d.title ILIKE '%giúp đỡ%' OR d.title ILIKE '%người được giáo dục%' OR d.title ILIKE '%xã%' OR d.title ILIKE '%phường%') AND d.tinh_trang_hieu_luc = true ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 4,
+    "action": "sql_query",
+    "reasoning": "Cần sửa lỗi kiểu dữ liệu boolean cho cột tinh_trang_hieu_luc bằng cách ép kiểu sang text ::text trước khi dùng ILIKE.",
+    "llm_ms": 3790,
+    "tool_ms": 27,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc::text, d.ngay_het_hieu_luc::text, d.tinh_trang_hieu_luc::text FROM documents d WHERE (d.title ILIKE '%Thai Nguyen%' OR d.so_ky_hieu ILIKE '%Thai Nguyen%') AND (d.title ILIKE '%hỗ trợ%' OR d.title ILIKE '%giúp đỡ%' OR d.title ILIKE '%người được giáo dục%' OR d.title ILIKE '%xã%' OR d.title ILIKE '%phường%') AND d.tinh_trang_hieu_luc::text = 'true' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Bước 4 không tìm thấy văn bản khớp với từ khóa 'Thai Nguyen' và 'hỗ trợ/giúp đỡ'. Sử dụng tìm kiếm ngữ nghĩa để tìm các văn bản liên quan đến hỗ trợ người được giáo dục tại địa phương.",
+    "llm_ms": 1302,
+    "tool_ms": 300,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hỗ trợ người được giáo dục xã phường Thái Nguyên",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6843,
+        "chunk_id": "184651_000001_22e28e67f0c0",
+        "doc_id": "184651",
+        "so_ky_hieu": "40/2025/NQ-HĐND",
+        "title": "Nghị quyết số 40/2025/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "nhân dân tỉnh Khóa XIV, nhiệm kỳ 2021 - 2026; ý kiến thảo luận của đại biểu Hội đồng nhân dân tỉnh tại kỳ họp;\nHội đồng nhân dân tỉnh ban hành Nghị quyết quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Thái Nguyên."
+      },
+      {
+        "rank": 2,
+        "score": 0.6744,
+        "chunk_id": "184651_000002_be5d3b0acc32",
+        "doc_id": "184651",
+        "so_ky_hieu": "40/2025/NQ-HĐND",
+        "title": "Nghị quyết số 40/2025/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Phạm vi điều chỉnh\nNghị quyết này quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Thái Nguyên."
+      },
+      {
+        "rank": 3,
+        "score": 0.6663,
+        "chunk_id": "184651_000015_bddf1d2d21db",
+        "doc_id": "184651",
+        "so_ky_hieu": "40/2025/NQ-HĐND",
+        "title": "Nghị quyết số 40/2025/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Nghị quyết số 35/2022/NQ-HĐND ngày 08 tháng 12 năm 2022 của Hội đồng nhân dân tỉnh Thái Nguyên quy định mức hỗ trợ người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường, thị trấn trên địa bàn tỉnh Thái Nguyên;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6463,
+        "chunk_id": "184776_000003_70b93b9846dd",
+        "doc_id": "184776",
+        "so_ky_hieu": "24/2025/NQ-HĐND",
+        "title": "Nghị quyết số 24/2025/NQ-HĐND Quy định mức hỗ trợ đối với người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Đối tượng được hưởng mức hỗ trợ: Người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường theo quy định tại điểm a khoản 1 Điều 29 Nghị định số 120/2021/NĐ-CP quy định chế độ áp dụng biện pháp xử lý hành chính giáo dục tại xã, phường, thị trấn."
+      },
+      {
+        "rank": 5,
+        "score": 0.646,
+        "chunk_id": "185432_000006_e6363eb35129",
+        "doc_id": "185432",
+        "so_ky_hieu": "110/2025/NQ-HĐND",
+        "title": "Nghị quyết số 110/2025/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Bắc Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức hỗ trợ, nguồn kinh phí thực hiện\"}}",
+        "text": "Mức hỗ trợ\nNgười được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường được hưởng hỗ trợ như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6443,
+        "chunk_id": "181510_000009_e146c6dcf834",
+        "doc_id": "181510",
+        "so_ky_hieu": "18/2025/NQ-HĐND",
+        "title": "Nghị quyết số 18/2025/NQ-HĐND Quy định chính sách hỗ trợ đối với học sinh, giáo viên các trường trung học phổ thông chuyên thuộc tỉnh; học sinh tham gia đội tuyển, giáo viên của tỉnh và chuyên gia tham gia bồi dưỡng đội tuyển học sinh giỏi các môn văn hóa, khoa học kỹ thuật cấp quốc gia, khu vực quốc tế hoặc quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ\"}}",
+        "text": "Hỗ trợ cho học sinh Trường Trung học phổ thông Chuyên Thái Nguyên không đăng ký thường trú tại các phường: Phan Đình Phùng, Linh Sơn, Gia Sàng, Tích Lương, Quyết Thắng, Quan Triều; học sinh Trường Trung học phổ thông Chuyên Bắc Kạn không đăng ký thường trú tại các phường: Bắc Kạn và Đức Xuân. Mức hỗ trợ là 702.000 đồng/học sinh/tháng. Thời gian được hưởng bằng thời gian học thực tế tại nhà trường nhưng không quá 09 tháng/năm học;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6432,
+        "chunk_id": "186869_000011_1adb614fa722",
+        "doc_id": "186869",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định chính sách đầu tư, ưu tiên phát triển giáo dục mầm non, chính sách đối với trẻ em mầm non, giáo viên mầm non tại các cơ sở giáo dục mâm non thuộc loại hình dân lập, tư thục liên quan đến khu công nghiệp trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ giáo viên mầm non đang làm việc tại các cơ sở giáo dục mầm non thuộc loại hình dân lập, tư thục đã được cơ quan có thẩm quyền cấp phép thành lập và hoạt động theo quy định ở xã, phường có khu công nghiệp trên địa bàn tỉnh Thái Nguyên bảo đảm những điều kiện sau:"
+      },
+      {
+        "rank": 8,
+        "score": 0.643,
+        "chunk_id": "ac4a4240-4a21-11f1-8841-2d635eabf26b_000001_bb9c6c0e65fa",
+        "doc_id": "ac4a4240-4a21-11f1-8841-2d635eabf26b",
+        "so_ky_hieu": "07/2026/NQ-HĐND",
+        "title": "Nghị quyết 07/2026/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng-\"}}",
+        "text": "Phạm vi điều chỉnh Nghị quyết này quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Tuyên Quang theo quy định tại điểm a khoản 2 Điều 50 Nghị định số 120/2021/NĐ-CP quy định chế độ áp dụng biện pháp xử lý hành chính giáo dục tại xã, phường, thị trấn được sửa đổi, bổ sung bởi Nghị định số 190/2025/NĐ-CP và khoản 7 Điều 4 Thông tư số 82/2022/TT-BTC quy định nội dung và mức chi từ ngân sách nhà nước thực hiện chế độ áp dụng biện pháp xử lý hành chính giáo dục tại xã, phường, thị trấn."
+      },
+      {
+        "rank": 9,
+        "score": 0.6406,
+        "chunk_id": "181515_000001_9f2e477e6ebe",
+        "doc_id": "181515",
+        "so_ky_hieu": "20/2025/NQ-HĐND",
+        "title": "Nghị quyết số 20/2025/NQ-HĐND Quy định một  số chính sách hỗ trợ dạy và học tiếng Anh trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "trợ dạy và học tiếng Anh trên địa bàn tỉnh Thái Nguyên."
+      },
+      {
+        "rank": 10,
+        "score": 0.6401,
+        "chunk_id": "186869_000006_8f93d7edd60c",
+        "doc_id": "186869",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định chính sách đầu tư, ưu tiên phát triển giáo dục mầm non, chính sách đối với trẻ em mầm non, giáo viên mầm non tại các cơ sở giáo dục mâm non thuộc loại hình dân lập, tư thục liên quan đến khu công nghiệp trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ một lần cho cơ sở giáo dục mầm non độc lập ở xã, phường có khu công nghiệp thuộc loại hình dân lập, tư thục trên địa bàn tỉnh Thái Nguyên đã được cơ quan có thẩm quyền cấp phép thành lập theo quy định có từ 30% trẻ em là con công nhân, người lao động làm việc tại khu công nghiệp (không áp dụng đối với các cơ sở giáo dục được hưởng chính sách quy định tại khoản 2 Điều 4 Nghị định số 277/2025/NĐ-CP ngày 20 tháng 10 năm 2025 của Chính phủ quy định chi tiết thi hành Nghị quyết số 218/2025/QH15 ngày 26 tháng 6 năm 2025 của Quốc hội về phổ cập giáo dục mầm non cho trẻ em từ 3 đến 5 tuổi) để trang bị đồ dùng, đồ chơi, thiết bị dạy học theo danh mục quy định của Bộ Giáo dục và Đào tạo và sửa chữa cơ sở vật chất phục vụ trực tiếp cho việc chăm sóc, nuôi dưỡng, giáo dục trẻ em, cụ thể như sau:"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản chính là Nghị quyết số 40/2025/NQ-HĐND về hỗ trợ người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường tỉnh Thái Nguyên. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-01-01 không.",
+    "llm_ms": 1908,
+    "tool_ms": 41,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "184651"
+      ],
+      "doc_ids_used": [
+        "184651"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "184651",
+        "so_ky_hieu": "40/2025/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung chi tiết về mức hỗ trợ và thời gian giúp đỡ tại xã/phường theo Nghị quyết 40/2025/NQ-HĐND",
+    "llm_ms": 3663,
+    "tool_ms": 348,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "mức hỗ trợ thời gian giúp đỡ người được giáo dục tại xã phường Thái Nguyên mỗi tháng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7225,
+        "chunk_id": "185309_000006_d973d339fcda",
+        "doc_id": "185309",
+        "so_ky_hieu": "51/2025/NQ-HĐND",
+        "title": "Nghị quyết số 51/2025/NQ-HĐND Quy định mức hỗ trợ đối với người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức hỗ trợ, thời gian được hưởng hỗ trợ và nguồn kinh phí thực hiện\"}}",
+        "text": "Mức hỗ trợ\nNgười được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường được hưởng mức hỗ trợ là 600.000 đồng/người/tháng đối với mỗi người được giáo dục, giúp đỡ. Trường hợp trong 01 tháng thời gian thực hiện nhiệm vụ ít hơn 15 ngày thì mức hỗ trợ là 300.000 đồng, từ 15 ngày trở lên thì mức hỗ trợ là 600.000 đồng."
+      },
+      {
+        "rank": 2,
+        "score": 0.7097,
+        "chunk_id": "ac4a4240-4a21-11f1-8841-2d635eabf26b_000007_d4daeedfd0e8",
+        "doc_id": "ac4a4240-4a21-11f1-8841-2d635eabf26b",
+        "so_ky_hieu": "07/2026/NQ-HĐND",
+        "title": "Nghị quyết 07/2026/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ, thời gian hỗ trợ\"}}",
+        "text": "Mức hỗ trợ đối với trường hợp thời gian người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường không đủ tháng: Trường hợp thời gian người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường dưới 15 ngày thì mức hỗ trợ bằng 50%; từ 15 ngày trở lên thì mức hỗ trợ bằng 100% mức hỗ trợ quy định tại điểm a khoản này."
+      },
+      {
+        "rank": 3,
+        "score": 0.7085,
+        "chunk_id": "ac4a4240-4a21-11f1-8841-2d635eabf26b_000006_d97b6a5ba882",
+        "doc_id": "ac4a4240-4a21-11f1-8841-2d635eabf26b",
+        "so_ky_hieu": "07/2026/NQ-HĐND",
+        "title": "Nghị quyết 07/2026/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ, thời gian hỗ trợ\"}}",
+        "text": "Người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường được hưởng mức hỗ trợ là 450.000 đồng/người/tháng nhân với số người được giúp đỡ (nhưng tối đa không quá 03 người trong cùng một thời điểm)."
+      },
+      {
+        "rank": 4,
+        "score": 0.703,
+        "chunk_id": "180100_000007_1ce8cfaf3a3d",
+        "doc_id": "180100",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người bị giáo dục tại xã, phường trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Trường hợp thời gian người được phân công trực tiếp giúp đỡ người bị giáo dục tại xã, phường thực hiện dưới 15 ngày trong 01 tháng thì mức hỗ trợ bằng một nửa (1/2) tháng; trường hợp từ 15 ngày trở lên thì mức hỗ trợ bằng một (01) tháng."
+      },
+      {
+        "rank": 5,
+        "score": 0.7012,
+        "chunk_id": "186869_000010_f24da2b12b93",
+        "doc_id": "186869",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết số 04/2026/NQ-HĐND Quy định chính sách đầu tư, ưu tiên phát triển giáo dục mầm non, chính sách đối với trẻ em mầm non, giáo viên mầm non tại các cơ sở giáo dục mâm non thuộc loại hình dân lập, tư thục liên quan đến khu công nghiệp trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ trẻ em đang học tại các cơ sở giáo dục mầm non thuộc loại hình dân lập, tư thục trên địa bàn tỉnh Thái Nguyên đã được cơ quan có thẩm quyền cấp phép thành lập và hoạt động theo quy định, có cha hoặc mẹ hoặc người chăm sóc, nuôi dưỡng trẻ em là công nhân, người lao động đang làm việc tại các khu công nghiệp trên địa bàn tỉnh Thái Nguyên được doanh nghiệp ký hợp đồng lao động theo quy định: Mức hỗ trợ 200.000 đồng/trẻ/tháng. Thời gian hỗ trợ tính theo số tháng học thực tế, nhưng không quá 9 tháng/năm học."
+      },
+      {
+        "rank": 6,
+        "score": 0.6971,
+        "chunk_id": "181510_000009_e146c6dcf834",
+        "doc_id": "181510",
+        "so_ky_hieu": "18/2025/NQ-HĐND",
+        "title": "Nghị quyết số 18/2025/NQ-HĐND Quy định chính sách hỗ trợ đối với học sinh, giáo viên các trường trung học phổ thông chuyên thuộc tỉnh; học sinh tham gia đội tuyển, giáo viên của tỉnh và chuyên gia tham gia bồi dưỡng đội tuyển học sinh giỏi các môn văn hóa, khoa học kỹ thuật cấp quốc gia, khu vực quốc tế hoặc quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ\"}}",
+        "text": "Hỗ trợ cho học sinh Trường Trung học phổ thông Chuyên Thái Nguyên không đăng ký thường trú tại các phường: Phan Đình Phùng, Linh Sơn, Gia Sàng, Tích Lương, Quyết Thắng, Quan Triều; học sinh Trường Trung học phổ thông Chuyên Bắc Kạn không đăng ký thường trú tại các phường: Bắc Kạn và Đức Xuân. Mức hỗ trợ là 702.000 đồng/học sinh/tháng. Thời gian được hưởng bằng thời gian học thực tế tại nhà trường nhưng không quá 09 tháng/năm học;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6951,
+        "chunk_id": "81327470-849f-11f1-80a1-839e3081d4b8_000006_4289fa68d75a",
+        "doc_id": "81327470-849f-11f1-80a1-839e3081d4b8",
+        "so_ky_hieu": "29/2026/NQ-HĐND",
+        "title": "Nghị quyết số 29/2026/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường, đặc khu trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường, đặc khu được hưởng mức hỗ trợ 360.000 đồng/tháng/người. Trường hợp người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường, đặc khu thực hiện dưới 15 ngày trong 01 tháng thì mức hỗ trợ bằng ½ tháng, trường hợp từ 15 ngày trở lên thì mức hỗ trợ bằng 01 tháng."
+      },
+      {
+        "rank": 8,
+        "score": 0.6951,
+        "chunk_id": "ef894de0-646a-11f1-bcab-f197ff2adcd6_000008_8cc0bd30be58",
+        "doc_id": "ef894de0-646a-11f1-bcab-f197ff2adcd6",
+        "so_ky_hieu": "59/2026/NQ-HĐND",
+        "title": "Nghị quyết số 59/2026/NQ-HĐND Quy định mức hỗ trợ cụ thể cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ cụ thể cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường\"}}",
+        "text": "Thời gian thực hiện trực tiếp giúp đỡ người được giáo dục tại xã, phường từ 15 ngày trở lên thì được hưởng mức hỗ trợ bằng 100% mức hỗ trợ quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 9,
+        "score": 0.6942,
+        "chunk_id": "184651_000007_2a85b079290f",
+        "doc_id": "184651",
+        "so_ky_hieu": "40/2025/NQ-HĐND",
+        "title": "Nghị quyết số 40/2025/NQ-HĐND Quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ, thời gian được hưởng hỗ trợ và nguồn kinh phí thực hiện\"}}",
+        "text": "Người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường được hưởng mức hỗ trợ 500.000 đồng/tháng đối với mỗi người được giáo dục, giúp đỡ;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6914,
+        "chunk_id": "184776_000005_c9e813371a69",
+        "doc_id": "184776",
+        "so_ky_hieu": "24/2025/NQ-HĐND",
+        "title": "Nghị quyết số 24/2025/NQ-HĐND Quy định mức hỗ trợ đối với người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường được hưởng mức hỗ trợ là 400.000 đồng/tháng/người được giáo dục tại xã, phường."
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 8016,
+    "reasoning": "Đã tìm thấy văn bản quy định mức hỗ trợ cho người được phân công trực tiếp giúp đỡ người được giáo dục tại xã, phường trên địa bàn tỉnh Thái Nguyên (Nghị quyết 40/2025/NQ-HĐND). Cần kiểm tra nội dung cụ thể về mức hỗ trợ/tháng và quy tắc tính toán khi thời gian chưa đủ tháng."
+  }
+]

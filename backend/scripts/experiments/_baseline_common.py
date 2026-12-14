@@ -1,4 +1,4 @@
-"""Tiện ích dùng chung cho các baseline và thí nghiệm (ghi nhật ký, ghi JSON, chuẩn hoá trích dẫn/hiệu lực)."""
+"""Tiện ích dùng chung cho các baseline và thí nghiệm (ghi nhật ký, ghi JSON, chuẩn hoá trích dẫn)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,6 @@ import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-
-VALIDITY = "CHUA_CO_HIEU_LUC | CON_HIEU_LUC | HET_HIEU_LUC_MOT_PHAN | HET_HIEU_LUC_TOAN_BO | TAM_NGUNG_HIEU_LUC | KHONG_XAC_DINH"
 
 _CHUNK_ID = re.compile(r"_\d{6}_[0-9a-f]{12}$")
 
@@ -39,11 +37,6 @@ def _flatten(v: Any) -> str:
     if isinstance(v, list):
         return " ".join(x for x in (_flatten(i) for i in v) if x)
     return "" if v is None else str(v)
-
-
-def coerce_validity(value: Any) -> Any:
-    """document_validity không dùng để chấm (bộ v3 không có expected_validity): bỏ phần tử sai cấu trúc thay vì làm hỏng cả câu."""
-    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
 
 
 def log_factory(path: Path):

@@ -1,0 +1,395 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản về xử phạt vi phạm hành chính trong hoạt động đường bộ theo từ khóa 'vi phạm hành chính đường bộ' hoặc 'đường bộ' trong bảng documents.",
+    "llm_ms": 5121,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%vi phạm hành chính%' AND title ILIKE '%đường bộ%' OR so_ky_hieu ILIKE '%vi phạm hành chính%' AND so_ky_hieu ILIKE '%đường bộ%' LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-03-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Những cá nhân, tổ chức nào bị xử phạt vi phạm hành chính trong hoạt động đường bộ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Câu lệnh trước bị lỗi do nhiều mệnh đề SELECT. Tìm lại văn bản về vi phạm hành chính đường bộ bằng một câu SELECT hợp lệ.",
+    "llm_ms": 1359,
+    "tool_ms": 111,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%vi phạm hành chính%' AND title ILIKE '%đường bộ%') OR (so_ky_hieu ILIKE '%vi phạm hành chính%' AND so_ky_hieu ILIKE '%đường bộ%') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "f4b0c320-79e6-11f1-8c8a-3587e086d762",
+        "title": "Nghị định số 238/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ quy định xử phạt vi phạm hành chính về trật tự, an toàn giao thông trong lĩnh vực giao thông đường bộ; trừ điểm, phục hồi điểm giấy phép lái xe",
+        "so_ky_hieu": "238/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-08-15",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "186426",
+        "title": "Nghị định số 17/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 162/2018/NĐ-CP ngày 30 tháng 11 năm 2018 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực hàng không dân dụng được sửa đổi, bổ sung bởi Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ về sửa đổi, bổ sung một số điều của các Nghị định quy định xử phạt vi phạm hành chính trong lĩnh vực hàng hải; giao thông đường bộ, đường sắt; hàng không dân dụng và Nghị định số 282/2025/NĐ-CP ngày 30 tháng 10 năm 2025 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, an toàn xã hội; phòng, chống tệ nạn xã hội; phòng, chống bạo lực gia đình (Nghị định số 162/2018/NĐ-CP) về thẩm quyền xử phạt vi phạm hành chính.",
+        "so_ky_hieu": "17/2026/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-03-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "185666",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "ngay_co_hieu_luc": "2026-03-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c30f4280-751b-11f1-9da1-8d4aca03d986",
+        "title": "Nghị quyết số 56/2026/NQ-HĐND Quy định về mức tiền phạt đối với một số hành vi vi phạm hành chính trong lĩnh vực an ninh, trật tự, an toàn xã hội; giao thông đường bộ liên quan trật tự đô thị trên địa bàn thành phố Hà Nội (thực hiện điểm b khoản 1 Điều 14 Luật Thủ đô số 02/2026/QH16)",
+        "so_ky_hieu": "56/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy 4 văn bản có thể liên quan đến xử phạt vi phạm hành chính đường bộ. Cần kiểm tra xem các văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-03-01 không.",
+    "llm_ms": 2276,
+    "tool_ms": 78,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "f4b0c320-79e6-11f1-8c8a-3587e086d762",
+        "186426",
+        "185666",
+        "c30f4280-751b-11f1-9da1-8d4aca03d986"
+      ],
+      "doc_ids_used": [
+        "f4b0c320-79e6-11f1-8c8a-3587e086d762",
+        "186426",
+        "185666",
+        "c30f4280-751b-11f1-9da1-8d4aca03d986"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "f4b0c320-79e6-11f1-8c8a-3587e086d762",
+        "so_ky_hieu": "238/2026/NĐ-CP",
+        "affected_by": []
+      },
+      {
+        "document_id": "186426",
+        "so_ky_hieu": "17/2026/NĐ-CP",
+        "affected_by": []
+      },
+      {
+        "document_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "affected_by": []
+      },
+      {
+        "document_id": "c30f4280-751b-11f1-9da1-8d4aca03d986",
+        "so_ky_hieu": "56/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung chi tiết về các cá nhân, tổ chức bị xử phạt trong văn bản Nghị định 336/2025/NĐ-CP",
+    "llm_ms": 1177,
+    "tool_ms": 225,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "vi phạm hành chính đường bộ Nghị định 336/2025/NĐ-CP",
+      "doc_ids": [
+        "185666"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6352,
+        "chunk_id": "185666_000000_453046835450",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức Chính phủ số 63/2025/QH15;\nCăn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Xử lý vi phạm hành chính số 15/2012/QH13 được sửa đổi, bổ sung bởi Luật số 54/2014/QH13, Luật số 18/2017/QH14, Luật số 67/2020/QH14, Luật số 09/2022/QH15, Luật số 11/2022/QH15, Luật số 56/202/QH15, Luật số 88/2025/QH15;\nCăn cứ Luật Đường bộ số 35/2024/QH15;\nTheo đề nghị của Bộ trưởng Bộ Xây dựng;\nChính phủ ban hành Nghị định quy định xử phạt vi phạm hành chính trong hoạt động đường bộ."
+      },
+      {
+        "rank": 2,
+        "score": 0.5842,
+        "chunk_id": "185666_000366_5622b816e19a",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thủ tục xử phạt, thi hành quyết định xử phạt và biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"THỦ TỤC XỬ PHẠT\"}, \"nhãn\": \"Chương III\", \"tiêu_đề\": \"THẨM QUYỀN, THỦ TỤC XỬ PHẠT\"}}",
+        "text": "Thủ tục xử phạt, thi hành quyết định xử phạt và biện pháp khắc phục hậu quả vi phạm hành chính trong hoạt động đường bộ thực hiện theo quy định tại Chương III Phần thứ hai Luật Xử lý vi phạm hành chính và quy định tại Nghị định này."
+      },
+      {
+        "rank": 3,
+        "score": 0.5833,
+        "chunk_id": "185666_000223_a47567f87e8d",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 10.000.000 đồng đến 15.000.000 đồng đối với cá nhân, từ 20.000.000 đồng đến 30.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 4,
+        "score": 0.582,
+        "chunk_id": "185666_000409_129c57646d17",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Bãi bỏ một số điều, khoản, điểm của Nghị định số 100/2019/NĐ-CP ngày 30 tháng 12 năm 2019 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường bộ và đường sắt được sửa đổi, bổ sung bởi Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ, Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ.\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Bãi bỏ điểm b khoản 1; điểm i, l, o, p khoản 3; điểm n khoản 5; khoản 8, 9 Điều 23."
+      },
+      {
+        "rank": 5,
+        "score": 0.5778,
+        "chunk_id": "185666_000200_142405b1283b",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 3.000.000 đồng đến 5.000.000 đồng đối với cá nhân, từ 6.000.000 đồng đến 10.000.000 đồng đối với tổ chức kinh doanh vận tải, dịch vụ hỗ trợ vận tải thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 6,
+        "score": 0.5778,
+        "chunk_id": "185666_000411_cb228f77d456",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Bãi bỏ một số điều, khoản, điểm của Nghị định số 100/2019/NĐ-CP ngày 30 tháng 12 năm 2019 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường bộ và đường sắt được sửa đổi, bổ sung bởi Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ, Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ.\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Bãi bỏ điểm a, b, c, d, đ, i khoản 2; điểm b, c khoản 3; điểm b, c, d, đ, h, i, k, l, m, n, o, p, r, t khoản 4; điểm a, b, c, d, h, i, k, l, n, q khoản 6; điểm a, b, c, d, e, g, k khoản 7; điểm c, d khoản 8; điểm a, b khoản 10; điểm a, b, d, đ, e, g, h, k và điểm l khoản 11 Điều 28."
+      },
+      {
+        "rank": 7,
+        "score": 0.577,
+        "chunk_id": "185666_000408_490730189387",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Bãi bỏ một số điều, khoản, điểm của Nghị định số 100/2019/NĐ-CP ngày 30 tháng 12 năm 2019 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường bộ và đường sắt được sửa đổi, bổ sung bởi Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ, Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ.\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Bãi bỏ Điều 13, 14, 15."
+      },
+      {
+        "rank": 8,
+        "score": 0.5765,
+        "chunk_id": "185666_000412_29140a2cf3bd",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Bãi bỏ một số điều, khoản, điểm của Nghị định số 100/2019/NĐ-CP ngày 30 tháng 12 năm 2019 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường bộ và đường sắt được sửa đổi, bổ sung bởi Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ, Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ.\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Bãi bỏ Điều 31."
+      },
+      {
+        "rank": 9,
+        "score": 0.5749,
+        "chunk_id": "185666_000407_e8f1d3608861",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Bãi bỏ một số điều, khoản, điểm của Nghị định số 100/2019/NĐ-CP ngày 30 tháng 12 năm 2019 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường bộ và đường sắt được sửa đổi, bổ sung bởi Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ, Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ.\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Bãi bỏ điểm a, b, d và điểm đ khoản 2; điểm b, c, d và điểm e khoản 3; khoản 4; điểm a, b khoản 5; điểm a, b, c, d, đ và điểm h khoản 6; điểm b khoản 8; khoản 9, 10 Điều 12."
+      },
+      {
+        "rank": 10,
+        "score": 0.5714,
+        "chunk_id": "185666_000002_e1a2ec130046",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Các hành vi vi phạm hành chính về hoạt động đường bộ và các hành vi vi phạm hành chính trong các lĩnh vực quản lý nhà nước khác liên quan đến hoạt động đường bộ mà không quy định tại Nghị định này thì áp dụng quy định tại các Nghị định quy định về xử phạt vi phạm hành chính trong các lĩnh vực đó để xử phạt."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 1736,
+    "tool_ms": 105,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hành vi vi phạm đường bộ cá nhân tổ chức phạt tiền",
+      "doc_ids": [
+        "185666"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 30.6807,
+        "chunk_id": "185666_000245_39a5c06cdd4c",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 3\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về vận tải đường bộ, dịch vụ hỗ trợ vận tải đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Ngoài việc bị phạt tiền, cá nhân, tổ chức thực hiện hành vi vi phạm còn bị áp dụng các hình thức xử phạt bổ sung sau đây:"
+      },
+      {
+        "rank": 2,
+        "score": 29.6575,
+        "chunk_id": "185666_000013_75116950d721",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức phạt tiền, hình thức xử phạt vi phạm hành chính, biện pháp khắc phục hậu quả và nguyên tắc áp dụng\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Mức phạt tiền tối đa trong hoạt động đường bộ thuộc lĩnh vực giao thông đường bộ đối với cá nhân là 75.000.000 đồng và đối với tổ chức là 150.000.000 đồng."
+      },
+      {
+        "rank": 3,
+        "score": 29.1423,
+        "chunk_id": "185666_000125_dd6f3f1add92",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về quản lý, khai thác, bảo trì, bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ ĐÀO TẠO THẨM TRA, ĐIỀU KIỆN KINH DOANH DỊCH VỤ THẨM TRA AN TOÀN GIAO THÔNG ĐƯỜNG BỘ; QUẢN LÝ, VẬN HÀNH, KHAI THÁC, BẢO TRÌ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 300.000 đồng đến 400.000 đồng đối với cá nhân, từ 600.000 đồng đến 800.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 4,
+        "score": 28.6301,
+        "chunk_id": "185666_000037_815430ed55c5",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về sử dụng, khai thác trong phạm vi đất dành cho kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 1.000.000 đồng đến 2.000.000 đồng đối với cá nhân, từ 2.000.000 đồng đến 4.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 5,
+        "score": 28.6301,
+        "chunk_id": "185666_000069_bc3b29bb5a08",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử phạt hành vi vi phạm quy định về quản lý, vận hành, khai thác, bảo trì công trình hạ tầng kỹ thuật sử dụng chung với đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 10.000.000 đồng đến 15.000.000 đồng đối với cá nhân, từ 20.000.000 đồng đến 30.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 6,
+        "score": 28.6301,
+        "chunk_id": "185666_000096_91f15fe051b3",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về thi công trong phạm vi bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ ĐÀO TẠO THẨM TRA, ĐIỀU KIỆN KINH DOANH DỊCH VỤ THẨM TRA AN TOÀN GIAO THÔNG ĐƯỜNG BỘ; QUẢN LÝ, VẬN HÀNH, KHAI THÁC, BẢO TRÌ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 3.000.000 đồng đến 5.000.000 đồng đối với cá nhân, từ 6.000.000 đồng đến 10.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 7,
+        "score": 28.6301,
+        "chunk_id": "185666_000055_9a375e655cef",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về sử dụng, khai thác trong phạm vi đất dành cho kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 15.000.000 đồng đến 20.000.000 đồng đối với cá nhân, từ 30.000.000 đồng đến 40.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 8,
+        "score": 28.6301,
+        "chunk_id": "185666_000043_82803603ed85",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về sử dụng, khai thác trong phạm vi đất dành cho kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng đối với cá nhân, từ 8.000.000 đồng đến 10.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 9,
+        "score": 28.6301,
+        "chunk_id": "185666_000109_08adab9eec71",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm quy định về thi công trong phạm vi bảo vệ kết cấu hạ tầng đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ ĐÀO TẠO THẨM TRA, ĐIỀU KIỆN KINH DOANH DỊCH VỤ THẨM TRA AN TOÀN GIAO THÔNG ĐƯỜNG BỘ; QUẢN LÝ, VẬN HÀNH, KHAI THÁC, BẢO TRÌ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 10.000.000 đồng đến 15.000.000 đồng đối với cá nhân, từ 20.000.000 đồng đến 30.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      },
+      {
+        "rank": 10,
+        "score": 28.6301,
+        "chunk_id": "185666_000146_87ed05a7569f",
+        "doc_id": "185666",
+        "so_ky_hieu": "336/2025/NĐ-CP",
+        "title": "Nghị định số 336/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong hoạt động đường bộ.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Xử phạt các hành vi vi phạm về thanh toán điện tử giao thông đường bộ, hoạt động trạm thu phí đường bộ\"}, \"tiêu_đề\": \"VI PHẠM QUY ĐỊNH VỀ ĐÀO TẠO THẨM TRA, ĐIỀU KIỆN KINH DOANH DỊCH VỤ THẨM TRA AN TOÀN GIAO THÔNG ĐƯỜNG BỘ; QUẢN LÝ, VẬN HÀNH, KHAI THÁC, BẢO TRÌ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH TRONG HOẠT ĐỘNG ĐƯỜNG BỘ\"}}",
+        "text": "Phạt tiền từ 3.000.000 đồng đến 5.000.000 đồng đối với cá nhân, từ 6.000.000 đồng đến 10.000.000 đồng đối với tổ chức thực hiện một trong các hành vi vi phạm sau đây:"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 9783,
+    "reasoning": "Đã tìm thấy đầy đủ căn cứ pháp lý trong Nghị định 336/2025/NĐ-CP về các cá nhân, tổ chức bị xử phạt vi phạm hành chính trong hoạt động đường bộ, kèm theo mức phạt và hình thức xử phạt bổ sung."
+  }
+]

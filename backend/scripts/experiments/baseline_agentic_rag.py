@@ -41,7 +41,8 @@ BACKEND = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BACKEND / "scripts" / "agents"))
 sys.path.insert(0, str(BACKEND / "scripts" / "experiments"))
 
-from _baseline_common import VALIDITY, coerce_citations, coerce_validity, log_factory, write  # noqa: E402
+from _baseline_common import coerce_citations, log_factory, write  # noqa: E402
+from _baseline_validity import evaluate_validity  # noqa: E402
 from _common import COMPLETE_MARK, model_root, pick_run_dir  # noqa: E402
 from neo4j import AsyncGraphDatabase  # noqa: E402
 from pydantic import BaseModel, Field, field_validator  # noqa: E402
@@ -49,7 +50,7 @@ from qdrant_client import AsyncQdrantClient  # noqa: E402
 
 from vnlegalagent.agents.legal_relationship_retrieval import retrieve_relationships  # noqa: E402
 from vnlegalagent.config import REPO_ROOT, Settings  # noqa: E402
-from vnlegalagent.contracts.agents import RelationshipRetrievalRequest  # noqa: E402
+from vnlegalagent.contracts.agents import RelationshipRetrievalRequest, RelationshipTree  # noqa: E402
 from vnlegalagent.contracts.relationships import LEGAL_EFFECT_RELATIONSHIPS  # noqa: E402
 from vnlegalagent.datasets.e2e import load_e2e_cases  # noqa: E402
 from vnlegalagent.infrastructure.embedding import OnnxEmbedder  # noqa: E402
@@ -93,11 +94,6 @@ class Citation(BaseModel):
     )
 
 
-class DocValidity(BaseModel):
-    doc_id: str
-    status: str = Field(description=f"Một trong: {VALIDITY}")
-
-
 class AgentStep(BaseModel):
     action: Literal["sql_query", "semantic_search", "keyword_search", "get_relationships", "final"]
     reasoning: str = Field(default="", description="Một hai câu: vì sao chọn bước này")
@@ -117,16 +113,6 @@ class AgentStep(BaseModel):
     def _coerce_citations(cls, v: Any) -> Any:
         return coerce_citations(v, chunk_ids=True)
 
-    document_validity: list[DocValidity] = Field(
-        default_factory=list,
-        description="action=final: hiệu lực tại as_of_date của từng văn bản được dẫn",
-    )
-
-    @field_validator("document_validity", mode="before")
-    @classmethod
-    def _coerce_validity(cls, v: Any) -> Any:
-        return coerce_validity(v)
-
 
 SYSTEM = """Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.
 Hiệu lực pháp luật xét tại ngày: {as_of}.
@@ -141,8 +127,7 @@ Công cụ (mỗi bước dùng đúng một):
 - sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa {sql_rows} dòng/lần.
 - semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả {limit} chunk.
 - keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả {limit} chunk.
-{graph_tool}- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc), document_validity (doc_id, tình trạng hiệu lực
-  tại ngày trên: {validity}). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.
+{graph_tool}- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.
 
 Lưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.{graph_note}
 Tối đa {max_steps} bước; ở bước cuối bắt buộc action=final."""
@@ -181,7 +166,7 @@ class Tools:
 
     async def get_relationships(
         self, doc_ids: list[str] | None
-    ) -> tuple[list[dict[str, Any]], list[str]]:
+    ) -> tuple[list[dict[str, Any]], list[RelationshipTree]]:
         if self.graph is None:
             raise ValueError("công cụ get_relationships không có trong cấu hình này")
         if not doc_ids:
@@ -203,7 +188,7 @@ class Tools:
 
         trees = [{"document_id": t.document_id, "so_ky_hieu": t.metadata.so_ky_hieu if t.metadata else None,
                   "affected_by": [node(n) for n in t.affected_by]} for t in res.relationships.documents]  # fmt: skip
-        return trees, []
+        return trees, res.relationships.documents
 
     async def sql_query(self, sql: str | None) -> tuple[list[dict[str, Any]], list[str]]:
         text = (sql or "").strip().rstrip(";")
@@ -288,10 +273,11 @@ async def run_case(
         {"question": case["question"], "as_of_date": case["as_of_date"], "case": case},
     )
     system = SYSTEM.format(as_of=case["as_of_date"], sql_rows=SQL_ROWS, limit=SEARCH_LIMIT,
-                           validity=VALIDITY, max_steps=MAX_STEPS,
+                           max_steps=MAX_STEPS,
                            graph_tool=GRAPH_TOOL if GRAPH else "", graph_note=GRAPH_NOTE if GRAPH else "")  # fmt: skip
     steps: list[dict[str, Any]] = []
     seen: dict[str, None] = {}  # chunk_id theo thứ tự xuất hiện
+    trees: dict[str, RelationshipTree] = {}
     seen_docs: dict[str, None] = {}  # doc_id theo thứ tự xuất hiện (mặc định cho get_relationships)
     first_search: list[str] | None = None
     final_step: AgentStep | None = None
@@ -328,7 +314,9 @@ async def run_case(
                 elif step.action == "get_relationships":
                     # agent bỏ trống doc_ids: dùng tối đa 5 văn bản đã gặp ở các bước trước (theo thứ tự xuất hiện)
                     used = step.doc_ids or list(seen_docs)[:5]
-                    observation, ids = await tools.get_relationships(used)
+                    observation, fetched = await tools.get_relationships(used)
+                    trees.update((tree.document_id, tree) for tree in fetched)
+                    ids = []
                     args_used = {"doc_ids_used": used, "doc_ids_defaulted": not step.doc_ids}
                 elif step.action == "semantic_search":
                     observation, ids = await tools.semantic_search(step.query, step.doc_ids)
@@ -341,7 +329,7 @@ async def run_case(
                     step.action != "get_relationships"
                 ):  # ghi nhớ văn bản đã gặp (kết quả tìm kiếm hoặc dòng SQL)
                     for row in observation:
-                        doc = row.get("doc_id") or (row.get("id") if "so_ky_hieu" in row else None)
+                        doc = row.get("doc_id") or row.get("id")
                         if doc:
                             seen_docs.setdefault(str(doc), None)
             except Exception as exc:  # lỗi công cụ (SQL sai...) đưa lại cho LLM tự sửa
@@ -358,13 +346,24 @@ async def run_case(
         status, failure = "error", f"{type(exc).__name__}: {exc}"
         log(f"  LỖI: {failure}")
         steps.append({"step": len(steps) + 1, "action": "error", "error": traceback.format_exc()})
-    ms = round((time.perf_counter() - t0) * 1000)
     write(cdir / "01_agent_steps.json", steps)
 
     chunks = {c.chunk_id: c for c in await tools.pg.get_chunks_by_ids(list(seen))} if seen else {}
     retrieved = [{"chunk_id": cid, "doc_id": c.doc_id, "chunk_type": c.chunk_type,
                   "hierarchy_path": c.hierarchy_path, "text": c.content_text}
                  for cid in seen if (c := chunks.get(cid))]  # fmt: skip
+    # Resolve only observed documents, including SQL rows that returned chunk IDs.
+    doc_ids = dict.fromkeys([*seen_docs, *(c.doc_id for c in chunks.values())])
+    validity_result = {}
+    if status == "succeeded":
+        try:
+            docs = await tools.pg.get_documents_by_ids(list(doc_ids)) if doc_ids else []
+            validity_result = evaluate_validity(
+                cdir, case["as_of_date"], docs, list(trees.values())
+            )
+        except Exception as exc:
+            status, failure = "error", f"Temporal validity: {exc}"
+    ms = round((time.perf_counter() - t0) * 1000)
     if status == "succeeded" and (final_step is None or not final_step.answer):
         status, failure = "failed", "không tạo được câu trả lời"
     final = {
@@ -375,7 +374,7 @@ async def run_case(
         "required_evidence_groups": case["required_evidence_groups"], "ground_truth": case["ground_truth"],
         "answer": final_step.answer if final_step else None,
         "citations": [c.model_dump() for c in final_step.citations] if final_step else [],
-        "validity_claimed": [v.model_dump() for v in final_step.document_validity] if final_step else [],
+        "validity_result": validity_result,
         "retrieved_contexts": retrieved, "reference_contexts": case["contexts"],
         "reference_chunk_ids_retrieved": [c["chunk_id"] for c in case["contexts"] if c["chunk_id"] in seen],
         "first_search_chunk_ids": first_search or [],
@@ -439,7 +438,7 @@ async def main() -> None:
         fp = out_root / case["case_id"] / "final.json"
         if resumed and fp.exists():
             prev = json.loads(fp.read_text(encoding="utf-8"))
-            if prev.get("status") != "error":
+            if prev.get("status") != "error" and "validity_result" in prev:
                 log(f"câu {case['case_id']}: đã có kết quả, bỏ qua")
                 return prev
         async with sem:

@@ -1,0 +1,460 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản có so_ky_hieu hoặc title liên quan đến 'chế độ công tác phí, chi hội nghị và tiếp khách' tại Tuyên Quang",
+    "llm_ms": 2535,
+    "tool_ms": 17,
+    "error": "ValueError: UndefinedColumnError: column \"ngay_het_hice_luc\" does not exist\nHINT:  Perhaps you meant to reference the column \"documents.ngay_het_hieu_luc\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hice_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%chế độ công tác%' OR title ILIKE '%chi hội nghị%' OR title ILIKE '%tiếp khách%' OR so_ky_hieu ILIKE '%chế độ công tác%' OR so_ky_hieu ILIKE '%chi hội nghị%' OR so_ky_hieu ILIKE '%tiếp khách%') AND tinh_trang_hieu_luc = 'CÓ Hiệu lực' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"ngay_het_hice_luc\" does not exist\nHINT:  Perhaps you meant to reference the column \"documents.ngay_het_hieu_luc\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-06.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Tuyên Quang, nghị quyết về chế độ công tác phí, chi hội nghị và tiếp khách điều chỉnh những nội dung nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi tên cột ngay_het_hice_luc thành ngay_het_hieu_luc và bỏ cột không tồn tại, giữ lại điều kiện lọc hiệu lực.",
+    "llm_ms": 4064,
+    "tool_ms": 144,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%chế độ công tác%' OR title ILIKE '%chi hội nghị%' OR title ILIKE '%tiếp khách%' OR so_ky_hieu ILIKE '%chế độ công tác%' OR so_ky_hieu ILIKE '%chi hội nghị%' OR so_ky_hieu ILIKE '%tiếp khách%') AND tinh_trang_hieu_luc = 'CÓ Hiệu lực' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Cột ngày viết sai tên 'ngay_het_hice_luc', sửa thành 'ngay_het_hieu_luc' theo schema thực tế.",
+    "llm_ms": 3599,
+    "tool_ms": 15,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%chế độ công tác%' OR title ILIKE '%chi hội nghị%' OR title ILIKE '%tiếp khách%' OR so_ky_hieu ILIKE '%chế độ công tác%' OR so_ky_hieu ILIKE '%chi hội nghị%' OR so_ky_hieu ILIKE '%tiếp khách%') AND tinh_trang_hieu_luc = 'CÓ Hiệu lực' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 gặp lỗi tên cột, Bước 2-3 không tìm thấy kết quả có thể do từ khóa quá chung chung hoặc lỗi chính tả ngày. Sử dụng tìm kiếm ngữ nghĩa với câu mô tả nội dung để tìm các văn bản liên quan đến 'chế độ công tác', 'chi hội nghị', 'tiếp khách' tại Tuyên Quang.",
+    "llm_ms": 3670,
+    "tool_ms": 460,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "chế độ công tác phí chi hội nghị tiếp khách Tuyên Quang",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7952,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000049_ea2d83d5c1e3",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Được áp dụng chế độ công tác phí theo quy định tại Điều 4, Điều 5, Điều 6 Nghị quyết này;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7899,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000055_54a944ad0108",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Tiêu chuẩn chi đón tiếp và mức chi theo từng hạng khách thực hiện theo quy định tại khoản 1, khoản 2, khoản 5, khoản 6, khoản 7, khoản 8 Điều 10 Nghị quyết này."
+      },
+      {
+        "rank": 3,
+        "score": 0.7842,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000035_bf858739ef3f",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Đối với các đoàn khách khác, mức chi tiếp xã giao và các buổi làm việc (đồ uống, hoa quả, bánh ngọt) thực hiện như sau:\nĐoàn là khách hạng A: 200.000 đồng/người/01 buổi làm việc (nửa ngày);\nĐoàn là khách hạng B: 100.000 đồng/người/01 buổi làm việc (nửa ngày);\nĐoàn là khách hạng C, khách quốc tế khác: 80.000 đồng/người/01 buổi làm việc (nửa ngày)."
+      },
+      {
+        "rank": 4,
+        "score": 0.7821,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000007_780a3ce54fc1",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Chi phí đi lại, phụ cấp lưu trú: Thực hiện theo quy định tại Điều 4, Điều 5 Nghị quyết này và Quy chế chi tiêu nội bộ của cơ quan, đơn vị chủ trì tổ chức hội nghị."
+      },
+      {
+        "rank": 5,
+        "score": 0.7817,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000006_70ada219acb8",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Chi thuê phòng nghỉ: Thực hiện theo quy định tại Điều 6 Nghị quyết này và Quy chế chi tiêu nội bộ của cơ quan, đơn vị chủ trì tổ chức hội nghị."
+      },
+      {
+        "rank": 6,
+        "score": 0.778,
+        "chunk_id": "183174_000001_477fdff3a3c7",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Nghị quyết này quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang theo quy định tại khoản 3 Điều 14 Thông tư số 40/2017/TT-BTC của Bộ trưởng Bộ Tài chính Quy định chế độ công tác phí, chế độ chi hội nghị, được sửa đổi, bổ sung bởi Thông tư số 12/2025/TT-BTC; khoản 2, Điều 31 và khoản 1, 2 Điều 33 Thông tư số 71/2018/TT-BTC của Bộ trưởng Bộ Tài chính Quy định chế độ tiếp khách nước ngoài vào làm việc tại Việt Nam, chế độ chi tổ chức hội nghị, hội thảo quốc tế tại Việt Nam và chế độ tiếp khách trong nước, được sửa đổi, bổ sung bởi Thông tư số 54/2021/TT-BTC."
+      },
+      {
+        "rank": 7,
+        "score": 0.777,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000005_b6b0351ab4a8",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Chế độ đối với cán bộ, công chức, viên chức, người lao động của tỉnh tham gia đón, tiếp khách quốc tế, phục vụ các hội nghị quốc tế:"
+      },
+      {
+        "rank": 8,
+        "score": 0.7765,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000047_5f95d320f996",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Cơ quan, đơn vị ở xã, phường nơi khách đến thăm và làm việc chi tiếp khách xã giao và các buổi làm việc theo quy định tại khoản 6 Điều 10; chi dịch nói theo quy định tại khoản 8 Điều 10 Nghị quyết này (nếu có)."
+      },
+      {
+        "rank": 9,
+        "score": 0.776,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000054_1dda66313d68",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Cơ quan, đơn vị chủ trì đón tiếp đoàn được chi đón tiếp đoàn như sau: Chi đón tiếp tại sân bay, cửa khẩu, chi phương tiện đi lại trong thời gian đoàn làm việc tại tỉnh, chi tiếp xã giao các buổi làm việc; chi dịch thuật, chi văn hóa, văn nghệ và tặng phẩm. Trong trường hợp vì quan hệ đối ngoại xét thấy cần thiết thì thủ trưởng cơ quan, đơn vị được giao nhiệm vụ đón tiếp quyết định chi chiêu đãi hoặc chi mời cơm thân mật và phải được duyệt trong đề án, kế hoạch đón đoàn;"
+      },
+      {
+        "rank": 10,
+        "score": 0.776,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000046_5606ef39fc10",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Cơ quan, đơn vị chủ trì đón tiếp khách chịu trách nhiệm chi toàn bộ chi phí đưa đón khách từ nơi ở chính tới xã, phường; chi phí ăn, nghỉ cho khách trong những ngày khách làm việc tại xã, phường theo các mức chi quy định tại khoản 3, khoản 4 Điều 10 Nghị quyết này; chi dịch nói theo quy định tại khoản 8 Điều 10 Nghị quyết này (nếu có);"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm các nội dung cụ thể về điều chỉnh chế độ công tác phí, chi hội nghị và tiếp khách trong Nghị quyết 52/2026/NQ-HĐND (chính xác nhất) và Nghị quyết 07/2025/NQ-HĐND (nguồn gốc) để xác định nội dung được sửa đổi/bổ sung.",
+    "llm_ms": 3672,
+    "tool_ms": 1013,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6101,
+        "chunk_id": "184423_000085_f07240797e03",
+        "doc_id": "184423",
+        "so_ky_hieu": "225/2025/QĐ-UBND",
+        "title": "Quyết định số 225/2025/QĐ-UBND Ban hành Quy chế phối hợp về xây dựng cơ sở dữ liệu, chia sẻ, cung cấp thông tin, dữ liệu về nhà ở và thị trường bất động sản trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">3</td><td colspan=\"5\" data-col=\"1\">11,16 5,58</td><td data-col=\"2\">17,78 7,12</td><td data-col=\"3\">33,08 13,23</td><td data-col=\"4\">110,84 44,35</td><td data-col=\"5\">201,53 80,64</td></tr><tr><td data-col=\"0\">4</td><td colspan=\"5\" data-col=\"1\">13,39 6,70</td><td data-col=\"2\">22,76 11,39</td><td data-col=\"3\">43,00 21,50</td><td data-col=\"4\">133,01 53,22</td><td data-col=\"5\">241,83 96,77</td></tr><tr><td data-col=\"0\">5</td><td colspan=\"5\" data-col=\"1\">16,07 8,04</td><td data-col=\"2\">27,32 13,66</td><td data-col=\"3\">55,90 27,95</td><td data-col=\"4\"></td><td data-col=\"5\"></td></tr><tr><td rowspan=\"5\" data-col=\"0\">1.5</td><td colspan=\"8\" rowspan=\"5\" data-col=\"1\">Đối soát, kiểm tra</td><td rowspan=\"5\" data-col=\"2\">1KTV6</td><td data-col=\"3\">1</td><td colspan=\"5\" data-col=\"4\">2,27 1,48</td><td data-col=\"5\">5,73 2,30</td><td data-col=\"6\">9,73 3,89</td><td data-col=\"7\">26,29 10,52</td><td data-col=\"8\">59,74 23,91</td></tr><tr><td data-col=\"0\">2</td><td colspan=\"5\" data-col=\"1\">2,84 1,85</td><td data-col=\"2\">6,89 2,75</td><td data-col=\"3\">11,47 4,59</td><td data-col=\"4\">31,55 12,63</td><td data-col=\"5\">71,69 28,69</td></tr><tr><td data-col=\"0\">3</td><td colspan=\"5\" data-col=\"1\">3,85 2,50</td><td data-col=\"2\">8,26 3,30</td><td data-col=\"3\">13,55 5,42</td><td data-col=\"4\">37,85 15,15</td><td data-col=\"5\">86,03 34,43</td></tr><tr><td data-col=\"0\">4</td><td colspan=\"5\" data-col=\"1\">5,22 3,39</td><td data-col=\"2\">12,47 8,10</td><td data-col=\"3\">20,77 13,50</td><t…"
+      },
+      {
+        "rank": 2,
+        "score": 0.609,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000165_4b9efb16f39e",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">143.162.298</td><td data-col=\"3\">151.058.871</td><td data-col=\"4\">62.094.526</td><td data-col=\"5\">47.258.041</td><td data-col=\"6\">81.067.773</td><td data-col=\"7\">103.800.829</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">153.011.914</td><td data-col=\"3\">163.796.733</td><td data-col=\"4\">66.418.423</td><td data-col=\"5\">50.493.144</td><td data-col=\"6\">86.593.490</td><td data-col=\"7\">113.303.589</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">162.926.743</td><td data-col=\"3\">176.368.648</td><td data-col=\"4\">71.028.563</td><td data-col=\"5\">53.942.410</td><td data-col=\"6\">91.898.180</td><td data-col=\"7\">122.426.239</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">172.925.734</td><td data-col=\"3\">188.788.795</td><td data-col=\"4\">75.943.894</td><td data-col=\"5\">57.620.017</td><td data-col=\"6\">96.981.840</td><td data-col=\"7\">131.168.778</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">183.029.091</td><td data-col=\"3\">201.072.289</td><td data-col=\"4\">81.184.620</td><td data-col=\"5\">61.541.082</td><td data-col=\"6\">101.844.472</td><td data-col=\"7\">139.531.206</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">193.258.356</td><td data-col=\"3\">213.235.246</td><td data-col=\"4\">86.772.281</td><td data-col=\"5\">65.721.722</td><td data-col=\"6\">106.486.0…"
+      },
+      {
+        "rank": 3,
+        "score": 0.6076,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000200_d03e9de33edb",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">134.652.231</td><td data-col=\"3\">152.815.164</td><td data-col=\"4\">57.521.677</td><td data-col=\"5\">47.565.217</td><td data-col=\"6\">77.130.554</td><td data-col=\"7\">105.249.948</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">143.935.743</td><td data-col=\"3\">165.705.051</td><td data-col=\"4\">61.542.852</td><td data-col=\"5\">50.820.654</td><td data-col=\"6\">82.392.891</td><td data-col=\"7\">114.884.398</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">153.274.964</td><td data-col=\"3\">178.425.071</td><td data-col=\"4\">65.830.229</td><td data-col=\"5\">54.291.601</td><td data-col=\"6\">87.444.735</td><td data-col=\"7\">124.133.469</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">162.687.516</td><td data-col=\"3\">190.989.489</td><td data-col=\"4\">70.401.430</td><td data-col=\"5\">57.992.325</td><td data-col=\"6\">92.286.086</td><td data-col=\"7\">132.997.163</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">172.192.188</td><td data-col=\"3\">203.413.516</td><td data-col=\"4\">75.275.245</td><td data-col=\"5\">61.938.037</td><td data-col=\"6\">96.916.943</td><td data-col=\"7\">141.475.479</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">181.809.012</td><td data-col=\"3\">215.713.372</td><td data-col=\"4\">80.471.706</td><td data-col=\"5\">66.144.955</td><td data-col=\"6\">101.337.30…"
+      },
+      {
+        "rank": 4,
+        "score": 0.6071,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000173_f59023ac3042",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">132.254.931</td><td data-col=\"3\">147.990.483</td><td data-col=\"4\">62.094.526</td><td data-col=\"5\">47.258.041</td><td data-col=\"6\">70.160.405</td><td data-col=\"7\">100.732.442</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">141.423.448</td><td data-col=\"3\">157.994.073</td><td data-col=\"4\">66.418.423</td><td data-col=\"5\">50.493.144</td><td data-col=\"6\">75.005.024</td><td data-col=\"7\">107.500.930</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">151.198.920</td><td data-col=\"3\">168.659.901</td><td data-col=\"4\">71.028.563</td><td data-col=\"5\">53.942.410</td><td data-col=\"6\">80.170.357</td><td data-col=\"7\">114.717.491</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">161.621.528</td><td data-col=\"3\">180.031.806</td><td data-col=\"4\">75.943.894</td><td data-col=\"5\">57.620.017</td><td data-col=\"6\">85.677.634</td><td data-col=\"7\">122.411.789</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">172.734.113</td><td data-col=\"3\">192.156.532</td><td data-col=\"4\">81.184.620</td><td data-col=\"5\">61.541.082</td><td data-col=\"6\">91.549.494</td><td data-col=\"7\">130.615.450</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">184.582.352</td><td data-col=\"3\">205.083.914</td><td data-col=\"4\">86.772.281</td><td data-col=\"5\">65.721.722</td><td data-col=\"6\">97.810.070…"
+      },
+      {
+        "rank": 5,
+        "score": 0.606,
+        "chunk_id": "186020_000084_636451661afd",
+        "doc_id": "186020",
+        "so_ky_hieu": "05/2026/QĐ-UBND",
+        "title": "Quyết định số 05/2026/QĐ-UBND Ban hành Bảng giá tính thuế tài nguyên năm 2026 trên địa bàn tỉnh Lai Châu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\"></td><td data-col=\"3\">III11603</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">D≥ 50 cm</td><td data-col=\"7\">m 3</td><td data-col=\"8\">21.000.000</td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\">III117</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">Sơn huyết</td><td data-col=\"7\">m 3</td><td data-col=\"8\">8.500.000</td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\">III118</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">Trai</td><td data-col=\"7\">m 3</td><td data-col=\"8\">9.350.000</td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\">III119</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">Trắc</td><td data-col=\"7\"></td><td data-col=\"8\"></td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\"></td><td data-col=\"3\">III11901</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">D&lt;25cm</td><td data-col=\"7\">m 3</td><td data-col=\"8\">7.400.000</td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\"></td><td data-col=\"3\">III11902</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">25cm≤D&lt;35cm</td><td data-col=\"7\">m 3</td><td data-col=\"8\">13.450.000</td></tr><tr><td colspan=\"6\" data-co…"
+      },
+      {
+        "rank": 6,
+        "score": 0.6059,
+        "chunk_id": "186460_000061_f29e8d884f91",
+        "doc_id": "186460",
+        "so_ky_hieu": "04/2026/QĐ-UBND",
+        "title": "Quyết định số 04/2026/QĐ-UBND Ban hành Quy định phân cấp quản lý công trình thủy lợi trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Hồ Gia Măng</td><td data-col=\"2\">Xã Xuân Lộc</td><td data-col=\"3\">590</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">3.287</td><td data-col=\"7\"></td><td data-col=\"8\">4,01</td><td data-col=\"9\">14,50</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Lớn</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Hồ Sông Mây</td><td data-col=\"2\">Xã Bình Minh</td><td data-col=\"3\">1.100</td><td data-col=\"4\">4.238</td><td data-col=\"5\"></td><td data-col=\"6\">658</td><td data-col=\"7\"></td><td data-col=\"8\">13,75</td><td data-col=\"9\">14,00</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Lớn</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Hồ Cầu Dầu</td><td data-col=\"2\">Phường Hàng Gòn</td><td data-col=\"3\">450</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">4.000</td><td data-col=\"7\"></td><td data-col=\"8\">3,759</td><td data-col=\"9\">9,00</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Lớn</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Hồ Suối Tre 1</td><td data-col=\"2\">Phường Bình Lộc</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">1.500</td><td data-col=\"7\"></td><td data-col=\"8\">0,635</td><td data-col=\"9\">16,5</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Lớn</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">11…"
+      },
+      {
+        "rank": 7,
+        "score": 0.6031,
+        "chunk_id": "178846_000108_6d07256cb91f",
+        "doc_id": "178846",
+        "so_ky_hieu": "18/2025/QĐ-UBND",
+        "title": "Quyết định số 18/2025/QĐ-UBND Ban hành Quy định định mức kinh tế - kỹ thuật đo đạc và lập bản đồ địa chính trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">3</td><td data-col=\"1\">8,59 4,29</td><td data-col=\"2\">11,16 5,58</td><td data-col=\"3\">17,78 7,12</td><td data-col=\"4\">33,08 13,23</td><td data-col=\"5\">110,84 44,35</td><td data-col=\"6\">201,53 80,64</td></tr><tr><td data-col=\"0\">4</td><td data-col=\"1\">10,31 5,15</td><td data-col=\"2\">13,39 6,70</td><td data-col=\"3\">22,76 11,39</td><td data-col=\"4\">43,00 21,50</td><td data-col=\"5\">133,01 53,22</td><td data-col=\"6\">241,83 96,77</td></tr><tr><td data-col=\"0\">5</td><td data-col=\"1\"></td><td data-col=\"2\">16,07 8,04</td><td data-col=\"3\">27,32 13,66</td><td data-col=\"4\">55,90 27,95</td><td data-col=\"5\"></td><td data-col=\"6\"></td></tr><tr><td rowspan=\"5\" data-col=\"0\">1.5</td><td rowspan=\"5\" data-col=\"1\">Đối soát, kiểm tra</td><td rowspan=\"5\" data-col=\"2\">1KTV6</td><td data-col=\"3\">1</td><td data-col=\"4\">0,90 0,59</td><td data-col=\"5\">2,27 1,48</td><td data-col=\"6\">5,73 2,30</td><td data-col=\"7\">9,73 3,89</td><td data-col=\"8\">26,29 10,52</td><td data-col=\"9\">59,74 23,91</td></tr><tr><td data-col=\"0\">2</td><td data-col=\"1\">1,10 0,71</td><td data-col=\"2\">2,84 1,85</td><td data-col=\"3\">6,89 2,75</td><td data-col=\"4\">11,47 4,59</td><td data-col=\"5\">31,55 12,63</td><td data-col=\"6\">71,69 28,69</td></tr><tr><td data-col=\"0\">3</td><td data-col=\"1\">1,35 0,88</td><td data-col=\"2\">3,85 2,50</td><td data-col=\"3\">8,26 3,30</td><td data-col=\"4\">13,55 5,42</td><td data-col=\"5\">37,85 15,15</td><td data-col=\"6\">86,03 34,43</td></tr><tr><td data-col=\"0\">4</td><td data-col=\"1\"…"
+      },
+      {
+        "rank": 8,
+        "score": 0.6028,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000119_c751b5a13402",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">143.162.298</td><td data-col=\"3\">149.405.893</td><td data-col=\"4\">62.094.526</td><td data-col=\"5\">49.952.418</td><td data-col=\"6\">81.067.773</td><td data-col=\"7\">99.453.475</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">153.011.914</td><td data-col=\"3\">161.927.052</td><td data-col=\"4\">66.418.423</td><td data-col=\"5\">53.365.888</td><td data-col=\"6\">86.593.490</td><td data-col=\"7\">108.561.164</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">162.926.743</td><td data-col=\"3\">174.309.876</td><td data-col=\"4\">71.028.563</td><td data-col=\"5\">57.005.330</td><td data-col=\"6\">91.898.180</td><td data-col=\"7\">117.304.546</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">172.925.734</td><td data-col=\"3\">186.569.323</td><td data-col=\"4\">75.943.894</td><td data-col=\"5\">60.885.703</td><td data-col=\"6\">96.981.840</td><td data-col=\"7\">125.683.620</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">183.029.091</td><td data-col=\"3\">198.721.343</td><td data-col=\"4\">81.184.620</td><td data-col=\"5\">65.022.956</td><td data-col=\"6\">101.844.472</td><td data-col=\"7\">133.698.387</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">193.258.356</td><td data-col=\"3\">210.782.942</td><td data-col=\"4\">86.772.281</td><td data-col=\"5\">69.434.096</td><td data-col=\"6\">106.486.07…"
+      },
+      {
+        "rank": 9,
+        "score": 0.6025,
+        "chunk_id": "186460_000101_a747e84d7b68",
+        "doc_id": "186460",
+        "so_ky_hieu": "04/2026/QĐ-UBND",
+        "title": "Quyết định số 04/2026/QĐ-UBND Ban hành Quy định phân cấp quản lý công trình thủy lợi trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">57</td><td data-col=\"1\">Đập Sa Cá</td><td data-col=\"2\">Xã Bình An</td><td data-col=\"3\">90</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\"></td><td data-col=\"7\"></td><td data-col=\"8\"></td><td data-col=\"9\">2,00</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Nhỏ</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">58</td><td data-col=\"1\">Đập Bàu Tre</td><td data-col=\"2\">Xã Bình An</td><td data-col=\"3\">75</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\"></td><td data-col=\"7\"></td><td data-col=\"8\"></td><td data-col=\"9\">3,00</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Nhỏ</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">59</td><td data-col=\"1\">Kênh tiêu Bàu Cá</td><td data-col=\"2\">Xã Bình An</td><td data-col=\"3\"></td><td data-col=\"4\">100</td><td data-col=\"5\"></td><td data-col=\"6\"></td><td data-col=\"7\"></td><td data-col=\"8\"></td><td data-col=\"9\"></td><td data-col=\"10\"></td><td data-col=\"11\">1.100</td><td data-col=\"12\">Nhỏ</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">60</td><td data-col=\"1\">Đập Bàu Đumg</td><td data-col=\"2\">Xã Tân Tiến</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\"></td><td data-col=\"7\"></td><td data-col=\"8\"></td><td data-col=\"9\"></td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Nhỏ</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">61</td><td data-col=\"1\">Đập K2</td><td data-col=\"2\">Xã Tân …"
+      },
+      {
+        "rank": 10,
+        "score": 0.602,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000123_3317fcabdd69",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">116.576.472</td><td data-col=\"3\">122.789.636</td><td data-col=\"4\">69.584.369</td><td data-col=\"5\">55.604.383</td><td data-col=\"6\">46.992.103</td><td data-col=\"7\">67.185.253</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">124.707.074</td><td data-col=\"3\">131.124.930</td><td data-col=\"4\">74.404.094</td><td data-col=\"5\">59.392.013</td><td data-col=\"6\">50.302.980</td><td data-col=\"7\">71.732.917</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">133.375.922</td><td data-col=\"3\">140.012.020</td><td data-col=\"4\">79.542.885</td><td data-col=\"5\">63.430.384</td><td data-col=\"6\">53.833.037</td><td data-col=\"7\">76.581.636</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">142.618.649</td><td data-col=\"3\">149.487.436</td><td data-col=\"4\">85.021.864</td><td data-col=\"5\">67.736.096</td><td data-col=\"6\">57.596.784</td><td data-col=\"7\">81.751.340</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">152.473.243</td><td data-col=\"3\">159.590.124</td><td data-col=\"4\">90.863.552</td><td data-col=\"5\">72.326.845</td><td data-col=\"6\">61.609.691</td><td data-col=\"7\">87.263.279</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">162.980.212</td><td data-col=\"3\">170.361.610</td><td data-col=\"4\">97.091.959</td><td data-col=\"5\">77.221.502</td><td data-col=\"6\">65.888.253</td>…"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản trong Nghị quyết 52/2026/NQ-HĐND (tinh_trang_hieu_luc: Còn hiệu lực) chứa nội dung về chế độ công tác phí, chi hội nghị và tiếp khách tại Tuyên Quang để xác định nội dung được điều chỉnh.",
+    "llm_ms": 3434,
+    "tool_ms": 1145,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "chế độ công tác phí chi hội nghị tiếp khách Tuyên Quang Nghị quyết 52 2026 điều khoản điều chỉnh",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.8191,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000049_ea2d83d5c1e3",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Được áp dụng chế độ công tác phí theo quy định tại Điều 4, Điều 5, Điều 6 Nghị quyết này;"
+      },
+      {
+        "rank": 2,
+        "score": 0.8146,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000055_54a944ad0108",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Tiêu chuẩn chi đón tiếp và mức chi theo từng hạng khách thực hiện theo quy định tại khoản 1, khoản 2, khoản 5, khoản 6, khoản 7, khoản 8 Điều 10 Nghị quyết này."
+      },
+      {
+        "rank": 3,
+        "score": 0.812,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000006_70ada219acb8",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Chi thuê phòng nghỉ: Thực hiện theo quy định tại Điều 6 Nghị quyết này và Quy chế chi tiêu nội bộ của cơ quan, đơn vị chủ trì tổ chức hội nghị."
+      },
+      {
+        "rank": 4,
+        "score": 0.8103,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000047_5f95d320f996",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Cơ quan, đơn vị ở xã, phường nơi khách đến thăm và làm việc chi tiếp khách xã giao và các buổi làm việc theo quy định tại khoản 6 Điều 10; chi dịch nói theo quy định tại khoản 8 Điều 10 Nghị quyết này (nếu có)."
+      },
+      {
+        "rank": 5,
+        "score": 0.8071,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000007_780a3ce54fc1",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Chi phí đi lại, phụ cấp lưu trú: Thực hiện theo quy định tại Điều 4, Điều 5 Nghị quyết này và Quy chế chi tiêu nội bộ của cơ quan, đơn vị chủ trì tổ chức hội nghị."
+      },
+      {
+        "rank": 6,
+        "score": 0.8058,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000016_3ea76e0fc7a6",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Tiêu chuẩn và mức chi thuê chỗ ở:"
+      },
+      {
+        "rank": 7,
+        "score": 0.804,
+        "chunk_id": "183174_000001_477fdff3a3c7",
+        "doc_id": "183174",
+        "so_ky_hieu": "07/2025/NQ-HĐND",
+        "title": "Nghị quyết số 07/2025/NQ-HĐND Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Nghị quyết này quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang theo quy định tại khoản 3 Điều 14 Thông tư số 40/2017/TT-BTC của Bộ trưởng Bộ Tài chính Quy định chế độ công tác phí, chế độ chi hội nghị, được sửa đổi, bổ sung bởi Thông tư số 12/2025/TT-BTC; khoản 2, Điều 31 và khoản 1, 2 Điều 33 Thông tư số 71/2018/TT-BTC của Bộ trưởng Bộ Tài chính Quy định chế độ tiếp khách nước ngoài vào làm việc tại Việt Nam, chế độ chi tổ chức hội nghị, hội thảo quốc tế tại Việt Nam và chế độ tiếp khách trong nước, được sửa đổi, bổ sung bởi Thông tư số 54/2021/TT-BTC."
+      },
+      {
+        "rank": 8,
+        "score": 0.8037,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000053_8fc7fcb3da68",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Đối với khách hạng A, hạng B, hạng C:"
+      },
+      {
+        "rank": 9,
+        "score": 0.8031,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000005_b6b0351ab4a8",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Chế độ đối với cán bộ, công chức, viên chức, người lao động của tỉnh tham gia đón, tiếp khách quốc tế, phục vụ các hội nghị quốc tế:"
+      },
+      {
+        "rank": 10,
+        "score": 0.8024,
+        "chunk_id": "c8d396a0-7915-11f1-a01e-e129bae7158b_000033_6ae11bc4c0b7",
+        "doc_id": "c8d396a0-7915-11f1-a01e-e129bae7158b",
+        "so_ky_hieu": "52/2026/NQ-HĐND",
+        "title": "Nghị quyết số 52/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 07/2025/NQ-HĐND ngày 24 tháng 10 năm 2025 của Hội đồng nhân dân tỉnh Tuyên Quang Quy định chế độ công tác phí, chi hội nghị; chế độ tiếp khách nước ngoài vào làm việc, tổ chức hội nghị, hội thảo quốc tế và tiếp khách trong nước trên địa bàn tỉnh Tuyên Quang như sau:\"}}",
+        "text": "Tiêu chuẩn tiếp xã giao và các buổi làm việc:"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 7441,
+    "reasoning": "Đã tìm thấy Nghị quyết số 52/2026/NQ-HĐND đang có hiệu lực, sửa đổi bổ sung Nghị quyết 07/2025/NQ-HĐND quy định chế độ công tác phí, chi hội nghị và tiếp khách tại Tuyên Quang. Cần tổng hợp nội dung điều chỉnh theo các điều khoản chính (Điều 4-6 về công tác phí, Điều 10 về chi hội nghị/tiếp khách) từ các chunk đã đọc."
+  }
+]

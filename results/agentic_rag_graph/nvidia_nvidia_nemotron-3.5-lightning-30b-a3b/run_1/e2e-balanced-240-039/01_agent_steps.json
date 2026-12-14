@@ -1,0 +1,484 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về bảng giá đất tại Cà Mau để xác định điều kiện 'chưa có cơ sở hạ tầng thuận lợi về giao thông thủy'.",
+    "llm_ms": 3711,
+    "tool_ms": 50,
+    "error": null,
+    "args": {
+      "sql": "SELECT * FROM documents WHERE loai_van_ban ILIKE '%bảng giá%' AND (title ILIKE '%Cà Mau%' OR so_ky_hieu ILIKE '%Cà Mau%') AND tinh_trang_hieu_luc = 'Có hiệu lực' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-06-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo bảng giá đất của Cà Mau, thế nào là thửa đất chưa có cơ sở hạ tầng thuận lợi về giao thông thủy, bộ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 tìm theo loại và tiêu đề nhưng không kết quả. Sử dụng tìm kiếm ngữ nghĩa để tìm các tài liệu liên quan đến bảng giá đất Cà Mau theo nội dung.",
+    "llm_ms": 2941,
+    "tool_ms": 278,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "bảng giá đất Cà Mau giao thông thủy thuận lợi",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6264,
+        "chunk_id": "183085_000001_05f890f7446e",
+        "doc_id": "183085",
+        "so_ky_hieu": "036/2025/QĐ-UBND",
+        "title": "Quyết định số 036/2025/QĐ-UBND Bãi bỏ Quyết định số 58/2018/QĐ-UBND ngày 28 tháng 12 năm 2018 của Ủy ban nhân dân tỉnh quy định về đấu giá quyền sử dụng đất để giao đất có thu tiền sử dụng đất hoặc cho thuê đất và biện pháp thi hành \nLuật Đấu giá tài sản trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "địa bàn tỉnh Cà Mau."
+      },
+      {
+        "rank": 2,
+        "score": 0.6196,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000003_c94469a8fb4c",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Sửa đổi, bổ sung khoản 2 Điều 3 như sau:\n“2. Thửa đất chưa có cơ sở hạ tầng thuận lợi về giao thông thủy, bộ là thửa đất tiếp giáp sông, kênh (mương), rạch, hoặc tiếp giáp đường đất, đường có đá cấp phối (đã có lối đi nhưng đường chưa hoàn thiện).”"
+      },
+      {
+        "rank": 3,
+        "score": 0.6166,
+        "chunk_id": "182048_000036_7792800258a6",
+        "doc_id": "182048",
+        "so_ky_hieu": "023/2025/QĐ-UBND",
+        "title": "Quyết định số 023/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định bảng giá các loại đất trên địa bàn tỉnh Cà Mau (khu vực tỉnh Bạc Liêu cũ) giai đoạn 2020 - 2024 ban hành kèm theo Quyết định số 28/2021/QĐ-UBND ngày 26/7/2021 của Ủy ban nhân dân tỉnh Bạc Liêu đã được sửa đổi, bổ sung một số điều theo Quyết định số 40/2023/QĐ-UBND ngày 22/12/2023 của Ủy ban nhân dân tỉnh Bạc Liêu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định bảng giá các loại đất trên địa bàn tỉnh Cà Mau (khu vực tỉnh Bạc Liêu cũ) giai đoạn 2020-2024 ban hành kèm theo Quyết định số 28/2021/QĐ-UBND ngày 26 tháng 7 năm 2021 của Ủy ban nhân dân tỉnh Bạc Liêu đã được sửa đổi, bổ sung một số điều theo Quyết định số 40/2023/QĐ-UBND ngày 22 tháng 12 năm 2023 của Ủy ban nhân dân tỉnh Bạc Liêu:\"}}",
+        "text": "Vị trí 2:\nXác định trong 60 mét tiếp theo tiếp giáp vị trí 1 của cùng chủ sử dụng;\nXác định trong 60 mét đầu của những thửa đất tiếp giáp mặt tiền đường xã hoặc các trục kinh thủy lợi từ cấp 3 trở lên thuận tiện cho việc sản xuất và vận chuyển sản phẩm hàng hóa."
+      },
+      {
+        "rank": 4,
+        "score": 0.6152,
+        "chunk_id": "182048_000042_1eb95dfe173b",
+        "doc_id": "182048",
+        "so_ky_hieu": "023/2025/QĐ-UBND",
+        "title": "Quyết định số 023/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định bảng giá các loại đất trên địa bàn tỉnh Cà Mau (khu vực tỉnh Bạc Liêu cũ) giai đoạn 2020 - 2024 ban hành kèm theo Quyết định số 28/2021/QĐ-UBND ngày 26/7/2021 của Ủy ban nhân dân tỉnh Bạc Liêu đã được sửa đổi, bổ sung một số điều theo Quyết định số 40/2023/QĐ-UBND ngày 22/12/2023 của Ủy ban nhân dân tỉnh Bạc Liêu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định bảng giá các loại đất trên địa bàn tỉnh Cà Mau (khu vực tỉnh Bạc Liêu cũ) giai đoạn 2020-2024 ban hành kèm theo Quyết định số 28/2021/QĐ-UBND ngày 26 tháng 7 năm 2021 của Ủy ban nhân dân tỉnh Bạc Liêu đã được sửa đổi, bổ sung một số điều theo Quyết định số 40/2023/QĐ-UBND ngày 22 tháng 12 năm 2023 của Ủy ban nhân dân tỉnh Bạc Liêu:\"}}",
+        "text": "Sửa đổi khoản 1 Điều 6 như sau:\n“1. Đất ở nông thôn có mặt tiền tiếp giáp các tuyến đường giao thông chính có tên trong bảng giá đất đã có hạ tầng tương đối đồng bộ và có khả năng sinh lợi được chia theo vị trí như sau:"
+      },
+      {
+        "rank": 5,
+        "score": 0.6049,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000009_91dec0253d35",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Sửa đổi, bổ sung điểm c, điểm đ khoản 2 và bổ sung điểm g, h vào sau điểm e khoản 2 Điều 5 như sau:\n“c) Các thửa đất có mặt tiền tiếp giáp sông, kênh (mương) công cộng, rạch hoặc tiếp giáp đường đất, đường có đá cập phối (đường có lối đi nhưng đường chưa hoàn thiện) được tính bằng giá đất ở chưa có cơ sở hạ tầng thuận lợi giao thông. Trường hợp có lộ giao thông cặp sông, kênh (mương) công cộng, rạch, thì giá đất ở được tính theo giá đất ở của tuyến đường được quy định tại bảng giá đất của các xã, phường. Vị trí các thửa đất này được áp dụng như vị trí đất ở tại đô thị và đất ở tại nông thôn được quy định tại điểm b khoản 2 Điều 5 của Nghị quyết số 16/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026;"
+      },
+      {
+        "rank": 6,
+        "score": 0.5995,
+        "chunk_id": "182493_000001_1745f649fc13",
+        "doc_id": "182493",
+        "so_ky_hieu": "031/2025/QĐ-UBND",
+        "title": "Quyết định số 031/2025/QĐ-UBND Bổ sung Bảng giá các loại đất định kỳ 05 năm giai đoạn 2020 - 2024 trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "9 năm 2025 của Hội đồng nhân dân tỉnh bổ sung Bảng giá các loại đất định kỳ 05 năm giai đoạn 2020 - 2024 trên địa bàn tỉnh Cà Mau;"
+      },
+      {
+        "rank": 7,
+        "score": 0.5987,
+        "chunk_id": "185025_000001_222ee58d6b17",
+        "doc_id": "185025",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Ban hành quy định mức thu, quản lý, sử dụng phí và lệ phí trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "phí và lệ phí trên địa bàn tỉnh Cà Mau."
+      },
+      {
+        "rank": 8,
+        "score": 0.5977,
+        "chunk_id": "182493_000003_78b10c93ccb8",
+        "doc_id": "182493",
+        "so_ky_hieu": "031/2025/QĐ-UBND",
+        "title": "Quyết định số 031/2025/QĐ-UBND Bổ sung Bảng giá các loại đất định kỳ 05 năm giai đoạn 2020 - 2024 trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Bổ sung Bảng giá các loại đất định kỳ 05 năm giai đoạn 2020 - 2024 trên địa bàn tỉnh Cà Mau\"}}",
+        "text": "Bổ sung giá đất tại 233 đoạn, tuyến đường trong các dự án khu đô thị mới, khu dân cư, khu thương mại vào Bảng giá các loại đất định kỳ 05 năm giai đoạn 2020 - 2024 trên địa bàn tỉnh Cà Mau ban hành kèm theo Quyết định số 41/2019/QĐ-UBND ngày 20 tháng 12 năm 2019 của Ủy ban nhân dân tỉnh được sửa đổi, bổ sung tại Quyết định số 33/2021/QĐ-UBND ngày 04 tháng 11 năm 2021; Quyết định số 23/2023/QĐ-UBND ngày 08 tháng 8 năm 2023; Quyết định số 42/2024/QĐ-UBND ngày 14 tháng 10 năm 2024 và Quyết định số 69/2024/QĐ-UBND ngày 26 tháng 12 năm 2024 của Ủy ban nhân dân tỉnh Cà Mau (cũ) cụ thể:\nPhường An Xuyên: 58 đoạn, tuyến đường;\nPhường Lý Văn Lâm: 108 đoạn, tuyến đường;\nPhường Tân Thành: 59 đoạn, tuyến đường;\nXã Trần Văn Thời: 02 đoạn, tuyến đường;\nXã Thới Bình: 06 đoạn, tuyến đường.\n(Chi tiết đính kèm Phụ lục I)"
+      },
+      {
+        "rank": 9,
+        "score": 0.5959,
+        "chunk_id": "182048_000040_58075ee82def",
+        "doc_id": "182048",
+        "so_ky_hieu": "023/2025/QĐ-UBND",
+        "title": "Quyết định số 023/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định bảng giá các loại đất trên địa bàn tỉnh Cà Mau (khu vực tỉnh Bạc Liêu cũ) giai đoạn 2020 - 2024 ban hành kèm theo Quyết định số 28/2021/QĐ-UBND ngày 26/7/2021 của Ủy ban nhân dân tỉnh Bạc Liêu đã được sửa đổi, bổ sung một số điều theo Quyết định số 40/2023/QĐ-UBND ngày 22/12/2023 của Ủy ban nhân dân tỉnh Bạc Liêu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định bảng giá các loại đất trên địa bàn tỉnh Cà Mau (khu vực tỉnh Bạc Liêu cũ) giai đoạn 2020-2024 ban hành kèm theo Quyết định số 28/2021/QĐ-UBND ngày 26 tháng 7 năm 2021 của Ủy ban nhân dân tỉnh Bạc Liêu đã được sửa đổi, bổ sung một số điều theo Quyết định số 40/2023/QĐ-UBND ngày 22 tháng 12 năm 2023 của Ủy ban nhân dân tỉnh Bạc Liêu:\"}}",
+        "text": "Vị trí 2:\nXác định trong 20 mét tiếp theo tiếp giáp vị trí 1 của cùng chủ sử dụng;\nXác định trong 30 mét đầu của những thửa đất tiếp giáp mặt tiền đường đô thị (trừ trường hợp tại điểm a khoản này) hoặc các trục kinh thủy lợi từ cấp 3 trở lên thuận tiện cho việc sản xuất và vận chuyển sản phẩm hàng hóa."
+      },
+      {
+        "rank": 10,
+        "score": 0.595,
+        "chunk_id": "42b670c0-84d1-11f1-a8aa-e19189310ce8_000001_4e3eddd30779",
+        "doc_id": "42b670c0-84d1-11f1-a8aa-e19189310ce8",
+        "so_ky_hieu": "162/2026/QĐ-UBND",
+        "title": "Quyết định số 162/2026/QĐ-UBND Quy định về trình tự, thủ tục hành chính về đất đai trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Nghị định số 50/2026/NĐ-CP ngày 31 tháng 01 năm 2026 của Chính phủ quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất;\nTheo đề nghị của Giám đốc Sở Nông nghiệp và Môi trường tại Tờ trình số 725/TTr-SNNMT ngày 30 tháng 6 năm 2026, Báo cáo số 1121/BC-SNNMT ngày 13 tháng 7 năm 2026;\nỦy ban nhân dân ban hành Quyết định quy định về trình tự, thủ tục hành chính về đất đai trên địa bàn tỉnh Cà Mau."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy Nghị quyết 16/2026/NQ-HĐND sửa đổi bảng giá đất Cà Mau, cần kiểm tra xem văn bản này có tác động lên điều khoản về thửa đất chưa có cơ sở hạ tầng giao thông thủy trước ngày 2026-06-01 hay không.",
+    "llm_ms": 4057,
+    "tool_ms": 24,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "2f5412d0-6082-11f1-824e-bbe85b9a6993"
+      ],
+      "doc_ids_used": [
+        "2f5412d0-6082-11f1-824e-bbe85b9a6993"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm nội dung chi tiết về điều khoản 'thửa đất chưa có cơ sở hạ tầng thuận lợi về giao thông thủy' trong các văn bản khác để đảm bảo trả lời đầy đủ và chính xác.",
+    "llm_ms": 3658,
+    "tool_ms": 190,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thửa đất chưa có cơ sở hạ tầng thuận lợi giao thông thủy Cà Mau",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6378,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000003_c94469a8fb4c",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Sửa đổi, bổ sung khoản 2 Điều 3 như sau:\n“2. Thửa đất chưa có cơ sở hạ tầng thuận lợi về giao thông thủy, bộ là thửa đất tiếp giáp sông, kênh (mương), rạch, hoặc tiếp giáp đường đất, đường có đá cấp phối (đã có lối đi nhưng đường chưa hoàn thiện).”"
+      },
+      {
+        "rank": 2,
+        "score": 0.6368,
+        "chunk_id": "183085_000001_05f890f7446e",
+        "doc_id": "183085",
+        "so_ky_hieu": "036/2025/QĐ-UBND",
+        "title": "Quyết định số 036/2025/QĐ-UBND Bãi bỏ Quyết định số 58/2018/QĐ-UBND ngày 28 tháng 12 năm 2018 của Ủy ban nhân dân tỉnh quy định về đấu giá quyền sử dụng đất để giao đất có thu tiền sử dụng đất hoặc cho thuê đất và biện pháp thi hành \nLuật Đấu giá tài sản trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "địa bàn tỉnh Cà Mau."
+      },
+      {
+        "rank": 3,
+        "score": 0.6053,
+        "chunk_id": "185101_000006_dabd9003eba9",
+        "doc_id": "185101",
+        "so_ky_hieu": "16/2025/NQ-HĐND",
+        "title": "Nghị quyết số 16/2025/NQ-HĐND Về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"PHẠM VI VÀ ĐỐI TƯỢNG ÁP DỤNG\"}}",
+        "text": "Thửa đất chưa có cơ sở hạ tầng thuận lợi về giao thông thủy, bộ là thửa đất tiếp giáp sông, kênh, rạch hoặc tiếp giáp đường đất, đường có đá cấp phối (đã có lối đi nhưng đường chưa hoàn thiện)."
+      },
+      {
+        "rank": 4,
+        "score": 0.6002,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000011_b8944305e5ed",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Trường hợp thửa đất tiếp giáp với đường cao tốc, thì không được xem là thửa đất tiếp giáp hạ tầng (do Đường cao tốc là đường giao thông đặc biệt , thường không cho đấu nối trực tiếp từ thửa đất ra cao tốc và không được mở lối ra trực tiếp)."
+      },
+      {
+        "rank": 5,
+        "score": 0.597,
+        "chunk_id": "185101_000007_87167ad143bc",
+        "doc_id": "185101",
+        "so_ky_hieu": "16/2025/NQ-HĐND",
+        "title": "Nghị quyết số 16/2025/NQ-HĐND Về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Giải thích từ ngữ\"}, \"tiêu_đề\": \"PHẠM VI VÀ ĐỐI TƯỢNG ÁP DỤNG\"}}",
+        "text": "Thửa đất chưa có cơ sở hạ tầng không thuận lợi về giao thông thủy, bộ là thửa đất không tiếp giáp đường (bộ hoặc thủy)."
+      },
+      {
+        "rank": 6,
+        "score": 0.5772,
+        "chunk_id": "185025_000072_e33284d38e7e",
+        "doc_id": "185025",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Ban hành quy định mức thu, quản lý, sử dụng phí và lệ phí trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phí thẩm định đề án, báo cáo thăm dò đánh giá trữ lượng khai thác, sử dụng nước dưới đất; Phí thẩm định đề án khai thác, sử dụng nước mặt, nước biển; Phí thẩm định hồ sơ, điều kiện hành nghề khoan nước dưới đất\"}}",
+        "text": "Tổ chức thu: Chi cục Thủy lợi tỉnh Cà Mau thuộc Sở Nông nghiệp và Môi trường tỉnh Cà Mau."
+      },
+      {
+        "rank": 7,
+        "score": 0.5764,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000009_91dec0253d35",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Sửa đổi, bổ sung điểm c, điểm đ khoản 2 và bổ sung điểm g, h vào sau điểm e khoản 2 Điều 5 như sau:\n“c) Các thửa đất có mặt tiền tiếp giáp sông, kênh (mương) công cộng, rạch hoặc tiếp giáp đường đất, đường có đá cập phối (đường có lối đi nhưng đường chưa hoàn thiện) được tính bằng giá đất ở chưa có cơ sở hạ tầng thuận lợi giao thông. Trường hợp có lộ giao thông cặp sông, kênh (mương) công cộng, rạch, thì giá đất ở được tính theo giá đất ở của tuyến đường được quy định tại bảng giá đất của các xã, phường. Vị trí các thửa đất này được áp dụng như vị trí đất ở tại đô thị và đất ở tại nông thôn được quy định tại điểm b khoản 2 Điều 5 của Nghị quyết số 16/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026;"
+      },
+      {
+        "rank": 8,
+        "score": 0.5745,
+        "chunk_id": "42b670c0-84d1-11f1-a8aa-e19189310ce8_000001_4e3eddd30779",
+        "doc_id": "42b670c0-84d1-11f1-a8aa-e19189310ce8",
+        "so_ky_hieu": "162/2026/QĐ-UBND",
+        "title": "Quyết định số 162/2026/QĐ-UBND Quy định về trình tự, thủ tục hành chính về đất đai trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Nghị định số 50/2026/NĐ-CP ngày 31 tháng 01 năm 2026 của Chính phủ quy định chi tiết một số điều của Nghị quyết số 254/2025/QH15 ngày 11 tháng 12 năm 2025 của Quốc hội quy định một số cơ chế, chính sách tháo gỡ khó khăn, vướng mắc trong tổ chức thi hành Luật Đất đai về tiền sử dụng đất, tiền thuê đất;\nTheo đề nghị của Giám đốc Sở Nông nghiệp và Môi trường tại Tờ trình số 725/TTr-SNNMT ngày 30 tháng 6 năm 2026, Báo cáo số 1121/BC-SNNMT ngày 13 tháng 7 năm 2026;\nỦy ban nhân dân ban hành Quyết định quy định về trình tự, thủ tục hành chính về đất đai trên địa bàn tỉnh Cà Mau."
+      },
+      {
+        "rank": 9,
+        "score": 0.5732,
+        "chunk_id": "182048_000035_7b0fbcd431e8",
+        "doc_id": "182048",
+        "so_ky_hieu": "023/2025/QĐ-UBND",
+        "title": "Quyết định số 023/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định bảng giá các loại đất trên địa bàn tỉnh Cà Mau (khu vực tỉnh Bạc Liêu cũ) giai đoạn 2020 - 2024 ban hành kèm theo Quyết định số 28/2021/QĐ-UBND ngày 26/7/2021 của Ủy ban nhân dân tỉnh Bạc Liêu đã được sửa đổi, bổ sung một số điều theo Quyết định số 40/2023/QĐ-UBND ngày 22/12/2023 của Ủy ban nhân dân tỉnh Bạc Liêu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định bảng giá các loại đất trên địa bàn tỉnh Cà Mau (khu vực tỉnh Bạc Liêu cũ) giai đoạn 2020-2024 ban hành kèm theo Quyết định số 28/2021/QĐ-UBND ngày 26 tháng 7 năm 2021 của Ủy ban nhân dân tỉnh Bạc Liêu đã được sửa đổi, bổ sung một số điều theo Quyết định số 40/2023/QĐ-UBND ngày 22 tháng 12 năm 2023 của Ủy ban nhân dân tỉnh Bạc Liêu:\"}}",
+        "text": "Vị trí 1:\nXác định trong 60 mét đầu của những thửa đất tiếp giáp mặt tiền đường Quốc lộ, đường tỉnh, đường phố tính từ hành lang lộ giới hiện hữu hoặc tính từ mép đường lộ, mép bờ kênh nơi chưa có quy hoạch lộ giới (l à ranh giới giữa mái dốc tự nhiên của kênh với mặt đất tự nhiên theo chiều ngang ).”"
+      },
+      {
+        "rank": 10,
+        "score": 0.5678,
+        "chunk_id": "185025_000001_222ee58d6b17",
+        "doc_id": "185025",
+        "so_ky_hieu": "13/2025/NQ-HĐND",
+        "title": "Nghị quyết số 13/2025/NQ-HĐND Ban hành quy định mức thu, quản lý, sử dụng phí và lệ phí trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "phí và lệ phí trên địa bàn tỉnh Cà Mau."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 16/2026/NQ-HĐND có bị sửa đổi/bãi bỏ trước ngày 2026-06-01 hay không",
+    "llm_ms": 4170,
+    "tool_ms": 31,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "2f5412d0-6082-11f1-824e-bbe85b9a6993"
+      ],
+      "doc_ids_used": [
+        "2f5412d0-6082-11f1-824e-bbe85b9a6993"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm thêm các nội dung sửa đổi/bổ sung khác trong Nghị quyết 16/2026/NQ-HĐND về điều khoản 'thửa đất chưa có cơ sở hạ tầng thuận lợi giao thông thủy bộ' và các trường hợp áp dụng giá đất ở chưa có cơ sở hạ tầng, để đảm bảo trả lời đầy đủ và chính xác.",
+    "llm_ms": 5987,
+    "tool_ms": 91,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thửa đất chưa có cơ sở hạ tầng thuận lợi giao thông thủy bộ Cà Mau điều khoản áp dụng giá đất",
+      "doc_ids": [
+        "2f5412d0-6082-11f1-824e-bbe85b9a6993"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7219,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000003_c94469a8fb4c",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Sửa đổi, bổ sung khoản 2 Điều 3 như sau:\n“2. Thửa đất chưa có cơ sở hạ tầng thuận lợi về giao thông thủy, bộ là thửa đất tiếp giáp sông, kênh (mương), rạch, hoặc tiếp giáp đường đất, đường có đá cấp phối (đã có lối đi nhưng đường chưa hoàn thiện).”"
+      },
+      {
+        "rank": 2,
+        "score": 0.6823,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000011_b8944305e5ed",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Trường hợp thửa đất tiếp giáp với đường cao tốc, thì không được xem là thửa đất tiếp giáp hạ tầng (do Đường cao tốc là đường giao thông đặc biệt , thường không cho đấu nối trực tiếp từ thửa đất ra cao tốc và không được mở lối ra trực tiếp)."
+      },
+      {
+        "rank": 3,
+        "score": 0.6767,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000009_91dec0253d35",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Sửa đổi, bổ sung điểm c, điểm đ khoản 2 và bổ sung điểm g, h vào sau điểm e khoản 2 Điều 5 như sau:\n“c) Các thửa đất có mặt tiền tiếp giáp sông, kênh (mương) công cộng, rạch hoặc tiếp giáp đường đất, đường có đá cập phối (đường có lối đi nhưng đường chưa hoàn thiện) được tính bằng giá đất ở chưa có cơ sở hạ tầng thuận lợi giao thông. Trường hợp có lộ giao thông cặp sông, kênh (mương) công cộng, rạch, thì giá đất ở được tính theo giá đất ở của tuyến đường được quy định tại bảng giá đất của các xã, phường. Vị trí các thửa đất này được áp dụng như vị trí đất ở tại đô thị và đất ở tại nông thôn được quy định tại điểm b khoản 2 Điều 5 của Nghị quyết số 16/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6606,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000010_2d57d56093c5",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Đối với thửa đất tiếp giáp mặt tiền nằm trên đoạn, tuyến đường mà có nhiều mức giá khác nhau, có sự chênh lệch thì vị trí thửa đất tiếp giáp đoạn, tuyến nào thì áp dụng giá theo đoạn, tuyến đường đó;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6487,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000013_c8d9e38e2d1d",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Sửa đổi, bổ sung điểm a, khoản 2 Điều 6 như sau:\n“a) Vị trí 1: Thửa đất tiếp giáp mặt tiền (trong phạm vi 60 mét đầu), tính 100% mức giá quy định tại khoản 3 Điều 6 Nghị quyết này”."
+      },
+      {
+        "rank": 6,
+        "score": 0.648,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000007_a1300f770649",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Bổ sung một số đoạn, tuyến đường chưa có giá đất vào Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 (kèm theo phụ lục III)."
+      },
+      {
+        "rank": 7,
+        "score": 0.6256,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000005_759e74844b98",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Sửa đổi giá đất một số đoạn, tuyến đường trong Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 ban hành kèm theo Nghị quyết số 16/2025/NQ-HĐND (kèm theo phụ lục I)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6202,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000012_5b0ab7b60a2e",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm h\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Đối với thửa đất có vị trí đặt biệt tại vòng xoay ngay ngã ba, ngã tư thì vị trí được xác định tương tự như thửa đất tiếp giáp hai tuyến đường trở lên (phạm vi xác định được tính từ bán kính cong của vòng xoay)”."
+      },
+      {
+        "rank": 9,
+        "score": 0.6164,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000008_7bd0e6de87af",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Bãi bỏ một số đoạn, tuyến đường trong Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 (kèm theo phụ lục IV)."
+      },
+      {
+        "rank": 10,
+        "score": 0.6155,
+        "chunk_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993_000006_247ca11b2f4f",
+        "doc_id": "2f5412d0-6082-11f1-824e-bbe85b9a6993",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết 16/2026/NQ-HĐND Sửa đổi, bổ sung Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Nghị quyết số 16/2025/NQ-HĐND ngày 09 tháng 12 năm 2025 của Hội đồng nhân dân tỉnh Cà Mau về Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 như sau:\"}}",
+        "text": "Sửa đổi tên gọi và giới hạn một số đoạn, tuyến đường trong Bảng giá đất lần đầu trên địa bàn tỉnh Cà Mau được áp dụng từ ngày 01 tháng 01 năm 2026 ban hành kèm theo Nghị quyết số 16/2025/NQ-HĐND (kèm phụ lục II)."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4066,
+    "reasoning": "Đã tìm thấy nội dung quy định cụ thể: Thửa đất chưa có cơ sở hạ tầng thuận lợi về giao thông thủy, bộ là thửa đất tiếp giáp sông, kênh (mương), rạch, hoặc tiếp giáp đường đất, đường có đá cấp phối (đã có lối đi nhưng đường chưa hoàn thiện). Văn bản này có hiệu lực từ 01/01/2026 và chưa bị sửa đổi/bãi bỏ."
+  }
+]

@@ -1,0 +1,442 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm bản gốc của Thông tư 43/2025/TT-BCT để bắt đầu đối chiếu Điều 7 và Điều 8",
+    "llm_ms": 1912,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc FROM documents WHERE loai_van_ban = 'Thông tư' AND title ILIKE '%Thông tư 43/2025/TT-BCT%' LIMIT 1",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-30.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Đối chiếu Điều 7 và Điều 8 Thông tư 43/2025/TT-BCT qua hai lần sửa đổi. Phân biệt căn cứ kiểm tra định kỳ thiết bị với thời hạn cấp giấy chứng nhận huấn luyện sau khi kết thúc kiểm tra.\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Thực hiện truy vấn SELECT để lấy thông tin cơ bản của Thông tư 43/2025/TT-BCT từ bảng documents.",
+    "llm_ms": 3517,
+    "tool_ms": 94,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc FROM documents WHERE loai_van_ban = 'Thông tư' AND title ILIKE '%Thông tư 43/2025/TT-BCT%' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Cần tìm bản ghi Thông tư 43/2025/TT-BCT trong bảng documents để lấy doc_id để bước tiếp theo.",
+    "llm_ms": 46530,
+    "tool_ms": 35,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc FROM documents WHERE loai_van_ban = 'Thông tư' AND title ILIKE '%Thông tư 43/2025/TT-BCT%' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Bước 1-3 tìm không thấy văn bản, có thể do title không khớp chính xác hoặc cần tìm nội dung. Sử dụng tìm kiếm ngữ nghĩa với mô tả 'Thông tư 43/2025/TT-BCT' để tìm chunk phù hợp.",
+    "llm_ms": 36810,
+    "tool_ms": 232,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 43/2025/TT-BCT",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6951,
+        "chunk_id": "184872_000001_ead1b3047e14",
+        "doc_id": "184872",
+        "so_ky_hieu": "22/2025/NQ-HĐND",
+        "title": "Nghị quyết số 22/2025/NQ-HĐND Quy định cơ chế, chính sách hỗ trợ thực hiện Chương trình Bố trí dân cư trên địa bàn tỉnh Gia Lai giai đoạn 2025-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "sung bởi Thông tư số 13/2025/TT-BNNMT;"
+      },
+      {
+        "rank": 2,
+        "score": 0.6625,
+        "chunk_id": "186998_000001_e048510e3fc1",
+        "doc_id": "186998",
+        "so_ky_hieu": "14/2026/QĐ-UBND",
+        "title": "Quyết định số 14/2026/QĐ-UBND Ban hành Quy định về bộ đơn giá bồi thường công trình bưu chính, viễn thông khi Nhà nước khi Nhà nước thu hồi đất trên địa bàn tỉnh Quảng Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "bổ sung bởi Thông tư số 01/2025/TT-BXD;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6555,
+        "chunk_id": "185594_000013_458dd0875f1f",
+        "doc_id": "185594",
+        "so_ky_hieu": "64/2025/TT-BCt",
+        "title": "Thông tư số 64/2025/TT-BCt Hướng dẫn về thủ tục hành chính nội bộ trong công tác phối hợp  giữa cơ quan quản lý nhà nước về bảo vệ quyền lợi người tiêu dùng với cơ quan quản lý ngành, lĩnh vực về kiểm soát hợp đồng theo mẫu, điều kiện giao dịch chung",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục\n(Kèm theo Thông tư số /2025/TT-BCT ngày tháng năm 2025\ncủa Bộ trưởng Bộ Công Thương)"
+      },
+      {
+        "rank": 4,
+        "score": 0.6464,
+        "chunk_id": "185026_000001_9d8ecef0f684",
+        "doc_id": "185026",
+        "so_ky_hieu": "47/2025/NQ-HĐND",
+        "title": "Nghị quyết số 47/2025/NQ-HĐND Quy định mức thu, chế độ thu, nộp, quản lý và sử dụng phí tham quan danh lam thắng cảnh và di tích lịch sử trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "số 85/2019/TT-BTC;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6451,
+        "chunk_id": "184699_000001_a37f4b96359b",
+        "doc_id": "184699",
+        "so_ky_hieu": "47/2025/NQ-HĐND",
+        "title": "Nghị quyết số 47/2025/NQ-HĐND Quy định mức thu, chế độ thu, nộp, quản lý và sử dụng phí tham quan danh lam thắng cảnh và di tích lịch sử trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "số 85/2019/TT-BTC;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6431,
+        "chunk_id": "185602_000004_299cae512062",
+        "doc_id": "185602",
+        "so_ky_hieu": "53/2025/TT-BYT",
+        "title": "Thông tư số 53/2025/TT-BYT sửa đổi Thông tư 43/2025/TT-BYT hướng dẫn chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Trạm Y tế xã, phường, đặc khu thuộc tỉnh, thành phố trực thuộc Trung ương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BYT\"}}",
+        "text": "Phòng bệnh, an toàn thực phẩm;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6282,
+        "chunk_id": "185602_000003_6998f75ef439",
+        "doc_id": "185602",
+        "so_ky_hieu": "53/2025/TT-BYT",
+        "title": "Thông tư số 53/2025/TT-BYT sửa đổi Thông tư 43/2025/TT-BYT hướng dẫn chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Trạm Y tế xã, phường, đặc khu thuộc tỉnh, thành phố trực thuộc Trung ương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BYT\"}}",
+        "text": "Dân số, trẻ em, bảo trợ xã hội;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6247,
+        "chunk_id": "186602_000001_377670ac13f4",
+        "doc_id": "186602",
+        "so_ky_hieu": "01/2026/QĐ-UBND",
+        "title": "Quyết định số 01/2026/QĐ-UBND Quy định về trình tự, thủ tục tổ chức lập, thẩm định, phê duyệt, công bố điều chỉnh cục bộ quy hoạch đô thị và nông thôn thuộc thẩm quyền phê duyệt của Ủy ban nhân dân Thành phố trên địa bàn Thành phố Hồ Chí Minh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "bổ sung số 2030/TTr-SQHKT ngày 31 tháng 12 năm 2025"
+      },
+      {
+        "rank": 9,
+        "score": 0.6205,
+        "chunk_id": "185893_000003_280499b07c54",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Sửa đổi, bổ sung Điều 8"
+      },
+      {
+        "rank": 10,
+        "score": 0.6188,
+        "chunk_id": "184031_000183_fb33e660c4bd",
+        "doc_id": "184031",
+        "so_ky_hieu": "44/2025/TT-BYT",
+        "title": "Thông tư số 44/2025/TT-BYT quy định việc phân cấp thực hiện nhiệm vụ, giải quyết một số thủ tục hành chính trong lĩnh vực thiết bị y tế thuộc thẩm quyền của Bộ Y tế và quy định về mẫu văn bản, báo cáo thực hiện quản lý thiết bị y tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "MẪU TÀI LIỆU KỸ THUẬT THIẾT BỊ Y TẾ (Kèm theo Thông tư số 44/2025/TT-BYT ngày 22 tháng 11 năm 2025 của Bộ trưởng Bộ Y tế)"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản Thông tư 67/2025/TT-BCT sửa đổi bổ sung Điều 8 của Thông tư 43/2025/TT-BCT. Cần kiểm tra xem Điều 7 và Điều 8 này có bị sửa đổi/bãi bỏ qua hai lần sửa đổi trước ngày 2026-05-30 không.",
+    "llm_ms": 2315,
+    "tool_ms": 46,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185893"
+      ],
+      "doc_ids_used": [
+        "185893"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản sửa đổi/bổ sung Thông tư 43/2025/TT-BCT dựa trên kết quả Bước 4 rank 9 (doc_id 185893) và các chunk liên quan đến Điều 7, Điều 8",
+    "llm_ms": 4112,
+    "tool_ms": 100,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 43/2025/TT-BCT sửa đổi Điều 7 Điều 8",
+      "doc_ids": [
+        "185893"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.678,
+        "chunk_id": "185893_000003_280499b07c54",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Sửa đổi, bổ sung Điều 8"
+      },
+      {
+        "rank": 2,
+        "score": 0.6301,
+        "chunk_id": "185893_000004_592e397673c7",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Sửa đổi, bổ sung tiêu đề Điều 8 như sau:\n“Điều 8. Hệ thống thiết bị, phương tiện trước khi đưa vào vận hành lần đầu trong mỏ hầm lò và kiểm tra định kỳ thiết bị, phương tiện trong khai thác khoáng sản”"
+      },
+      {
+        "rank": 3,
+        "score": 0.6064,
+        "chunk_id": "185893_000005_3dbb0314c01a",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Bổ sung khoản 6 vào Điều 8 như sau:\n“6. Kiểm tra định kỳ đối với thiết bị, phương tiện sử dụng trong khai thác khoáng sản được thực hiện theo các quy chuẩn kỹ thuật an toàn trong khai thác khoáng sản do Bộ Công Thương ban hành.”"
+      },
+      {
+        "rank": 4,
+        "score": 0.5327,
+        "chunk_id": "185893_000001_443d917aa506",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Sửa đổi, bổ sung khoản 4 và khoản 5 Điều 3 như sau:\n“4. Quản đốc, chỉ huy trưởng công trường hoặc cấp tương đương sau đây gọi là Quản đốc là người được tổ chức, doanh nghiệp khai thác khoáng sản giao trách nhiệm để quản lý một đơn vị trực thuộc hoặc bộ phận sản xuất tham gia trực tiếp vào quá trình khai thác khoáng sản."
+      },
+      {
+        "rank": 5,
+        "score": 0.5313,
+        "chunk_id": "185893_000002_e4e09ed92d41",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Trưởng ca hoặc cấp tương đương sau đây gọi là Trưởng ca là người được tổ chức, doanh nghiệp khai thác khoáng sản giao trách nhiệm để quản lý khu vực của một đơn vị trực thuộc hoặc bộ phận sản xuất tham gia quá trình khai thác khoáng sản trong 01 (một) ca làm việc theo sự phân công của Quản đốc.”"
+      },
+      {
+        "rank": 6,
+        "score": 0.5147,
+        "chunk_id": "185893_000006_a3fb4256931b",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Thông tư này có hiệu lực thi hành kể từ ngày 31 tháng 12 năm 2025./."
+      },
+      {
+        "rank": 7,
+        "score": 0.5147,
+        "chunk_id": "185893_000000_a4afcdec2ec9",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Nghị định số 193/2025/NĐ-CP ngày 02 tháng 7 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Địa chất và khoáng sản;\nCăn cứ Nghị định số 40/2025/NĐ-CP ngày 26 tháng 02 năm 2025 của Chính phủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Công Thương;\nTheo đề nghị của Cục trưởng Cục Kỹ thuật an toàn và Môi trường công nghiệp;\nBộ trưởng Bộ Công Thương ban hành Thông tư Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản."
+      },
+      {
+        "rank": 8,
+        "score": 0.385,
+        "chunk_id": "185893_000007_b1aad0233b96",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">Nơi nhận: - Văn phòng Tổng bí thư; - Văn phòng Chủ tịch nước; - Văn phòng Quốc hội; - Ủy ban Thường vụ Quốc hội; - Hội đồng Dân tộc và các Ủy ban của Quốc hội; - Văn phòng Chính phủ; - Thủ tướng và các Phó Thủ tướng Chính phủ; - Các bộ, cơ quan ngang bộ, cơ quan thuộc Chính phủ; - HĐND, UBND các tỉnh, thành phố trực thuộc TW; - Cục Kiểm tra văn bản và Quản lý xử lý vi phạm hành chính, Bộ Tư pháp; - Cục Kiểm soát thủ tục hành chính, Văn phòng Chính phủ; - Lãnh đạo Bộ Công Thương; - Các đơn vị thuộc Bộ Công Thương; - Sở Công Thương các tỉnh, thành phố trực thuộc TW; - Cổng thông tin điện tử Chính phủ; Cổng thông tin điện tử Bộ Công Thương; - Các doanh nghiệp khai thác khoáng sản; - Công báo; - Lưu: VT, ATMT.</td><td data-col=\"1\">KT. BỘ TRƯỞNG THỨ TRƯỞNG (Đã ký) Trương Thanh Hoài</td></tr></table>"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung cụ thể của Điều 7 và Điều 8 trong Thông tư 43/2025/TT-BCT (và các sửa đổi qua Thông tư 67/2025/TT-BCT) để so sánh căn cứ kiểm tra định kỳ và thời hạn cấp giấy chứng nhận huấn luyện.",
+    "llm_ms": 4286,
+    "tool_ms": 80,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Điều 7 Điều 8 Thông tư 43/2025/TT-BCT nội dung về kiểm tra định kỳ và cấp giấy chứng nhận huấn luyện",
+      "doc_ids": [
+        "185893"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6285,
+        "chunk_id": "185893_000005_3dbb0314c01a",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Bổ sung khoản 6 vào Điều 8 như sau:\n“6. Kiểm tra định kỳ đối với thiết bị, phương tiện sử dụng trong khai thác khoáng sản được thực hiện theo các quy chuẩn kỹ thuật an toàn trong khai thác khoáng sản do Bộ Công Thương ban hành.”"
+      },
+      {
+        "rank": 2,
+        "score": 0.6183,
+        "chunk_id": "185893_000003_280499b07c54",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Sửa đổi, bổ sung Điều 8"
+      },
+      {
+        "rank": 3,
+        "score": 0.6026,
+        "chunk_id": "185893_000004_592e397673c7",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Sửa đổi, bổ sung tiêu đề Điều 8 như sau:\n“Điều 8. Hệ thống thiết bị, phương tiện trước khi đưa vào vận hành lần đầu trong mỏ hầm lò và kiểm tra định kỳ thiết bị, phương tiện trong khai thác khoáng sản”"
+      },
+      {
+        "rank": 4,
+        "score": 0.5203,
+        "chunk_id": "185893_000002_e4e09ed92d41",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Trưởng ca hoặc cấp tương đương sau đây gọi là Trưởng ca là người được tổ chức, doanh nghiệp khai thác khoáng sản giao trách nhiệm để quản lý khu vực của một đơn vị trực thuộc hoặc bộ phận sản xuất tham gia quá trình khai thác khoáng sản trong 01 (một) ca làm việc theo sự phân công của Quản đốc.”"
+      },
+      {
+        "rank": 5,
+        "score": 0.5027,
+        "chunk_id": "185893_000001_443d917aa506",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản.\"}}",
+        "text": "Sửa đổi, bổ sung khoản 4 và khoản 5 Điều 3 như sau:\n“4. Quản đốc, chỉ huy trưởng công trường hoặc cấp tương đương sau đây gọi là Quản đốc là người được tổ chức, doanh nghiệp khai thác khoáng sản giao trách nhiệm để quản lý một đơn vị trực thuộc hoặc bộ phận sản xuất tham gia trực tiếp vào quá trình khai thác khoáng sản."
+      },
+      {
+        "rank": 6,
+        "score": 0.4996,
+        "chunk_id": "185893_000000_a4afcdec2ec9",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Nghị định số 193/2025/NĐ-CP ngày 02 tháng 7 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Địa chất và khoáng sản;\nCăn cứ Nghị định số 40/2025/NĐ-CP ngày 26 tháng 02 năm 2025 của Chính phủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Công Thương;\nTheo đề nghị của Cục trưởng Cục Kỹ thuật an toàn và Môi trường công nghiệp;\nBộ trưởng Bộ Công Thương ban hành Thông tư Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản."
+      },
+      {
+        "rank": 7,
+        "score": 0.4948,
+        "chunk_id": "185893_000006_a3fb4256931b",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Thông tư này có hiệu lực thi hành kể từ ngày 31 tháng 12 năm 2025./."
+      },
+      {
+        "rank": 8,
+        "score": 0.4369,
+        "chunk_id": "185893_000007_b1aad0233b96",
+        "doc_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "title": "Thông tư số 67/2025/TT-BCT Sửa đổi, bổ sung một số điều của Thông tư số 43/2025/TT-BCT ngày 04 tháng 7 năm 2025 của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">Nơi nhận: - Văn phòng Tổng bí thư; - Văn phòng Chủ tịch nước; - Văn phòng Quốc hội; - Ủy ban Thường vụ Quốc hội; - Hội đồng Dân tộc và các Ủy ban của Quốc hội; - Văn phòng Chính phủ; - Thủ tướng và các Phó Thủ tướng Chính phủ; - Các bộ, cơ quan ngang bộ, cơ quan thuộc Chính phủ; - HĐND, UBND các tỉnh, thành phố trực thuộc TW; - Cục Kiểm tra văn bản và Quản lý xử lý vi phạm hành chính, Bộ Tư pháp; - Cục Kiểm soát thủ tục hành chính, Văn phòng Chính phủ; - Lãnh đạo Bộ Công Thương; - Các đơn vị thuộc Bộ Công Thương; - Sở Công Thương các tỉnh, thành phố trực thuộc TW; - Cổng thông tin điện tử Chính phủ; Cổng thông tin điện tử Bộ Công Thương; - Các doanh nghiệp khai thác khoáng sản; - Công báo; - Lưu: VT, ATMT.</td><td data-col=\"1\">KT. BỘ TRƯỞNG THỨ TRƯỞNG (Đã ký) Trương Thanh Hoài</td></tr></table>"
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 6982,
+    "reasoning": "Đã tìm thấy văn bản Thông tư 67/2025/TT-BCT sửa đổi Thông tư 43/2025/TT-BCT. Điều 8 mới bổ sung mục 6 về kiểm tra định kỳ và tiêu đề điều mới định hướng kiểm tra định kỳ thiết bị. Cần so sánh nội dung Điều 7 và Điều 8 cũ và mới để phân biệt kiểm tra định kỳ và cấp giấy chứng nhận huấn luyện."
+  }
+]

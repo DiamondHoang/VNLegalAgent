@@ -1,0 +1,627 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản luật có so_ky_hieu là '67/2025/QH15' và '67/2025/QH15' (nếu có sửa đổi) hoặc các văn bản liên quan đến Luật Đầu tư 2025, đồng thời tìm các điều khoản điều 12 khoản 2 và điều 4 khoản 6 để kiểm tra lịch sử sửa đổi và ngày có hiệu lực.",
+    "llm_ms": 2341,
+    "tool_ms": 57,
+    "error": "ValueError: UndefinedColumnError: column \"ngay_het_hice_luc\" does not exist\nHINT:  Perhaps you meant to reference the column \"documents.ngay_het_hieu_luc\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hice_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%67/2025/QH15%' OR title ILIKE '%Luật Đầu tư%' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column \"ngay_het_hice_luc\" does not exist\nHINT:  Perhaps you meant to reference the column \"documents.ngay_het_hieu_luc\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-02.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: So sánh điểm h khoản 2 Điều 12 và khoản 6 Điều 4 Luật 67/2025/QH15 trước và sau hai sửa đổi lần lượt có hiệu lực tháng 3 và tháng 7/2026. Dẫn chiếu Luật Đầu tư và phạm vi thu nhập từ đào tạo nghề thay đổi ra sao?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi tên cột và thêm điều kiện lọc theo ngày có hiệu lực tại 2026-07-02, đồng thời lấy nội dung đoạn luật từ document_chunks.",
+    "llm_ms": 5218,
+    "tool_ms": 101,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc, c.content_text FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.so_ky_hieu ILIKE '%67/2025/QH15%' OR d.title ILIKE '%Luật Đầu tư%') AND d.ngay_co_hieu_luc <= '2026-07-02' AND (d.ngay_het_hieu_luc IS NULL OR d.ngay_het_hieu_luc > '2026-07-02') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Thu nhập từ việc thực hiện dịch vụ kỹ thuật trực tiếp phục vụ nông nghiệp."
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Thu nhập (bao gồm cả lãi tiền gửi ngân hàng, lãi trái phiếu Chính phủ, lãi tín phiếu kho bạc) từ thực hiện nhiệm vụ Nhà nước giao trong các trường hợp sau đây:"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Căn cứ tính thuế là thu nhập tính thuế và thuế suất."
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Thuế suất thuế thu nhập doanh nghiệp đối với một số trường hợp khác được quy định như sau:"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Ngành, nghề ưu đãi thuế thu nhập doanh nghiệp bao gồm:"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Dự án đầu tư thuộc đối tượng ưu đãi và hỗ trợ đầu tư đặc biệt quy định tại khoản 2 Điều 20 của Luật Đầu tư. Chính phủ quy định chi tiết về thời gian thực hiện giải ngân tổng vốn đầu tư đăng ký của các dự án quy định tại điểm này;"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Xuất bản theo quy định của Luật Xuất bản;"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Áp dụng thuế suất 10% trong 15 năm đối với:"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Dự án đầu tư mới tại khu kinh tế không nằm trên địa bàn quy định tại điểm a, điểm b khoản 3 Điều 12 của Luật này."
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Ưu đãi thuế đối với dự án đầu tư mở rộng:"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Doanh nghiệp, tổ chức, đơn vị sự nghiệp được thành lập theo quy định của pháp luật Việt Nam được trích tối đa 20% thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ."
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Thu nhập từ hoạt động tìm kiếm, thăm dò và khai thác dầu khí, tài nguyên quý hiếm khác và thu nhập từ hoạt động thăm dò, khai thác khoáng sản;"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Chính phủ quy định chi tiết Điều này."
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Áp dụng thuế suất 17% đối với thu nhập của doanh nghiệp tại điểm p khoản 2 Điều 12 của Luật này."
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Việc kéo dài thời gian và áp dụng thuế suất ưu đãi được quy định như sau:"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Căn cứ Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam;\nQuốc hội ban hành Luật Thuế thu nhập doanh nghiệp."
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Luật này quy định về người nộp thuế, thu nhập chịu thuế, thu nhập được miễn thuế, căn cứ tính thuế, phương pháp tính thuế và ưu đãi thuế thu nhập doanh nghiệp."
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Người nộp thuế thu nhập doanh nghiệp là tổ chức hoạt động sản xuất, kinh doanh hàng hóa, dịch vụ có thu nhập chịu thuế theo quy định của Luật này (sau đây gọi là doanh nghiệp), bao gồm:"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Doanh nghiệp được thành lập theo quy định của pháp luật Việt Nam;"
+      },
+      {
+        "id": "179941",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "so_ky_hieu": "67/2025/QH15",
+        "ngay_co_hieu_luc": "2025-10-01",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "content_text": "Doanh nghiệp được thành lập theo quy định của pháp luật nước ngoài (sau đây gọi là doanh nghiệp nước ngoài) có cơ sở thường trú hoặc không có cơ sở thường trú tại Việt Nam;"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản liên quan đến khoản 2 Điều 12 và khoản 6 Điều 4 của Luật 67/2025/QH15 để so sánh nội dung trước và sau sửa đổi.",
+    "llm_ms": 1628,
+    "tool_ms": 2387,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "khoản 2 Điều 12 khoản 6 Điều 4 Luật 67/2025/QH15 sửa đổi thuế suất đào tạo nghề",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6833,
+        "chunk_id": "187035_001330_6eadd41610e9",
+        "doc_id": "187035",
+        "so_ky_hieu": "127/2025/QH15",
+        "title": "LUẬT THI HÀNH ÁN HÌNH SỰ SỐ 127/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XV\", \"điều\": {\"nhãn\": \"Điều 178\", \"tiêu_đề\": \"Sửa đổi, bổ sung khoản 6 Điều 4 của Luật Thuế thu nhập doanh nghiệp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Sửa đổi, bổ sung khoản 6 Điều 4 của Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 như sau:\n“6. Thu nhập từ hoạt động giáo dục nghề nghiệp, đào tạo nghề nghiệp dành riêng cho người dân tộc thiểu số, người khuyết tật, trẻ em có hoàn cảnh đặc biệt, đối tượng tệ nạn xã hội; hoạt động tổ chức lao động, hướng nghiệp, dạy nghề cho phạm nhân.”."
+      },
+      {
+        "rank": 2,
+        "score": 0.6795,
+        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000071_ad8d1bc0983b",
+        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
+        "so_ky_hieu": "259/2025/QH15",
+        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
+        "text": "Hỗ trợ kinh phí để đào tạo nghề đối với lao động bị ảnh hưởng tại khu vực dự án; ưu tiên tiếp nhận lao động địa phương vào làm việc tại dự án; thực hiện cam kết về việc ứng dụng, chuyển giao công nghệ tiên tiến, công nghệ mới, công nghệ cao (nếu có).”;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6747,
+        "chunk_id": "182480_000012_a2ff206b4a99",
+        "doc_id": "182480",
+        "so_ky_hieu": "235/2025/NĐ-CP",
+        "title": "Nghị định số 235/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 như sau:\n“1. Hỗ trợ đào tạo nghề theo nhu cầu của các cơ sở công nghiệp nông thôn để tạo việc làm và nâng cao tay nghề cho người lao động. Chương trình và hình thức đào tạo nghề chủ yếu là: kèm cặp nghề, truyền nghề, tập nghề; chương trình bồi dưỡng, cập nhật, nâng cao kiến thức, kỹ năng nghề nghiệp; chương trình chuyển giao công nghệ.”"
+      },
+      {
+        "rank": 4,
+        "score": 0.6668,
+        "chunk_id": "8e287650-6007-11f1-9c53-138a08e1d30b_000001_986e1d0f9532",
+        "doc_id": "8e287650-6007-11f1-9c53-138a08e1d30b",
+        "so_ky_hieu": "27/2026/TT-BTC",
+        "title": "Thông tư 27/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 152/2016/TT-BTC ngày 17 tháng 10 năm 2016 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 03 tháng đã được sửa đổi, bổ sung một số điều theo Thông tư số 40/2019/TT-BTC ngày 28 tháng 6 năm 2019 và Thông tư số 43/2023/TT-BTC ngày 27 tháng 6 năm 2023 của Bộ trưởng Bộ Tài chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 152/2016/TT-BTC ngày 17 tháng 10 năm 2016 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 03 tháng đã được sửa đổi, bổ sung một số điều theo Thông tư số 40/2019/TT-BTC ngày 28 tháng 6 năm 2019 và Thông tư số 43/2023/TT-BTC ngày 27 tháng 6 năm 2023 của Bộ trưởng Bộ Tài chính\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 Điều 4 Thông tư số 152/2016/TT-BTC như sau:\n\"1. Trong độ tuổi lao động từ đủ độ tuổi tối thiểu đến tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 Bộ luật Lao động, có nhu cầu học nghề, có trình độ học vấn phù hợp theo quy định của pháp luật về giáo dục, giáo dục nghề nghiệp; trường hợp học nghề, tập nghề để làm việc cho người sử dụng lao động thì phải bảo đảm điều kiện theo quy định tại Điều 61 Bộ luật Lao động; những người không biết đọc, viết có thể tham gia học những nghề phù hợp thông qua hình thức kèm cặp, truyền nghề và phải đủ sức khoẻ phù hợp với ngành nghề cần học.\""
+      },
+      {
+        "rank": 5,
+        "score": 0.6658,
+        "chunk_id": "abbdc600-5e33-11f1-aeb8-d3063109c318_000002_5a2df5cb3236",
+        "doc_id": "abbdc600-5e33-11f1-aeb8-d3063109c318",
+        "so_ky_hieu": "61/2026/QĐ-UBND",
+        "title": "Quyết định 61/2026/QĐ-UBND Quy định cụ thể một số nội dung về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quy định mức hỗ trợ đào tạo, chuyển đổi nghề và tìm kiếm việc làm cho hộ gia đình, cá nhân theo quy định tại điểm b khoản 4, khoản 5 Điều 109 Luật Đất đai và khoản 3 Điều 22 Nghị định số 88/2024/NĐ-CP quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất được sửa đổi, bổ sung bởi Nghị định số 226/2025/NĐ-CP, Nghị định số 49/2026/NĐ-CP."
+      },
+      {
+        "rank": 6,
+        "score": 0.6637,
+        "chunk_id": "180219_000033_dec15debf5e2",
+        "doc_id": "180219",
+        "so_ky_hieu": "11/2025/NQ-HĐND",
+        "title": "Nghị quyết số 11/2025/NQ-HĐND Ban hành Quy định mức chi cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức chi chung hoạt động khuyến công\"}}",
+        "text": "Chi tổ chức đào tạo nghề, truyền nghề áp dụng theo Thông tư 40/2019/TT-BTC ngày 28 tháng 6 năm 2019 của Bộ trưởng Bộ Tài chính về việc sửa đổi, bổ sung một số điều của Thông tư số 152/2016/TT-BTC ngày 17 tháng 10 năm 2016 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 3 tháng (bao gồm hỗ trợ tiền ăn, tiền đi lại trong thời gian học nghề cho học viên là thợ giỏi và nghệ nhân tiểu thủ công nghiệp học nâng cao để trở thành giáo viên dạy nghề)."
+      },
+      {
+        "rank": 7,
+        "score": 0.6629,
+        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000042_a044fab015e5",
+        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 30\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi cho các hoạt động khuyến công\"}}",
+        "text": "Chi đào tạo nâng cao tay nghề cho người lao động áp dụng theo Thông tư số 152/2016/TT-BTC ngày 17 tháng 10 năm 2016 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 3 tháng đã được sửa đổi, bổ sung một số điều theo Thông tư số 40/2019/TT-BTC ngày 28 tháng 6 năm 2019, Thông tư số 43/2023/TT-BTC ngày 27 tháng 6 năm 2023 và Thông tư số 27/2026/TT-BTC ngày 27 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính."
+      },
+      {
+        "rank": 8,
+        "score": 0.6604,
+        "chunk_id": "f3610e80-791e-11f1-b9f5-f71e4de9d6f8_000265_f4f86257db0d",
+        "doc_id": "f3610e80-791e-11f1-b9f5-f71e4de9d6f8",
+        "so_ky_hieu": "133/2025/QH15",
+        "title": "LUẬT CÔNG NGHỆ CAO SỐ 133/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, bãi bỏ một số điều, khoản của các luật có liên quan\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Sửa đổi, bổ sung một số điều của Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 như sau:"
+      },
+      {
+        "rank": 9,
+        "score": 0.6603,
+        "chunk_id": "c41922f0-96fd-11f1-a0ee-5ba02cae1dc0_000000_268d30800cae",
+        "doc_id": "c41922f0-96fd-11f1-a0ee-5ba02cae1dc0",
+        "so_ky_hieu": "308/2026/NĐ-CP",
+        "title": "Nghị định số 308/2026/NĐ-CP Quy định chi tiết một số điều của Luật Giáo dục nghề nghiệp về chính sách hỗ trợ của Nhà nước đối với doanh nghiệp và Quỹ đào tạo nhân lực của doanh nghiệp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức Chính phủ số 63/2025/QH15 ;\nCăn cứ Luật Giáo dục nghề nghiệp số 124/2025/QH15 ;\nCăn cứ Luật Ngân sách nhà nước số 89/2025/QH15 ;\nCăn cứ Luật Khoa học, công nghệ và đổi mới sáng tạo số 93/2025/QH15 được sửa đổi, bổ sung bởi Luật số 133/2025/QH15 và Luật số 148/2025/QH15 ;\nCăn cứ Luật Thi đua, khen thưởng số 06/2022/QH15 được sửa đổi, bổ sung bởi Luật số 06/2026/QH16 .\nCăn cứ Luật Chuyển đổi số số 148/2025/QH15 ;\nTheo đề nghị của Bộ trưởng Bộ Tài chính;\nChính phủ ban hành Nghị định quy định chi tiết một số điều của Luật Giáo dục nghề nghiệp về chính sách hỗ trợ của Nhà nước đối với doanh nghiệp và Quỹ đào tạo nhân lực của doanh nghiệp."
+      },
+      {
+        "rank": 10,
+        "score": 0.6589,
+        "chunk_id": "187742_000275_08c7d8acdd6e",
+        "doc_id": "187742",
+        "so_ky_hieu": "124/2025/QH15",
+        "title": "Luật Giáo dục nghề nghiệp số 124/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IX\", \"điều\": {\"nhãn\": \"Điều 43\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều, khoản của các luật có liên quan\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Sửa đổi, bổ sung điểm a khoản 2 Điều 59 như sau:\n“a) Thành lập cơ sở giáo dục nghề nghiệp hoặc mở lớp đào tạo nghề tại nơi làm việc để đào tạo, đào tạo lại, bồi dưỡng, nâng cao trình độ, kỹ năng nghề cho người lao động; phối hợp với cơ sở giáo dục nghề nghiệp đào tạo chương trình giáo dục trung học nghề và các chương trình đào tạo trình độ sơ cấp, trung cấp, cao đẳng theo quy định;”;"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "keyword_search",
+    "reasoning": "Tìm nội dung cụm từ khóa liên quan đến khoản 2 Điều 12 và thuế suất 17% trong Luật 67/2025/QH15",
+    "llm_ms": 3290,
+    "tool_ms": 176,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "khoản 2 Điều 12 Luật 67/2025/QH15 thuế suất 17%",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 44.3181,
+        "chunk_id": "179941_000152_849b069a0ed9",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Thuế suất ưu đãi\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Áp dụng thuế suất 17% đối với thu nhập của doanh nghiệp tại điểm p khoản 2 Điều 12 của Luật này."
+      },
+      {
+        "rank": 2,
+        "score": 37.7551,
+        "chunk_id": "179941_000187_1eaca930b4a5",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều kiện áp dụng ưu đãi thuế\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Thuế suất 15% và 17% quy định tại khoản 2, khoản 3 Điều 10 của Luật này và quy định về ưu đãi thuế tại các điều 4, 13, 14 và 15 của Luật này không áp dụng đối với:"
+      },
+      {
+        "rank": 3,
+        "score": 35.8348,
+        "chunk_id": "179941_000147_26537e4857bf",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thuế suất ưu đãi\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Áp dụng thuế suất 15% đối với thu nhập của doanh nghiệp từ hoạt động thuộc ngành, nghề quy định tại điểm l khoản 2 Điều 12 của Luật này không thuộc địa bàn quy định tại khoản 3 Điều 12 của Luật này."
+      },
+      {
+        "rank": 4,
+        "score": 35.6513,
+        "chunk_id": "179941_000192_29f326bbf3c3",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Điều kiện áp dụng ưu đãi thuế\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Thuế suất 15% và 17% quy định tại khoản 2, khoản 3 Điều 10 của Luật này không áp dụng đối với doanh nghiệp là công ty con hoặc công ty có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không phải là doanh nghiệp đáp ứng điều kiện áp dụng thuế suất quy định tại khoản 2, khoản 3 Điều 10 của Luật này."
+      },
+      {
+        "rank": 5,
+        "score": 34.5005,
+        "chunk_id": "179941_000148_94e55963fe50",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Thuế suất ưu đãi\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Áp dụng thuế suất 17% trong thời gian 10 năm đối với:"
+      },
+      {
+        "rank": 6,
+        "score": 33.4518,
+        "chunk_id": "179941_000094_2fe27d318669",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thuế suất\"}, \"tiêu_đề\": \"CĂN CỨ VÀ PHƯƠNG PHÁP TÍNH THUẾ\"}}",
+        "text": "Thuế suất thuế thu nhập doanh nghiệp là 20%, trừ trường hợp quy định tại các khoản 2, 3 và 4 Điều này và đối tượng được ưu đãi về thuế suất quy định tại Điều 13 của Luật này."
+      },
+      {
+        "rank": 7,
+        "score": 33.16,
+        "chunk_id": "179941_000100_bf941e85a1ac",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phương pháp tính thuế\"}, \"tiêu_đề\": \"CĂN CỨ VÀ PHƯƠNG PHÁP TÍNH THUẾ\"}}",
+        "text": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại khoản 2 Điều này."
+      },
+      {
+        "rank": 8,
+        "score": 32.7951,
+        "chunk_id": "179941_000096_edd722577987",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thuế suất\"}, \"tiêu_đề\": \"CĂN CỨ VÀ PHƯƠNG PHÁP TÍNH THUẾ\"}}",
+        "text": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng.\nDoanh thu làm căn cứ xác định doanh nghiệp thuộc đối tượng được áp dụng thuế suất 15% và 17% quy định tại khoản 2, khoản 3 Điều này là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp trước liền kề. Việc xác định tổng doanh thu làm căn cứ áp dụng thực hiện theo quy định của Chính phủ."
+      },
+      {
+        "rank": 9,
+        "score": 32.2818,
+        "chunk_id": "179941_000155_b66fc184646b",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thuế suất ưu đãi\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Đối với dự án đầu tư mới quy định tại điểm h khoản 2 Điều 12 của Luật này, Thủ tướng Chính phủ quyết định việc áp dụng thuế suất giảm không quá 50% mức thuế suất quy định tại khoản 1 Điều này; thời gian áp dụng thuế suất ưu đãi không quá 1,5 lần so với thời gian áp dụng thuế suất ưu đãi quy định tại khoản 1 Điều này và được kéo dài thêm không quá 15 năm nhưng không vượt quá thời hạn của dự án đầu tư."
+      },
+      {
+        "rank": 10,
+        "score": 31.2471,
+        "chunk_id": "179941_000146_48972f39289b",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Thuế suất ưu đãi\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Thu nhập của cơ quan báo chí thuộc ngành, nghề quy định tại điểm u khoản 2 Điều 12 của Luật này."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung sửa đổi cụ thể cho khoản 2 Điều 12 và khoản 6 Điều 4 Luật 67/2025/QH15 theo hai thời điểm hiệu lực tháng 3 và tháng 7/2026",
+    "llm_ms": 4186,
+    "tool_ms": 310,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "khoản 2 Điều 12 Luật 67/2025/QH15 khoản 6 Điều 4 sửa đổi thuế suất đào tạo nghề",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6897,
+        "chunk_id": "187035_001330_6eadd41610e9",
+        "doc_id": "187035",
+        "so_ky_hieu": "127/2025/QH15",
+        "title": "LUẬT THI HÀNH ÁN HÌNH SỰ SỐ 127/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương XV\", \"điều\": {\"nhãn\": \"Điều 178\", \"tiêu_đề\": \"Sửa đổi, bổ sung khoản 6 Điều 4 của Luật Thuế thu nhập doanh nghiệp\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Sửa đổi, bổ sung khoản 6 Điều 4 của Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 như sau:\n“6. Thu nhập từ hoạt động giáo dục nghề nghiệp, đào tạo nghề nghiệp dành riêng cho người dân tộc thiểu số, người khuyết tật, trẻ em có hoàn cảnh đặc biệt, đối tượng tệ nạn xã hội; hoạt động tổ chức lao động, hướng nghiệp, dạy nghề cho phạm nhân.”."
+      },
+      {
+        "rank": 2,
+        "score": 0.6772,
+        "chunk_id": "182480_000012_a2ff206b4a99",
+        "doc_id": "182480",
+        "so_ky_hieu": "235/2025/NĐ-CP",
+        "title": "Nghị định số 235/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 45/2012/NĐ-CP ngày 21 tháng 5 năm 2012 của Chính phủ về khuyến công\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 như sau:\n“1. Hỗ trợ đào tạo nghề theo nhu cầu của các cơ sở công nghiệp nông thôn để tạo việc làm và nâng cao tay nghề cho người lao động. Chương trình và hình thức đào tạo nghề chủ yếu là: kèm cặp nghề, truyền nghề, tập nghề; chương trình bồi dưỡng, cập nhật, nâng cao kiến thức, kỹ năng nghề nghiệp; chương trình chuyển giao công nghệ.”"
+      },
+      {
+        "rank": 3,
+        "score": 0.6739,
+        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000071_ad8d1bc0983b",
+        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
+        "so_ky_hieu": "259/2025/QH15",
+        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
+        "text": "Hỗ trợ kinh phí để đào tạo nghề đối với lao động bị ảnh hưởng tại khu vực dự án; ưu tiên tiếp nhận lao động địa phương vào làm việc tại dự án; thực hiện cam kết về việc ứng dụng, chuyển giao công nghệ tiên tiến, công nghệ mới, công nghệ cao (nếu có).”;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6643,
+        "chunk_id": "8e287650-6007-11f1-9c53-138a08e1d30b_000001_986e1d0f9532",
+        "doc_id": "8e287650-6007-11f1-9c53-138a08e1d30b",
+        "so_ky_hieu": "27/2026/TT-BTC",
+        "title": "Thông tư 27/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 152/2016/TT-BTC ngày 17 tháng 10 năm 2016 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 03 tháng đã được sửa đổi, bổ sung một số điều theo Thông tư số 40/2019/TT-BTC ngày 28 tháng 6 năm 2019 và Thông tư số 43/2023/TT-BTC ngày 27 tháng 6 năm 2023 của Bộ trưởng Bộ Tài chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 152/2016/TT-BTC ngày 17 tháng 10 năm 2016 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 03 tháng đã được sửa đổi, bổ sung một số điều theo Thông tư số 40/2019/TT-BTC ngày 28 tháng 6 năm 2019 và Thông tư số 43/2023/TT-BTC ngày 27 tháng 6 năm 2023 của Bộ trưởng Bộ Tài chính\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 Điều 4 Thông tư số 152/2016/TT-BTC như sau:\n\"1. Trong độ tuổi lao động từ đủ độ tuổi tối thiểu đến tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 Bộ luật Lao động, có nhu cầu học nghề, có trình độ học vấn phù hợp theo quy định của pháp luật về giáo dục, giáo dục nghề nghiệp; trường hợp học nghề, tập nghề để làm việc cho người sử dụng lao động thì phải bảo đảm điều kiện theo quy định tại Điều 61 Bộ luật Lao động; những người không biết đọc, viết có thể tham gia học những nghề phù hợp thông qua hình thức kèm cặp, truyền nghề và phải đủ sức khoẻ phù hợp với ngành nghề cần học.\""
+      },
+      {
+        "rank": 5,
+        "score": 0.6628,
+        "chunk_id": "180219_000033_dec15debf5e2",
+        "doc_id": "180219",
+        "so_ky_hieu": "11/2025/NQ-HĐND",
+        "title": "Nghị quyết số 11/2025/NQ-HĐND Ban hành Quy định mức chi cho các hoạt động khuyến công địa phương trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức chi chung hoạt động khuyến công\"}}",
+        "text": "Chi tổ chức đào tạo nghề, truyền nghề áp dụng theo Thông tư 40/2019/TT-BTC ngày 28 tháng 6 năm 2019 của Bộ trưởng Bộ Tài chính về việc sửa đổi, bổ sung một số điều của Thông tư số 152/2016/TT-BTC ngày 17 tháng 10 năm 2016 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 3 tháng (bao gồm hỗ trợ tiền ăn, tiền đi lại trong thời gian học nghề cho học viên là thợ giỏi và nghệ nhân tiểu thủ công nghiệp học nâng cao để trở thành giáo viên dạy nghề)."
+      },
+      {
+        "rank": 6,
+        "score": 0.6626,
+        "chunk_id": "abbdc600-5e33-11f1-aeb8-d3063109c318_000002_5a2df5cb3236",
+        "doc_id": "abbdc600-5e33-11f1-aeb8-d3063109c318",
+        "so_ky_hieu": "61/2026/QĐ-UBND",
+        "title": "Quyết định 61/2026/QĐ-UBND Quy định cụ thể một số nội dung về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quy định mức hỗ trợ đào tạo, chuyển đổi nghề và tìm kiếm việc làm cho hộ gia đình, cá nhân theo quy định tại điểm b khoản 4, khoản 5 Điều 109 Luật Đất đai và khoản 3 Điều 22 Nghị định số 88/2024/NĐ-CP quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất được sửa đổi, bổ sung bởi Nghị định số 226/2025/NĐ-CP, Nghị định số 49/2026/NĐ-CP."
+      },
+      {
+        "rank": 7,
+        "score": 0.6585,
+        "chunk_id": "60184aa0-7697-11f1-9349-411dc78773bb_000042_a044fab015e5",
+        "doc_id": "60184aa0-7697-11f1-9349-411dc78773bb",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định mức chi cho các hoạt động khuyến công trên địa bàn tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 30\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi cho các hoạt động khuyến công\"}}",
+        "text": "Chi đào tạo nâng cao tay nghề cho người lao động áp dụng theo Thông tư số 152/2016/TT-BTC ngày 17 tháng 10 năm 2016 của Bộ trưởng Bộ Tài chính quy định quản lý và sử dụng kinh phí hỗ trợ đào tạo trình độ sơ cấp và đào tạo dưới 3 tháng đã được sửa đổi, bổ sung một số điều theo Thông tư số 40/2019/TT-BTC ngày 28 tháng 6 năm 2019, Thông tư số 43/2023/TT-BTC ngày 27 tháng 6 năm 2023 và Thông tư số 27/2026/TT-BTC ngày 27 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính."
+      },
+      {
+        "rank": 8,
+        "score": 0.6566,
+        "chunk_id": "185886_000019_20c247795713",
+        "doc_id": "185886",
+        "so_ky_hieu": "26/2025/TT-BGDĐT",
+        "title": "Thông tư số 26/2025/TT-BGDĐT sửa đổi, bổ sung một số điều của các Thông tư của Bộ trưởng Bộ Giáo dục và Đào tạo về phân quyền, phân cấp và phân định thẩm quyền thực hiện nhiệm vụ quản lý nhà nước của chính quyền địa phương hai cấp trong lĩnh giáo dục.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung khoản 3 và bổ sung khoản 5, 6, 7, 8 Điều 9\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA THÔNG TƯ SỐ 11/2025/TT-BGDĐT NGÀY 12 THÁNG 6 NĂM 2025 QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP VÀ PHÂN ĐỊNH THẨM QUYỀN THỰC HIỆN NHIỆM VỤ QUẢN LÝ NHÀ NƯỚC CỦA CHÍNH QUYỀN ĐỊA PHƯƠNG HAI CẤP ĐỐI VỚI GIÁO DỤC NGHỀ NGHIỆP, GIÁO DỤC THƯỜNG XUYÊN\"}}",
+        "text": "Thay thế cụm từ “Phòng Giáo dục và Đào tạo” bằng cụm từ “Sở Giáo dục và Đào tạo” tại khoản 2 Điều 14, khoản 1 Điều 15;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6565,
+        "chunk_id": "185886_000020_009e20e0e083",
+        "doc_id": "185886",
+        "so_ky_hieu": "26/2025/TT-BGDĐT",
+        "title": "Thông tư số 26/2025/TT-BGDĐT sửa đổi, bổ sung một số điều của các Thông tư của Bộ trưởng Bộ Giáo dục và Đào tạo về phân quyền, phân cấp và phân định thẩm quyền thực hiện nhiệm vụ quản lý nhà nước của chính quyền địa phương hai cấp trong lĩnh giáo dục.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung khoản 3 và bổ sung khoản 5, 6, 7, 8 Điều 9\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA THÔNG TƯ SỐ 11/2025/TT-BGDĐT NGÀY 12 THÁNG 6 NĂM 2025 QUY ĐỊNH VỀ PHÂN QUYỀN, PHÂN CẤP VÀ PHÂN ĐỊNH THẨM QUYỀN THỰC HIỆN NHIỆM VỤ QUẢN LÝ NHÀ NƯỚC CỦA CHÍNH QUYỀN ĐỊA PHƯƠNG HAI CẤP ĐỐI VỚI GIÁO DỤC NGHỀ NGHIỆP, GIÁO DỤC THƯỜNG XUYÊN\"}}",
+        "text": "Bỏ cụm từ “Phòng Giáo dục và Đào tạo” tại tên điều và khoản 3 Điều 14.”"
+      },
+      {
+        "rank": 10,
+        "score": 0.6531,
+        "chunk_id": "d9294810-9f99-11f1-a6c5-f93548e2e782_000048_050f90180867",
+        "doc_id": "d9294810-9f99-11f1-a6c5-f93548e2e782",
+        "so_ky_hieu": "99/2026/QĐ-UBND",
+        "title": "Quyết định số 99/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định ban hành kèm theo Quyết định số 125/2025/QĐ-UBND ngày 09/10/2025 của Ủy ban nhân dân tỉnh Đồng Tháp quy định quản lý nhà nước về giá trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 6\"}}",
+        "text": "Giá dịch vụ trong lĩnh vực giáo dục, đào tạo tại cơ sở giáo dục nghề nghiệp công lập thuộc phạm vi Nhà nước định giá theo quy định của pháp luật về giáo dục nghề nghiệp;"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 8967,
+    "reasoning": "Đã tìm thấy đủ bằng chứng: 1) Luật 127/2025/QH15 sửa đổi khoản 6 Điều 4 Luật 67/2025/QH15 (thêm khoản về thu nhập từ giáo dục/đào tạo nghề cho đối tượng đặc biệt). 2) Khoản 2 Điều 12 Luật 67/2025/QH15 quy định thuế suất 17% cho doanh nghiệp tại điểm p. 3 Điều 12. 3) Thông tư 27/2026/TT-BTC sửa đổi khoản 1 Điều 4 về đào tạo nghề. 4) Các nội dung khác liên quan đến phạm vi thu nhập từ đào tạo nghề. Cần đưa ra câu trả lời tổng hợp."
+  }
+]

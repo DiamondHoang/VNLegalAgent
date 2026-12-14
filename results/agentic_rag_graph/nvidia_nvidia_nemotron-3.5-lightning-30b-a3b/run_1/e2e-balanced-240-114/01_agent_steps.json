@@ -1,0 +1,474 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản theo số hiệu Nghị định 325/2026/NĐ-CP để lấy chunk chứa Điều 4 Khoản 1",
+    "llm_ms": 3764,
+    "tool_ms": 10,
+    "error": "ValueError: InvalidTextRepresentationError: invalid input syntax for type json\nDETAIL:  Token \"\\\" is invalid. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT chunk_id, content_text FROM document_chunks WHERE doc_id IN (SELECT id FROM documents WHERE so_ky_hieu = '325/2026/NĐ-CP') AND hierarchy_path @> '{\\\"level\\\": 4}' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: InvalidTextRepresentationError: invalid input syntax for type json\nDETAIL:  Token \"\\\" is invalid. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-10-05.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam, Khoản 1, Điều 4 quy định cụ thể nội dung gì về “Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV”?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi cú pháp JSONB trong câu lệnh SQL, loại bỏ dấu nháy kép thừa và sử dụng cách ép kiểu text phù hợp với cấu trúc bảng.",
+    "llm_ms": 2717,
+    "tool_ms": 9,
+    "error": "ValueError: InvalidTextRepresentationError: invalid input syntax for type json\nDETAIL:  Token \"\\\" is invalid. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT chunk_id, content_text FROM document_chunks JOIN documents ON document_chunks.doc_id = documents.id WHERE documents.so_ky_hieu = '325/2026/NĐ-CP' AND document_chunks.hierarchy_path @> '{\\\"level\\\": 4}' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: InvalidTextRepresentationError: invalid input syntax for type json\nDETAIL:  Token \"\\\" is invalid. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung về đặc thù quản lý, thăm dò, khai thác, chế biến tài nguyên theo Nghị định 325/2026/NĐ-CP",
+    "llm_ms": 2275,
+    "tool_ms": 309,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV Nghị định 325/2026",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7598,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000011_d317f6423e60",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "TKV chủ trì tổ chức, quản lý và điều phối hoạt động thăm dò, khai thác, chế biến và sử dụng tài nguyên của các công ty con theo quy định tại Nghị định này, Điều lệ TKV và pháp luật có liên quan nhằm đảm bảo hiệu quả sản xuất kinh doanh chung của Tập đoàn các công ty TKV và khai thác, sử dụng tiết kiệm, có hiệu quả nguồn tài nguyên khoáng sản."
+      },
+      {
+        "rank": 2,
+        "score": 0.7371,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000010_63fea99742b7",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "TKV thống nhất thực hiện trong Tập đoàn các công ty TKV công tác khảo sát, thăm dò, khai thác, chế biến và sử dụng nguồn tài nguyên khoáng sản than, bôxít và các khoáng sản chiến lược, quan trọng khác theo quy định của pháp luật; một số công trình thuộc kết cấu hạ tầng có tính chất liên mỏ, liên khu vực."
+      },
+      {
+        "rank": 3,
+        "score": 0.722,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000014_71e4b858140a",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đối với các mỏ khoáng sản đã được cấp phép khai thác cho các công ty con trong Thị trường TKV, TKV làm đầu mối quản lý các công đoạn từ khảo sát, thăm dò, khai thác, chế biến đến tiêu thụ sản phẩm thông qua ký hợp đồng với các công ty con trong Thị trường TKV tham gia kế hoạch phối hợp kinh doanh để thống nhất quản lý tài nguyên, công nghệ khai thác, chế biến, tiêu thụ."
+      },
+      {
+        "rank": 4,
+        "score": 0.7033,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000012_112b5e2385e4",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc quản lý tài nguyên khoáng sản trong Tập đoàn các công ty TKV thực hiện như sau:"
+      },
+      {
+        "rank": 5,
+        "score": 0.6964,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000013_b7def430a050",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đối với các mỏ khoáng sản đã được cấp phép khai thác cho TKV, TKV có trách nhiệm tổ chức quản lý thống nhất các công đoạn từ khảo sát, thăm dò, khai thác, chế biến đến tiêu thụ sản phẩm. TKV có quyền thuê các công ty con trong Thị trường TKV tiến hành khai thác theo quy định của pháp luật thông qua hợp đồng. TKV là đầu mối tiêu thụ các sản phẩm sau khai thác tại các mỏ khoáng sản đã được cấp phép khai thác cho TKV."
+      },
+      {
+        "rank": 6,
+        "score": 0.6684,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000015_1c3817815b8e",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đặc thù trong kinh doanh của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "TKV thống nhất quản lý việc tiêu thụ than, alumin, một số khoáng sản quan trọng thông qua cơ chế:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6646,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000115_4879c9c22ea3",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 26\", \"tiêu_đề\": \"Chế biến khoáng sản\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Thực hiện đầy đủ các quy định từ Điều 77 đến Điều 78 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 99 đến Điều 100 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP (chỉ áp dụng đối với tổ chức, cá nhân được cấp giấy phép khai thác khoáng sản, giấy phép khai thác tận thu khoáng sản và thực hiện hoạt động chế biến khoáng sản theo dự án đầu tư khai thác khoáng sản)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6616,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000116_34552e454c27",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 27\", \"tiêu_đề\": \"Quy định về hoạt động thăm dò, khai thác, thu hồi cát, sỏi lòng sông, lòng hồ và khu vực biển\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Thực hiện đầy đủ các quy định từ Điều 86 đến Điều 88 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 111 đến Điều 117 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP ; mẫu, nội dung hồ sơ để giải quyết theo thủ tục hành chính về địa chất, khoáng sản, báo cáo hoạt động khai thác khoáng sản thực hiện theo Thông tư số 36/2025/TT-BNNMT được sửa đổi bổ sung bởi Thông tư số 04/2026/TT-BNNMT ."
+      },
+      {
+        "rank": 9,
+        "score": 0.6487,
+        "chunk_id": "187684_000039_3ec20712b8cc",
+        "doc_id": "187684",
+        "so_ky_hieu": "04/2026/TT-BNNMT",
+        "title": "Thông tư số 04/2026/TT-BNNMT Sửa đổi, bổ sung một số điều của một số thông tư thuộc lĩnh vực địa chất và khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản Điều 20\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA THÔNG TƯ SỐ 36/2025/TT-BNNMT NGÀY 02 THÁNG 7 NĂM 2025 CỦA BỘ TRƯỞNG BỘ NÔNG NGHIỆP VÀ MÔI TRƯỜNG QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Phương án khai thác khoáng sản và sử dụng khoáng sản đi kèm theo quy định tại điểm c khoản 8a Điều 64 Nghị định số 193/2025/NĐ-CP, được sửa đổi, bổ sung tại điểm h khoản 23 Điều 1 Nghị định số 21/2026/NĐ-CP được lập theo Mẫu số 39 Phụ lục II ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6477,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000113_e1f5e87de327",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 24\", \"tiêu_đề\": \"Khai thác tận thu khoáng sản\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Thực hiện đầy đủ các quy định từ Điều 67 đến Điều 71 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 79 đến Điều 87 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP ; mẫu, nội dung hồ sơ để giải quyết theo thủ tục hành chính về địa chất, khoáng sản, báo cáo hoạt động khai thác khoáng sản thực hiện theo Thông tư số 36/2025/TT-BNNMT được sửa đổi bổ sung bởi Thông tư số 04/2026/TT-BNNMT ."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản chi tiết hơn về Khoản 1 Điều 4 về đặc thù quản lý tài nguyên TKV để làm căn cứ trả lời",
+    "llm_ms": 6999,
+    "tool_ms": 206,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 325/2026 Điều 4 Khoản 1 đặc thù quản lý tài nguyên khoáng sản TKV",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7166,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000012_112b5e2385e4",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc quản lý tài nguyên khoáng sản trong Tập đoàn các công ty TKV thực hiện như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6877,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000014_71e4b858140a",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đối với các mỏ khoáng sản đã được cấp phép khai thác cho các công ty con trong Thị trường TKV, TKV làm đầu mối quản lý các công đoạn từ khảo sát, thăm dò, khai thác, chế biến đến tiêu thụ sản phẩm thông qua ký hợp đồng với các công ty con trong Thị trường TKV tham gia kế hoạch phối hợp kinh doanh để thống nhất quản lý tài nguyên, công nghệ khai thác, chế biến, tiêu thụ."
+      },
+      {
+        "rank": 3,
+        "score": 0.6853,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000011_d317f6423e60",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "TKV chủ trì tổ chức, quản lý và điều phối hoạt động thăm dò, khai thác, chế biến và sử dụng tài nguyên của các công ty con theo quy định tại Nghị định này, Điều lệ TKV và pháp luật có liên quan nhằm đảm bảo hiệu quả sản xuất kinh doanh chung của Tập đoàn các công ty TKV và khai thác, sử dụng tiết kiệm, có hiệu quả nguồn tài nguyên khoáng sản."
+      },
+      {
+        "rank": 4,
+        "score": 0.6816,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000010_63fea99742b7",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "TKV thống nhất thực hiện trong Tập đoàn các công ty TKV công tác khảo sát, thăm dò, khai thác, chế biến và sử dụng nguồn tài nguyên khoáng sản than, bôxít và các khoáng sản chiến lược, quan trọng khác theo quy định của pháp luật; một số công trình thuộc kết cấu hạ tầng có tính chất liên mỏ, liên khu vực."
+      },
+      {
+        "rank": 5,
+        "score": 0.6779,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000115_4879c9c22ea3",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 26\", \"tiêu_đề\": \"Chế biến khoáng sản\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Thực hiện đầy đủ các quy định từ Điều 77 đến Điều 78 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 99 đến Điều 100 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP (chỉ áp dụng đối với tổ chức, cá nhân được cấp giấy phép khai thác khoáng sản, giấy phép khai thác tận thu khoáng sản và thực hiện hoạt động chế biến khoáng sản theo dự án đầu tư khai thác khoáng sản)."
+      },
+      {
+        "rank": 6,
+        "score": 0.6696,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000112_f539d48035b2",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 23\", \"tiêu_đề\": \"Khai thác khoáng sản nhóm IV\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Thực hiện đầy đủ các quy định từ Điều 72 đến Điều 74 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 88 đến Điều 95 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP ; mẫu, nội dung hồ sơ để giải quyết theo thủ tục hành chính về địa chất, khoáng sản, báo cáo hoạt động khai thác khoáng sản thực hiện theo Thông tư số 36/2025/TT-BNNMT được sửa đổi bổ sung bởi Thông tư số 04/2026/TT-BNNMT ."
+      },
+      {
+        "rank": 7,
+        "score": 0.6681,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000013_b7def430a050",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đối với các mỏ khoáng sản đã được cấp phép khai thác cho TKV, TKV có trách nhiệm tổ chức quản lý thống nhất các công đoạn từ khảo sát, thăm dò, khai thác, chế biến đến tiêu thụ sản phẩm. TKV có quyền thuê các công ty con trong Thị trường TKV tiến hành khai thác theo quy định của pháp luật thông qua hợp đồng. TKV là đầu mối tiêu thụ các sản phẩm sau khai thác tại các mỏ khoáng sản đã được cấp phép khai thác cho TKV."
+      },
+      {
+        "rank": 8,
+        "score": 0.6621,
+        "chunk_id": "187684_000037_7743c3327fa5",
+        "doc_id": "187684",
+        "so_ky_hieu": "04/2026/TT-BNNMT",
+        "title": "Thông tư số 04/2026/TT-BNNMT Sửa đổi, bổ sung một số điều của một số thông tư thuộc lĩnh vực địa chất và khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản Điều 20\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA THÔNG TƯ SỐ 36/2025/TT-BNNMT NGÀY 02 THÁNG 7 NĂM 2025 CỦA BỘ TRƯỞNG BỘ NÔNG NGHIỆP VÀ MÔI TRƯỜNG QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Phương án khai thác khoáng sản nhóm IV được lập theo Mẫu số 37 Phụ lục II ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 9,
+        "score": 0.66,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000111_4af20cd7c4cf",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 22\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Khoáng sản nhóm I, II, III\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Khai thác khoáng sản.\nThực hiện đầy đủ các quy định từ Điều 53 đến Điều 66 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 55 đến Điều 78 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP ; mẫu, nội dung hồ sơ để giải quyết theo thủ tục hành chính về địa chất, khoáng sản, báo cáo hoạt động khai thác khoáng sản thực hiện theo Thông tư số 36/2025/TT-BNNMT được sửa đổi bổ sung bởi Thông tư số 04/2026/TT-BNNMT ."
+      },
+      {
+        "rank": 10,
+        "score": 0.6595,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000113_e1f5e87de327",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 24\", \"tiêu_đề\": \"Khai thác tận thu khoáng sản\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Thực hiện đầy đủ các quy định từ Điều 67 đến Điều 71 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 79 đến Điều 87 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP ; mẫu, nội dung hồ sơ để giải quyết theo thủ tục hành chính về địa chất, khoáng sản, báo cáo hoạt động khai thác khoáng sản thực hiện theo Thông tư số 36/2025/TT-BNNMT được sửa đổi bổ sung bởi Thông tư số 04/2026/TT-BNNMT ."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem Nghị định 325/2026 có bị sửa đổi/bãi bỏ trước ngày 2026-10-05 hay không",
+    "llm_ms": 4502,
+    "tool_ms": 34,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "b2a8e020-9c73-11f1-ab54-f9310e9a9185"
+      ],
+      "doc_ids_used": [
+        "b2a8e020-9c73-11f1-ab54-f9310e9a9185"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung chi tiết cho Khoản 1 Điều 4 về đặc thù quản lý tài nguyên TKV, xác định xem văn bản có bị sửa đổi/bãi bỏ trước ngày 2026-10-05 hay không (tình trạng hiện tại là 'Chưa có hiệu lực' nhưng cần kiểm tra các văn bản sửa đổi liên quan).",
+    "llm_ms": 2566,
+    "tool_ms": 201,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 325/2026 Điều 4 Khoản 1 nội dung đặc thù quản lý tài nguyên khoáng sản TKV",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7325,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000012_112b5e2385e4",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Việc quản lý tài nguyên khoáng sản trong Tập đoàn các công ty TKV thực hiện như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6982,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000011_d317f6423e60",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "TKV chủ trì tổ chức, quản lý và điều phối hoạt động thăm dò, khai thác, chế biến và sử dụng tài nguyên của các công ty con theo quy định tại Nghị định này, Điều lệ TKV và pháp luật có liên quan nhằm đảm bảo hiệu quả sản xuất kinh doanh chung của Tập đoàn các công ty TKV và khai thác, sử dụng tiết kiệm, có hiệu quả nguồn tài nguyên khoáng sản."
+      },
+      {
+        "rank": 3,
+        "score": 0.6982,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000014_71e4b858140a",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đối với các mỏ khoáng sản đã được cấp phép khai thác cho các công ty con trong Thị trường TKV, TKV làm đầu mối quản lý các công đoạn từ khảo sát, thăm dò, khai thác, chế biến đến tiêu thụ sản phẩm thông qua ký hợp đồng với các công ty con trong Thị trường TKV tham gia kế hoạch phối hợp kinh doanh để thống nhất quản lý tài nguyên, công nghệ khai thác, chế biến, tiêu thụ."
+      },
+      {
+        "rank": 4,
+        "score": 0.6895,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000010_63fea99742b7",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "TKV thống nhất thực hiện trong Tập đoàn các công ty TKV công tác khảo sát, thăm dò, khai thác, chế biến và sử dụng nguồn tài nguyên khoáng sản than, bôxít và các khoáng sản chiến lược, quan trọng khác theo quy định của pháp luật; một số công trình thuộc kết cấu hạ tầng có tính chất liên mỏ, liên khu vực."
+      },
+      {
+        "rank": 5,
+        "score": 0.68,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000115_4879c9c22ea3",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 26\", \"tiêu_đề\": \"Chế biến khoáng sản\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Thực hiện đầy đủ các quy định từ Điều 77 đến Điều 78 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 99 đến Điều 100 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP (chỉ áp dụng đối với tổ chức, cá nhân được cấp giấy phép khai thác khoáng sản, giấy phép khai thác tận thu khoáng sản và thực hiện hoạt động chế biến khoáng sản theo dự án đầu tư khai thác khoáng sản)."
+      },
+      {
+        "rank": 6,
+        "score": 0.6708,
+        "chunk_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185_000013_b7def430a050",
+        "doc_id": "b2a8e020-9c73-11f1-ab54-f9310e9a9185",
+        "so_ky_hieu": "325/2026/NĐ-CP",
+        "title": "Nghị định số 325/2026/NĐ-CP Quy định cơ chế hoạt động, cơ chế quản lý tài chính đặc thù đối với Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đặc thù trong hoạt động quản lý, thăm dò, khai thác, chế biến và sử dụng tài nguyên của TKV\"}, \"tiêu_đề\": \"CƠ CHẾ HOẠT ĐỘNG ĐẶC THÙ CỦA TKV\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Đối với các mỏ khoáng sản đã được cấp phép khai thác cho TKV, TKV có trách nhiệm tổ chức quản lý thống nhất các công đoạn từ khảo sát, thăm dò, khai thác, chế biến đến tiêu thụ sản phẩm. TKV có quyền thuê các công ty con trong Thị trường TKV tiến hành khai thác theo quy định của pháp luật thông qua hợp đồng. TKV là đầu mối tiêu thụ các sản phẩm sau khai thác tại các mỏ khoáng sản đã được cấp phép khai thác cho TKV."
+      },
+      {
+        "rank": 7,
+        "score": 0.6672,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000112_f539d48035b2",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 23\", \"tiêu_đề\": \"Khai thác khoáng sản nhóm IV\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Thực hiện đầy đủ các quy định từ Điều 72 đến Điều 74 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 88 đến Điều 95 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP ; mẫu, nội dung hồ sơ để giải quyết theo thủ tục hành chính về địa chất, khoáng sản, báo cáo hoạt động khai thác khoáng sản thực hiện theo Thông tư số 36/2025/TT-BNNMT được sửa đổi bổ sung bởi Thông tư số 04/2026/TT-BNNMT ."
+      },
+      {
+        "rank": 8,
+        "score": 0.66,
+        "chunk_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71_000113_e1f5e87de327",
+        "doc_id": "e6618eb0-977f-11f1-860d-d5821fd0ef71",
+        "so_ky_hieu": "75/2026/QĐ-UBND",
+        "title": "QUYẾT ĐỊNH SỐ 75/2026/QĐ-UBND BAN HÀNH QUY ĐỊNH QUẢN LÝ NHÀ NƯỚC VỀ ĐỊA CHẤT VÀ KHOÁNG SẢN TRÊN ĐỊA BÀN TỈNH ĐẮK LẮK",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 24\", \"tiêu_đề\": \"Khai thác tận thu khoáng sản\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Thực hiện đầy đủ các quy định từ Điều 67 đến Điều 71 Luật số 54/2024/QH15 được sửa đổi, bổ sung bởi Luật số 147/2025/QH15 ; từ Điều 79 đến Điều 87 Nghị định số 193/2025/NĐ-CP được sửa đổi, bổ sung tại Nghị định số 21/2026/NĐ-CP ; mẫu, nội dung hồ sơ để giải quyết theo thủ tục hành chính về địa chất, khoáng sản, báo cáo hoạt động khai thác khoáng sản thực hiện theo Thông tư số 36/2025/TT-BNNMT được sửa đổi bổ sung bởi Thông tư số 04/2026/TT-BNNMT ."
+      },
+      {
+        "rank": 9,
+        "score": 0.6595,
+        "chunk_id": "187684_000037_7743c3327fa5",
+        "doc_id": "187684",
+        "so_ky_hieu": "04/2026/TT-BNNMT",
+        "title": "Thông tư số 04/2026/TT-BNNMT Sửa đổi, bổ sung một số điều của một số thông tư thuộc lĩnh vực địa chất và khoáng sản",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản Điều 20\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA THÔNG TƯ SỐ 36/2025/TT-BNNMT NGÀY 02 THÁNG 7 NĂM 2025 CỦA BỘ TRƯỞNG BỘ NÔNG NGHIỆP VÀ MÔI TRƯỜNG QUY ĐỊNH VỀ KHAI THÁC KHOÁNG SẢN, KHAI THÁC TẬN THU KHOÁNG SẢN VÀ THU HỒI KHOÁNG SẢN\"}}",
+        "text": "Phương án khai thác khoáng sản nhóm IV được lập theo Mẫu số 37 Phụ lục II ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6587,
+        "chunk_id": "184334_000012_45439cfa70ec",
+        "doc_id": "184334",
+        "so_ky_hieu": "67/2025/QĐ-UBND",
+        "title": "Quyết định số 67/2025/QĐ-UBND Ban hành Quy chế phối hợp trong quản lý nhà nước về khoáng sản trên địa bàn tỉnh Bắc Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nội dung phối hợp\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Phối hợp thanh tra, kiểm tra hoạt động khoáng sản đối với các mỏ khoáng sản được cấp có thẩm quyền cấp giấy phép hoạt động khoáng sản."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 38949,
+    "reasoning": "Đã tìm thấy nội dung Khoản 1 Điều 4 về đặc thù quản lý tài nguyên TKV qua semantic_search. Cần tổng hợp câu trả lời từ các đoạn đã đọc và đưa ra kết luận về hiệu lực pháp luật tại ngày 2026-10-05."
+  }
+]

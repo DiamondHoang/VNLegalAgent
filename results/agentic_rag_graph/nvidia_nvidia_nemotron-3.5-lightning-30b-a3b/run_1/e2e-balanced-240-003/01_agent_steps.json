@@ -1,0 +1,726 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản pháp lý liên quan đến hỗ trợ doanh nghiệp đào tạo tập huấn và hội chợ triển lãm tại nước ngoài tại Hà Nội",
+    "llm_ms": 3967,
+    "tool_ms": 54,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%hỗ trợ%' OR d.title ILIKE '%đào tạo%' OR d.title ILIKE '%hội chợ%' OR d.title ILIKE '%triển lãm%') AND (d.title ILIKE '%Hà Nội%' OR d.title ILIKE '%Quốc tế%') AND d.tinh_trang_hieu_luc = 'CÓ Hiệu lực' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Hà Nội, doanh nghiệp được hỗ trợ bao nhiêu khi tham gia đào tạo tập huấn tại nước ngoài về thị trường quốc tế và khi tham gia hội chợ triển lãm xúc tiến thương mại tại thị trường quốc tế, và thủ tục hỗ trợ thực hiện theo quy định nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 tìm theo title không kết quả, dùng tìm ngữ nghĩa để tìm nội dung hỗ trợ trong chunk văn bản.",
+    "llm_ms": 2979,
+    "tool_ms": 374,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hỗ trợ đào tạo tập huấn nước ngoài hội chợ triển lãm xúc tiến thương mại Hà Nội",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7007,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000036_fb9e79bfff16",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Nội dung hỗ trợ\nTổ chức các hoạt động đào tạo, tập huấn, bồi dưỡng, tư vấn nâng cao năng lực xúc tiến thương mại, phát triển thị trường cho các cơ quan, tổ chức, doanh nghiệp, hợp tác xã, hộ kinh doanh trên địa bàn tỉnh, bao gồm: tổ chức các khóa đào tạo, tập huấn trực tiếp và trực tuyến (biên soạn, in ấn, phát hành tài liệu đào tạo; thuê giảng viên, chuyên gia, báo cáo viên trong nước và nước ngoài; thuê địa điểm, hội trường, thiết bị, nền tảng trực tuyến, dịch vụ kỹ thuật; chi phí đi lại, ăn, ở cho giảng viên, báo cáo viên); hỗ trợ chi phí tham gia đào tạo cho học viên thuộc các doanh nghiệp, hợp tác xã, hộ kinh doanh trên địa bàn tỉnh (nếu có); các khoản hợp pháp khác liên quan trực tiếp đến hoạt động đào tạo, tập huấn theo quy định của pháp luật."
+      },
+      {
+        "rank": 2,
+        "score": 0.6942,
+        "chunk_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93_000020_3dcf44759213",
+        "doc_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Bắc Ninh giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ kinh phí đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức đào tạo, tập huấn trên môi trường điện tử\n- Hỗ trợ đơn vị chủ trì 100% kinh phí thực hiện các nội dung: Xây dựng kế hoạch, nội dung đào tạo; thuê giảng viên, số hóa bài giảng; kiểm tra, đánh giá kết quả học tập (nếu có); thuê nền tảng đào tạo trực tuyến; khởi tạo và nhập liệu nội dung đào tạo, tập huấn; kiểm thử chương trình đào tạo; khởi tạo tài khoản giảng viên và học viên; thuê thiết bị, dụng cụ phục vụ đào tạo, tập huấn; in ấn, phát hành giấy chứng nhận (nếu có); các hoạt động tổ chức, quản lý của đơn vị chủ trì bao gồm thuê nhân công hỗ trợ kỹ thuật liên quan đến hội chợ, triển lãm, công tác phí; văn phòng phẩm; bưu chính; điện thoại.\n- Điều kiện hỗ trợ: Tối thiểu 50 đơn vị tham gia;\n- Kinh phí hỗ trợ: Không quá 60 triệu đồng/lần tổ chức."
+      },
+      {
+        "rank": 3,
+        "score": 0.6912,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000054_6642e4d24aa7",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển thị trường trong nước\"}}",
+        "text": "Nội dung hỗ trợ\nTổ chức các khóa đào tạo, tập huấn, bồi dưỡng nhằm nâng cao năng lực xúc tiến thương mại, phát triển thị trường; chuyển đổi số, chuyển đổi xanh và thương mại điện tử, bao gồm: biên soạn, xây dựng nội dung, chương trình đào tạo; in ấn, phát hành tài liệu, học liệu phục vụ đào tạo; thuê giảng viên, báo cáo viên, chuyên gia trong nước và nước ngoài; thuê địa điểm, hội trường, trang thiết bị, nền tảng đào tạo trực tuyến và dịch vụ kỹ thuật; chi tổ chức, quản lý lớp học; chi phí đi lại, ăn, ở cho giảng viên, báo cáo viên theo quy định; hỗ trợ học viên tham gia khóa đào tạo; chi giải khát giữa giờ theo quy định; các khoản chi hợp pháp khác có liên quan trực tiếp đến hoạt động đào tạo, tập huấn theo quy định của pháp luật."
+      },
+      {
+        "rank": 4,
+        "score": 0.6893,
+        "chunk_id": "187650_000042_309d02d6cf4d",
+        "doc_id": "187650",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành Quy chế quản lý và thực hiện Chương trình xúc tiến thương mại tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đào tạo, tập huấn về xúc tiến thương mại\"}, \"tiêu_đề\": \"NỘI DUNG CHƯƠNG TRÌNH , MỨC HỖ TRỢ , MỨC CHI\"}}",
+        "text": "Tham gia các lớp tập huấn về công tác, nghiệp vụ xúc tiến thương mại do các tổ chức xúc tiến thương mại thực hiện."
+      },
+      {
+        "rank": 5,
+        "score": 0.6864,
+        "chunk_id": "baaab4d0-7502-11f1-a2f7-53c33989a674_000022_38e449fddd94",
+        "doc_id": "baaab4d0-7502-11f1-a2f7-53c33989a674",
+        "so_ky_hieu": "48/2026/NQ-HĐND",
+        "title": "Nghị quyết số 48/2026/NQ-HĐND Quy định về hỗ trợ doanh nghiệp thuộc khu vực kinh tế tư nhân trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung hỗ trợ\"}}",
+        "text": "Hỗ trợ 70% kinh phí tham gia chương trình đào tạo tập huấn tại nước ngoài về thị trường quốc tế, kết nối với các doanh nghiệp lớn quốc tế để tiếp cận thị trường, nguồn vốn và công nghệ quốc tế nhưng không quá 100 triệu đồng/doanh nghiệp/năm;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6839,
+        "chunk_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93_000026_b99861d36947",
+        "doc_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Bắc Ninh giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ kinh phí đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức đào tạo, tập huấn, nâng cao năng lực xúc tiến thương mại, phát triển thị trường.\n- Hỗ trợ đơn vị chủ trì 100% kinh phí thực hiện các nội dung: Biên soạn nội dung đào tạo, tập huấn; in ấn tài liệu, văn phòng phẩm; thù lao, ăn, ở, đi lại của giảng viên, báo cáo viên; thuê hội trường, thiết bị, trang trí, giải khát giữa giờ; thuê nền tảng, thiết bị, đường truyền phục vụ hoạt động trực tuyến (nếu có); các hoạt động tổ chức, quản lý của đơn vị chủ trì bao gồm công tác phí cho người của đơn vị chủ trì tham gia tổ chức, văn phòng phẩm; bưu chính; điện thoại.\n- Điều kiện hỗ trợ: Tối thiểu 20 đơn vị tham gia."
+      },
+      {
+        "rank": 7,
+        "score": 0.6772,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000037_939517c05e38",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Mức hỗ trợ\nĐối với đơn vị chủ trì: hỗ trợ 100% chi phí tổ chức khóa đào tạo, tập huấn, không quá 100 triệu đồng/lớp (Một đề án có thể bao gồm nhiều lớp tập huấn)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6767,
+        "chunk_id": "187650_000039_e0f0caffbab4",
+        "doc_id": "187650",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành Quy chế quản lý và thực hiện Chương trình xúc tiến thương mại tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đào tạo, tập huấn về xúc tiến thương mại\"}, \"tiêu_đề\": \"NỘI DUNG CHƯƠNG TRÌNH , MỨC HỖ TRỢ , MỨC CHI\"}}",
+        "text": "Tổ chức đào tạo, tập huấn, nâng cao năng lực xúc tiến thương mại, phát triển thị trường."
+      },
+      {
+        "rank": 9,
+        "score": 0.6755,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000055_a53ddce915f3",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển thị trường trong nước\"}}",
+        "text": "Mức hỗ trợ\nĐối với đơn vị chủ trì: hỗ trợ 100% chi phí tổ chức khóa đào tạo, tập huấn, không quá 100 triệu đồng/lớp (Một đề án có thể bao gồm nhiều lớp tập huấn).\nĐối với học viên tham gia khóa đào tạo: hỗ trợ 100% chi phí tài liệu, tham gia khóa học."
+      },
+      {
+        "rank": 10,
+        "score": 0.6746,
+        "chunk_id": "e243d390-73a5-11f1-a532-7935f8611ce9_000065_d7126dad9e7d",
+        "doc_id": "e243d390-73a5-11f1-a532-7935f8611ce9",
+        "so_ky_hieu": "32/2026/TT-BCT",
+        "title": "Thông tư số 32/2026/TT-BCT sửa đổi, bổ sung và bãi bỏ một số Thông tư hướng dẫn thực hiện hoạt động xúc tiến thương mại phát triển ngoại thương thuộc Chương trình cấp quốc gia về xúc tiền thương mại",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 11/2019/TT-BCT ngày 30 tháng 7 năm 2019 của Bộ trưởng Bộ Công Thương hướng dẫn thực hiện hoạt động xúc tiến thương mại phát triển ngoại thương thuộc Chương trình cấp quốc gia về xúc tiến thương mại\"}}",
+        "text": "Nội dung hỗ trợ\nHỗ trợ tối đa 100% kinh phí thực hiện các nội dung sau:\n- Xây dựng kế hoạch, nội dung đào tạo, tập huấn;\n- Thuê giảng viên, báo cáo viên, trợ giảng, số hóa bài giảng;\n- Kiểm tra, đánh giá kết quả học tập (nếu có);\n- Thuê nền tảng đào tạo trực tuyến;\n- Thuê thiết bị, dụng cụ phục vụ đào tạo, tập huấn;\n- In ấn, phát hành giấy chứng nhận (nếu có);\n- Các hoạt động tổ chức, quản lý của đơn vị chủ trì: công tác phí cho người của đơn vị chủ trì tham gia tổ chức, văn phòng phẩm, bưu chính, điện thoại, các khoản chi khác (nếu có)”."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "Tìm văn bản cụ thể về Hà Nội và hỗ trợ đào tạo nước ngoài/hội chợ",
+    "llm_ms": 1643,
+    "tool_ms": 1553,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Hà Nội hỗ trợ doanh nghiệp đào tạo tập huấn nước ngoài hội chợ triển lãm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 43.1487,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000011_a36bb74be9e5",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung hỗ trợ\"}}",
+        "text": "Mỗi năm, mỗi doanh nghiệp được hỗ trợ tối đa 02 lần tham gia hội chợ, triển lãm trong nước và 01 lần tham gia hội chợ, triển lãm nước ngoài."
+      },
+      {
+        "rank": 2,
+        "score": 42.1173,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000012_5f1dbc3c6d32",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung hỗ trợ\"}}",
+        "text": "Các khoản chi phí được hỗ trợ khi tham gia hội chợ, triển lãm gồm:"
+      },
+      {
+        "rank": 3,
+        "score": 42.0977,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000018_76f2877770ad",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Tham gia hội chợ, triển lãm du lịch trong nước"
+      },
+      {
+        "rank": 4,
+        "score": 41.8873,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000017_bcc4a004fbc8",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Tham gia hội chợ, triển lãm nước ngoài: hỗ trợ tối đa 150.000.000 đồng (một trăm năm mươi triệu đồng)/01 doanh nghiệp/01 lần tham gia cho các khoản chi phí quy định trong nội dung hỗ trợ tại Điều 4 Nghị quyết này."
+      },
+      {
+        "rank": 5,
+        "score": 41.7044,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000004_833183503033",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Điều kiện hỗ trợ của chính sách\"}}",
+        "text": "Các doanh nghiệp được hỗ trợ kinh phí tham gia hội chợ, triển lãm phải đảm bảo đủ các điều kiện sau:"
+      },
+      {
+        "rank": 6,
+        "score": 41.467,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000008_2f997be62114",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Điều kiện hỗ trợ của chính sách\"}}",
+        "text": "Có báo cáo kết quả sau khi kết thúc hội chợ, triển lãm."
+      },
+      {
+        "rank": 7,
+        "score": 41.3513,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000020_c113be62065a",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Đối với hội chợ, triển lãm du lịch được tổ chức ngoài tỉnh: hỗ trợ tối đa là 30 triệu đồng (ba mươi triệu đồng)/01 doanh nghiệp/01 lần tham gia cho các khoản chi phí quy định trong nội dung hỗ trợ tại Điều 4 Nghị quyết này."
+      },
+      {
+        "rank": 8,
+        "score": 40.9692,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000015_fcf0a31fb3fe",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung hỗ trợ\"}}",
+        "text": "Chi phí vận chuyển vật liệu, vật tư, tài liệu phục vụ hội chợ, triển lãm;"
+      },
+      {
+        "rank": 9,
+        "score": 40.6828,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000019_70e60e3a2c4d",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Đối với hội chợ, triển lãm du lịch được tổ chức trong tỉnh: hỗ trợ tối đa là 10 triệu đồng (mười triệu đồng)/01 doanh nghiệp/01 lần tham gia cho các khoản chi phí quy định trong nội dung hỗ trợ tại Điều 4 Nghị quyết này."
+      },
+      {
+        "rank": 10,
+        "score": 40.6562,
+        "chunk_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb_000016_30c528f66faa",
+        "doc_id": "c2e57010-4aad-11f1-a46f-e78d0feb71bb",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết 21/2026/NQ-HĐND Quy định chính sách hỗ trợ các doanh nghiệp kinh doanh du lịch trên địa bàn tỉnh tham gia hội chợ, triển lãm du lịch trong nước và nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Nội dung hỗ trợ\"}}",
+        "text": "Riêng đối với hội chợ, triển lãm ở nước ngoài, chi phí hỗ trợ sẽ bao gồm thêm chi phí vé máy bay khứ hồi hạng phổ thông cho 01 người."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản có so_ky_hieu '48/2026/NQ-HĐND' (Hà Nội) hỗ trợ 70% kinh phí đào tạo nước ngoài. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-01 hay không.",
+    "llm_ms": 2892,
+    "tool_ms": 123,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "baaab4d0-7502-11f1-a2f7-53c33989a674"
+      ],
+      "doc_ids_used": [
+        "baaab4d0-7502-11f1-a2f7-53c33989a674"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "baaab4d0-7502-11f1-a2f7-53c33989a674",
+        "so_ky_hieu": "48/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản hỗ trợ đào tạo tập huấn tại nước ngoài và hội chợ triển lãm tại Hà Nội để bổ sung cho kết quả đã có từ bước 2 và 3.",
+    "llm_ms": 3537,
+    "tool_ms": 147,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hỗ trợ đào tạo tập huấn tại nước ngoài hội chợ triển lãm xúc tiến thương mại Hà Nội",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.704,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000036_fb9e79bfff16",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Nội dung hỗ trợ\nTổ chức các hoạt động đào tạo, tập huấn, bồi dưỡng, tư vấn nâng cao năng lực xúc tiến thương mại, phát triển thị trường cho các cơ quan, tổ chức, doanh nghiệp, hợp tác xã, hộ kinh doanh trên địa bàn tỉnh, bao gồm: tổ chức các khóa đào tạo, tập huấn trực tiếp và trực tuyến (biên soạn, in ấn, phát hành tài liệu đào tạo; thuê giảng viên, chuyên gia, báo cáo viên trong nước và nước ngoài; thuê địa điểm, hội trường, thiết bị, nền tảng trực tuyến, dịch vụ kỹ thuật; chi phí đi lại, ăn, ở cho giảng viên, báo cáo viên); hỗ trợ chi phí tham gia đào tạo cho học viên thuộc các doanh nghiệp, hợp tác xã, hộ kinh doanh trên địa bàn tỉnh (nếu có); các khoản hợp pháp khác liên quan trực tiếp đến hoạt động đào tạo, tập huấn theo quy định của pháp luật."
+      },
+      {
+        "rank": 2,
+        "score": 0.6998,
+        "chunk_id": "baaab4d0-7502-11f1-a2f7-53c33989a674_000022_38e449fddd94",
+        "doc_id": "baaab4d0-7502-11f1-a2f7-53c33989a674",
+        "so_ky_hieu": "48/2026/NQ-HĐND",
+        "title": "Nghị quyết số 48/2026/NQ-HĐND Quy định về hỗ trợ doanh nghiệp thuộc khu vực kinh tế tư nhân trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung hỗ trợ\"}}",
+        "text": "Hỗ trợ 70% kinh phí tham gia chương trình đào tạo tập huấn tại nước ngoài về thị trường quốc tế, kết nối với các doanh nghiệp lớn quốc tế để tiếp cận thị trường, nguồn vốn và công nghệ quốc tế nhưng không quá 100 triệu đồng/doanh nghiệp/năm;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6961,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000054_6642e4d24aa7",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển thị trường trong nước\"}}",
+        "text": "Nội dung hỗ trợ\nTổ chức các khóa đào tạo, tập huấn, bồi dưỡng nhằm nâng cao năng lực xúc tiến thương mại, phát triển thị trường; chuyển đổi số, chuyển đổi xanh và thương mại điện tử, bao gồm: biên soạn, xây dựng nội dung, chương trình đào tạo; in ấn, phát hành tài liệu, học liệu phục vụ đào tạo; thuê giảng viên, báo cáo viên, chuyên gia trong nước và nước ngoài; thuê địa điểm, hội trường, trang thiết bị, nền tảng đào tạo trực tuyến và dịch vụ kỹ thuật; chi tổ chức, quản lý lớp học; chi phí đi lại, ăn, ở cho giảng viên, báo cáo viên theo quy định; hỗ trợ học viên tham gia khóa đào tạo; chi giải khát giữa giờ theo quy định; các khoản chi hợp pháp khác có liên quan trực tiếp đến hoạt động đào tạo, tập huấn theo quy định của pháp luật."
+      },
+      {
+        "rank": 4,
+        "score": 0.6955,
+        "chunk_id": "187650_000042_309d02d6cf4d",
+        "doc_id": "187650",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành Quy chế quản lý và thực hiện Chương trình xúc tiến thương mại tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đào tạo, tập huấn về xúc tiến thương mại\"}, \"tiêu_đề\": \"NỘI DUNG CHƯƠNG TRÌNH , MỨC HỖ TRỢ , MỨC CHI\"}}",
+        "text": "Tham gia các lớp tập huấn về công tác, nghiệp vụ xúc tiến thương mại do các tổ chức xúc tiến thương mại thực hiện."
+      },
+      {
+        "rank": 5,
+        "score": 0.6898,
+        "chunk_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93_000020_3dcf44759213",
+        "doc_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Bắc Ninh giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ kinh phí đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức đào tạo, tập huấn trên môi trường điện tử\n- Hỗ trợ đơn vị chủ trì 100% kinh phí thực hiện các nội dung: Xây dựng kế hoạch, nội dung đào tạo; thuê giảng viên, số hóa bài giảng; kiểm tra, đánh giá kết quả học tập (nếu có); thuê nền tảng đào tạo trực tuyến; khởi tạo và nhập liệu nội dung đào tạo, tập huấn; kiểm thử chương trình đào tạo; khởi tạo tài khoản giảng viên và học viên; thuê thiết bị, dụng cụ phục vụ đào tạo, tập huấn; in ấn, phát hành giấy chứng nhận (nếu có); các hoạt động tổ chức, quản lý của đơn vị chủ trì bao gồm thuê nhân công hỗ trợ kỹ thuật liên quan đến hội chợ, triển lãm, công tác phí; văn phòng phẩm; bưu chính; điện thoại.\n- Điều kiện hỗ trợ: Tối thiểu 50 đơn vị tham gia;\n- Kinh phí hỗ trợ: Không quá 60 triệu đồng/lần tổ chức."
+      },
+      {
+        "rank": 6,
+        "score": 0.6875,
+        "chunk_id": "187650_000039_e0f0caffbab4",
+        "doc_id": "187650",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành Quy chế quản lý và thực hiện Chương trình xúc tiến thương mại tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đào tạo, tập huấn về xúc tiến thương mại\"}, \"tiêu_đề\": \"NỘI DUNG CHƯƠNG TRÌNH , MỨC HỖ TRỢ , MỨC CHI\"}}",
+        "text": "Tổ chức đào tạo, tập huấn, nâng cao năng lực xúc tiến thương mại, phát triển thị trường."
+      },
+      {
+        "rank": 7,
+        "score": 0.6834,
+        "chunk_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93_000026_b99861d36947",
+        "doc_id": "0a222360-9ba3-11f1-bd10-e9a601e0cf93",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị quyết số 16/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Bắc Ninh giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ kinh phí đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức đào tạo, tập huấn, nâng cao năng lực xúc tiến thương mại, phát triển thị trường.\n- Hỗ trợ đơn vị chủ trì 100% kinh phí thực hiện các nội dung: Biên soạn nội dung đào tạo, tập huấn; in ấn tài liệu, văn phòng phẩm; thù lao, ăn, ở, đi lại của giảng viên, báo cáo viên; thuê hội trường, thiết bị, trang trí, giải khát giữa giờ; thuê nền tảng, thiết bị, đường truyền phục vụ hoạt động trực tuyến (nếu có); các hoạt động tổ chức, quản lý của đơn vị chủ trì bao gồm công tác phí cho người của đơn vị chủ trì tham gia tổ chức, văn phòng phẩm; bưu chính; điện thoại.\n- Điều kiện hỗ trợ: Tối thiểu 20 đơn vị tham gia."
+      },
+      {
+        "rank": 8,
+        "score": 0.6815,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000053_81234be0e7b4",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển thị trường trong nước\"}}",
+        "text": "Tổ chức các khóa đào tạo, tập huấn nâng cao năng lực xúc tiến thương mại, phát triển thị trường trong nước; chuyển đổi số, chuyển đổi xanh, thương mại điện tử"
+      },
+      {
+        "rank": 9,
+        "score": 0.676,
+        "chunk_id": "185442_000108_7f2aff9578af",
+        "doc_id": "185442",
+        "so_ky_hieu": "244/2025/QĐ-UBND",
+        "title": "Quyết định số 244/2025/QĐ-UBND Ban hành Quy chế xây dựng, quản lý và thực hiện Chương trình xúc tiến thương mại thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đào tạo, tập huấn ngắn hạn về kỹ năng kinh doanh và phát triển thị trường trong nước\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN THỊ TRƯỜNG TRONG NƯỚC\"}}",
+        "text": "Nội dung hỗ trợ:"
+      },
+      {
+        "rank": 10,
+        "score": 0.675,
+        "chunk_id": "e243d390-73a5-11f1-a532-7935f8611ce9_000065_d7126dad9e7d",
+        "doc_id": "e243d390-73a5-11f1-a532-7935f8611ce9",
+        "so_ky_hieu": "32/2026/TT-BCT",
+        "title": "Thông tư số 32/2026/TT-BCT sửa đổi, bổ sung và bãi bỏ một số Thông tư hướng dẫn thực hiện hoạt động xúc tiến thương mại phát triển ngoại thương thuộc Chương trình cấp quốc gia về xúc tiền thương mại",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Thông tư số 11/2019/TT-BCT ngày 30 tháng 7 năm 2019 của Bộ trưởng Bộ Công Thương hướng dẫn thực hiện hoạt động xúc tiến thương mại phát triển ngoại thương thuộc Chương trình cấp quốc gia về xúc tiến thương mại\"}}",
+        "text": "Nội dung hỗ trợ\nHỗ trợ tối đa 100% kinh phí thực hiện các nội dung sau:\n- Xây dựng kế hoạch, nội dung đào tạo, tập huấn;\n- Thuê giảng viên, báo cáo viên, trợ giảng, số hóa bài giảng;\n- Kiểm tra, đánh giá kết quả học tập (nếu có);\n- Thuê nền tảng đào tạo trực tuyến;\n- Thuê thiết bị, dụng cụ phục vụ đào tạo, tập huấn;\n- In ấn, phát hành giấy chứng nhận (nếu có);\n- Các hoạt động tổ chức, quản lý của đơn vị chủ trì: công tác phí cho người của đơn vị chủ trì tham gia tổ chức, văn phòng phẩm, bưu chính, điện thoại, các khoản chi khác (nếu có)”."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "keyword_search",
+    "reasoning": "Tìm các văn bản cụ thể về chính sách hỗ trợ Hà Nội cho đào tạo nước ngoài và hội chợ triển lãm nước ngoài",
+    "llm_ms": 4064,
+    "tool_ms": 37,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Hà Nội hỗ trợ doanh nghiệp đào tạo tập huấn nước ngoài hội chợ triển lãm xúc tiến thương mại",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 59.5103,
+        "chunk_id": "185393_000079_efbb56bfd18d",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hỗ trợ đơn vị tham gia gian hàng riêng tại hội chợ triển lãm tại nước ngoài\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
+        "text": "Việc tham gia hội chợ triển lãm nước ngoài là phù hợp với năng lực, lĩnh vực hoạt động của tổ chức, doanh nghiệp và chỉ nhằm mục đích xúc tiến thương mại, phát triển thị trường."
+      },
+      {
+        "rank": 2,
+        "score": 58.6934,
+        "chunk_id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1_000060_9fe8306961e4",
+        "doc_id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Các hoạt động xúc tiến thương mại phát triển thị trường trong nước\"}}",
+        "text": "Tổ chức đào tạo, tập huấn ngắn hạn về kỹ năng kinh doanh, tổ chức mạng lưới bán lẻ, kỹ năng phát triển thị trường cho các doanh nghiệp, hợp tác xã, hộ kinh doanh trên địa bàn tỉnh; tổ chức đào tạo, tập huấn, nâng cao năng lực xúc tiến thương mại, kỹ năng quản lý, kinh doanh bán hàng tại chợ, trung tâm thương mại, siêu thị."
+      },
+      {
+        "rank": 3,
+        "score": 58.2463,
+        "chunk_id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1_000026_f67cecfe9646",
+        "doc_id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Các hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức, tham gia hội chợ, triển lãm thương mại tại nước ngoài"
+      },
+      {
+        "rank": 4,
+        "score": 58.0921,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000023_1ba67ac6ff40",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức đoàn doanh nghiệp nước ngoài vào tỉnh Hưng Yên tham gia các hội nghị, hội chợ, triển lãm, khảo sát thị trường và giao dịch với doanh nghiệp tỉnh Hưng Yên."
+      },
+      {
+        "rank": 5,
+        "score": 56.2188,
+        "chunk_id": "f3610e80-791e-11f1-b9f5-f71e4de9d6f8_000189_f4239391b29c",
+        "doc_id": "f3610e80-791e-11f1-b9f5-f71e4de9d6f8",
+        "so_ky_hieu": "133/2025/QH15",
+        "title": "LUẬT CÔNG NGHỆ CAO SỐ 133/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Các tổ chức ươm tạo, khởi nghiệp và đổi mới sáng tạo trong lĩnh vực công nghệ cao, công nghệ chiến lược\"}, \"tiêu_đề\": \"PHÁT TRIỂN HỆ SINH THÁI CÔNG NGHỆ CAO\"}}",
+        "text": "Được hỗ trợ xúc tiến thương mại, phát triển thị trường trong nước và quốc tế, tham gia hội chợ, triển lãm, mạng lưới đổi mới sáng tạo toàn cầu."
+      },
+      {
+        "rank": 6,
+        "score": 55.9781,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000017_1d104d3679d9",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức và tham gia hội nghị, hội chợ, triển lãm, giao dịch, sự kiện xúc tiến thương mại, đầu tư ở nước ngoài và tại Việt Nam phục vụ xuất khẩu, nhập khẩu và nâng cao năng lực sản xuất, kinh doanh xuất khẩu."
+      },
+      {
+        "rank": 7,
+        "score": 55.9154,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000038_be3e10e9fe1a",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển thị trường trong nước\"}}",
+        "text": "Tổ chức, tham gia hội chợ, triển lãm, các hoạt động xúc tiến thương mại trong nước"
+      },
+      {
+        "rank": 8,
+        "score": 55.811,
+        "chunk_id": "187650_000100_6940050d2149",
+        "doc_id": "187650",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành Quy chế quản lý và thực hiện Chương trình xúc tiến thương mại tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chương trình xây dựng, phát triển thương hiệu\"}, \"tiêu_đề\": \"NỘI DUNG CHƯƠNG TRÌNH , MỨC HỖ TRỢ , MỨC CHI\"}}",
+        "text": "Hỗ trợ doanh nghiệp xây dựng, phát triển và bảo vệ thương hiệu ở trong và ngoài nước bao gồm các hoạt động: Tư vấn doanh nghiệp xây dựng, phát triển thương hiệu; Tư vấn doanh nghiệp bảo vệ quyền sở hữu trí tuệ trong và ngoài nước; Tổ chức sự kiện, hội thảo, hội nghị, đào tạo, tập huấn."
+      },
+      {
+        "rank": 9,
+        "score": 55.7967,
+        "chunk_id": "185850_000043_7320dd005831",
+        "doc_id": "185850",
+        "so_ky_hieu": "43/2025/NQ-HĐND",
+        "title": "Nghị quyết số 43/2025/NQ-HĐND Ban hành quy định một số chính sách hỗ trợ tài chính trong hoạt động khoa học, Công nghệ và đổi mới sáng tạo trên địa bàn tỉnh NB",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ hoạt động phát triển hệ thống đổi mới sáng tạo, hệ sinh thái khởi nghiệp sáng tạo, thúc đẩy văn hóa đổi mới sáng tạo, khởi nghiệp sáng tạo\"}, \"tiêu_đề\": \"NỘI DUNG VÀ MỨC HỖ TRỢ\"}}",
+        "text": "Hỗ trợ doanh nghiệp, tổ chức tham gia sự kiện ngày hội đổi mới sáng tạo, khởi nghiệp sáng tạo, tham gia hội chợ triển lãm xúc tiến thương mại: Hỗ trợ chi phí thuê địa điểm, thiết kế và dàn dựng gian hàng, vận chuyển sản phẩm trưng bày, chi phí đi lại, chi phí ăn, ở cho đại diện của doanh nghiệp tham gia hội chợ triển lãm xúc tiến thương mại nhưng không quá 30 triệu đồng/năm/doanh nghiệp đối với sự kiện tổ chức trong nước và không quá 50 triệu đồng/năm/doanh nghiệp đối với sự kiện tổ chức ở nước ngoài."
+      },
+      {
+        "rank": 10,
+        "score": 55.6582,
+        "chunk_id": "03b1a510-85b3-11f1-851a-5b076861d5f3_000082_ea6e3989b07d",
+        "doc_id": "03b1a510-85b3-11f1-851a-5b076861d5f3",
+        "so_ky_hieu": "11/2026/NQ-HĐND",
+        "title": "Nghị quyết số 11/2026/NQ-HĐND Ban hành Quy định nội dung và các mức chi hỗ trợ hoạt động xúc tiến thương mại tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tổ chức hội chợ triển lãm tổng hợp, chuyên ngành tại nước ngoài\"}, \"tiêu_đề\": \"XUẤT KHẨU VÀ HỘI NHẬP KINH TẾ QUỐC TẾ\"}}",
+        "text": "Quy mô: Tối thiểu có 25 doanh nghiệp tham gia hoặc 50 gian hàng/kỳ hội chợ, triển lãm."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 3998,
+    "tool_ms": 39,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Hà Nội hỗ trợ doanh nghiệp đào tạo tập huấn nước ngoài hội chợ triển lãm xúc tiến thương mại",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 59.5103,
+        "chunk_id": "185393_000079_efbb56bfd18d",
+        "doc_id": "185393",
+        "so_ky_hieu": "29/2025/NQ-HĐND",
+        "title": "Nghị quyết số 29/2025/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại của thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hỗ trợ đơn vị tham gia gian hàng riêng tại hội chợ triển lãm tại nước ngoài\"}, \"tiêu_đề\": \"XÚC TIẾN THƯƠNG MẠI PHÁT TRIỂN NGOẠI THƯƠNG\"}}",
+        "text": "Việc tham gia hội chợ triển lãm nước ngoài là phù hợp với năng lực, lĩnh vực hoạt động của tổ chức, doanh nghiệp và chỉ nhằm mục đích xúc tiến thương mại, phát triển thị trường."
+      },
+      {
+        "rank": 2,
+        "score": 58.6934,
+        "chunk_id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1_000060_9fe8306961e4",
+        "doc_id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Các hoạt động xúc tiến thương mại phát triển thị trường trong nước\"}}",
+        "text": "Tổ chức đào tạo, tập huấn ngắn hạn về kỹ năng kinh doanh, tổ chức mạng lưới bán lẻ, kỹ năng phát triển thị trường cho các doanh nghiệp, hợp tác xã, hộ kinh doanh trên địa bàn tỉnh; tổ chức đào tạo, tập huấn, nâng cao năng lực xúc tiến thương mại, kỹ năng quản lý, kinh doanh bán hàng tại chợ, trung tâm thương mại, siêu thị."
+      },
+      {
+        "rank": 3,
+        "score": 58.2463,
+        "chunk_id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1_000026_f67cecfe9646",
+        "doc_id": "da1387c0-7b4c-11f1-9da0-c13f38c813c1",
+        "so_ky_hieu": "16/2026/NQ-HĐND",
+        "title": "Nghị định số 16/2026/NQ-HĐND Ban hành Quy định về nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Lào Cai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Các hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức, tham gia hội chợ, triển lãm thương mại tại nước ngoài"
+      },
+      {
+        "rank": 4,
+        "score": 58.0921,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000023_1ba67ac6ff40",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức đoàn doanh nghiệp nước ngoài vào tỉnh Hưng Yên tham gia các hội nghị, hội chợ, triển lãm, khảo sát thị trường và giao dịch với doanh nghiệp tỉnh Hưng Yên."
+      },
+      {
+        "rank": 5,
+        "score": 56.2188,
+        "chunk_id": "f3610e80-791e-11f1-b9f5-f71e4de9d6f8_000189_f4239391b29c",
+        "doc_id": "f3610e80-791e-11f1-b9f5-f71e4de9d6f8",
+        "so_ky_hieu": "133/2025/QH15",
+        "title": "LUẬT CÔNG NGHỆ CAO SỐ 133/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Các tổ chức ươm tạo, khởi nghiệp và đổi mới sáng tạo trong lĩnh vực công nghệ cao, công nghệ chiến lược\"}, \"tiêu_đề\": \"PHÁT TRIỂN HỆ SINH THÁI CÔNG NGHỆ CAO\"}}",
+        "text": "Được hỗ trợ xúc tiến thương mại, phát triển thị trường trong nước và quốc tế, tham gia hội chợ, triển lãm, mạng lưới đổi mới sáng tạo toàn cầu."
+      },
+      {
+        "rank": 6,
+        "score": 55.9781,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000017_1d104d3679d9",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển ngoại thương\"}}",
+        "text": "Tổ chức và tham gia hội nghị, hội chợ, triển lãm, giao dịch, sự kiện xúc tiến thương mại, đầu tư ở nước ngoài và tại Việt Nam phục vụ xuất khẩu, nhập khẩu và nâng cao năng lực sản xuất, kinh doanh xuất khẩu."
+      },
+      {
+        "rank": 7,
+        "score": 55.9154,
+        "chunk_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965_000038_be3e10e9fe1a",
+        "doc_id": "92be55d0-80fb-11f1-8e63-d3e0ff497965",
+        "so_ky_hieu": "17/2026/NQ-HĐND",
+        "title": "Nghị quyết số 17/2026/NQ-HĐND Quy định nội dung và mức hỗ trợ kinh phí thực hiện hoạt động xúc tiến thương mại tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung và mức hỗ trợ đối với hoạt động xúc tiến thương mại phát triển thị trường trong nước\"}}",
+        "text": "Tổ chức, tham gia hội chợ, triển lãm, các hoạt động xúc tiến thương mại trong nước"
+      },
+      {
+        "rank": 8,
+        "score": 55.811,
+        "chunk_id": "187650_000100_6940050d2149",
+        "doc_id": "187650",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Ban hành Quy chế quản lý và thực hiện Chương trình xúc tiến thương mại tỉnh Đắk Lắk",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chương trình xây dựng, phát triển thương hiệu\"}, \"tiêu_đề\": \"NỘI DUNG CHƯƠNG TRÌNH , MỨC HỖ TRỢ , MỨC CHI\"}}",
+        "text": "Hỗ trợ doanh nghiệp xây dựng, phát triển và bảo vệ thương hiệu ở trong và ngoài nước bao gồm các hoạt động: Tư vấn doanh nghiệp xây dựng, phát triển thương hiệu; Tư vấn doanh nghiệp bảo vệ quyền sở hữu trí tuệ trong và ngoài nước; Tổ chức sự kiện, hội thảo, hội nghị, đào tạo, tập huấn."
+      },
+      {
+        "rank": 9,
+        "score": 55.7967,
+        "chunk_id": "185850_000043_7320dd005831",
+        "doc_id": "185850",
+        "so_ky_hieu": "43/2025/NQ-HĐND",
+        "title": "Nghị quyết số 43/2025/NQ-HĐND Ban hành quy định một số chính sách hỗ trợ tài chính trong hoạt động khoa học, Công nghệ và đổi mới sáng tạo trên địa bàn tỉnh NB",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hỗ trợ hoạt động phát triển hệ thống đổi mới sáng tạo, hệ sinh thái khởi nghiệp sáng tạo, thúc đẩy văn hóa đổi mới sáng tạo, khởi nghiệp sáng tạo\"}, \"tiêu_đề\": \"NỘI DUNG VÀ MỨC HỖ TRỢ\"}}",
+        "text": "Hỗ trợ doanh nghiệp, tổ chức tham gia sự kiện ngày hội đổi mới sáng tạo, khởi nghiệp sáng tạo, tham gia hội chợ triển lãm xúc tiến thương mại: Hỗ trợ chi phí thuê địa điểm, thiết kế và dàn dựng gian hàng, vận chuyển sản phẩm trưng bày, chi phí đi lại, chi phí ăn, ở cho đại diện của doanh nghiệp tham gia hội chợ triển lãm xúc tiến thương mại nhưng không quá 30 triệu đồng/năm/doanh nghiệp đối với sự kiện tổ chức trong nước và không quá 50 triệu đồng/năm/doanh nghiệp đối với sự kiện tổ chức ở nước ngoài."
+      },
+      {
+        "rank": 10,
+        "score": 55.6582,
+        "chunk_id": "03b1a510-85b3-11f1-851a-5b076861d5f3_000082_ea6e3989b07d",
+        "doc_id": "03b1a510-85b3-11f1-851a-5b076861d5f3",
+        "so_ky_hieu": "11/2026/NQ-HĐND",
+        "title": "Nghị quyết số 11/2026/NQ-HĐND Ban hành Quy định nội dung và các mức chi hỗ trợ hoạt động xúc tiến thương mại tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tổ chức hội chợ triển lãm tổng hợp, chuyên ngành tại nước ngoài\"}, \"tiêu_đề\": \"XUẤT KHẨU VÀ HỘI NHẬP KINH TẾ QUỐC TẾ\"}}",
+        "text": "Quy mô: Tối thiểu có 25 doanh nghiệp tham gia hoặc 50 gian hàng/kỳ hội chợ, triển lãm."
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 8727,
+    "reasoning": "Đã tìm thấy các văn bản pháp lý có liên quan đến hỗ trợ đào tạo tập huấn tại nước ngoài và hội chợ triển lãm tại Quốc tế cho doanh nghiệp tại Thành phố Hà Nội. Văn bản cốt lõi là Nghị quyết số 48/2026/NQ-HĐND quy định hỗ trợ 70% kinh phí cho đào tạo tập huấn tại nước ngoài (không quá 100 triệu đồng/doanh nghiệp/năm). Ngoài ra, các văn bản khác (Nghị quyết 21/2026/NQ-HĐND về du lịch, Nghị quyết 17/2026/NQ-HĐND về xúc tiến thương mại) cũng có nội dung hỗ trợ chi phí tham gia hội chợ triển lãm nước ngoài. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-01 hay không thông qua get_relationships, nhưng kết quả bước 4 cho thấy văn bản 48/2026 chưa bị tác động. Câu trả lời sẽ tổng hợp các mức hỗ trợ và thủ tục từ các văn bản tìm được."
+  }
+]

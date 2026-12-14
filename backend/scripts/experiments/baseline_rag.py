@@ -5,8 +5,6 @@
   hybrid  BM25 store + dense, RRF 1:1 k=20 depth 200, không rerank ... results/hybrid_rag/<model>/run_N   (hàng "Hybrid RAG")
 
 Không có planner, tìm văn bản, đồ thị quan hệ, Evidence Agent, temporal engine, rerank. Cùng LLM, cùng kho, cùng prompt trả lời.
-Để so Validity Accuracy công bằng với Agentic RAG, prompt có thêm mục "Thông tin các văn bản" (doc_id, số hiệu, ngày ban hành, ngày có hiệu lực,
-ngày hết hiệu lực, tình trạng hiện tại: đúng các trường văn bản mà Agentic đọc được) và schema có `document_validity` như Agentic.
 
 Chạy:  cd backend && RAG_MODE=bm25 .venv/Scripts/python.exe -X utf8 scripts/experiments/baseline_rag.py
 Cấu hình từ `.env` như run_e2e.py (LLM, TEST_LIMIT, E2E_CONCURRENCY, E2E_DATASET, POSTGRES_*, QDRANT_*, EMBEDDING_*).
@@ -40,14 +38,15 @@ BACKEND = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BACKEND / "scripts" / "agents"))
 sys.path.insert(0, str(BACKEND / "scripts" / "experiments"))
 
-from _baseline_common import VALIDITY, coerce_citations, coerce_validity, log_factory, write  # noqa: E402
+from _baseline_common import coerce_citations, log_factory, write  # noqa: E402
+from _baseline_validity import evaluate_validity  # noqa: E402
 from _common import COMPLETE_MARK, model_root, pick_run_dir  # noqa: E402
 from pydantic import BaseModel, Field, field_validator  # noqa: E402
 from qdrant_client import AsyncQdrantClient  # noqa: E402
 
 from vnlegalagent.agents.hybrid_retrieval import HybridConfig, hybrid_search  # noqa: E402
 from vnlegalagent.config import REPO_ROOT, Settings  # noqa: E402
-from vnlegalagent.contracts.agents import SemanticRetrievalRequest  # noqa: E402
+from vnlegalagent.contracts.agents import DocumentMetadata, SemanticRetrievalRequest  # noqa: E402
 from vnlegalagent.datasets.e2e import load_e2e_cases  # noqa: E402
 from vnlegalagent.infrastructure.embedding import OnnxEmbedder  # noqa: E402
 from vnlegalagent.infrastructure.lexical import Bm25LexicalStore  # noqa: E402
@@ -71,11 +70,6 @@ class Citation(BaseModel):
     provision: str | None = Field(default=None, description="Điều/khoản/điểm")
 
 
-class DocValidity(BaseModel):
-    doc_id: str = Field(description="doc_id của văn bản (lấy từ mục Thông tin các văn bản)")
-    status: str = Field(description=f"Một trong: {VALIDITY}")
-
-
 class RagAnswer(BaseModel):
     answer: str = Field(description="Câu trả lời bằng tiếng Việt")
     citations: list[Citation] = Field(default_factory=list)
@@ -85,16 +79,6 @@ class RagAnswer(BaseModel):
     def _coerce_citations(cls, v: Any) -> Any:
         return coerce_citations(v, chunk_ids=True)
 
-    document_validity: list[DocValidity] = Field(
-        default_factory=list,
-        description="Hiệu lực tại ngày hiệu lực đã cho của từng văn bản được dẫn",
-    )
-
-    @field_validator("document_validity", mode="before")
-    @classmethod
-    def _coerce_validity(cls, v: Any) -> Any:
-        return coerce_validity(v)
-
 
 PROMPT = """Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên các đoạn văn bản bên dưới; không dùng kiến thức bên ngoài.
 Hiệu lực pháp luật xét tại ngày: {as_of}.
@@ -102,7 +86,6 @@ Hiệu lực pháp luật xét tại ngày: {as_of}.
 Yêu cầu:
 - answer: trả lời ngắn gọn, chính xác. Nếu các đoạn không đủ căn cứ thì nói rõ không tìm thấy, không bịa.
 - citations: các đoạn bạn đã dùng (chunk_id lấy đúng từ ngữ cảnh, kèm số hiệu và điều/khoản).
-- document_validity: với mỗi văn bản được dẫn, tình trạng hiệu lực tại ngày trên ({validity}); doc_id lấy từ mục Thông tin các văn bản.
 
 Thông tin các văn bản (từ cơ sở dữ liệu; "tình trạng hiện tại" là trạng thái đến thời điểm cập nhật dữ liệu, không nhất thiết là tại ngày xét):
 {doc_info}
@@ -161,9 +144,11 @@ class Retriever:
         )  # fmt: skip
         return res.candidates.matches
 
-    async def hydrate(self, matches: list[Any]) -> list[dict[str, Any]]:
+    async def hydrate(
+        self, matches: list[Any]
+    ) -> tuple[list[dict[str, Any]], list[DocumentMetadata]]:
         if not matches:
-            return []
+            return [], []
         chunks = {
             c.chunk_id: c for c in await self.pg.get_chunks_by_ids([m.chunk_id for m in matches])
         }
@@ -182,7 +167,7 @@ class Retriever:
                         "ngay_co_hieu_luc": str(d.ngay_co_hieu_luc) if d and d.ngay_co_hieu_luc else None,
                         "ngay_het_hieu_luc": str(d.ngay_het_hieu_luc) if d and d.ngay_het_hieu_luc else None,
                         "tinh_trang_hieu_luc": str(d.tinh_trang_hieu_luc) if d and d.tinh_trang_hieu_luc else None})  # fmt: skip
-        return out
+        return out, [docs[i] for i in dict.fromkeys(c["doc_id"] for c in out) if i in docs]
 
 
 async def run_case(
@@ -195,16 +180,18 @@ async def run_case(
         cdir / "00_input.json",
         {"question": case["question"], "as_of_date": case["as_of_date"], "case": case},
     )
+    validity_result = {}
     status, failure, out, chunks = "succeeded", None, None, []
     t0 = time.perf_counter()
     try:
         t1 = time.perf_counter()
         matches = await retr.search(case["question"])
-        chunks = await retr.hydrate(matches)
+        chunks, docs = await retr.hydrate(matches)
         write(cdir / "01_retrieval.json", {"stage": "retrieval", "mode": MODE, "top_k": TOP_K,
               "duration_ms": round((time.perf_counter() - t1) * 1000), "query": case["question"],
               "results": [{k: v for k, v in c.items() if k != "text"} for c in chunks]})  # fmt: skip
-        prompt = PROMPT.format(as_of=case["as_of_date"], validity=VALIDITY, doc_info=render_doc_info(chunks),
+        validity_result = evaluate_validity(cdir, case["as_of_date"], docs, [])
+        prompt = PROMPT.format(as_of=case["as_of_date"], doc_info=render_doc_info(chunks),
                                n=len(chunks), context=render_context(chunks), question=case["question"])  # fmt: skip
         t2 = time.perf_counter()
         out = await llm.generate_structured(prompt, RagAnswer)
@@ -230,7 +217,7 @@ async def run_case(
         "required_evidence_groups": case["required_evidence_groups"], "ground_truth": case["ground_truth"],
         "answer": out.answer if out else None,
         "citations": [c.model_dump() for c in out.citations] if out else [],
-        "validity_claimed": [v.model_dump() for v in out.document_validity] if out else [],
+        "validity_result": validity_result,
         "retrieved_contexts": [{k: c[k] for k in ("rank", "chunk_id", "doc_id", "chunk_type", "hierarchy_path", "text")}
                                for c in chunks],
         "reference_contexts": case["contexts"],
@@ -291,7 +278,7 @@ async def main() -> None:
         fp = out_root / case["case_id"] / "final.json"
         if resumed and fp.exists():
             prev = json.loads(fp.read_text(encoding="utf-8"))
-            if prev.get("status") != "error":
+            if prev.get("status") != "error" and "validity_result" in prev:
                 log(f"câu {case['case_id']}: đã có kết quả, bỏ qua")
                 return prev
         async with sem:

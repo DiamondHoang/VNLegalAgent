@@ -1,0 +1,280 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản pháp lý liên quan đến đất thu hồi, bồi thường, hỗ trợ, tái định cư tại Lâm Đồng",
+    "llm_ms": 1816,
+    "tool_ms": 13,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%đất%' OR d.title ILIKE '%thu hồi%' OR d.title ILIKE '%bồi thường%' OR d.title ILIKE '%hỗ trợ%' OR d.title ILIKE '%tái định cư%') AND d.co_quan_ban_hanh ILIKE '%Lâm Đồng%' AND d.tinh_trang_hieu_luc = true ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-08-12.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Tại Lâm Đồng, thứ tự ưu tiên đối với người có đất thu hồi theo quy định bồi thường, hỗ trợ, tái định cư được xác định như thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Cần sửa lỗi kiểu dữ liệu trong câu lệnh SQL. Cột ngay_co_hieu_luc và ngay_het_hieu_luc là kiểu DATE, nên phải ép sang TEXT trước khi dùng ILIKE. Tìm các văn bản về đất thu hồi bồi thường hỗ trợ tái định cư tại Lâm Đồng.",
+    "llm_ms": 4811,
+    "tool_ms": 9,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc::text, d.ngay_het_hieu_luc::text, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%đất%' OR d.title ILIKE '%thu hồi%' OR d.title ILIKE '%bồi thường%' OR d.title ILIKE '%hỗ trợ%' OR d.title ILIKE '%tái định cư%') AND d.co_quan_ban_hanh ILIKE '%Lâm Đồng%' AND d.tinh_trang_hieu_luc = true ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi type mismatch trong câu lệnh SQL, cần ép kiểu cột boolean sang text để dùng ILIKE, và đảm bảo cấu trúc câu lệnh đúng.",
+    "llm_ms": 2178,
+    "tool_ms": 10,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc::text, d.ngay_het_hieu_luc::text, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%đất%' OR d.title ILIKE '%thu hồi%' OR d.title ILIKE '%bồi thường%' OR d.title ILIKE '%hỗ trợ%' OR d.title ILIKE '%tái định cư%') AND d.co_quan_ban_hanh ILIKE '%Lâm Đồng%' AND d.tinh_trang_hieu_luc = true ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 4,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi type mismatch bằng cách ép kiểu ngày thành text và dùng true::text cho cột boolean, đồng thời tối ưu hóa điều kiện tìm kiếm về đất thu hồi bồi thường tại Lâm Đồng.",
+    "llm_ms": 3661,
+    "tool_ms": 36,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc::text, d.ngay_het_hieu_luc::text, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%đất%' OR d.title ILIKE '%thu hồi%' OR d.title ILIKE '%bồi thường%' OR d.title ILIKE '%hỗ trợ%' OR d.title ILIKE '%tái định cư%') AND d.co_quan_ban_hanh ILIKE '%Lâm Đồng%' AND d.tinh_trang_hieu_luc::text = 'true' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Bước trước tìm kiếm theo title thất bại do lỗi kiểu dữ liệu và kết quả rỗng. Cần tìm nội dung về 'thu hồi đất, bồi thường, hỗ trợ, tái định cư' tại Lâm Đồng theo nghĩa ngữ nghĩa trong nội dung đoạn luật (document_chunks.content_text) thay vì chỉ tìm theo tiêu đề.",
+    "llm_ms": 3617,
+    "tool_ms": 177,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thu hồi đất bồi thường hỗ trợ tái định cư Lâm Đồng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6422,
+        "chunk_id": "3a9e7b30-5e52-11f1-b6af-13d93e733358_000008_aae86b37913e",
+        "doc_id": "3a9e7b30-5e52-11f1-b6af-13d93e733358",
+        "so_ky_hieu": "14/NQ-HĐND",
+        "title": "Nghị quyết 14/NQ-HĐND Bãi bỏ các Nghị quyết thuộc lĩnh vực quy hoạch, tài chính, nông nghiệp và môi trường do Hội đồng nhân dân các tỉnh Lâm Đồng, Đắk Nông, Bình Thuận (trước sắp xếp) ban hành",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">4.</td><td data-col=\"1\">Nghị quyết số 57/2017/NQ-HĐND</td><td data-col=\"2\">Thông qua danh mục dự án cần thu hồi đất và dự án chuyển mục đích sử dụng đất trồng lúa, đất rừng phòng hộ vào mục đích khác năm 2018 trên địa bàn tỉnh Lâm Đồng</td><td data-col=\"3\">08/12/2017</td><td data-col=\"4\">Lâm Đồng</td></tr><tr><td data-col=\"0\">5.</td><td data-col=\"1\">Nghị quyết số 55/2014/NQ-HĐND</td><td data-col=\"2\">Quy định đối tượng thu, mức thu, quản lý và sử dụng phí đo đạc, lập bản đồ địa chính trên địa bàn tỉnh Bình Thuận</td><td data-col=\"3\">18/7/2014</td><td data-col=\"4\">Bình Thuận</td></tr><tr><td data-col=\"0\">6.</td><td data-col=\"1\">Nghị quyết số 04/2023/NQ-HĐND</td><td data-col=\"2\">Ban hành quy định nội dung hỗ trợ, mẫu hồ sơ, trình tự, thủ tục lựa chọn dự án, kế hoạch, phương án sản xuất, lựa chọn đơn vị đặt hàng trong thực hiện các hoạt động hỗ trợ phát triển sản xuất thuộc các chương trình mục tiêu quốc gia giai đoạn 2021-2025 trên địa bàn tỉnh Đắk Nông</td><td data-col=\"3\">25/4/2023</td><td data-col=\"4\">Đắk Nông</td></tr><tr><td data-col=\"0\">7.</td><td data-col=\"1\">Nghị quyết số 224/2023/NQ-HĐND</td><td data-col=\"2\">Quy định về nội dung hỗ trợ dự án, kế hoạch liên kết theo chuỗi giá trị; nội dung hỗ trợ, trình tự, thủ tục, mẫu hồ sơ, tiêu chí lựa chọn dự án, phương án sản xuất hỗ trợ phát triển sản xuất cộng đồng thuộc các chương trình mục tiêu quốc gia giai đoạn 2021 - 2025 trên địa bàn tỉnh Lâm Đồng</td><td data-col=\"3\">27/10/2023</td><td data-col=…"
+      },
+      {
+        "rank": 2,
+        "score": 0.6407,
+        "chunk_id": "7e8d0780-4c37-11f1-838e-73c4230fcb7d_000134_92c3e7f726d4",
+        "doc_id": "7e8d0780-4c37-11f1-838e-73c4230fcb7d",
+        "so_ky_hieu": "23/2026/QĐ-UBND",
+        "title": "Quyết định 23/2026/QĐ-UBND Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 27\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Quyết định này thay thế các quyết định: Quyết định số 41/2024/QĐ-UBND ngày 06 tháng 11 năm 2024 của Ủy ban nhân dân tỉnh Lâm Đồng (cũ) về việc Ban hành quy định chi tiết một số nội dung về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Lâm Đồng; Quyết định số 50/2024/QĐ-UBND ngày 31 tháng 12 năm 2024 của UBND tỉnh Lâm Đồng (cũ) quy định về bồi thường chi phí di chuyển tài sản khi Nhà nước thu hồi đất trên địa bàn tỉnh Lâm Đồng; Quyết định số 51/2024/QĐ-UBND ngày 28 tháng 10 năm 2024 của Ủy ban nhân dân tỉnh Bình Thuận (cũ) quy định về mức hỗ trợ đào tạo, chuyển đổi nghề và tìm kiếm việc làm cho hộ gia đình, cá nhân khi Nhà nước thu hồi đất trên địa bàn tỉnh Bình Thuận; Quyết định số 32/2024/QĐ-UBND ngày 11 tháng 10 năm 2024 của Ủy ban nhân dân tỉnh Bình Thuận (cũ) quy định về mức bồi thường chi phí di chuyển tài sản khi Nhà nước thu hồi đất trên địa bàn tỉnh Bình Thuận; Quyết định số 25/2024/QĐ-UBND ngày 14 tháng 10 năm 2024 của UBND tỉnh Đắk Nông (cũ) về việc Ban hành quy định chi tiết một số nội dung về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Đắk Nông; Quyết định số 43/2024/QĐ-UBND ngày 22 tháng 10 năm 2024 của Ủy ban nhân dân tỉnh Bình Thuận (cũ) về việc Ban hành quy định chi tiết một số nội dung về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Bình Thuận."
+      },
+      {
+        "rank": 3,
+        "score": 0.6356,
+        "chunk_id": "182841_000061_a0f90b36865b",
+        "doc_id": "182841",
+        "so_ky_hieu": "79/2025/QĐ-UBND",
+        "title": "Quyết định số 79/2025/QĐ-UBND Sửa đổi, thay thế, bãi bỏ một phần quy định tại các Quyết định của Ủy ban nhân dân tỉnh về thi hành Luật Đất đai và các Nghị định quy định chi tiết thi hành Luật Đất đai trên địa bàn tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 43/2024/QĐ-UBND ngày 28 tháng 10 năm 2024 của Ủy ban nhân dân tỉnh Ban hành Quy định chi tiết thi hành một số điều của Luật Đất đai và Nghị định số 88/2024/NĐ-CP ngày 15 tháng 7 năm 2024 của Chính phủ quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Lạng Sơn\"}}",
+        "text": "Chủ trì phối hợp với Ủy ban Mặt trận Tổ quốc Việt Nam cùng cấp, đơn vị, tổ chức thực hiện nhiệm vụ bồi thường, hỗ trợ, tái định cư và các cơ quan có liên quan tổ chức họp với người có đất trong khu vực thu hồi để phổ biến, tuyên truyền, đồng thời tiếp nhận ý kiến về mục đích, ý nghĩa, tầm quan trọng của dự án, công trình được triển khai trên vùng đất dự kiến thu hồi. Các quy định của Nhà nước về bồi thường, hỗ trợ, tái định cư khi thu hồi đất. Dự kiến nội dung kế hoạch bồi thường, hỗ trợ, tái định cư; dự kiến khu vực tái định cư trong trường hợp người có đất thu hồi được bố trí tái định cư."
+      },
+      {
+        "rank": 4,
+        "score": 0.6316,
+        "chunk_id": "182841_000070_0ced52f096f1",
+        "doc_id": "182841",
+        "so_ky_hieu": "79/2025/QĐ-UBND",
+        "title": "Quyết định số 79/2025/QĐ-UBND Sửa đổi, thay thế, bãi bỏ một phần quy định tại các Quyết định của Ủy ban nhân dân tỉnh về thi hành Luật Đất đai và các Nghị định quy định chi tiết thi hành Luật Đất đai trên địa bàn tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 43/2024/QĐ-UBND ngày 28 tháng 10 năm 2024 của Ủy ban nhân dân tỉnh Ban hành Quy định chi tiết thi hành một số điều của Luật Đất đai và Nghị định số 88/2024/NĐ-CP ngày 15 tháng 7 năm 2024 của Chính phủ quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Lạng Sơn\"}}",
+        "text": "Chủ trì thẩm định phương án bồi thường, hỗ trợ, tái định cư, trình Ủy ban nhân dân tỉnh phê duyệt phương án bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất đối với các trường hợp thuộc thẩm quyền Ủy ban nhân dân tỉnh quyết định thu hồi đất."
+      },
+      {
+        "rank": 5,
+        "score": 0.6312,
+        "chunk_id": "9cb657e0-9082-11f1-9a60-bb13d3cd3ffa_000001_85d5625307f5",
+        "doc_id": "9cb657e0-9082-11f1-9a60-bb13d3cd3ffa",
+        "so_ky_hieu": "85/2026/QĐ-UBND",
+        "title": "Quyết định số 85/2026/QĐ-UBND ban hành Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "định ban hành Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Đồng Tháp."
+      },
+      {
+        "rank": 6,
+        "score": 0.6279,
+        "chunk_id": "26b4ab30-58b7-11f1-a098-81ad496f80ea_000021_66b72151c5d3",
+        "doc_id": "26b4ab30-58b7-11f1-a098-81ad496f80ea",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Lào Cai  ban hành kèm theo Quyết định số 18/2025/QĐ-UBND ngày 15 tháng 8 năm 2025 của Ủy ban nhân dân tỉnh Lào Cai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Lào Cai ban hành kèm theo Quyết định số 18/2025/QĐ-UBND ngày 15 tháng 8 năm 2025 của Ủy ban nhân dân tỉnh Lào Cai .\"}}",
+        "text": "Ủy ban nhân dân cấp xã nơi có đất thu hồi phối hợp với Ủy ban nhân dân cấp xã nơi có quỹ đất bố trí tái định cư xác định địa điểm, vị trí, diện tích, giá tính tiền sử dụng đất tại nơi tái định cư ngoài địa bàn đơn vị hành chính cấp xã nơi có đất thu hồi làm cơ sở lập phương án bồi thường, hỗ trợ, tái định cư."
+      },
+      {
+        "rank": 7,
+        "score": 0.6279,
+        "chunk_id": "4f6848b0-4c38-11f1-a149-5d26449e9c3e_000020_8d0107501ea1",
+        "doc_id": "4f6848b0-4c38-11f1-a149-5d26449e9c3e",
+        "so_ky_hieu": "20/2026/QĐ-UBND",
+        "title": "Quyết định số 20/2026/QĐ-UBND Ban hành đơn giá bồi thường thiệt hại về cây trồng, vật nuôi khi Nhà nước thu hồi đất trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành và quy định chuyển tiếp\"}}",
+        "text": "Quyết định số 42/2024/QĐ-UBND ngày 07/11/2024 của Ủy ban nhân dân tỉnh Lâm Đồng (cũ) Quy định đơn giá bồi thường thiệt hại về cây trồng khi Nhà nước thu hồi đất trên địa bàn tỉnh Lâm Đồng;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6272,
+        "chunk_id": "26b4ab30-58b7-11f1-a098-81ad496f80ea_000022_66b37d52f9e1",
+        "doc_id": "26b4ab30-58b7-11f1-a098-81ad496f80ea",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Lào Cai  ban hành kèm theo Quyết định số 18/2025/QĐ-UBND ngày 15 tháng 8 năm 2025 của Ủy ban nhân dân tỉnh Lào Cai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định về bồi thường, hỗ trợ, tái định cư khi Nhà nước thu hồi đất trên địa bàn tỉnh Lào Cai ban hành kèm theo Quyết định số 18/2025/QĐ-UBND ngày 15 tháng 8 năm 2025 của Ủy ban nhân dân tỉnh Lào Cai .\"}}",
+        "text": "Ủy ban nhân dân cấp xã nơi có đất thu hồi phê duyệt phương án bồi thường, hỗ trợ, tái định cư theo quy định (trong đó nêu rõ thông tin về địa điểm, vị trí, diện tích, giá tính tiền sử dụng đất tại nơi tái định cư) và chuyển toàn bộ hồ sơ của người sử dụng đất đủ điều kiện bồi thường hoặc hỗ trợ về đất ở, nhà ở theo quy định cho Ủy ban nhân dân cấp xã nơi bố trí tái định cư trong thời gian 30 ngày, kể từ ngày người sử dụng đất nhận tiền bồi thường, hỗ trợ, tái định cư."
+      },
+      {
+        "rank": 9,
+        "score": 0.6213,
+        "chunk_id": "4f6848b0-4c38-11f1-a149-5d26449e9c3e_000002_b229c6a71a4d",
+        "doc_id": "4f6848b0-4c38-11f1-a149-5d26449e9c3e",
+        "so_ky_hieu": "20/2026/QĐ-UBND",
+        "title": "Quyết định số 20/2026/QĐ-UBND Ban hành đơn giá bồi thường thiệt hại về cây trồng, vật nuôi khi Nhà nước thu hồi đất trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Quyết định này ban hành đơn giá bồi thường thiệt hại đối với cây trồng, vật nuôi là thủy sản khi Nhà nước thu hồi đất trên địa bàn tỉnh Lâm Đồng."
+      },
+      {
+        "rank": 10,
+        "score": 0.6209,
+        "chunk_id": "184e7a30-63b6-11f1-a63c-cfc78d4324ff_000082_707384fa00cd",
+        "doc_id": "184e7a30-63b6-11f1-a63c-cfc78d4324ff",
+        "so_ky_hieu": "28/2026/QĐ-UBND",
+        "title": "Quyết định số 28/2026/QĐ-UBND Quy định chi tiết một số Điều tại Nghị quyết số 254/2025/QH15 của Quốc hội, Nghị định số 49/2026/NĐ-CP ngày 31/01/2026 của Chính phủ và sửa đổi, bổ sung một số Điều tại các Quyết định của UBND tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự, thủ tục bồi thường, hỗ trợ, tái định cư, thu hồi đất vì mục đích quốc phòng, an ninh; phát triển kinh tế - xã hội vì lợi ích quốc gia, công cộng\"}, \"tiêu_đề\": \"QUY ĐỊNH CHI TIẾT MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 49/2026/NĐ-CP\"}}",
+        "text": "Tổ chức họp với người có đất trong khu vực thu hồi\nỦy ban nhân dân cấp xã nơi có đất thu hồi chủ trì, phối hợp với Ủy ban Mặt trận Tổ quốc Việt Nam cấp xã, đơn vị, tổ chức thực hiện nhiệm vụ bồi thường, hỗ trợ, tái định cư và các cơ quan có liên quan, tổ chức họp với người có đất trong khu vực thu hồi để phổ biến, tiếp nhận ý kiến về các nội dung liên quan đến việc thu hồi đất bồi thường, hỗ trợ, tái định cư của dự án."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản QĐ 23/2026/QĐ-UBND (hết hiệu lực một phần) có thể thay thế các văn bản cũ. Cần kiểm tra xem văn bản này có tác động lên các quy định về thứ tự ưu tiên đối với người có đất thu hồi không.",
+    "llm_ms": 3694,
+    "tool_ms": 49,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "7e8d0780-4c37-11f1-838e-73c4230fcb7d"
+      ],
+      "doc_ids_used": [
+        "7e8d0780-4c37-11f1-838e-73c4230fcb7d"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "7e8d0780-4c37-11f1-838e-73c4230fcb7d",
+        "so_ky_hieu": "23/2026/QĐ-UBND",
+        "affected_by": [
+          {
+            "document_id": "39279db0-97ad-11f1-a554-59f5b94b45cc",
+            "so_ky_hieu": "58/2026/QĐ-UBND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-08-12",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 23/2026/QĐ-UBND có bị sửa đổi/bãi bỏ hay không trước ngày 2026-08-12 theo kết quả bước 6.",
+    "llm_ms": 4165,
+    "tool_ms": 38,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "7e8d0780-4c37-11f1-838e-73c4230fcb7d"
+      ],
+      "doc_ids_used": [
+        "7e8d0780-4c37-11f1-838e-73c4230fcb7d"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "7e8d0780-4c37-11f1-838e-73c4230fcb7d",
+        "so_ky_hieu": "23/2026/QĐ-UBND",
+        "affected_by": [
+          {
+            "document_id": "39279db0-97ad-11f1-a554-59f5b94b45cc",
+            "so_ky_hieu": "58/2026/QĐ-UBND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-08-12",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 5500,
+    "reasoning": "Đã tìm thấy văn bản quy định bồi thường, hỗ trợ, tái định cư tại Lâm Đồng (Quyết định 23/2026/QĐ-UBND). Kết quả get_relationships cho thấy văn bản này đã được sửa đổi, bổ sung bởi Quyết định 58/2026/QĐ-UBND có ngày có hiệu lực 2026-08-12 (ngày xét). Cần đọc nội dung điều khoản về thứ tự ưu tiên đối với người có đất thu hồi."
+  }
+]

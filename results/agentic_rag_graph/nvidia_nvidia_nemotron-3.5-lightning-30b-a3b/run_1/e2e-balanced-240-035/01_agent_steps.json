@@ -1,0 +1,472 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản gốc theo tiêu đề hoặc số hiệu",
+    "llm_ms": 1751,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE title ILIKE '%Quyết định 02/2026/QĐ-UBND%' OR so_ky_hieu ILIKE '%02/2026%' LIMIT 1",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-02-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Quyết định 02/2026/QĐ-UBND của UBND tỉnh Tuyên Quang, định mức vật tư và định mức cơ sở vật chất cho một người học trong chương trình giáo dục mầm non, phổ thông và xóa mù chữ được quy định tại những phụ lục nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi câu lệnh SQL: Cần dùng FROM documents JOIN document_chunks ON documents.id = document_chunks.doc_id để đọc nội dung chunk phù hợp với tiêu đề, hoặc đơn giản là SELECT so_ky_hieu, ngay_co_hieu_luc FROM documents WHERE title ILIKE...",
+    "llm_ms": 2231,
+    "tool_ms": 62,
+    "error": null,
+    "args": {
+      "sql": "SELECT documents.so_ky_hieu, documents.ngay_co_hieu_luc, documents.ngay_het_hieu_luc, document_chunks.content_text, document_chunks.chunk_id FROM documents JOIN document_chunks ON documents.id = document_chunks.doc_id WHERE documents.title ILIKE '%Quyết định 02/2026/QĐ-UBND%' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa để tìm văn bản Quyết định 02/2026/QĐ-UBND khi tìm bằng tiêu đề trực tiếp thất bại.",
+    "llm_ms": 2891,
+    "tool_ms": 526,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Quyết định 02/2026/QĐ-UBND Tuyên Quang định mức vật tư cơ sở vật chất giáo dục mầm non",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7415,
+        "chunk_id": "186506_000009_23403bdc0bbe",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức vật tư cho 01 người học để hoàn thành 01 năm học trong Chương trình giáo dục mầm non và Chương trình giáo dục phổ thông được quy định tại Phụ lục XI, Phụ lục XII, Phụ lục XIII và Phụ lục XIV ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 2,
+        "score": 0.7255,
+        "chunk_id": "186506_000011_4e282202b422",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức cơ sở vật chất cho 01 người học để hoàn thành 01 năm học trong Chương trình giáo dục mầm non và Chương trình giáo dục phổ thông được quy định tại Phụ lục XVI, Phụ lục XVII, Phụ lục XVIII và Phụ lục XIX ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 3,
+        "score": 0.7228,
+        "chunk_id": "186506_000007_d1135e5b001c",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức thiết bị cho 01 người học để hoàn thành 01 năm học trong Chương trình giáo dục mầm non và Chương trình giáo dục phổ thông được quy định tại Phụ lục VI, Phụ lục VII, Phụ lục VIII và Phụ lục IX ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 4,
+        "score": 0.7223,
+        "chunk_id": "186506_000010_6b4a8da28952",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức vật tư cho 01 người học để hoàn thành 01 kỳ học trong Chương trình giáo dục xóa mù chữ được quy định tại Phụ lục XV ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 5,
+        "score": 0.7177,
+        "chunk_id": "186506_000012_e4e1f432cbd6",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức cơ sở vật chất cho 01 người học để hoàn thành 01 kỳ học trong Chương trình giáo dục xóa mù chữ được quy định tại Phụ lục XX ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 6,
+        "score": 0.7045,
+        "chunk_id": "186506_000008_89ddbc859fb5",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức thiết bị cho 01 người học để hoàn thành 01 kỳ học trong Chương trình giáo dục xóa mù chữ được quy định tại Phụ lục X ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 7,
+        "score": 0.6977,
+        "chunk_id": "1a38a430-90eb-11f1-856e-83c91c23259c_000012_5621a5349e56",
+        "doc_id": "1a38a430-90eb-11f1-856e-83c91c23259c",
+        "so_ky_hieu": "66/2026/QĐ-UBND",
+        "title": "Quyết định số 66/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên công lập trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung định mức kinh tế - kỹ thuật đối với dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên công lập\"}}",
+        "text": "Định mức thiết bị, vật tư đối với dịch vụ giáo dục mầm non (chi tiết tại Phụ lục II-A kèm theo Quyết định này)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6956,
+        "chunk_id": "1a38a430-90eb-11f1-856e-83c91c23259c_000011_927c8af272f7",
+        "doc_id": "1a38a430-90eb-11f1-856e-83c91c23259c",
+        "so_ky_hieu": "66/2026/QĐ-UBND",
+        "title": "Quyết định số 66/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên công lập trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung định mức kinh tế - kỹ thuật đối với dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên công lập\"}}",
+        "text": "Định mức thiết bị, vật tư"
+      },
+      {
+        "rank": 9,
+        "score": 0.6928,
+        "chunk_id": "183833_000009_83cc7b9192f5",
+        "doc_id": "183833",
+        "so_ky_hieu": "85/2025/QĐ-UBND",
+        "title": "Quyết định số 85/2025/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông, giáo dục thường xuyên công lập trên địa bàn tỉnh Nghệ An",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung định mức kinh tế - kỹ thuật đối với dịch vụ giáo dục mầm non, giáo dục phổ thông, giáo dục thường xuyên công lập\"}}",
+        "text": "Định mức thiết bị, vật tư"
+      },
+      {
+        "rank": 10,
+        "score": 0.6894,
+        "chunk_id": "c1c7d4e0-5da2-11f1-b8a9-73ac0af86a3f_000016_b02c5cad6f24",
+        "doc_id": "c1c7d4e0-5da2-11f1-b8a9-73ac0af86a3f",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "title": "Quyết định số 35/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật áp dụng đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Vĩnh Long\"}}",
+        "text": "Định mức thiết bị, vật tư"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản sửa đổi/bãi bỏ thay thế tác động đến văn bản 02/2026/QĐ-UBND cần kiểm tra trạng thái hiệu lực",
+    "llm_ms": 1224,
+    "tool_ms": 204,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Quyết định 02/2026/QĐ-UBND Tuyên Quang sửa đổi bãi bỏ thay thế định mức vật tư cơ sở vật chất giáo dục mầm non",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7229,
+        "chunk_id": "9aaeb540-5e33-11f1-aa32-9fe68ef5b4ef_000010_3bbfa18625e6",
+        "doc_id": "9aaeb540-5e33-11f1-aa32-9fe68ef5b4ef",
+        "so_ky_hieu": "57/2026/QĐ-UBND",
+        "title": "Quyết định 57/2026/QĐ-UBND Quy định tiêu chuẩn, định mức sử dụng máy móc, thiết bị chuyên dùng thuộc lĩnh vực giáo dục và đào tạo trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Bãi bỏ toàn bộ Quyết định số 44/2022/QĐ-UBND ngày 16 tháng 12 năm 2022 của Ủy ban nhân dân tỉnh Tuyên Quang ban hành tiêu chuẩn, định mức sử dụng máy móc, thiết bị chuyên dùng thuộc lĩnh vực giáo dục và đào tạo trên địa bàn tỉnh Tuyên Quang."
+      },
+      {
+        "rank": 2,
+        "score": 0.7083,
+        "chunk_id": "c1c7d4e0-5da2-11f1-b8a9-73ac0af86a3f_000032_ad51b1c11a8d",
+        "doc_id": "c1c7d4e0-5da2-11f1-b8a9-73ac0af86a3f",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "title": "Quyết định số 35/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Quyết định này bãi bỏ Quyết định số 51/2025/QĐ-UBND ngày 26 tháng 6 năm 2025 của Ủy ban nhân dân tỉnh về việc Quy định định mức kinh tế - kỹ thuật đối với cơ sở giáo dục mầm non, giáo dục phổ thông công lập, trung tâm giáo dục nghề nghiệp - giáo dục thường xuyên trên địa bàn tỉnh Bến Tre."
+      },
+      {
+        "rank": 3,
+        "score": 0.6863,
+        "chunk_id": "186506_000010_6b4a8da28952",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức vật tư cho 01 người học để hoàn thành 01 kỳ học trong Chương trình giáo dục xóa mù chữ được quy định tại Phụ lục XV ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 4,
+        "score": 0.685,
+        "chunk_id": "fc923780-4ea4-11f1-a8ea-276e63f4a509_000016_53a3a156c713",
+        "doc_id": "fc923780-4ea4-11f1-a8ea-276e63f4a509",
+        "so_ky_hieu": "32/2026/QĐ-UBND",
+        "title": "Quyết định 32/2026/QĐ-UBND Sửa đổi, bổ sung một số Điều của Quy định định mức kinh tế - kỹ thuật lập dự toán ngân sách nhà nước cho công tác định giá đất trên địa bàn tỉnh Tuyên Quang ban hành kèm theo Quyết định số 86/2025/QĐ-UBND ngày 17 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Quy định định mức kinh tế - kỹ thuật lập dự toán ngân sách nhà nước cho công tác định giá đất trên địa bàn tỉnh Tuyên Quang ban hành kèm theo Quyết định số 86/2025/QĐ-UBND ngày 17 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Tuyên Quang\"}}",
+        "text": "Định mức dụng cụ lao động"
+      },
+      {
+        "rank": 5,
+        "score": 0.6847,
+        "chunk_id": "907bc6d0-5e33-11f1-ac01-39ebeaee767a_000052_4d8c92fdda33",
+        "doc_id": "907bc6d0-5e33-11f1-ac01-39ebeaee767a",
+        "so_ky_hieu": "56/2026/QĐ-UBND",
+        "title": "Quyết định 56/2026/QĐ-UBND Quy định về dạy thêm, học thêm trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Bãi bỏ toàn bộ Quyết định số 23/2025/QĐ-UBND ngày 21 tháng 4 năm 2025 của Ủy ban nhân dân tỉnh Tuyên Quang Quy định về dạy thêm, học thêm trên địa bàn tỉnh Tuyên Quang."
+      },
+      {
+        "rank": 6,
+        "score": 0.6844,
+        "chunk_id": "184745_000014_68ad1923b0b0",
+        "doc_id": "184745",
+        "so_ky_hieu": "109/2025/QĐ-UBND",
+        "title": "Quyết định số 109/2025/QĐ-UBND Phân cấp thẩm quyền quyết định tiêu chuẩn, định mức diện tích chuyên dùng của các cơ quan, tổ chức, đơn vị và phân cấp thẩm quyền quyết định tiêu chuẩn, định mức diện tích công trình sự nghiệp của đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Bãi bỏ toàn bộ Quyết định số 12/2024/QĐ-UBND ngày 24 tháng 6 năm 2024 của Ủy ban nhân dân tỉnh Tuyên Quang quy định tiêu chuẩn, định mức sử dụng diện tích chuyên dùng đối với các cơ quan, tổ chức, đơn vị và phân cấp thẩm quyền ban hành tiêu chuẩn, định mức sử dụng công trình sự nghiệp của đơn vị sự nghiệp công lập thuộc phạm vi quản lý của tỉnh Tuyên Quang và bãi bỏ số thứ tự 23 Phụ lục II ban hành kèm theo Quyết định số Quyết định số 764/QĐ-UBND ngày 29/9/2025 của Ủy ban nhân dân tỉnh Tuyên Quang về việc áp dụng các Quyết định quy phạm pháp luật của Ủy ban nhân dân tỉnh Tuyên Quang và tỉnh Hà Giang trước sắp xếp trên địa bàn tỉnh Tuyên Quang."
+      },
+      {
+        "rank": 7,
+        "score": 0.6824,
+        "chunk_id": "186506_000012_e4e1f432cbd6",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức cơ sở vật chất cho 01 người học để hoàn thành 01 kỳ học trong Chương trình giáo dục xóa mù chữ được quy định tại Phụ lục XX ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 8,
+        "score": 0.6823,
+        "chunk_id": "32fb0be0-60b0-11f1-a180-c95d40935874_000025_a48bb7491ded",
+        "doc_id": "32fb0be0-60b0-11f1-a180-c95d40935874",
+        "so_ky_hieu": "28/2026/NQ-HĐND",
+        "title": "Nghị quyết 28/2026/NQ-HĐND Quy định chính sách hỗ trợ ăn trưa cho trẻ em nhà trẻ và mức hỗ trợ đối với trẻ em mầm non là con công nhân, người lao động làm việc tại khu công nghiệp; mức hỗ trợ đối với giáo viên mầm non làm việc tại cơ sở giáo dục mầm non ngoài công lập ở địa bàn có khu công nghiệp trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Nghị quyết số 14/2021/NQ-HĐND ngày 20 tháng 12 năm 2021 của Hội đồng nhân dân tỉnh Tuyên Quang Sửa đổi, bổ sung một số điều của quy định một số chính sách khuyến khích phát triển giáo dục mầm non ngoài công lập trên địa bàn tỉnh Tuyên Quang ban hành kèm theo Nghị quyết số 05/2019/NQ-HĐND ngày 01 tháng 8 năm 2019 của Hội đồng nhân dân tỉnh Tuyên Quang."
+      },
+      {
+        "rank": 9,
+        "score": 0.681,
+        "chunk_id": "186506_000001_703c13fe6944",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh, đối tượng áp dụng\"}}",
+        "text": "Phạm vi điều chỉnh\nQuyết định này quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang theo quy định tại điểm a khoản 3 Điều 11 Thông tư số 14/2024/TTBGDĐT Hướng dẫn quy trình xây dựng, thẩm định, ban hành định mức kinh tế - kỹ thuật và phương pháp định giá dịch vụ giáo dục, đào tạo."
+      },
+      {
+        "rank": 10,
+        "score": 0.6805,
+        "chunk_id": "86077bd0-63d4-11f1-8aee-1970f11f119d_000041_43178511e2a2",
+        "doc_id": "86077bd0-63d4-11f1-8aee-1970f11f119d",
+        "so_ky_hieu": "51/2026/QĐ-UBND",
+        "title": "Quyết định 51/2026/QĐ-UBND Quy định về cải tạo, chỉnh trang đối với các khu vực đô thị không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy theo quy định của pháp luật, quy chuẩn kỹ thuật trong hoạt động phòng cháy và chữa cháy trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Bãi bỏ toàn bộ Quyết định số 25/2025/QĐ-UBND ngày 20 tháng 6 năm 2025 của Ủy ban nhân dân tỉnh Tuyên Quang quy định về cải tạo, chỉnh trang đối với các khu vực đô thị không bảo đảm hạ tầng giao thông hoặc nguồn nước phục vụ chữa cháy theo quy định của pháp luật, quy chuẩn kỹ thuật trong hoạt động phòng cháy và chữa cháy trên địa bàn tỉnh Tuyên Quang."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem Quyết định 02/2026/QĐ-UBND có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-02-01 không",
+    "llm_ms": 1734,
+    "tool_ms": 95,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "186506"
+      ],
+      "doc_ids_used": [
+        "186506"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần xác định rõ các phụ lục cụ thể được quy định trong Quyết định 02/2026/QĐ-UBND cho từng loại chương trình (mầm non, phổ thông, xóa mù chữ) dựa trên kết quả tìm kiếm đã có.",
+    "llm_ms": 2220,
+    "tool_ms": 139,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Quyết định 02/2026/QĐ-UBND Tuyên Quang phụ lục vật tư cơ sở vật chất mầm non phổ thông xóa mù chữ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.747,
+        "chunk_id": "186506_000010_6b4a8da28952",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức vật tư cho 01 người học để hoàn thành 01 kỳ học trong Chương trình giáo dục xóa mù chữ được quy định tại Phụ lục XV ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 2,
+        "score": 0.7394,
+        "chunk_id": "186506_000012_e4e1f432cbd6",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức cơ sở vật chất cho 01 người học để hoàn thành 01 kỳ học trong Chương trình giáo dục xóa mù chữ được quy định tại Phụ lục XX ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 3,
+        "score": 0.7307,
+        "chunk_id": "186506_000008_89ddbc859fb5",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức thiết bị cho 01 người học để hoàn thành 01 kỳ học trong Chương trình giáo dục xóa mù chữ được quy định tại Phụ lục X ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 4,
+        "score": 0.7131,
+        "chunk_id": "186506_000006_59d5010c64b2",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức lao động cho 01 người học để hoàn thành 01 kỳ học trong Chương trình giáo dục xóa mù chữ được quy định tại Phụ lục V ban hành kèm theo Quyết định này"
+      },
+      {
+        "rank": 5,
+        "score": 0.6638,
+        "chunk_id": "efe94f90-6bba-11f1-85b1-c59b196e9f27_000015_3af22a389d14",
+        "doc_id": "efe94f90-6bba-11f1-85b1-c59b196e9f27",
+        "so_ky_hieu": "02/2026/QĐ-CTUBND",
+        "title": "Quyết định số 02/2026/QĐ-CTUBND Quy định danh mục, thời gian sử dụng để tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình; danh mục tài sản cố định đặc thù thuộc phạm vi quản lý của Uỷ ban nhân dân tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục II\nDANH MỤC TÀI SẢN CỐ ĐỊNH ĐẶC THÙ (Ban hành kèm theo Quyết định số: 02 /2026/QĐ-CTUBND ngày 21 tháng 4 năm 2026\ncủa Chủ tịch Ủy ban nhân dân tỉnh Tuyên Quang)"
+      },
+      {
+        "rank": 6,
+        "score": 0.6589,
+        "chunk_id": "2a77c170-7c08-11f1-afa0-0d909e48a0bd_000016_6a5ee5ca441b",
+        "doc_id": "2a77c170-7c08-11f1-afa0-0d909e48a0bd",
+        "so_ky_hieu": "91/2026/QĐ-UBND",
+        "title": "Quyết định số 91/2026/QĐ-UBND Quy định danh mục các khoản thu, mức thu và cơ chế quản lý thu, chi đối với dịch vụ tuyển sinh, các dịch vụ phục vụ và hỗ trợ hoạt động giáo dục, đào tạo trong cơ sở giáo dục công lập trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục\nDANH MỤC CÁC KHOẢN THU, MỨC THU CÁC DỊCH VỤ PHỤC VỤ, HỖ TRỢ HOẠT ĐỘNG GIÁO DỤC\nĐỐI VỚI CƠ SỞ GIÁO DỤC CÔNG LẬP TRÊN ĐỊA BÀN TỈNH TUYÊN QUANG\n(Ban hành kèm theo Quyết định số 91/2026/QĐ-UBND ngày 21 tháng 6 năm 2026 của Uỷ ban nhân dân tỉnh Tuyên Quang)"
+      },
+      {
+        "rank": 7,
+        "score": 0.6567,
+        "chunk_id": "0f276830-6ae2-11f1-9242-45d2e350487d_000034_c96a4d82c2e0",
+        "doc_id": "0f276830-6ae2-11f1-9242-45d2e350487d",
+        "so_ky_hieu": "60/2026/QĐ-UBND",
+        "title": "Quyết định số 60/2026/QĐ-UBND Quy định danh mục nghề đào tạo, mức chi phí đào tạo cho từng nghề, mức hỗ trợ cụ thể đối với từng nhóm đối tượng đào tạo trình độ sơ cấp, đào tạo dưới 03 tháng trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục III\nMỨC HỖ TRỢ CHI PHÍ ĐÀO TẠO ĐỐI VỚI NGƯỜI KHUYẾT TẬT\n(Ban hành kèm theo Quyết định số: 60/2026/QĐ-UBND ngày 31 tháng 6 năm 2026 của Uỷ ban nhân dân tỉnh Tuyên Quang)"
+      },
+      {
+        "rank": 8,
+        "score": 0.6486,
+        "chunk_id": "186506_000009_23403bdc0bbe",
+        "doc_id": "186506",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Quy định Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Định mức kinh tế - kỹ thuật đối với các dịch vụ giáo dục mầm non, giáo dục phổ thông và giáo dục thường xuyên trên địa bàn tỉnh Tuyên Quang\"}}",
+        "text": "Định mức vật tư cho 01 người học để hoàn thành 01 năm học trong Chương trình giáo dục mầm non và Chương trình giáo dục phổ thông được quy định tại Phụ lục XI, Phụ lục XII, Phụ lục XIII và Phụ lục XIV ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 9,
+        "score": 0.6474,
+        "chunk_id": "05809ff0-5b46-11f1-8229-d901c92286b6_000011_b39de731263e",
+        "doc_id": "05809ff0-5b46-11f1-8229-d901c92286b6",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Quy định cấp dự báo cháy rừng và các bảng tra cấp dự báo cháy rừng trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục I CẤP DỰ BÁO CHÁY RỪNG\n(Ban hành kèm theo Quyết định số 46/2026/QĐ-UBND ngày 27 tháng 5 năm 2026 của Ủy ban nhân dân tỉnh Tuyên Quang)"
+      },
+      {
+        "rank": 10,
+        "score": 0.6431,
+        "chunk_id": "ba9867c0-5997-11f1-9d5c-db748bfe9ed0_000275_e74f0298c226",
+        "doc_id": "ba9867c0-5997-11f1-9d5c-db748bfe9ed0",
+        "so_ky_hieu": "113/2025/QĐ-UBND",
+        "title": "Quyết định 113/2025/QĐ-UBND Ban hành đơn giá bồi thường thiệt hại đối với cây trồng, vật nuôi trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Phụ lục IV\n(Ban hành kèm theo Quyết định số /2025/QĐ-UBND ngày tháng năm 2025 của Uỷ ban nhân dân tỉnh Tuyên Quang) 113 28 12"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4774,
+    "reasoning": "Đã tìm thấy văn bản Quyết định 02/2026/QĐ-UBND Tuyên Quang. Kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ. Từ các chunk tìm được (rank 1-5), xác định rõ các phụ lục quy định định mức vật tư, cơ sở vật chất cho chương trình mầm non, phổ thông và xóa mù chữ."
+  }
+]

@@ -1,0 +1,540 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản pháp lý liên quan đến mỏ hầm lò, kiểm tra định kỳ thiết bị và giấy chứng nhận huấn luyện, đặc biệt là các quy định bổ sung cuối 2025 và thay đổi tháng 5/2026.",
+    "llm_ms": 2035,
+    "tool_ms": 27,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%mỏ%' OR d.title ILIKE '%hầm lò%' OR d.title ILIKE '%kiểm tra định kỳ%' OR d.title ILIKE '%giấy chứng nhận%' OR d.title ILIKE '%huấn luyện%') AND d.tinh_trang_hieu_luc = 'Hiệu lực' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-30.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Doanh nghiệp mỏ hầm lò cần theo dõi kiểm tra định kỳ thiết bị và cấp lại giấy chứng nhận huấn luyện bị mất. Quy định bổ sung cuối 2025 và thay đổi tháng 5/2026 tác động thế nào tới hai việc này so với bản ban đầu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến 'kiểm tra định kỳ', 'giấy chứng nhận huấn luyện' trong mỏ hầm lò bằng mô tả nội dung, vì sql_query theo title không kết quả.",
+    "llm_ms": 3171,
+    "tool_ms": 187,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "kiểm tra định kỳ thiết bị giấy chứng nhận huấn luyện mỏ hầm lò",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6926,
+        "chunk_id": "179258_000064_2a955103efa7",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy chứng nhận huấn luyện kỹ thuật an toàn được cấp cho các đối tượng có kết quả kiểm tra đạt tối thiểu 07 nội dung trên tổng số các nội dung theo từng đối tượng quy định tại Điều 5 Thông tư này."
+      },
+      {
+        "rank": 2,
+        "score": 0.692,
+        "chunk_id": "179258_000063_f7f2d858afe8",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Nội dung kiểm tra phù hợp với nội dung huấn luyện quy định tại Điều 5 Thông tư này cho các đối tượng tương ứng."
+      },
+      {
+        "rank": 3,
+        "score": 0.6873,
+        "chunk_id": "179258_000059_ec48fb69f46c",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Trình tự kiểm tra, cấp Giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6865,
+        "chunk_id": "179258_000053_af360c10e60a",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Tài liệu chứng minh trình độ chuyên môn đáp ứng các quy định tại Điều 4 Thông tư này."
+      },
+      {
+        "rank": 5,
+        "score": 0.686,
+        "chunk_id": "179258_000049_99af6996828e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Hồ sơ đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò bao gồm:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6817,
+        "chunk_id": "179258_000051_cebab600bdcd",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Danh sách người đề nghị được kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản theo Mẫu số 02 tại Phụ lục ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6749,
+        "chunk_id": "179258_000050_abc33cffd36a",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy đề nghị theo Mẫu số 01 tại Phụ lục ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6733,
+        "chunk_id": "179258_000052_16229fa14058",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "02 ảnh (3x4 cm) của người trong danh sách đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6726,
+        "chunk_id": "179258_000069_4a30d1b24ff2",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản được cấp lại có nội dung và thời hạn như giấy chứng nhận huấn luyện kỹ thuật an toàn đã cấp;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6661,
+        "chunk_id": "179258_000054_f7db7dc87697",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Tổ chức, cá nhân khai thác khoáng sản hầm lò lập 01 bộ hồ sơ đề nghị kiểm tra theo quy định tại khoản 1 Điều này gửi tới Ủy ban nhân dân cấp tỉnh bằng một trong các phương thức sau:"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản 43/2025/TT-BCT (Hết hiệu lực một phần) liên quan đến kiểm tra định kỳ và giấy chứng nhận huấn luyện mỏ hầm lò. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ hay không trước ngày 2026-05-30.",
+    "llm_ms": 3778,
+    "tool_ms": 63,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179258"
+      ],
+      "doc_ids_used": [
+        "179258"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "affected_by": [
+          {
+            "document_id": "185893",
+            "so_ky_hieu": "67/2025/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-31",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+            "so_ky_hieu": "26/2026/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-05-29",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung cụ thể của Thông tư 67/2025/TT-BCT và 26/2026/TT-BCT (đã được xác nhận sửa đổi bổ sung lên văn bản 43/2025) để kiểm tra quy định về kiểm tra định kỳ và giấy chứng nhận huấn luyện.",
+    "llm_ms": 4284,
+    "tool_ms": 155,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "kiểm tra định kỳ thiết bị giấy chứng nhận huấn luyện mỏ hầm lò Thông tư 67 2025 26 2026",
+      "doc_ids": [
+        "179258"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6937,
+        "chunk_id": "179258_000063_f7f2d858afe8",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Nội dung kiểm tra phù hợp với nội dung huấn luyện quy định tại Điều 5 Thông tư này cho các đối tượng tương ứng."
+      },
+      {
+        "rank": 2,
+        "score": 0.6865,
+        "chunk_id": "179258_000064_2a955103efa7",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy chứng nhận huấn luyện kỹ thuật an toàn được cấp cho các đối tượng có kết quả kiểm tra đạt tối thiểu 07 nội dung trên tổng số các nội dung theo từng đối tượng quy định tại Điều 5 Thông tư này."
+      },
+      {
+        "rank": 3,
+        "score": 0.6848,
+        "chunk_id": "179258_000050_abc33cffd36a",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy đề nghị theo Mẫu số 01 tại Phụ lục ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6831,
+        "chunk_id": "179258_000053_af360c10e60a",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Tài liệu chứng minh trình độ chuyên môn đáp ứng các quy định tại Điều 4 Thông tư này."
+      },
+      {
+        "rank": 5,
+        "score": 0.6829,
+        "chunk_id": "179258_000051_cebab600bdcd",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Danh sách người đề nghị được kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản theo Mẫu số 02 tại Phụ lục ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6681,
+        "chunk_id": "179258_000059_ec48fb69f46c",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Trình tự kiểm tra, cấp Giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6677,
+        "chunk_id": "179258_000049_99af6996828e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Hồ sơ đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò bao gồm:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6674,
+        "chunk_id": "179258_000052_16229fa14058",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "02 ảnh (3x4 cm) của người trong danh sách đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6645,
+        "chunk_id": "179258_000069_4a30d1b24ff2",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản được cấp lại có nội dung và thời hạn như giấy chứng nhận huấn luyện kỹ thuật an toàn đã cấp;"
+      },
+      {
+        "rank": 10,
+        "score": 0.66,
+        "chunk_id": "179258_000055_d0b2c6fe8a9c",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Gửi trực tiếp;"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem Thông tư 67/2025 và 26/2026/TT-BCT đã sửa đổi/bổ sung nội dung về kiểm tra định kỳ và giấy chứng nhận huấn luyện đối với mỏ hầm lò chưa, so với bản ban đầu (43/2025/TT-BCT).",
+    "llm_ms": 8041,
+    "tool_ms": 95,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179258",
+        "185893",
+        "c38d4c80-5819-11f1-8cfa-090ca3b5a55f"
+      ],
+      "doc_ids_used": [
+        "179258",
+        "185893",
+        "c38d4c80-5819-11f1-8cfa-090ca3b5a55f"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "affected_by": [
+          {
+            "document_id": "185893",
+            "so_ky_hieu": "67/2025/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-31",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+            "so_ky_hieu": "26/2026/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-05-29",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "185893",
+        "so_ky_hieu": "67/2025/TT-BCT",
+        "affected_by": []
+      },
+      {
+        "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+        "so_ky_hieu": "26/2026/TT-BCT",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung cụ thể trong Thông tư 26/2026/TT-BCT (tác động từ ngày 29/5/2026) và Thông tư 67/2025/TT-BCT (tác động từ 31/12/2025) về yêu cầu kiểm tra định kỳ và giấy chứng nhận huấn luyện cho mỏ hầm lò.",
+    "llm_ms": 2573,
+    "tool_ms": 123,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "kiểm tra định kỳ thiết bị giấy chứng nhận huấn luyện mỏ hầm lò Thông tư 67 2025 26 2026",
+      "doc_ids": [
+        "179258",
+        "185893",
+        "c38d4c80-5819-11f1-8cfa-090ca3b5a55f"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6937,
+        "chunk_id": "179258_000063_f7f2d858afe8",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Nội dung kiểm tra phù hợp với nội dung huấn luyện quy định tại Điều 5 Thông tư này cho các đối tượng tương ứng."
+      },
+      {
+        "rank": 2,
+        "score": 0.6865,
+        "chunk_id": "179258_000064_2a955103efa7",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy chứng nhận huấn luyện kỹ thuật an toàn được cấp cho các đối tượng có kết quả kiểm tra đạt tối thiểu 07 nội dung trên tổng số các nội dung theo từng đối tượng quy định tại Điều 5 Thông tư này."
+      },
+      {
+        "rank": 3,
+        "score": 0.6848,
+        "chunk_id": "179258_000050_abc33cffd36a",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy đề nghị theo Mẫu số 01 tại Phụ lục ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6831,
+        "chunk_id": "179258_000053_af360c10e60a",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Tài liệu chứng minh trình độ chuyên môn đáp ứng các quy định tại Điều 4 Thông tư này."
+      },
+      {
+        "rank": 5,
+        "score": 0.6829,
+        "chunk_id": "179258_000051_cebab600bdcd",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Danh sách người đề nghị được kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản theo Mẫu số 02 tại Phụ lục ban hành kèm theo Thông tư này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6681,
+        "chunk_id": "179258_000059_ec48fb69f46c",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Trình tự kiểm tra, cấp Giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6677,
+        "chunk_id": "179258_000049_99af6996828e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Hồ sơ đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò bao gồm:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6674,
+        "chunk_id": "179258_000052_16229fa14058",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "02 ảnh (3x4 cm) của người trong danh sách đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6645,
+        "chunk_id": "179258_000069_4a30d1b24ff2",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản được cấp lại có nội dung và thời hạn như giấy chứng nhận huấn luyện kỹ thuật an toàn đã cấp;"
+      },
+      {
+        "rank": 10,
+        "score": 0.66,
+        "chunk_id": "179258_000055_d0b2c6fe8a9c",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Gửi trực tiếp;"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 7607,
+    "reasoning": "Đã tìm thấy 2 văn bản sửa đổi bổ sung tác động đến Thông tư 43/2025: Thông tư 67/2025 (từ 31/12/2025) và Thông tư 26/2026 (từ 29/05/2026). Cần tổng hợp quy định về kiểm tra định kỳ và cấp lại giấy chứng nhận theo hai văn bản này so với bản ban đầu."
+  }
+]

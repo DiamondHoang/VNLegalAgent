@@ -1,0 +1,228 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến lĩnh vực xuất nhập khẩu tại Cà Mau để xác định nguyên tắc cấp C/O và văn bản chấp thuận.",
+    "llm_ms": 1531,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE loai_van_ban ILIKE '%xuất nhập khẩu%' AND (title ILIKE '%Cà Mau%' OR so_ky_hieu ILIKE '%Cà Mau%') LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-19.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Cà Mau, việc tổ chức cấp C/O và văn bản chấp thuận trong lĩnh vực xuất nhập khẩu phải tuân theo nguyên tắc nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Bước 1 thất bại do truy vấn không phải là SELECT/WITH đơn lẻ. Tôi cần sửa lại truy vấn SQL để tìm các văn bản liên quan đến Cà Mau và xuất nhập khẩu.",
+    "llm_ms": 2032,
+    "tool_ms": 51,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban, dc.chunk_id, dc.content_text FROM documents d JOIN document_chunks dc ON d.id = dc.doc_id WHERE d.loai_van_ban ILIKE '%xuất nhập khẩu%' AND (d.title ILIKE '%Cà Mau%' OR d.so_ky_hieu ILIKE '%Cà Mau%') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa để tìm các văn bản liên quan đến thủ tục xuất nhập khẩu tại Cà Mau khi sql_query không kết quả",
+    "llm_ms": 1356,
+    "tool_ms": 194,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Cà Mau xuất nhập khẩu cấp C/O văn bản chấp thuận nguyên tắc",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6911,
+        "chunk_id": "178804_000005_eb4d476000b2",
+        "doc_id": "178804",
+        "so_ky_hieu": "40/2025/TT-BCT",
+        "title": "Thông tư số 40/2025/TT-BCT Quy định về cấp Giấy chứng nhận xuất xứ hàng hóa và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu theo khoản 6 Điều 28 Nghị định số 146/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định về phân quyền, phân cấp trong lĩnh vực công nghiệp và thương mại",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguyên tắc tổ chức thực hiện cấp C/O và Văn bản chấp thuận\"}, \"tiêu_đề\": \"TỔ CHỨC, THỰC HIỆN CẤP C/O VÀ CẤP VĂN BẢN CHẤP THUẬN\"}}",
+        "text": "Bảo đảm sự thống nhất, toàn diện trong công tác quản lý nhà nước về xuất xứ hàng hóa đối với hàng hóa xuất khẩu."
+      },
+      {
+        "rank": 2,
+        "score": 0.6878,
+        "chunk_id": "15a00290-7ebe-11f1-b452-199d520fa8ba_000006_a28ec15a2089",
+        "doc_id": "15a00290-7ebe-11f1-b452-199d520fa8ba",
+        "so_ky_hieu": "154/2026/QĐ-UBND",
+        "title": "Quyết định số 154/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 044/2025/QĐ-UBND ngày 21 tháng 11 năm 2025 của Ủy ban nhân dân tỉnh Cà Mau về phân cấp nhiệm vụ, quyền hạn trong lĩnh vực xuất nhập khẩu trên địa bàn tỉnh Cà Mau cho Sở Công Thương tỉnh Cà Mau thực hiện",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 044/2025/QĐ-UBND ngày 21 tháng 11 năm 2025 của Ủy ban nhân dân tỉnh Cà Mau về phân cấp nhiệm vụ, quyền hạn trong lĩnh vực xuất nhập khẩu trên địa bàn tỉnh Cà Mau cho Sở Công Thương tỉnh Cà Mau thực hiện, như sau:\"}}",
+        "text": "Cấp Giấy chứng nhận xuất xứ hàng hóa (sau đây gọi tắt là C/O) và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ (sau đây gọi tắt là Văn bản chấp thuận) được phân quyền tại khoản 6 Điều 28 Nghị định số 146/2025/NĐ-CP.”"
+      },
+      {
+        "rank": 3,
+        "score": 0.6855,
+        "chunk_id": "15a00290-7ebe-11f1-b452-199d520fa8ba_000009_248a7cb7d81b",
+        "doc_id": "15a00290-7ebe-11f1-b452-199d520fa8ba",
+        "so_ky_hieu": "154/2026/QĐ-UBND",
+        "title": "Quyết định số 154/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 044/2025/QĐ-UBND ngày 21 tháng 11 năm 2025 của Ủy ban nhân dân tỉnh Cà Mau về phân cấp nhiệm vụ, quyền hạn trong lĩnh vực xuất nhập khẩu trên địa bàn tỉnh Cà Mau cho Sở Công Thương tỉnh Cà Mau thực hiện",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 044/2025/QĐ-UBND ngày 21 tháng 11 năm 2025 của Ủy ban nhân dân tỉnh Cà Mau về phân cấp nhiệm vụ, quyền hạn trong lĩnh vực xuất nhập khẩu trên địa bàn tỉnh Cà Mau cho Sở Công Thương tỉnh Cà Mau thực hiện, như sau:\"}}",
+        "text": "Sửa đổi, bổ sung khoản 2 Điều 2 như sau:\n“Việc tổ chức thực hiện cấp C/O và Văn bản chấp thuận phải bảo đảm các nguyên tắc được quy định tại Điều 3 Thông tư số 40/2025/TT-BCT ngày 22 tháng 6 năm 2025 của Bộ trưởng Bộ Công Thương; việc cấp Giấy phép quá cảnh hàng hóa cấm xuất khẩu, cấm nhập khẩu; hàng hóa tạm ngừng xuất khẩu, tạm ngừng nhập khẩu phải bảo đảm các nguyên tắc theo khoản 1, khoản 3 Điều 8 Thông tư số 12/2018/TT-BCT ngày 15 tháng 6 năm 2018 của Bộ trưởng Bộ Công Thương; việc gia hạn thời gian quá cảnh đối với hàng hóa quá cảnh phải bảo đảm các nguyên tắc theo khoản 13 Phụ lục X Nghị định số 146/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ.”"
+      },
+      {
+        "rank": 4,
+        "score": 0.6795,
+        "chunk_id": "178804_000042_209ddd801ae9",
+        "doc_id": "178804",
+        "so_ky_hieu": "40/2025/TT-BCT",
+        "title": "Thông tư số 40/2025/TT-BCT Quy định về cấp Giấy chứng nhận xuất xứ hàng hóa và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu theo khoản 6 Điều 28 Nghị định số 146/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định về phân quyền, phân cấp trong lĩnh vực công nghiệp và thương mại",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><th data-col=\"0\">STT</th><th data-col=\"1\">Tên mẫu C/O và Văn bản chấp thuận</th><th data-col=\"2\">Tên Thông tư của Bộ trưởng Bộ Công Thương</th></tr><tr><td data-col=\"0\">18</td><td data-col=\"1\">C/O mẫu X</td><td data-col=\"2\">Thông tư số 17/2011/TT-BCT ngày 14 tháng 4 năm 2011 của Bộ trưởng Bộ Công Thương thực hiện Quy tắc xuất xứ trong Bản Thỏa thuận về việc thúc đẩy thương mại song phương giữa Bộ Công Thương nước Cộng hòa xã hội chủ nghĩa Việt Nam và Bộ Thương mại Vương quốc Campuchia áp dụng cho những mặt hàng có xuất xứ từ một bên ký kết được hưởng ưu đãi thuế quan khi nhập khẩu trực tiếp vào lãnh thổ của bên ký kết kia</td></tr><tr><td data-col=\"0\">19</td><td data-col=\"1\">C/O mẫu S</td><td data-col=\"2\">Thông tư số 04/2010/TT-BCT ngày 25 tháng 01 năm 2010 của Bộ trưởng Bộ Công Thương thực hiện Quy tắc xuất xứ trong Bản Thoả thuận giữa Bộ Công Thương nước Cộng hoà xã hội chủ nghĩa Việt Nam và Bộ Công Thương nước Cộng hoà dân chủ nhân dân Lào về Quy tắc xuất xứ áp dụng cho các mặt hàng được hưởng ưu đãi thuế suất thuế nhập khẩu Việt Nam - Lào</td></tr><tr><td data-col=\"0\">20</td><td data-col=\"1\">C/O mẫu B, A, ICO, Thổ Nhĩ Kỳ, GSTP, BR9, DA59, Peru, Venezuela, CNM và mã số REX</td><td data-col=\"2\">Thông tư số 23/2025/TT-BCT ngày 05 tháng 5 năm 2025 của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung một số điều của Thông tư số 05/2018/TT-BCT ngày 03 tháng 4 năm 2018 của Bộ trưởng Bộ Công Thương quy định về xuất xứ hàng hóa và Thông tư số 38/2018/TT-BCT ngày 30 tháng 10 nă…"
+      },
+      {
+        "rank": 5,
+        "score": 0.6795,
+        "chunk_id": "178804_000047_bb99b476fd9c",
+        "doc_id": "178804",
+        "so_ky_hieu": "40/2025/TT-BCT",
+        "title": "Thông tư số 40/2025/TT-BCT Quy định về cấp Giấy chứng nhận xuất xứ hàng hóa và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu theo khoản 6 Điều 28 Nghị định số 146/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định về phân quyền, phân cấp trong lĩnh vực công nghiệp và thương mại",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><th data-col=\"0\">STT</th><th data-col=\"1\">Tên mẫu C/O và Văn bản chấp thuận</th><th data-col=\"2\">Tên Thông tư của Bộ trưởng Bộ Công Thương</th></tr><tr><td data-col=\"0\">18</td><td data-col=\"1\">C/O mẫu X</td><td data-col=\"2\">Thông tư số 17/2011/TT-BCT ngày 14 tháng 4 năm 2011 của Bộ trưởng Bộ Công Thương thực hiện Quy tắc xuất xứ trong Bản Thỏa thuận về việc thúc đẩy thương mại song phương giữa Bộ Công Thương nước Cộng hòa xã hội chủ nghĩa Việt Nam và Bộ Thương mại Vương quốc Campuchia áp dụng cho những mặt hàng có xuất xứ từ một bên ký kết được hưởng ưu đãi thuế quan khi nhập khẩu trực tiếp vào lãnh thổ của bên ký kết kia</td></tr><tr><td data-col=\"0\">19</td><td data-col=\"1\">C/O mẫu S</td><td data-col=\"2\">Thông tư số 04/2010/TT-BCT ngày 25 tháng 01 năm 2010 của Bộ trưởng Bộ Công Thương thực hiện Quy tắc xuất xứ trong Bản Thoả thuận giữa Bộ Công Thương nước Cộng hoà xã hội chủ nghĩa Việt Nam và Bộ Công Thương nước Cộng hoà dân chủ nhân dân Lào về Quy tắc xuất xứ áp dụng cho các mặt hàng được hưởng ưu đãi thuế suất thuế nhập khẩu Việt Nam - Lào</td></tr><tr><td data-col=\"0\">20</td><td data-col=\"1\">C/O mẫu B, A, ICO, Thổ Nhĩ Kỳ, GSTP, BR9, DA59, Peru, Venezuela, CNM và mã số REX</td><td data-col=\"2\">Thông tư số 23/2025/TT-BCT ngày 05 tháng 5 năm 2025 của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung một số điều của Thông tư số 05/2018/TT-BCT ngày 03 tháng 4 năm 2018 của Bộ trưởng Bộ Công Thương quy định về xuất xứ hàng hóa và Thông tư số 38/2018/TT-BCT ngày 30 tháng 10 nă…"
+      },
+      {
+        "rank": 6,
+        "score": 0.6673,
+        "chunk_id": "178804_000009_ceed78492531",
+        "doc_id": "178804",
+        "so_ky_hieu": "40/2025/TT-BCT",
+        "title": "Thông tư số 40/2025/TT-BCT Quy định về cấp Giấy chứng nhận xuất xứ hàng hóa và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu theo khoản 6 Điều 28 Nghị định số 146/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định về phân quyền, phân cấp trong lĩnh vực công nghiệp và thương mại",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung, phạm vi cấp C/O và Văn bản chấp thuận\"}, \"tiêu_đề\": \"TỔ CHỨC, THỰC HIỆN CẤP C/O VÀ CẤP VĂN BẢN CHẤP THUẬN\"}}",
+        "text": "Cục Xuất nhập khẩu (Bộ Công Thương) cấp và tổ chức triển khai việc cấp các loại C/O và Văn bản chấp thuận tại Phụ lục I kèm theo Thông tư này khi đáp ứng điều kiện quy định tại Điều 5 Thông tư này và quy định pháp luật có liên quan."
+      },
+      {
+        "rank": 7,
+        "score": 0.6665,
+        "chunk_id": "183083_000015_14f3887c311a",
+        "doc_id": "183083",
+        "so_ky_hieu": "015/2025/QĐ-UBND",
+        "title": "Quyết định số 015/2025/QĐ-UBND Phân cấp thực hiện thủ tục hành chính cấp Giấy chứng nhận xuất xứ hàng hóa và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu trên địa bàn tỉnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><th data-col=\"0\">STT</th><th data-col=\"1\">Tên mẫu C/O và Văn bản chấp thuận</th><th data-col=\"2\">Tên Thông tư của Bộ trưởng Bộ Công Thương</th></tr><tr><td data-col=\"0\">18</td><td data-col=\"1\">C/O mẫu X</td><td data-col=\"2\">Thông tư số 17/2011/TT-BCT ngày 14 tháng 4 năm 2011 của Bộ trưởng Bộ Công Thương thực hiện Quy tắc xuất xứ trong Bản Thỏa thuận về việc thúc đẩy thương mại song phương giữa Bộ Công Thương nước Cộng hòa xã hội chủ nghĩa Việt Nam và Bộ Thương mại Vương quốc Campuchia áp dụng cho những mặt hàng có xuất xứ từ một bên ký kết được hưởng ưu đãi thuế quan khi nhập khẩu trực tiếp vào lãnh thổ của bên ký kết kia.</td></tr><tr><td data-col=\"0\">19</td><td data-col=\"1\">C/O mẫu S</td><td data-col=\"2\">Thông tư số 04/2010/TT-BCT ngày 25 tháng 01 năm 2010 của Bộ trưởng Bộ Công Thương thực hiện Quy tắc xuất xứ trong Bản Thoả thuận giữa Bộ Công Thương nước Cộng hoà xã hội chủ nghĩa Việt Nam và Bộ Công Thương nước Cộng hoà dân chủ nhân dân Lào về Quy tắc xuất xứ áp dụng cho các mặt hàng được hưởng ưu đãi thuế suất thuế nhập khẩu Việt Nam – Lào.</td></tr><tr><td data-col=\"0\">20</td><td data-col=\"1\">C/O mẫu B, A, ICO, Thổ Nhĩ Kỳ, GSTP, BR9, DA59, Peru, Venezuela,CNM và mã số REX</td><td data-col=\"2\">Thông tư số 23/2025/TT-BCT ngày 05 tháng 5 năm 2025 của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung một số điều của Thông tư số 05/2018/TT-BCT ngày 03 tháng 4 năm 2018 của Bộ trưởng Bộ Công Thương quy định về xuất xứ hàng hóa và Thông tư số 38/2018/TT-BCT ngày 30 tháng 10 n…"
+      },
+      {
+        "rank": 8,
+        "score": 0.6646,
+        "chunk_id": "178804_000008_08786b4bf484",
+        "doc_id": "178804",
+        "so_ky_hieu": "40/2025/TT-BCT",
+        "title": "Thông tư số 40/2025/TT-BCT Quy định về cấp Giấy chứng nhận xuất xứ hàng hóa và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu theo khoản 6 Điều 28 Nghị định số 146/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định về phân quyền, phân cấp trong lĩnh vực công nghiệp và thương mại",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Nguyên tắc tổ chức thực hiện cấp C/O và Văn bản chấp thuận\"}, \"tiêu_đề\": \"TỔ CHỨC, THỰC HIỆN CẤP C/O VÀ CẤP VĂN BẢN CHẤP THUẬN\"}}",
+        "text": "Bảo đảm không làm gián đoạn việc thực hiện điều ước quốc tế mà nước Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên và thỏa thuận quốc tế từ cấp Cục thuộc Bộ, Bộ, cơ quan ngang Bộ trở lên có nội dung về xuất xứ hàng hóa."
+      },
+      {
+        "rank": 9,
+        "score": 0.6631,
+        "chunk_id": "178804_000058_70e6161bb4ca",
+        "doc_id": "178804",
+        "so_ky_hieu": "40/2025/TT-BCT",
+        "title": "Thông tư số 40/2025/TT-BCT Quy định về cấp Giấy chứng nhận xuất xứ hàng hóa và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu theo khoản 6 Điều 28 Nghị định số 146/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ quy định về phân quyền, phân cấp trong lĩnh vực công nghiệp và thương mại",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "II. Tình hình thực hiện chuyên môn, nghiệp vụ xuất xứ hàng hóa\n1. Việc cấp C/O và Văn bản chấp thuận\na) Số lượng C/O và Văn bản chấp thuận đã cấp/gia hạn:"
+      },
+      {
+        "rank": 10,
+        "score": 0.6619,
+        "chunk_id": "183083_000012_e215313f6c34",
+        "doc_id": "183083",
+        "so_ky_hieu": "015/2025/QĐ-UBND",
+        "title": "Quyết định số 015/2025/QĐ-UBND Phân cấp thực hiện thủ tục hành chính cấp Giấy chứng nhận xuất xứ hàng hóa và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu trên địa bàn tỉnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><th data-col=\"0\">STT</th><th data-col=\"1\">Tên mẫu C/O và Văn bản chấp thuận</th><th data-col=\"2\">Tên Thông tư của Bộ trưởng Bộ Công Thương</th></tr><tr><td data-col=\"0\">1</td><td data-col=\"1\">C/O mẫu D và Văn bản chấp thuận</td><td data-col=\"2\">Thông tư số 19/2020/TT-BCT ngày 14 tháng 8 năm 2020 của Bộ trưởng Bộ Công Thương sửa đổi, bổ sung các Thông tư quy định thực hiện Quy tắc xuất xứ hàng hóa trong Hiệp định Thương mại hàng hóa ASEAN.</td></tr><tr><td data-col=\"0\">2</td><td data-col=\"1\">C/O mẫu E</td><td data-col=\"2\">Thông tư số 12/2019/TT-BCT ngày 30 tháng 7 năm 2019 của Bộ trưởng Bộ Công Thương quy định Quy tắc xuất xứ hàng hóa trong Hiệp định khung về hợp tác kinh tế toàn diện giữa Hiệp hội các quốc gia Đông Nam Á và nước Cộng hòa nhân dân Trung Hoa.</td></tr><tr><td data-col=\"0\">3</td><td data-col=\"1\">C/O mẫu AI</td><td data-col=\"2\">Thông tư số 15/2010/TT-BCT ngày 15 tháng 4 năm 2010 của Bộ trưởng Bộ Công Thương thực hiện Quy tắc xuất xứ trong Hiệp định thương mại hàng hóa ASEAN - Ấn Độ.</td></tr><tr><td data-col=\"0\">4</td><td data-col=\"1\">C/O mẫu AK</td><td data-col=\"2\">Thông tư số 20/2014/TT-BCT ngày 25 tháng 6 năm 2014 của Bộ trưởng Bộ Công Thương quy định thực hiện Quy tắc xuất xứ trong Hiệp định khu vực thương mại tự do ASEAN - Hàn Quốc.</td></tr><tr><td data-col=\"0\">5</td><td data-col=\"1\">C/O mẫu AJ</td><td data-col=\"2\">Thông tư số 37/2022/TT-BCT ngày 23 tháng 12 năm 2022 của Bộ trưởng Bộ Công Thương quy định Quy tắc xuất xứ hàng hóa trong Hiệp định Đ…"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Đã tìm thấy văn bản gốc (Thông tư 40/2025/TT-BCT và Quyết định 154/2026/QĐ-UBND) cần kiểm tra xem chúng có bị sửa đổi/bãi bỏ trước ngày 2026-07-19 không",
+    "llm_ms": 2141,
+    "tool_ms": 83,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "178804",
+        "15a00290-7ebe-11f1-b452-199d520fa8ba"
+      ],
+      "doc_ids_used": [
+        "178804",
+        "15a00290-7ebe-11f1-b452-199d520fa8ba"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "178804",
+        "so_ky_hieu": "40/2025/TT-BCT",
+        "affected_by": [
+          {
+            "document_id": "187344",
+            "so_ky_hieu": "12/2026/TT-BCT",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-05-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+            "so_ky_hieu": "26/2026/TT-BCT",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-05-29",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "15a00290-7ebe-11f1-b452-199d520fa8ba",
+        "so_ky_hieu": "154/2026/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 6750,
+    "reasoning": "Đã tìm thấy văn bản gốc (Thông tư 40/2025/TT-BCT) và kết quả get_relationships cho thấy văn bản này bị 'Hết hiệu lực một phần' và có văn bản sửa đổi/bổ sung có hiệu lực từ 2026-05-01 (12/2026/TT-BCT) và 2026-05-29 (26/2026/TT-BCT). Cần xác định nguyên tắc cụ thể trong văn bản còn hiệu lực cho Cà Mau."
+  }
+]

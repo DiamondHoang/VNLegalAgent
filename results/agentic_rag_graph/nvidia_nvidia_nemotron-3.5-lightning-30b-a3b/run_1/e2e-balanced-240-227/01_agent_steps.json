@@ -1,0 +1,486 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản Thông tư 43/2025/TT-BCT và các văn bản sửa đổi liên quan đến Điều 3 và khoản 3 Điều 7 để xác định lịch sử sửa đổi và thời hạn thông báo.",
+    "llm_ms": 2459,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT d.id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE d.title ILIKE '%Thông tư 43/2025/TT-BCT%' AND (d.so_ky_hieu ILIKE '%Điều 3%' OR d.so_ky_hieu ILIKE '%Điều 7%') LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-30.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Điều 3 và khoản 3 Điều 7 Thông tư 43/2025/TT-BCT, đối chiếu cách xác định Quản đốc qua lần sửa đầu tiên và hai thời hạn thông báo, tổ chức kiểm tra huấn luyện trước và sau lần sửa kế tiếp.\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Câu lệnh trước bị lỗi do nhiều SELECT, cần tách tìm Điều 3 và Điều 7 thành 2 truy vấn riêng hoặc dùng WHERE phức hợp. Vì LIMIT 20 cho phép 2 dòng, sẽ thử tìm riêng từng điều.",
+    "llm_ms": 2736,
+    "tool_ms": 56,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE d.title ILIKE '%Thông tư 43/2025/TT-BCT%' AND d.so_ky_hieu ILIKE '%Điều 3%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Câu lệnh trước bị lỗi do thiếu từ khóa SELECT/WITH, kết quả rỗng. Cần sửa lại truy vấn SQL để tìm chính xác văn bản Thông tư 43/2025/TT-BCT chứa Điều 3 hoặc Điều 7.",
+    "llm_ms": 2972,
+    "tool_ms": 55,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE d.title ILIKE '%Thông tư 43/2025/TT-BCT%' AND (d.so_ky_hieu ILIKE '%Điều 3%' OR d.so_ky_hieu ILIKE '%Điều 7%') LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 thất bại do lỗi cú pháp SQL (dùng toán tử OR trong LIMIT). Bước 2 và 3 trả về kết quả rỗng, có thể do cách lọc so_ky_hieu không khớp chính xác. Sử dụng semantic_search với câu mô tả để tìm tài liệu Thông tư 43/2025/TT-BCT và nội dung Điều 3, Điều 7, vượt qua các ràng buộc ILIKE phức tạp của SQL.",
+    "llm_ms": 2392,
+    "tool_ms": 328,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 43/2025/TT-BCT Điều 3 Điều 7 Quản đốc",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.667,
+        "chunk_id": "186792_000178_36567c2d6df4",
+        "doc_id": "186792",
+        "so_ky_hieu": "83/2025/TT-NHNN",
+        "title": "Thông tư số 83/2025/TT-NHNN Quy định về hệ thống kiểm soát nội bộ của ngân hàng thương mại, \nchi nhánh ngân hàng nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Giám sát của quản lý cấp cao\"}, \"tiêu_đề\": \"HOẠT ĐỘNG KIỂM SOÁT\"}}",
+        "text": "Giám sát cá nhân, bộ phận trong việc thực hiện quy định tại khoản 3 và khoản 5 Điều 14, điểm b khoản 7 Điều 25 Thông tư này;"
+      },
+      {
+        "rank": 2,
+        "score": 0.6663,
+        "chunk_id": "182840_000055_307eeffadccf",
+        "doc_id": "182840",
+        "so_ky_hieu": "80/2025/QĐ-UBND",
+        "title": "Quyết định số 80/2025/QĐ-UBND Ban hành Quy chế phối hợp quản lý nhà nước tại khu kinh tế cửa khẩu, các khu công nghiệp, các cửa khẩu ngoài khu kinh tế cửa khẩu giữa Ban Quản lý Khu kinh tế cửa khẩu Đồng Đăng - Lạng Sơn với các sở, ban, ngành, Ủy ban nhân dân các xã, phường",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phối hợp q uản lý tài nguyên và môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Ban Quản lý"
+      },
+      {
+        "rank": 3,
+        "score": 0.6629,
+        "chunk_id": "ac2e9250-6aee-11f1-a50e-5706d9efd7cc_000058_7dbaab77f3dc",
+        "doc_id": "ac2e9250-6aee-11f1-a50e-5706d9efd7cc",
+        "so_ky_hieu": "39/2026/QĐ-UBND",
+        "title": "Quyết định số 39/2026/QĐ-UBND Ban hành Quy chế phối hợp trong công tác quản lý nhà nước giữa Ban Quản lý Khu kinh tế tỉnh với các sở, ban, ngành và UBND các xã, phường có khu kinh tế, khu công nghiệp trên địa bàn tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quản lý và xúc tiến đầu tư\"}, \"tiêu_đề\": \"NỘI DUNG VÀ TRÁCH NHIỆM PHỐI HỢP\"}}",
+        "text": "Ban Quản lý:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6578,
+        "chunk_id": "186529_000029_d9ee1009ef00",
+        "doc_id": "186529",
+        "so_ky_hieu": "06/2026/QĐ-UBND",
+        "title": "Quyết định số 06/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ Phát triển đất tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cơ cấu tổ chức và mô hình hoạt động\"}, \"tiêu_đề\": \"CƠ CẤU TỔ CHỨC VÀ MÔ HÌNH HOẠT ĐỘNG\"}}",
+        "text": "Ban kiểm soát."
+      },
+      {
+        "rank": 5,
+        "score": 0.6558,
+        "chunk_id": "181816_000025_ae605c58a8b4",
+        "doc_id": "181816",
+        "so_ky_hieu": "'52/2025/QĐ-UBND",
+        "title": "Quyết định số '52/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý Rừng thuộc Sở Nông nghiệp và Môi trường tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Cơ cấu tổ chức\"}}",
+        "text": "Lãnh đạo Ban Quản lý, gồm: Giám đốc và 04 Phó Giám đốc (Lộ trình đến năm 2030 thực hiện đảm bảo số lượng cấp phó theo quy định)"
+      },
+      {
+        "rank": 6,
+        "score": 0.6541,
+        "chunk_id": "186529_000028_b8cd3556f377",
+        "doc_id": "186529",
+        "so_ky_hieu": "06/2026/QĐ-UBND",
+        "title": "Quyết định số 06/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ Phát triển đất tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ cấu tổ chức và mô hình hoạt động\"}, \"tiêu_đề\": \"CƠ CẤU TỔ CHỨC VÀ MÔ HÌNH HOẠT ĐỘNG\"}}",
+        "text": "Hội đồng quản lý."
+      },
+      {
+        "rank": 7,
+        "score": 0.6486,
+        "chunk_id": "009afef0-43b7-11f1-a0d1-edaadb700c48_000242_3ea70e65f9c3",
+        "doc_id": "009afef0-43b7-11f1-a0d1-edaadb700c48",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "title": "Quyết định số 22/2026/QĐ-UBND Ban hành Quy định về quản lý tổ chức bộ máy, biên chế; cán bộ, công chức, viên chức, người lao động thuộc thẩm quyền quản lý của Ủy ban nhân dân tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 7\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quản lý cán bộ, công chức, viên chức\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN CỦA\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Quản lý tuyển dụng"
+      },
+      {
+        "rank": 8,
+        "score": 0.6477,
+        "chunk_id": "009afef0-43b7-11f1-a0d1-edaadb700c48_000255_6883ea972868",
+        "doc_id": "009afef0-43b7-11f1-a0d1-edaadb700c48",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "title": "Quyết định số 22/2026/QĐ-UBND Ban hành Quy định về quản lý tổ chức bộ máy, biên chế; cán bộ, công chức, viên chức, người lao động thuộc thẩm quyền quản lý của Ủy ban nhân dân tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 7\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Quản lý cán bộ, công chức, viên chức\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN CỦA\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Quản lý đào tạo, bồi dưỡng"
+      },
+      {
+        "rank": 9,
+        "score": 0.6457,
+        "chunk_id": "180068_000041_e78d004c6c71",
+        "doc_id": "180068",
+        "so_ky_hieu": "'14/2025/QĐ-UBND",
+        "title": "Quyết định số '14/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý Khu kinh tế tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Về quản lý doanh nghiệp và lao động"
+      },
+      {
+        "rank": 10,
+        "score": 0.6452,
+        "chunk_id": "183199_000019_d3287e5f9525",
+        "doc_id": "183199",
+        "so_ky_hieu": "82/2025/QĐ-UBND",
+        "title": "Quyết định số 82/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bệnh viện Phụ sản Thái Bình thuộc Sở Y tế tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Quản lý kinh tế"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm văn bản Thông tư 43/2025/TT-BCT với nội dung về Điều 3 và Điều 7, cụm từ 'Quản đốc' để xác định các văn bản liên quan đến cấu trúc quản lý",
+    "llm_ms": 4129,
+    "tool_ms": 61,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 43/2025/TT-BCT Điều 3 Điều 7 Quản đốc",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.667,
+        "chunk_id": "186792_000178_36567c2d6df4",
+        "doc_id": "186792",
+        "so_ky_hieu": "83/2025/TT-NHNN",
+        "title": "Thông tư số 83/2025/TT-NHNN Quy định về hệ thống kiểm soát nội bộ của ngân hàng thương mại, \nchi nhánh ngân hàng nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Giám sát của quản lý cấp cao\"}, \"tiêu_đề\": \"HOẠT ĐỘNG KIỂM SOÁT\"}}",
+        "text": "Giám sát cá nhân, bộ phận trong việc thực hiện quy định tại khoản 3 và khoản 5 Điều 14, điểm b khoản 7 Điều 25 Thông tư này;"
+      },
+      {
+        "rank": 2,
+        "score": 0.6663,
+        "chunk_id": "182840_000055_307eeffadccf",
+        "doc_id": "182840",
+        "so_ky_hieu": "80/2025/QĐ-UBND",
+        "title": "Quyết định số 80/2025/QĐ-UBND Ban hành Quy chế phối hợp quản lý nhà nước tại khu kinh tế cửa khẩu, các khu công nghiệp, các cửa khẩu ngoài khu kinh tế cửa khẩu giữa Ban Quản lý Khu kinh tế cửa khẩu Đồng Đăng - Lạng Sơn với các sở, ban, ngành, Ủy ban nhân dân các xã, phường",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phối hợp q uản lý tài nguyên và môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Ban Quản lý"
+      },
+      {
+        "rank": 3,
+        "score": 0.6629,
+        "chunk_id": "ac2e9250-6aee-11f1-a50e-5706d9efd7cc_000058_7dbaab77f3dc",
+        "doc_id": "ac2e9250-6aee-11f1-a50e-5706d9efd7cc",
+        "so_ky_hieu": "39/2026/QĐ-UBND",
+        "title": "Quyết định số 39/2026/QĐ-UBND Ban hành Quy chế phối hợp trong công tác quản lý nhà nước giữa Ban Quản lý Khu kinh tế tỉnh với các sở, ban, ngành và UBND các xã, phường có khu kinh tế, khu công nghiệp trên địa bàn tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quản lý và xúc tiến đầu tư\"}, \"tiêu_đề\": \"NỘI DUNG VÀ TRÁCH NHIỆM PHỐI HỢP\"}}",
+        "text": "Ban Quản lý:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6578,
+        "chunk_id": "186529_000029_d9ee1009ef00",
+        "doc_id": "186529",
+        "so_ky_hieu": "06/2026/QĐ-UBND",
+        "title": "Quyết định số 06/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ Phát triển đất tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cơ cấu tổ chức và mô hình hoạt động\"}, \"tiêu_đề\": \"CƠ CẤU TỔ CHỨC VÀ MÔ HÌNH HOẠT ĐỘNG\"}}",
+        "text": "Ban kiểm soát."
+      },
+      {
+        "rank": 5,
+        "score": 0.6558,
+        "chunk_id": "181816_000025_ae605c58a8b4",
+        "doc_id": "181816",
+        "so_ky_hieu": "'52/2025/QĐ-UBND",
+        "title": "Quyết định số '52/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý Rừng thuộc Sở Nông nghiệp và Môi trường tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Cơ cấu tổ chức\"}}",
+        "text": "Lãnh đạo Ban Quản lý, gồm: Giám đốc và 04 Phó Giám đốc (Lộ trình đến năm 2030 thực hiện đảm bảo số lượng cấp phó theo quy định)"
+      },
+      {
+        "rank": 6,
+        "score": 0.6541,
+        "chunk_id": "186529_000028_b8cd3556f377",
+        "doc_id": "186529",
+        "so_ky_hieu": "06/2026/QĐ-UBND",
+        "title": "Quyết định số 06/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ Phát triển đất tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ cấu tổ chức và mô hình hoạt động\"}, \"tiêu_đề\": \"CƠ CẤU TỔ CHỨC VÀ MÔ HÌNH HOẠT ĐỘNG\"}}",
+        "text": "Hội đồng quản lý."
+      },
+      {
+        "rank": 7,
+        "score": 0.6486,
+        "chunk_id": "009afef0-43b7-11f1-a0d1-edaadb700c48_000242_3ea70e65f9c3",
+        "doc_id": "009afef0-43b7-11f1-a0d1-edaadb700c48",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "title": "Quyết định số 22/2026/QĐ-UBND Ban hành Quy định về quản lý tổ chức bộ máy, biên chế; cán bộ, công chức, viên chức, người lao động thuộc thẩm quyền quản lý của Ủy ban nhân dân tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 7\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quản lý cán bộ, công chức, viên chức\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN CỦA\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Quản lý tuyển dụng"
+      },
+      {
+        "rank": 8,
+        "score": 0.6477,
+        "chunk_id": "009afef0-43b7-11f1-a0d1-edaadb700c48_000255_6883ea972868",
+        "doc_id": "009afef0-43b7-11f1-a0d1-edaadb700c48",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "title": "Quyết định số 22/2026/QĐ-UBND Ban hành Quy định về quản lý tổ chức bộ máy, biên chế; cán bộ, công chức, viên chức, người lao động thuộc thẩm quyền quản lý của Ủy ban nhân dân tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 7\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Quản lý cán bộ, công chức, viên chức\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN CỦA\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Quản lý đào tạo, bồi dưỡng"
+      },
+      {
+        "rank": 9,
+        "score": 0.6457,
+        "chunk_id": "180068_000041_e78d004c6c71",
+        "doc_id": "180068",
+        "so_ky_hieu": "'14/2025/QĐ-UBND",
+        "title": "Quyết định số '14/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý Khu kinh tế tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Về quản lý doanh nghiệp và lao động"
+      },
+      {
+        "rank": 10,
+        "score": 0.6452,
+        "chunk_id": "183199_000019_d3287e5f9525",
+        "doc_id": "183199",
+        "so_ky_hieu": "82/2025/QĐ-UBND",
+        "title": "Quyết định số 82/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bệnh viện Phụ sản Thái Bình thuộc Sở Y tế tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Quản lý kinh tế"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản doc_id=186792 (Thông tư 83/2025/TT-NHNN) có so_ky_hieu tương tự nhưng không phải Thông tư 43/2025/TT-BCT. Cần kiểm tra xem văn bản này có liên quan đến Điều 3/Điều 7 về Quản đốc và xem lịch sử sửa đổi/bãi bỏ trước ngày 2026-05-30 không.",
+    "llm_ms": 3057,
+    "tool_ms": 21,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "186792"
+      ],
+      "doc_ids_used": [
+        "186792"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "186792",
+        "so_ky_hieu": "83/2025/TT-NHNN",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến Thông tư 43/2025/TT-BCT, Điều 3 và Điều 7 về Quản đốc để xác định nội dung và các thay đổi liên quan.",
+    "llm_ms": 3726,
+    "tool_ms": 67,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 43/2025/TT-BCT Điều 3 Điều 7 Quản đốc",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.667,
+        "chunk_id": "186792_000178_36567c2d6df4",
+        "doc_id": "186792",
+        "so_ky_hieu": "83/2025/TT-NHNN",
+        "title": "Thông tư số 83/2025/TT-NHNN Quy định về hệ thống kiểm soát nội bộ của ngân hàng thương mại, \nchi nhánh ngân hàng nước ngoài",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Giám sát của quản lý cấp cao\"}, \"tiêu_đề\": \"HOẠT ĐỘNG KIỂM SOÁT\"}}",
+        "text": "Giám sát cá nhân, bộ phận trong việc thực hiện quy định tại khoản 3 và khoản 5 Điều 14, điểm b khoản 7 Điều 25 Thông tư này;"
+      },
+      {
+        "rank": 2,
+        "score": 0.6663,
+        "chunk_id": "182840_000055_307eeffadccf",
+        "doc_id": "182840",
+        "so_ky_hieu": "80/2025/QĐ-UBND",
+        "title": "Quyết định số 80/2025/QĐ-UBND Ban hành Quy chế phối hợp quản lý nhà nước tại khu kinh tế cửa khẩu, các khu công nghiệp, các cửa khẩu ngoài khu kinh tế cửa khẩu giữa Ban Quản lý Khu kinh tế cửa khẩu Đồng Đăng - Lạng Sơn với các sở, ban, ngành, Ủy ban nhân dân các xã, phường",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phối hợp q uản lý tài nguyên và môi trường\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Ban Quản lý"
+      },
+      {
+        "rank": 3,
+        "score": 0.6629,
+        "chunk_id": "ac2e9250-6aee-11f1-a50e-5706d9efd7cc_000058_7dbaab77f3dc",
+        "doc_id": "ac2e9250-6aee-11f1-a50e-5706d9efd7cc",
+        "so_ky_hieu": "39/2026/QĐ-UBND",
+        "title": "Quyết định số 39/2026/QĐ-UBND Ban hành Quy chế phối hợp trong công tác quản lý nhà nước giữa Ban Quản lý Khu kinh tế tỉnh với các sở, ban, ngành và UBND các xã, phường có khu kinh tế, khu công nghiệp trên địa bàn tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quản lý và xúc tiến đầu tư\"}, \"tiêu_đề\": \"NỘI DUNG VÀ TRÁCH NHIỆM PHỐI HỢP\"}}",
+        "text": "Ban Quản lý:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6578,
+        "chunk_id": "186529_000029_d9ee1009ef00",
+        "doc_id": "186529",
+        "so_ky_hieu": "06/2026/QĐ-UBND",
+        "title": "Quyết định số 06/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ Phát triển đất tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cơ cấu tổ chức và mô hình hoạt động\"}, \"tiêu_đề\": \"CƠ CẤU TỔ CHỨC VÀ MÔ HÌNH HOẠT ĐỘNG\"}}",
+        "text": "Ban kiểm soát."
+      },
+      {
+        "rank": 5,
+        "score": 0.6558,
+        "chunk_id": "181816_000025_ae605c58a8b4",
+        "doc_id": "181816",
+        "so_ky_hieu": "'52/2025/QĐ-UBND",
+        "title": "Quyết định số '52/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý Rừng thuộc Sở Nông nghiệp và Môi trường tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Cơ cấu tổ chức\"}}",
+        "text": "Lãnh đạo Ban Quản lý, gồm: Giám đốc và 04 Phó Giám đốc (Lộ trình đến năm 2030 thực hiện đảm bảo số lượng cấp phó theo quy định)"
+      },
+      {
+        "rank": 6,
+        "score": 0.6541,
+        "chunk_id": "186529_000028_b8cd3556f377",
+        "doc_id": "186529",
+        "so_ky_hieu": "06/2026/QĐ-UBND",
+        "title": "Quyết định số 06/2026/QĐ-UBND Ban hành Điều lệ tổ chức và hoạt động Quỹ Phát triển đất tỉnh Hà Tĩnh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ cấu tổ chức và mô hình hoạt động\"}, \"tiêu_đề\": \"CƠ CẤU TỔ CHỨC VÀ MÔ HÌNH HOẠT ĐỘNG\"}}",
+        "text": "Hội đồng quản lý."
+      },
+      {
+        "rank": 7,
+        "score": 0.6486,
+        "chunk_id": "009afef0-43b7-11f1-a0d1-edaadb700c48_000242_3ea70e65f9c3",
+        "doc_id": "009afef0-43b7-11f1-a0d1-edaadb700c48",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "title": "Quyết định số 22/2026/QĐ-UBND Ban hành Quy định về quản lý tổ chức bộ máy, biên chế; cán bộ, công chức, viên chức, người lao động thuộc thẩm quyền quản lý của Ủy ban nhân dân tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 7\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quản lý cán bộ, công chức, viên chức\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN CỦA\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Quản lý tuyển dụng"
+      },
+      {
+        "rank": 8,
+        "score": 0.6477,
+        "chunk_id": "009afef0-43b7-11f1-a0d1-edaadb700c48_000255_6883ea972868",
+        "doc_id": "009afef0-43b7-11f1-a0d1-edaadb700c48",
+        "so_ky_hieu": "22/2026/QĐ-UBND",
+        "title": "Quyết định số 22/2026/QĐ-UBND Ban hành Quy định về quản lý tổ chức bộ máy, biên chế; cán bộ, công chức, viên chức, người lao động thuộc thẩm quyền quản lý của Ủy ban nhân dân tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 7\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Quản lý cán bộ, công chức, viên chức\"}, \"tiêu_đề\": \"NHIỆM VỤ, QUYỀN HẠN CỦA\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Quản lý đào tạo, bồi dưỡng"
+      },
+      {
+        "rank": 9,
+        "score": 0.6457,
+        "chunk_id": "180068_000041_e78d004c6c71",
+        "doc_id": "180068",
+        "so_ky_hieu": "'14/2025/QĐ-UBND",
+        "title": "Quyết định số '14/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý Khu kinh tế tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Về quản lý doanh nghiệp và lao động"
+      },
+      {
+        "rank": 10,
+        "score": 0.6452,
+        "chunk_id": "183199_000019_d3287e5f9525",
+        "doc_id": "183199",
+        "so_ky_hieu": "82/2025/QĐ-UBND",
+        "title": "Quyết định số 82/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bệnh viện Phụ sản Thái Bình thuộc Sở Y tế tỉnh Hưng Yên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Nhiệm vụ và quyền hạn\"}}",
+        "text": "Quản lý kinh tế"
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 5845,
+    "reasoning": "Đã tìm thấy văn bản Thông tư 83/2025/TT-NHNN (khác với Thông tư 43/2025/TT-BCT tìm thấy qua semantic_search nhưng không phải văn bản gốc cần tra). Kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ. Tuy nhiên, câu hỏi yêu cầu đối chiếu Điều 3 và khoản 3 Điều 7 về 'Quản đốc' theo Thông tư 43/2025/TT-BCT, nhưng kết quả tìm kiếm chỉ trả về Thông tư 83/2025/TT-NHNN (ngân hàng) và các văn bản khác không liên quan đến Thông tư 43/2025/TT-BCT. Không tìm thấy căn cứ pháp lý phù hợp trong kho dữ liệu."
+  }
+]
