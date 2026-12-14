@@ -1,0 +1,295 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến cai nghiện ma túy tại tỉnh Đồng Tháp để xác định khung pháp lý và nội dung về hỗ trợ tài chính.",
+    "llm_ms": 2439,
+    "tool_ms": 35,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE loai_van_ban ILIKE '%cai nghiện%' AND (title ILIKE '%Đồng Tháp%' OR so_ky_hieu ILIKE '%Đồng Tháp%') ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-02.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Đồng Tháp, người cai nghiện ma túy tự nguyện tại cơ sở cai nghiện công lập được ngân sách đảm bảo hoặc hỗ trợ những khoản nào về thuốc, chi phí cai nghiện và tiền ăn?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa để tìm văn bản liên quan đến cai nghiện tại Đồng Tháp khi sql_query không kết quả",
+    "llm_ms": 3336,
+    "tool_ms": 365,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "cai nghiện ma túy tự nguyện cơ sở cai nghiện công lập Đồng Tháp thuốc chi phí ăn",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6966,
+        "chunk_id": "184537_000012_d5f18aa516b3",
+        "doc_id": "184537",
+        "so_ky_hieu": "54/2025/NQ-HDND",
+        "title": "Nghị quyết số 54/2025/NQ-HDND Quy định chế độ hỗ trợ đối với công tác cai nghiện ma túy tại các cơ sở cai nghiện ma túy công lập trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung, mức chi đối với người cai nghiện tại các cơ sở cai nghiện ma túy công lập trên địa bàn tỉnh Phú Thọ\"}}",
+        "text": "Đối với người cai nghiện ma túy tự nguyện có thời hạn cai nghiện theo quy định tại cơ sở cai nghiện ma túy công lập được hỗ trợ:\n- Tiền thuốc cắt cơn, giải độc, điều trị rối loạn tâm thần theo quy định;\n- Chỗ ở (không thu tiền);\n- Tiền ăn bằng 70% định mức đối với người nghiện ma túy bị áp dụng biện pháp xử lý hành chính đưa vào cơ sở cai nghiện bắt buộc nhưng không vượt quá mức 0,56 lần mức lương cơ sở hiện hành;\n- Hỗ trợ tiền chăn, màn, chiếu, gối, quần áo, đồ dùng sinh hoạt cá nhân và băng vệ sinh đối với người cai nghiện là nữ bằng 70% định mức đối với người nghiện ma túy bị áp dụng biện pháp xử lý hành chính đưa vào cơ sở cai nghiện bắt buộc nhưng không vượt quá mức 0,63 lần mức lương cơ sở hiện hành/người/đợt;\n- Người cai nghiện ma túy tự nguyện là thương binh; người bị nhiễm chất độc hóa học và suy giảm khả năng lao động từ 81% trở lên; người thuộc hộ nghèo; người cao tuổi cô đơn không nơi nương tựa; trẻ em mồ côi; người khuyết tật nặng và đặc biệt nặng được hỗ trợ 95% chi phí cai nghiện ma túy và chế độ khám bệnh, chữa bệnh thông thường."
+      },
+      {
+        "rank": 2,
+        "score": 0.6941,
+        "chunk_id": "186041_000002_97a59c85dfa5",
+        "doc_id": "186041",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định mức hỗ trợ đối với người cai nghiện tự nguyện tại các Cơ sở Cai nghiện ma túy công lập; mức thù lao cho người được giao nhiệm vụ tư vấn tâm lý, xã hội, quản lý, hỗ trợ cho các đối tượng cai nghiện ma túy tự nguyện tại gia đình, cộng đồng, người bị quản lý sau cai nghiện ma túy tại cấp xã theo phân công của Chủ tịch Ủy ban nhân dân xã; mức trợ cấp đặc thù đối với cán bộ, chiến sĩ, lao động hợp đồng trong lực lượng Công an nhân dân công tác, làm việc tại các Cơ sở Cai nghiện ma túy công lập trên địa bàn tỉnh Đồng Tháp."
+      },
+      {
+        "rank": 3,
+        "score": 0.6877,
+        "chunk_id": "186041_000001_033d7d8ed8ef",
+        "doc_id": "186041",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "của Ban Văn hóa - Xã hội Hội đồng nhân dân tỉnh; ý kiến thảo luận của đại biểu Hội đồng nhân dân tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định một số nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp."
+      },
+      {
+        "rank": 4,
+        "score": 0.6828,
+        "chunk_id": "186041_000010_62f385be23dd",
+        "doc_id": "186041",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ đối với người cai nghiện ma túy tự nguyện tại Cơ sở Cai nghiện ma túy công lập\"}}",
+        "text": "Hỗ trợ 100% chi phí cai nghiện ma túy và thuốc chữa bệnh thông thường cho người cai nghiện ma túy tự nguyện tại Cơ sở cai nghiện ma túy công lập quy định tại điểm a, điểm b khoản 2 Điều 7 của Thông tư số 62/2022/TT-BTC."
+      },
+      {
+        "rank": 5,
+        "score": 0.6821,
+        "chunk_id": "184453_000025_fcc6e7281384",
+        "doc_id": "184453",
+        "so_ky_hieu": "55/2025/NQ-HĐND",
+        "title": "Nghị quyết số 55/2025/NQ-HĐND Quy định chính sách hỗ trợ đối với công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy, quản lý người sử dụng trái phép chất ma túy; chính sách hỗ trợ đối với người lao động làm việc tại các cơ sở cai nghiện ma túy công lập do Công an Thành phố Hồ Chí Minh quản lý và các cơ sở cai nghiện ma túy của Công an tỉnh Đồng Nai, Công an tỉnh Lâm Đồng được Bộ Công an quy định tiếp nhận người cai nghiện từ Thành phố Hồ Chí Minh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm n\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ đối với người cai nghiện ma túy tự nguyện tại các cơ sở cai nghiện ma túy công lập\"}}",
+        "text": "Hỗ trợ người đi cai nghiện tự nguyện tại các cơ sở cai nghiện ma túy công lập và người cai nghiện chấp hành xong thời gian cai nghiện trở về địa phương nơi cư trú: mức hỗ trợ tiền ăn trong những ngày đi đường là 70.000 đồng/người/ngày, tối đa không quá 03 ngày."
+      },
+      {
+        "rank": 6,
+        "score": 0.6785,
+        "chunk_id": "186041_000011_20528705fc82",
+        "doc_id": "186041",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức hỗ trợ đối với người cai nghiện ma túy tự nguyện tại Cơ sở Cai nghiện ma túy công lập\"}}",
+        "text": "Hỗ trợ tiền ăn hàng tháng: bằng định mức chi quy định đối với người cai nghiện ma túy bắt buộc tại khoản 1 Điều 65 Nghị định số 116/2021/NĐ-CP."
+      },
+      {
+        "rank": 7,
+        "score": 0.672,
+        "chunk_id": "187497_000007_d8309d2ba44e",
+        "doc_id": "187497",
+        "so_ky_hieu": "58/2025/NQ-HĐND",
+        "title": "Nghị quyết số 58/2025/NQ-HĐND Quy định một số nội dung chi, mức chi hỗ trợ công tác phòng, chống ma túy trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung chi, mức chi hỗ trợ\"}}",
+        "text": "Nội dung chi, mức chi hỗ trợ người cai nghiện ma túy tự nguyện tại cơ sở cai nghiện ma túy công lập thuộc Công an tỉnh (chi tiết tại Phụ lục II ban hành kèm theo Nghị quyết này)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6664,
+        "chunk_id": "48204e00-8b2a-11f1-8516-cd7567b040d4_000014_de1707035be8",
+        "doc_id": "48204e00-8b2a-11f1-8516-cd7567b040d4",
+        "so_ky_hieu": "01/2026/NQ-HĐND",
+        "title": "Nghị quyết số 01/2026/NQ-HĐND Quy định nội dung, mức hỗ trợ từ ngân sách nhà nước cho công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy, phong trào xây dựng địa bàn không ma tuý trên địa bàn tỉnh Bắc Ninh và hỗ trợ lực lượng chuyên trách phòng, chống tội phạm ma túy thuộc Công an tỉnh Bắc Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Quy định nội dung, mức hỗ trợ cai nghiện ma túy tại cơ sở cai nghiện ma túy công lập\"}}",
+        "text": "Chi tiền điện, nước sinh hoạt: 100.000 đồng/người/tháng."
+      },
+      {
+        "rank": 9,
+        "score": 0.6625,
+        "chunk_id": "184453_000013_ed1c5e94a592",
+        "doc_id": "184453",
+        "so_ky_hieu": "55/2025/NQ-HĐND",
+        "title": "Nghị quyết số 55/2025/NQ-HĐND Quy định chính sách hỗ trợ đối với công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy, quản lý người sử dụng trái phép chất ma túy; chính sách hỗ trợ đối với người lao động làm việc tại các cơ sở cai nghiện ma túy công lập do Công an Thành phố Hồ Chí Minh quản lý và các cơ sở cai nghiện ma túy của Công an tỉnh Đồng Nai, Công an tỉnh Lâm Đồng được Bộ Công an quy định tiếp nhận người cai nghiện từ Thành phố Hồ Chí Minh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ đối với người cai nghiện ma túy tự nguyện tại các cơ sở cai nghiện ma túy công lập\"}}",
+        "text": "Hỗ trợ chi phí khám sàng lọc, đánh giá mức độ nghiện, thực hiện các dịch vụ kỹ thuật xét nghiệm y tế theo chỉ định của bác sỹ và theo hướng dẫn chuyên môn của Bộ Y tế để quyết định chế độ cai nghiện ma túy: mức hỗ trợ 100%, thanh toán theo chi phí thực tế phát sinh và hóa đơn, chứng từ hợp pháp theo giá dịch vụ khám bệnh, chữa bệnh hiện hành do cơ quan có thẩm quyền quyết định đối với cơ sở khám bệnh, chữa bệnh công lập."
+      },
+      {
+        "rank": 10,
+        "score": 0.6607,
+        "chunk_id": "184453_000022_0ae5c2eee571",
+        "doc_id": "184453",
+        "so_ky_hieu": "55/2025/NQ-HĐND",
+        "title": "Nghị quyết số 55/2025/NQ-HĐND Quy định chính sách hỗ trợ đối với công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy, quản lý người sử dụng trái phép chất ma túy; chính sách hỗ trợ đối với người lao động làm việc tại các cơ sở cai nghiện ma túy công lập do Công an Thành phố Hồ Chí Minh quản lý và các cơ sở cai nghiện ma túy của Công an tỉnh Đồng Nai, Công an tỉnh Lâm Đồng được Bộ Công an quy định tiếp nhận người cai nghiện từ Thành phố Hồ Chí Minh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm k\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ đối với người cai nghiện ma túy tự nguyện tại các cơ sở cai nghiện ma túy công lập\"}}",
+        "text": "Hỗ trợ chi phí khám sức khỏe định kỳ 06 tháng/lần: mức chi theo giá với cơ sở khám bệnh, chữa bệnh công lập, thanh toán theo chi phí thực tế phát sinh và hóa đơn chứng từ hợp pháp."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "Tìm hiểu cụm từ khóa để xác định chính xác các khoản hỗ trợ tài chính cho người cai nghiện tự nguyện tại tỉnh Đồng Tháp",
+    "llm_ms": 4093,
+    "tool_ms": 148,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "cai nghiện tự nguyện cơ sở công lập Đồng Tháp thuốc chi phí ăn",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 44.643,
+        "chunk_id": "186041_000010_62f385be23dd",
+        "doc_id": "186041",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Mức hỗ trợ đối với người cai nghiện ma túy tự nguyện tại Cơ sở Cai nghiện ma túy công lập\"}}",
+        "text": "Hỗ trợ 100% chi phí cai nghiện ma túy và thuốc chữa bệnh thông thường cho người cai nghiện ma túy tự nguyện tại Cơ sở cai nghiện ma túy công lập quy định tại điểm a, điểm b khoản 2 Điều 7 của Thông tư số 62/2022/TT-BTC."
+      },
+      {
+        "rank": 2,
+        "score": 40.8952,
+        "chunk_id": "186041_000009_f05b726c4dc5",
+        "doc_id": "186041",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức hỗ trợ đối với người cai nghiện ma túy tự nguyện tại Cơ sở Cai nghiện ma túy công lập\"}}",
+        "text": "Ngân sách nhà nước đảm bảo 100% tiền thuốc cắt cơn, giải độc, điều trị rối loạn tâm thần cho người cai nghiện ma túy tự nguyện tại các Cơ sở Cai nghiện công lập và theo hướng dẫn chuyên môn của Bộ Y tế."
+      },
+      {
+        "rank": 3,
+        "score": 38.7006,
+        "chunk_id": "186041_000005_a5545fbd4f18",
+        "doc_id": "186041",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Người đăng ký thường trú trên địa bàn tỉnh Đồng Tháp đăng ký cai nghiện ma túy tự nguyện tại các Cơ sở công lập trên địa bàn tỉnh."
+      },
+      {
+        "rank": 4,
+        "score": 38.6349,
+        "chunk_id": "10078710-60b2-11f1-9412-83761fe799c1_000008_cce47133d974",
+        "doc_id": "10078710-60b2-11f1-9412-83761fe799c1",
+        "so_ky_hieu": "60/2026/NQ-HĐND",
+        "title": "Nghị quyết 60/2026/NQ-HĐND Quy định mức hỗ trợ đối với người cai nghiện ma túy tại cơ sở cai nghiện ma túy công lập và mức trợ cấp đối với người làm công tác tổ chức cai nghiện ma túy tự nguyện tại gia đình, cộng đồng trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"Mức hỗ trợ đối với người cai nghiện ma túy tự nguyện tại cơ sở cai nghiện ma túy công lập\"}}",
+        "text": "Ngoài các nội dung và mức chi được nhà nước hỗ trợ theo quy định, người tham gia cai nghiện ma túy tự nguyện tại các cơ sở cai nghiện ma túy công lập trên địa bàn tỉnh được hỗ trợ 5% chi phí còn lại của cai nghiện ma túy và thuốc chữa bệnh thông thường cho các đối tượng theo quy định tại khoản 2 Điều 39 Nghị định số 116/2021/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Phòng, chống ma túy, Luật Xử lý vi phạm hành chính về cai nghiện ma túy và quản lý sau cai nghiện ma túy."
+      },
+      {
+        "rank": 5,
+        "score": 38.5154,
+        "chunk_id": "186041_000013_d9ffbfb64fbd",
+        "doc_id": "186041",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Mức hỗ trợ đối với người cai nghiện ma túy tự nguyện tại Cơ sở Cai nghiện ma túy công lập\"}}",
+        "text": "Người cai nghiện ma túy tự nguyện tại Cơ sở Cai nghiện công lập được hỗ trợ 100% chỗ ở trong thời gian cai nghiện."
+      },
+      {
+        "rank": 6,
+        "score": 36.352,
+        "chunk_id": "186041_000002_97a59c85dfa5",
+        "doc_id": "186041",
+        "so_ky_hieu": "44/2025/NQ-HĐND",
+        "title": "Nghị quyết số 44/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đối với người cai nghiện ma túy và người làm công tác cai nghiện ma túy, quản lý sau cai nghiện ma túy trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định mức hỗ trợ đối với người cai nghiện tự nguyện tại các Cơ sở Cai nghiện ma túy công lập; mức thù lao cho người được giao nhiệm vụ tư vấn tâm lý, xã hội, quản lý, hỗ trợ cho các đối tượng cai nghiện ma túy tự nguyện tại gia đình, cộng đồng, người bị quản lý sau cai nghiện ma túy tại cấp xã theo phân công của Chủ tịch Ủy ban nhân dân xã; mức trợ cấp đặc thù đối với cán bộ, chiến sĩ, lao động hợp đồng trong lực lượng Công an nhân dân công tác, làm việc tại các Cơ sở Cai nghiện ma túy công lập trên địa bàn tỉnh Đồng Tháp."
+      },
+      {
+        "rank": 7,
+        "score": 36.2787,
+        "chunk_id": "10078710-60b2-11f1-9412-83761fe799c1_000004_b7ecb39fc372",
+        "doc_id": "10078710-60b2-11f1-9412-83761fe799c1",
+        "so_ky_hieu": "60/2026/NQ-HĐND",
+        "title": "Nghị quyết 60/2026/NQ-HĐND Quy định mức hỗ trợ đối với người cai nghiện ma túy tại cơ sở cai nghiện ma túy công lập và mức trợ cấp đối với người làm công tác tổ chức cai nghiện ma túy tự nguyện tại gia đình, cộng đồng trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Người cai nghiện ma túy bắt buộc, cai nghiện ma túy tự nguyện tại các cơ sở cai nghiện ma túy công lập."
+      },
+      {
+        "rank": 8,
+        "score": 36.0921,
+        "chunk_id": "a540bcf0-8fb2-11f1-9a12-29bc9a9780ad_000004_a2d72464d0a1",
+        "doc_id": "a540bcf0-8fb2-11f1-9a12-29bc9a9780ad",
+        "so_ky_hieu": "90/2026/NQ-HĐND",
+        "title": "Nghị quyết số 90/2026/NQ-HĐND Quy định nội dung chi, mức chi đặc thù hỗ trợ công tác phòng, chống ma túy của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Người cai nghiện ma túy tự nguyện, bắt buộc tại các Cơ sở cai nghiện ma túy công lập của Thành phố; người cai nghiện ma túy tự nguyện tại gia đình, cộng đồng; người được đưa vào Cơ sở cai nghiện ma túy thực hiện xác định tình trạng nghiện ma túy; người có Quyết định đưa vào Cơ sở cai nghiện ma túy lưu trú tạm thời trong thời gian chờ lập hồ sơ đề nghị áp dụng biện pháp xử lý hành chính đưa vào Cơ sở cai nghiện bắt buộc; người được cung cấp dịch vụ cai nghiện ma túy tại gia đình, cộng đồng tại Cơ sở cai nghiện ma túy công lập; người tham gia cai nghiện tự nguyện không phải người cư trú trên địa bàn thành phố Hà Nội."
+      },
+      {
+        "rank": 9,
+        "score": 35.6597,
+        "chunk_id": "184537_000012_d5f18aa516b3",
+        "doc_id": "184537",
+        "so_ky_hieu": "54/2025/NQ-HDND",
+        "title": "Nghị quyết số 54/2025/NQ-HDND Quy định chế độ hỗ trợ đối với công tác cai nghiện ma túy tại các cơ sở cai nghiện ma túy công lập trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nội dung, mức chi đối với người cai nghiện tại các cơ sở cai nghiện ma túy công lập trên địa bàn tỉnh Phú Thọ\"}}",
+        "text": "Đối với người cai nghiện ma túy tự nguyện có thời hạn cai nghiện theo quy định tại cơ sở cai nghiện ma túy công lập được hỗ trợ:\n- Tiền thuốc cắt cơn, giải độc, điều trị rối loạn tâm thần theo quy định;\n- Chỗ ở (không thu tiền);\n- Tiền ăn bằng 70% định mức đối với người nghiện ma túy bị áp dụng biện pháp xử lý hành chính đưa vào cơ sở cai nghiện bắt buộc nhưng không vượt quá mức 0,56 lần mức lương cơ sở hiện hành;\n- Hỗ trợ tiền chăn, màn, chiếu, gối, quần áo, đồ dùng sinh hoạt cá nhân và băng vệ sinh đối với người cai nghiện là nữ bằng 70% định mức đối với người nghiện ma túy bị áp dụng biện pháp xử lý hành chính đưa vào cơ sở cai nghiện bắt buộc nhưng không vượt quá mức 0,63 lần mức lương cơ sở hiện hành/người/đợt;\n- Người cai nghiện ma túy tự nguyện là thương binh; người bị nhiễm chất độc hóa học và suy giảm khả năng lao động từ 81% trở lên; người thuộc hộ nghèo; người cao tuổi cô đơn không nơi nương tựa; trẻ em mồ côi; người khuyết tật nặng và đặc biệt nặng được hỗ trợ 95% chi phí cai nghiện ma túy và chế độ khám bệnh, chữa bệnh thông thường."
+      },
+      {
+        "rank": 10,
+        "score": 35.4001,
+        "chunk_id": "10078710-60b2-11f1-9412-83761fe799c1_000005_bf0042612ae1",
+        "doc_id": "10078710-60b2-11f1-9412-83761fe799c1",
+        "so_ky_hieu": "60/2026/NQ-HĐND",
+        "title": "Nghị quyết 60/2026/NQ-HĐND Quy định mức hỗ trợ đối với người cai nghiện ma túy tại cơ sở cai nghiện ma túy công lập và mức trợ cấp đối với người làm công tác tổ chức cai nghiện ma túy tự nguyện tại gia đình, cộng đồng trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Người làm công tác tổ chức cai nghiện ma túy tự nguyện tại gia đình, cộng đồng."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 9751,
+    "reasoning": "Tìm thấy Nghị quyết 44/2025/NQ-HĐND của tỉnh Đồng Tháp quy định hỗ trợ người cai nghiện tự nguyện tại cơ sở công lập: 100% chi phí thuốc, 100% chỗ ở, tiền ăn theo định mức (khoản 1 Điều 65 Nghị định 116/2021/NĐ-CP), và hỗ trợ 5% chi phí còn lại (Nghị quyết 60/2026/NQ-HĐND). Cần tổng hợp các khoản cụ thể."
+  }
+]

@@ -1,0 +1,635 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản pháp lý liên quan đến hỗ trợ bảo hiểm y tế và lãi suất vay cho hộ thoát cận nghèo tại Đà Nẵng",
+    "llm_ms": 2774,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%Đà Nẵng%' OR d.so_ky_hieu ILIKE '%Đà Nẵng%') AND (d.title ILIKE '%bảo hiểm y tế%' OR d.title ILIKE '%lãi suất vay%' OR d.title ILIKE '%thoát cận nghèo%') AND d.tinh_trang_hieu_luc = 'Hiệu lực' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Đà Nẵng, hộ thoát cận nghèo được hỗ trợ bảo hiểm y tế và lãi suất vay vốn thế nào, và khi một người thuộc nhiều chính sách cùng nội dung hỗ trợ thì áp dụng ra sao?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "keyword_search",
+    "reasoning": "Từ khóa chính xác để tìm văn bản hỗ trợ thôi cận nghèo tại Đà Nẵng",
+    "llm_ms": 949,
+    "tool_ms": 91,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Đà Nẵng thôi cận nghèo bảo hiểm y tế lãi suất vay vốn",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 45.523,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000043_51c38c7f266f",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ 100% lãi suất vay vốn theo chính sách của hộ thoát nghèo quy định tại điểm b khoản 4 Điều này sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
+      },
+      {
+        "rank": 2,
+        "score": 42.2959,
+        "chunk_id": "185250_000022_bd78bc99785b",
+        "doc_id": "185250",
+        "so_ky_hieu": "30/2025/NQ-HĐND",
+        "title": "Nghị quyết số 30/2025/NQ-HĐND Quy định về ủy thác nguồn vốn ngân sách thành phố qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Đà Nẵng để cho vay đối với  cán bộ, công chức, người lao động có hoàn cảnh khó khăn trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức cho vay, thời hạn cho vay, lãi suất cho vay\"}}",
+        "text": "Lãi suất cho vay: Lãi suất cho vay bằng lãi suất cho vay đối với hộ nghèo do Thủ tướng Chính phủ quy định trong từng thời kỳ. Lãi suất nợ quá hạn bằng 130% lãi suất cho vay."
+      },
+      {
+        "rank": 3,
+        "score": 40.8564,
+        "chunk_id": "184683_000064_c8d4f7827618",
+        "doc_id": "184683",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay giải quyết việc làm\"}}",
+        "text": "Lãi suất vay vốn bằng lãi suất vay vốn đối với hộ cận nghèo theo quy định pháp luật về tín dụng đối với hộ cận nghèo."
+      },
+      {
+        "rank": 4,
+        "score": 40.8564,
+        "chunk_id": "185009_000064_3e540274d2c9",
+        "doc_id": "185009",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay giải quyết việc làm\"}}",
+        "text": "Lãi suất vay vốn bằng lãi suất vay vốn đối với hộ cận nghèo theo quy định pháp luật về tín dụng đối với hộ cận nghèo."
+      },
+      {
+        "rank": 5,
+        "score": 39.7668,
+        "chunk_id": "184761_000031_4a8164cd1e89",
+        "doc_id": "184761",
+        "so_ky_hieu": "108/2025/NQ-HĐND",
+        "title": "Nghị quyết số 108/2025/NQ-HĐND Quy định mức cho vay, thời hạn cho vay, lãi suất cho vay đối với người nghèo và các đối tượng chính sách khác từ nguồn vốn ngân sách cấp tỉnh trích hàng năm ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội trên địa bàn tỉnh Lai Châu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức cho vay, lãi suất cho vay, thời hạn cho vay\"}}",
+        "text": "Lãi suất cho vay: Bằng lãi suất cho vay đối với hộ cận nghèo quy định tại điểm b khoản 2 Điều này. Đối với lao động là người dân tộc thiểu số đang sinh sống tại vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, người khuyết tật, lãi suất cho vay bằng 50% lãi suất đối với hộ cận nghèo quy định tại điểm b khoản 2 Điều này."
+      },
+      {
+        "rank": 6,
+        "score": 39.6026,
+        "chunk_id": "184683_000019_76177535e03a",
+        "doc_id": "184683",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay hộ nghèo, hộ cận nghèo, hộ mới thoát nghèo\"}}",
+        "text": "Lãi suất cho vay đối với hộ cận nghèo bằng 120% lãi suất cho vay đối với hộ nghèo."
+      },
+      {
+        "rank": 7,
+        "score": 39.6026,
+        "chunk_id": "185009_000019_0ba2dba30cd4",
+        "doc_id": "185009",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay hộ nghèo, hộ cận nghèo, hộ mới thoát nghèo\"}}",
+        "text": "Lãi suất cho vay đối với hộ cận nghèo bằng 120% lãi suất cho vay đối với hộ nghèo."
+      },
+      {
+        "rank": 8,
+        "score": 39.5949,
+        "chunk_id": "184761_000050_48dee151913c",
+        "doc_id": "184761",
+        "so_ky_hieu": "108/2025/NQ-HĐND",
+        "title": "Nghị quyết số 108/2025/NQ-HĐND Quy định mức cho vay, thời hạn cho vay, lãi suất cho vay đối với người nghèo và các đối tượng chính sách khác từ nguồn vốn ngân sách cấp tỉnh trích hàng năm ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội trên địa bàn tỉnh Lai Châu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 12\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Mức cho vay, lãi suất cho vay, thời hạn cho vay\"}}",
+        "text": "Cho vay đối với hộ nghèo, hộ cận nghèo để sản xuất kinh doanh theo chuỗi giá trị.\n- Mức cho vay, thời hạn cho vay áp dụng theo chương trình tín dụng đối với hộ nghèo, hộ cận nghèo quy định tại khoản 1, khoản 2 Điều này.\n- Lãi suất cho vay đối với hộ nghèo bằng 50% lãi suất cho vay sản xuất, kinh doanh đối với hộ nghèo quy định trong từng thời kỳ; lãi suất cho vay hộ cận nghèo bằng 50% lãi suất cho vay sản xuất, kinh doanh đối với hộ cận nghèo quy định trong từng thời kỳ."
+      },
+      {
+        "rank": 9,
+        "score": 38.5332,
+        "chunk_id": "185053_000009_b842fa38fcd1",
+        "doc_id": "185053",
+        "so_ky_hieu": "32/2025/NQ-HĐND",
+        "title": "Nghị quyết số 32/2025/NQ-HĐND Quy định nguồn vốn ngân sách cấp tỉnh ủy thác qua Chi nhánh  Ngân hàng Chính sách xã hội cấp tỉnh; mức cho vay, thời hạn cho vay, lãi suất cho vay trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Mức cho vay, thời hạn cho vay, lãi suất cho vay\"}}",
+        "text": "Cho vay đối với hộ nghèo, hộ cận nghèo"
+      },
+      {
+        "rank": 10,
+        "score": 38.5245,
+        "chunk_id": "14a4cea0-58eb-11f1-ba23-e7c55178c135_000011_56f8a9e3f4e1",
+        "doc_id": "14a4cea0-58eb-11f1-ba23-e7c55178c135",
+        "so_ky_hieu": "08/2026/NQ-HĐND",
+        "title": "Nghị quyết số 08/2026/NQ-HĐND Quy định về mức cho vay, thời hạn cho vay, lãi suất cho vay; cơ chế xử lý đối với các khoản nợ bị rủi ro ngoài phạm vi đối tượng và nguyên nhân khách quan từ nguồn vốn ngân sách địa phương ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội tỉnh trên địa bàn tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Mức cho vay, thời hạn cho vay, lãi suất cho vay đối với từng chương trình tín dụng chính sách\"}}",
+        "text": "Lãi suất cho vay: - Lãi suất cho vay đối với hộ nghèo: 6,24%/năm. - Lãi suất cho vay đối với hộ cận nghèo: 7,488%/năm. - Lãi suất cho vay đối với hộ mới thoát nghèo: 7,8%/năm."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Đã tìm thấy các văn bản liên quan đến Đà Nẵng và hỗ trợ bảo hiểm y tế/lãi suất vay cho hộ thoát cận nghèo. Cần kiểm tra xem các văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-10 hay không.",
+    "llm_ms": 2876,
+    "tool_ms": 105,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "185250",
+        "184683",
+        "185009",
+        "184761",
+        "185053",
+        "14a4cea0-58eb-11f1-ba23-e7c55178c135"
+      ],
+      "doc_ids_used": [
+        "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "185250",
+        "184683",
+        "185009",
+        "184761",
+        "185053",
+        "14a4cea0-58eb-11f1-ba23-e7c55178c135"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "185250",
+        "so_ky_hieu": "30/2025/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "184683",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "185009",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "184761",
+        "so_ky_hieu": "108/2025/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "185053",
+        "so_ky_hieu": "32/2025/NQ-HĐND",
+        "affected_by": []
+      },
+      {
+        "document_id": "14a4cea0-58eb-11f1-ba23-e7c55178c135",
+        "so_ky_hieu": "08/2026/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu nội dung chi tiết về chính sách hỗ trợ hộ thoát cận nghèo tại Đà Nẵng, đặc biệt là bảo hiểm y tế và lãi suất vay vốn theo các văn bản tìm được",
+    "llm_ms": 1163,
+    "tool_ms": 575,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hộ thoát cận nghèo Đà Nẵng bảo hiểm y tế lãi suất vay vốn chính sách hỗ trợ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6812,
+        "chunk_id": "84cce970-8414-11f1-bbbd-07bb73ce5673_000007_94ba3f5c23e7",
+        "doc_id": "84cce970-8414-11f1-bbbd-07bb73ce5673",
+        "so_ky_hieu": "65/2026/NQ-HĐND",
+        "title": "Nghị quyết số 65/2026/NQ-HĐND Quy định chính sách hỗ trợ người lao động trên địa bàn thành phố Đà Nẵng đi làm việc ở nước ngoài theo hợp đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quy định về chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ người lao động vay vốn đi làm việc ở nước ngoài theo hợp đồng từ nguồn vốn ngân sách thành phố ủy thác qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Đà Nẵng với mức lãi suất thấp hơn"
+      },
+      {
+        "rank": 2,
+        "score": 0.679,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000043_51c38c7f266f",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ 100% lãi suất vay vốn theo chính sách của hộ thoát nghèo quy định tại điểm b khoản 4 Điều này sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
+      },
+      {
+        "rank": 3,
+        "score": 0.6667,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000003_a970c6a857cb",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng, bao gồm: Chính sách hỗ trợ cải thiện mức sống cho đối tượng bảo trợ xã hội hưởng trợ cấp xã hội hàng tháng, người hưởng trợ cấp hưu trí xã hội thuộc hộ nghèo không có khả năng lao động và người có công với cách mạng thuộc diện hộ nghèo, hộ cận nghèo đang hưởng các mức trợ cấp, phụ cấp ưu đãi người có công hằng tháng thấp hơn ngưỡng trên của mức sống trung bình từng khu vực theo quy định của Chính phủ; chính sách hỗ trợ về nhà ở; chính sách hỗ trợ mức đóng bảo hiểm y tế; chính sách khuyến khích thoát nghèo bền vững đối với hộ nghèo, hộ cận nghèo có khả năng lao động; chính sách hỗ trợ tín dụng đối với hộ gia đình có mức sống trung bình và các chính sách có liên quan quy định tại Nghị quyết này."
+      },
+      {
+        "rank": 4,
+        "score": 0.6612,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000053_938f53133540",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết số 75/2021/NQ-HĐND ngày 17 tháng 12 năm 2021 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) quy định về chính sách hỗ trợ hộ nghèo, hộ cận nghèo, hộ thoát nghèo trên địa bàn thành phố Đà Nẵng."
+      },
+      {
+        "rank": 5,
+        "score": 0.6568,
+        "chunk_id": "185460_000001_2713fc704f39",
+        "doc_id": "185460",
+        "so_ky_hieu": "46/2025/NQ-HĐND",
+        "title": "Nghị quyết số 46/2025/NQ-HĐND Kéo dài thời gian thực hiện chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng."
+      },
+      {
+        "rank": 6,
+        "score": 0.6566,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000042_2653ad137cd1",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế theo chính sách của hộ thoát nghèo quy định tại điểm a khoản 4 Điều này cho thành viên hộ cận nghèo sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
+      },
+      {
+        "rank": 7,
+        "score": 0.6447,
+        "chunk_id": "185250_000001_a93db5bf9cdf",
+        "doc_id": "185250",
+        "so_ky_hieu": "30/2025/NQ-HĐND",
+        "title": "Nghị quyết số 30/2025/NQ-HĐND Quy định về ủy thác nguồn vốn ngân sách thành phố qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Đà Nẵng để cho vay đối với  cán bộ, công chức, người lao động có hoàn cảnh khó khăn trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "xã hội thành phố Đà Nẵng để cho vay đối với cán bộ, công chức, người lao động có hoàn cảnh khó khăn trên địa bàn thành phố Đà Nẵng."
+      },
+      {
+        "rank": 8,
+        "score": 0.6419,
+        "chunk_id": "185767_000012_190fa9359e4c",
+        "doc_id": "185767",
+        "so_ky_hieu": "53/2025/NQ-HĐND",
+        "title": "Nghị quyết số 53/2025/NQ-HĐND Quy định chính sách hỗ trợ mức đóng bảo hiểm xã hội cho người tham gia bảo hiểm xã hội tự nguyện, bảo hiểm y tế trên địa bàn thành phố Huế giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Hỗ trợ 50% mức đóng bảo hiểm y tế cho người thuộc hộ gia đình thoát nghèo đồng thời thoát cận nghèo. Thời gian hỗ trợ là 36 (ba mươi sáu) tháng, kể từ thời điểm hộ gia đình được cấp có thẩm quyền công nhận hộ gia đình thoát nghèo, hộ gia đình thoát cận nghèo."
+      },
+      {
+        "rank": 9,
+        "score": 0.6411,
+        "chunk_id": "184683_000064_c8d4f7827618",
+        "doc_id": "184683",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay giải quyết việc làm\"}}",
+        "text": "Lãi suất vay vốn bằng lãi suất vay vốn đối với hộ cận nghèo theo quy định pháp luật về tín dụng đối với hộ cận nghèo."
+      },
+      {
+        "rank": 10,
+        "score": 0.6407,
+        "chunk_id": "185767_000010_01a8840a9d61",
+        "doc_id": "185767",
+        "so_ky_hieu": "53/2025/NQ-HĐND",
+        "title": "Nghị quyết số 53/2025/NQ-HĐND Quy định chính sách hỗ trợ mức đóng bảo hiểm xã hội cho người tham gia bảo hiểm xã hội tự nguyện, bảo hiểm y tế trên địa bàn thành phố Huế giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Hỗ trợ thêm 30% mức đóng bảo hiểm y tế cho người thuộc hộ gia đình cận nghèo."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 3160,
+    "tool_ms": 33,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Đà Nẵng bảo hiểm y tế hộ thoát cận nghèo",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 48.8442,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000042_2653ad137cd1",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế theo chính sách của hộ thoát nghèo quy định tại điểm a khoản 4 Điều này cho thành viên hộ cận nghèo sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
+      },
+      {
+        "rank": 2,
+        "score": 44.225,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000036_80cbd13dffb5",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế theo loại hình bảo hiểm y tế hộ gia đình trong thời gian 36 tháng cho thành viên hộ nghèo sau khi được công nhận thoát nghèo."
+      },
+      {
+        "rank": 3,
+        "score": 44.0634,
+        "chunk_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38_000014_8f6020ebd4d1",
+        "doc_id": "5218a7f0-6c7f-11f1-9c2b-932f5a2f1e38",
+        "so_ky_hieu": "51/2026/NQ-HĐND",
+        "title": "Nghị quyết số 51/2026/NQ-HĐND Quy định chính sách hỗ trợ bảo hiểm y tế đối với đồng bào dân tộc thiểu số trên địa bàn thành phố Đà Nẵng, giai đoạn 2026 - 2031",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Bãi bỏ điểm a khoản 2 Điều 2 Nghị quyết số 244/2019/NQ-HĐND ngày 11 tháng 7 năm 2019 của Hội đồng nhân dân thành phố Đà Nẵng (cũ) quy định chính sách hỗ trợ hộ nghèo, hộ cận nghèo, hộ thoát nghèo và hộ đồng bào dân tộc thiểu số trên địa bàn thành phố."
+      },
+      {
+        "rank": 4,
+        "score": 42.1826,
+        "chunk_id": "185767_000012_190fa9359e4c",
+        "doc_id": "185767",
+        "so_ky_hieu": "53/2025/NQ-HĐND",
+        "title": "Nghị quyết số 53/2025/NQ-HĐND Quy định chính sách hỗ trợ mức đóng bảo hiểm xã hội cho người tham gia bảo hiểm xã hội tự nguyện, bảo hiểm y tế trên địa bàn thành phố Huế giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức hỗ trợ\"}}",
+        "text": "Hỗ trợ 50% mức đóng bảo hiểm y tế cho người thuộc hộ gia đình thoát nghèo đồng thời thoát cận nghèo. Thời gian hỗ trợ là 36 (ba mươi sáu) tháng, kể từ thời điểm hộ gia đình được cấp có thẩm quyền công nhận hộ gia đình thoát nghèo, hộ gia đình thoát cận nghèo."
+      },
+      {
+        "rank": 5,
+        "score": 41.8088,
+        "chunk_id": "179920_000017_54bf7a5d5522",
+        "doc_id": "179920",
+        "so_ky_hieu": "19/2025/NQ-HĐND",
+        "title": "Nghị quyết số 19/2025/NQ-HĐND Quy định nội dung, mức hỗ trợ đóng bảo hiểm xã hội tự nguyện, bảo hiểm y tế cho các đối tượng chính sách xã hội của thành phố Hà Nội (Thực hiện điểm a, điểm b khoản 3, khoản 4 Điều 27 Luật Thủ đô)",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Nội dung, mức hỗ trợ\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế đối với thành viên hộ gia đình nghèo được công nhận thoát nghèo đồng thời thoát cận nghèo, thành viên hộ gia đình cận nghèo được công nhận thoát cận nghèo. Thời gian hỗ trợ 36 tháng kể từ tháng được công nhận thoát cận nghèo."
+      },
+      {
+        "rank": 6,
+        "score": 41.6555,
+        "chunk_id": "f66b6090-40b0-11f1-9821-43b76b228612_000017_9e1e814a119a",
+        "doc_id": "f66b6090-40b0-11f1-9821-43b76b228612",
+        "so_ky_hieu": "04/2026/NQ-HĐND",
+        "title": "Nghị quyết 04/2026/NQ-HĐND Quy định chính sách hỗ trợ một số thành viên thuộc hộ nghèo, hộ cận nghèo, hộ thoát nghèo, hộ thoát cận nghèo trên địa bàn thành phố Hải Phòng giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"Hỗ trợ mức đóng bảo hiểm y tế\"}}",
+        "text": "Người thuộc hộ thoát nghèo, hộ thoát cận nghèo được cấp có thẩm quyền công nhận từ năm 2025 đến năm 2030 được ngân sách nhà nước hỗ trợ 100% mức đóng bảo hiểm y tế theo quy định. Trường hợp một người thuộc nhiều đối tượng được ngân sách nhà nước hỗ trợ mức đóng bảo hiểm y tế thì được hưởng mức hỗ trợ cao nhất."
+      },
+      {
+        "rank": 7,
+        "score": 40.2877,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000034_bda8495e8262",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Chính sách hỗ trợ mức đóng bảo hiểm y tế\nThực hiện hỗ trợ thêm từ ngân sách thành phố để đảm bảo 100% mức đóng bảo hiểm y tế cho người thuộc hộ gia đình cận nghèo theo quy định của Luật Bảo hiểm y tế. Trường hợp người thuộc hộ gia đình cận nghèo đồng thời thuộc nhiều chính sách hỗ trợ mức đóng bảo hiểm y tế thì chỉ được hưởng theo chính sách có mức hỗ trợ cao nhất; tổng mức hỗ trợ không vượt quá 100% mức đóng bảo hiểm y tế theo quy định."
+      },
+      {
+        "rank": 8,
+        "score": 39.5029,
+        "chunk_id": "185767_000004_6a1020b1d201",
+        "doc_id": "185767",
+        "so_ky_hieu": "53/2025/NQ-HĐND",
+        "title": "Nghị quyết số 53/2025/NQ-HĐND Quy định chính sách hỗ trợ mức đóng bảo hiểm xã hội cho người tham gia bảo hiểm xã hội tự nguyện, bảo hiểm y tế trên địa bàn thành phố Huế giai đoạn 2026 - 2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Người thuộc hộ cận nghèo; người thuộc hộ gia đình thoát nghèo đồng thời thoát cận nghèo; người dân tộc thiểu số đang sinh sống tại các xã được xác định không còn thuộc vùng có điều kiện kinh tế - xã hội khó khăn, đặc biệt khó khăn."
+      },
+      {
+        "rank": 9,
+        "score": 38.4711,
+        "chunk_id": "185204_000006_fd31a71ad76f",
+        "doc_id": "185204",
+        "so_ky_hieu": "91/2025/NQ-HĐND",
+        "title": "Nghị quyết số 91/2025/NQ-HĐND Quy định chính sách hỗ trợ đóng bảo hiểm y tế cho một số nhóm đối tượng trên địa bàn tỉnh Quảng Ninh, giai đoạn 2026-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Người thuộc hộ gia đình thoát nghèo đồng thời thoát cận nghèo theo quyết định công nhận của cơ quan hoặc người có thẩm quyền;"
+      },
+      {
+        "rank": 10,
+        "score": 37.0032,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000003_a970c6a857cb",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng, bao gồm: Chính sách hỗ trợ cải thiện mức sống cho đối tượng bảo trợ xã hội hưởng trợ cấp xã hội hàng tháng, người hưởng trợ cấp hưu trí xã hội thuộc hộ nghèo không có khả năng lao động và người có công với cách mạng thuộc diện hộ nghèo, hộ cận nghèo đang hưởng các mức trợ cấp, phụ cấp ưu đãi người có công hằng tháng thấp hơn ngưỡng trên của mức sống trung bình từng khu vực theo quy định của Chính phủ; chính sách hỗ trợ về nhà ở; chính sách hỗ trợ mức đóng bảo hiểm y tế; chính sách khuyến khích thoát nghèo bền vững đối với hộ nghèo, hộ cận nghèo có khả năng lao động; chính sách hỗ trợ tín dụng đối với hộ gia đình có mức sống trung bình và các chính sách có liên quan quy định tại Nghị quyết này."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "keyword_search",
+    "reasoning": "",
+    "llm_ms": 2206,
+    "tool_ms": 87,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Đà Nẵng thôi cận nghèo bảo hiểm y tế lãi suất vay vốn chính sách hỗ trợ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 55.4693,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000043_51c38c7f266f",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ 100% lãi suất vay vốn theo chính sách của hộ thoát nghèo quy định tại điểm b khoản 4 Điều này sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
+      },
+      {
+        "rank": 2,
+        "score": 47.4436,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000034_bda8495e8262",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Chính sách hỗ trợ mức đóng bảo hiểm y tế\nThực hiện hỗ trợ thêm từ ngân sách thành phố để đảm bảo 100% mức đóng bảo hiểm y tế cho người thuộc hộ gia đình cận nghèo theo quy định của Luật Bảo hiểm y tế. Trường hợp người thuộc hộ gia đình cận nghèo đồng thời thuộc nhiều chính sách hỗ trợ mức đóng bảo hiểm y tế thì chỉ được hưởng theo chính sách có mức hỗ trợ cao nhất; tổng mức hỗ trợ không vượt quá 100% mức đóng bảo hiểm y tế theo quy định."
+      },
+      {
+        "rank": 3,
+        "score": 46.3218,
+        "chunk_id": "185250_000022_bd78bc99785b",
+        "doc_id": "185250",
+        "so_ky_hieu": "30/2025/NQ-HĐND",
+        "title": "Nghị quyết số 30/2025/NQ-HĐND Quy định về ủy thác nguồn vốn ngân sách thành phố qua Chi nhánh Ngân hàng Chính sách xã hội thành phố Đà Nẵng để cho vay đối với  cán bộ, công chức, người lao động có hoàn cảnh khó khăn trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức cho vay, thời hạn cho vay, lãi suất cho vay\"}}",
+        "text": "Lãi suất cho vay: Lãi suất cho vay bằng lãi suất cho vay đối với hộ nghèo do Thủ tướng Chính phủ quy định trong từng thời kỳ. Lãi suất nợ quá hạn bằng 130% lãi suất cho vay."
+      },
+      {
+        "rank": 4,
+        "score": 46.139,
+        "chunk_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20_000042_2653ad137cd1",
+        "doc_id": "8e1ecd70-7aa2-11f1-ab8b-c9aa60b38f20",
+        "so_ky_hieu": "64/2026/NQ-HĐND",
+        "title": "Nghị quyết số 64/2026/NQ-HĐND Quy định một số chính sách giảm nghèo đặc thù trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Chính sách hỗ trợ\"}}",
+        "text": "Hỗ trợ 100% mức đóng bảo hiểm y tế theo chính sách của hộ thoát nghèo quy định tại điểm a khoản 4 Điều này cho thành viên hộ cận nghèo sau khi được cấp thẩm quyền quyết định công nhận thoát cận nghèo."
+      },
+      {
+        "rank": 5,
+        "score": 45.6862,
+        "chunk_id": "184683_000064_c8d4f7827618",
+        "doc_id": "184683",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay giải quyết việc làm\"}}",
+        "text": "Lãi suất vay vốn bằng lãi suất vay vốn đối với hộ cận nghèo theo quy định pháp luật về tín dụng đối với hộ cận nghèo."
+      },
+      {
+        "rank": 6,
+        "score": 45.6862,
+        "chunk_id": "185009_000064_3e540274d2c9",
+        "doc_id": "185009",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay giải quyết việc làm\"}}",
+        "text": "Lãi suất vay vốn bằng lãi suất vay vốn đối với hộ cận nghèo theo quy định pháp luật về tín dụng đối với hộ cận nghèo."
+      },
+      {
+        "rank": 7,
+        "score": 45.278,
+        "chunk_id": "4c633b80-6712-11f1-b391-03f30d874caa_000010_bdf02a22c233",
+        "doc_id": "4c633b80-6712-11f1-b391-03f30d874caa",
+        "so_ky_hieu": "15/2026/NQ-HĐND",
+        "title": "Nghị quyết số 15/2026/NQ-HĐND Về chính sách hỗ trợ lãi suất vay vốn tại các tổ chức tín dụng đối với các dự án đầu tư phương tiện xe buýt, đầu tư xây dựng kết cấu hạ tầng phục vụ vận tải hành khách công cộng bằng xe buýt trên địa bàn thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hạn mức vay vốn, mức hỗ trợ lãi suất và thời gian hỗ trợ lãi suất vay vốn\"}}",
+        "text": "Mức hỗ trợ lãi suất: 0,5%/tháng (tương đương 6%/năm) nhưng không vượt quá lãi suất thực tế theo hợp đồng vay vốn tại tổ chức tín dụng."
+      },
+      {
+        "rank": 8,
+        "score": 44.5098,
+        "chunk_id": "185009_000019_0ba2dba30cd4",
+        "doc_id": "185009",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay hộ nghèo, hộ cận nghèo, hộ mới thoát nghèo\"}}",
+        "text": "Lãi suất cho vay đối với hộ cận nghèo bằng 120% lãi suất cho vay đối với hộ nghèo."
+      },
+      {
+        "rank": 9,
+        "score": 44.5098,
+        "chunk_id": "184683_000019_76177535e03a",
+        "doc_id": "184683",
+        "so_ky_hieu": "35/2025/NQ-HĐND",
+        "title": "Nghị quyết số 35/2025/NQ-HĐND Quy định cơ chế, chính sách bố trí vốn ngân sách địa phương ủy thác để thực hiện chính sách tín dụng ưu đãi thông qua Ngân hàng Chính sách xã hội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Cơ chế, chính sách cho vay hộ nghèo, hộ cận nghèo, hộ mới thoát nghèo\"}}",
+        "text": "Lãi suất cho vay đối với hộ cận nghèo bằng 120% lãi suất cho vay đối với hộ nghèo."
+      },
+      {
+        "rank": 10,
+        "score": 44.1709,
+        "chunk_id": "184949_000034_234e46d4a584",
+        "doc_id": "184949",
+        "so_ky_hieu": "26/2025/NQ-HĐND",
+        "title": "Nghị quyết số 26/2025/NQ-HĐND Quy định chính sách hỗ trợ đưa lao động của tỉnh Lào Cai đi làm việc ở nước ngoài theo hợp đồng giai đoạn 2026-2030",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Chính sách hỗ trợ tín dụng ưu đãi đối với người lao động đi làm việc ở nước ngoài theo hợp đồng\"}}",
+        "text": "Lãi suất vay vốn, nợ quá hạn: Lãi suất vay vốn bằng lãi suất vay vốn đối với hộ nghèo do Chính phủ quy định từng thời kỳ, lãi suất nợ quá hạn bằng 130% lãi suất vay vốn."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 8808,
+    "reasoning": "Đã tìm thấy các văn bản pháp lý tại Đà Nẵng quy định hỗ trợ bảo hiểm y tế và lãi suất vay cho hộ thoát cận nghèo. Cần tổng hợp kết quả và trả lời câu hỏi."
+  }
+]

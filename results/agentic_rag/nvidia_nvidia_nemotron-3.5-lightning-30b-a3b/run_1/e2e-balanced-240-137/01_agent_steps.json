@@ -1,0 +1,464 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến 'mỏ hầm lò', 'khai thác', 'kiểm tra định kỳ' và 'khiêu khích nguy hiểm' để xác định khung pháp lý và các điều khoản kiểm tra.",
+    "llm_ms": 2124,
+    "tool_ms": 16,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%mỏ%' OR d.title ILIKE '%hầm lò%' OR d.title ILIKE '%khai thác%' OR d.content_text ILIKE '%khiêu khích%' OR d.content_text ILIKE '%kiểm tra định kỳ%') AND d.tinh_trang_hieu_luc = true AND (d.ngay_het_hieu_luc IS NULL OR d.ngay_het_hieu_luc > '2026-05-30') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-30.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Mỏ hầm lò vừa đưa thiết bị vào vận hành vừa cần xếp loại nguy hiểm do khí mêtan. Đối chiếu các mốc xử lý hồ sơ đầy đủ ban đầu với tháng 5/2026 và cho biết quy định kiểm tra định kỳ bổ sung giữa hai thời điểm có cùng căn cứ hay không.\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm văn bản liên quan đến mỏ hầm lò, khí methane và kiểm tra định kỳ.",
+    "llm_ms": 3696,
+    "tool_ms": 10,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%mỏ%' OR d.title ILIKE '%hầm lò%' OR d.title ILIKE '%khai thác%' OR c.content_text ILIKE '%khiêu khích%' OR c.content_text ILIKE '%kiểm tra định kỳ%') AND d.tinh_trang_hieu_luc = true AND (d.ngay_het_hieu_luc IS NULL OR d.ngay_het_hieu_luc > '2026-05-30') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, cần JOIN và ép kiểu cho các cột ngày so sánh với ngày hiệu lực.",
+    "llm_ms": 2017,
+    "tool_ms": 9,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%mỏ%' OR d.title ILIKE '%hầm lò%' OR d.title ILIKE '%khai thác%' OR c.content_text ILIKE '%khiêu khích%' OR c.content_text ILIKE '%kiểm tra định kỳ%') AND d.tinh_trang_hieu_luc = true AND (d.ngay_het_hieu_luc IS NULL OR d.ngay_het_hieu_luc > '2026-05-30') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến mỏ hầm lò, khí methane và kiểm tra định kỳ để xác định căn cứ pháp lý.",
+    "llm_ms": 984,
+    "tool_ms": 301,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "mỏ hầm lò khí methane kiểm tra định kỳ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6307,
+        "chunk_id": "184082_000075_db6f33a82cfd",
+        "doc_id": "184082",
+        "so_ky_hieu": "57/2025/TT-BCT",
+        "title": "Thông tư số 57/2025/TT-BCT Quy định một số nội dung kỹ thuật trong hoạt động dầu khí",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Van an toàn lòng giếng\"}, \"tiêu_đề\": \"HOẠT ĐỘNG PHÁT TRIỂN MỎ VÀ KHAI THÁC DẦU KHÍ\"}}",
+        "text": "Tổng kiểm tra ít nhất mỗi năm 01 lần; hoặc thường xuyên hơn nếu có đòi hỏi từ thực tế vận hành mỏ."
+      },
+      {
+        "rank": 2,
+        "score": 0.6123,
+        "chunk_id": "184082_000113_4e29845e16f4",
+        "doc_id": "184082",
+        "so_ky_hieu": "57/2025/TT-BCT",
+        "title": "Thông tư số 57/2025/TT-BCT Quy định một số nội dung kỹ thuật trong hoạt động dầu khí",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Kiểm tra các van, thiết bị cảm biến đối với công trình dầu khí trên đất liền\"}, \"tiêu_đề\": \"HOẠT ĐỘNG PHÁT TRIỂN MỎ VÀ KHAI THÁC DẦU KHÍ\"}}",
+        "text": "Ít nhất 06 tháng một lần kiểm tra tất cả các hệ thống van đóng khẩn cấp tại đầu giếng;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6049,
+        "chunk_id": "184082_000114_60ac2e4c7b94",
+        "doc_id": "184082",
+        "so_ky_hieu": "57/2025/TT-BCT",
+        "title": "Thông tư số 57/2025/TT-BCT Quy định một số nội dung kỹ thuật trong hoạt động dầu khí",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Kiểm tra các van, thiết bị cảm biến đối với công trình dầu khí trên đất liền\"}, \"tiêu_đề\": \"HOẠT ĐỘNG PHÁT TRIỂN MỎ VÀ KHAI THÁC DẦU KHÍ\"}}",
+        "text": "Ít nhất 12 tháng một lần kiểm tra các van an toàn ở bình chịu áp suất được lắp đặt tại giếng hoặc tại công trình khai thác dầu khí;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6031,
+        "chunk_id": "184082_000117_e2e2c0db2e99",
+        "doc_id": "184082",
+        "so_ky_hieu": "57/2025/TT-BCT",
+        "title": "Thông tư số 57/2025/TT-BCT Quy định một số nội dung kỹ thuật trong hoạt động dầu khí",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Kiểm tra các van, thiết bị cảm biến đối với công trình dầu khí trên đất liền\"}, \"tiêu_đề\": \"HOẠT ĐỘNG PHÁT TRIỂN MỎ VÀ KHAI THÁC DẦU KHÍ\"}}",
+        "text": "Ít nhất 03 tháng một lần kiểm tra các van đóng tự động nối với các máy bơm nén khí hoặc ở đầu vào bình chịu áp suất, thử các van đóng tự động hoạt động theo các nguyên tắc đóng ở mức thấp nhất trên các đường ống dẫn;"
+      },
+      {
+        "rank": 5,
+        "score": 0.5998,
+        "chunk_id": "179258_000100_11637cfb8138",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Sổ cập nhật kết quả đo của hệ thống giám sát khí mỏ tập trung tự động đối với mỏ sử dụng hệ thống giám sát khí mỏ tập trung tự động.\nHồ sơ quy định tại khoản này được lập theo hướng dẫn tại Quy chuẩn kỹ thuật Quốc gia về an toàn chuyên ngành."
+      },
+      {
+        "rank": 6,
+        "score": 0.5937,
+        "chunk_id": "184082_000118_125ab80c86ef",
+        "doc_id": "184082",
+        "so_ky_hieu": "57/2025/TT-BCT",
+        "title": "Thông tư số 57/2025/TT-BCT Quy định một số nội dung kỹ thuật trong hoạt động dầu khí",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Kiểm tra các van, thiết bị cảm biến đối với công trình dầu khí trên đất liền\"}, \"tiêu_đề\": \"HOẠT ĐỘNG PHÁT TRIỂN MỎ VÀ KHAI THÁC DẦU KHÍ\"}}",
+        "text": "Khi công trình khai thác dầu khí trên đất liền có lắp đặt các thiết bị xử lý khí hoặc dầu, người điều hành kiểm tra tất cả các van an toàn của thiết bị nói trên tối thiểu 12 tháng một lần."
+      },
+      {
+        "rank": 7,
+        "score": 0.5925,
+        "chunk_id": "179258_000106_b82af0dbf65d",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Trong thời hạn 07 (bảy) ngày làm việc kể từ ngày nhận được đủ tài liệu hợp lệ Cục Kỹ thuật an toàn và Môi trường công nghiệp phải tổ chức kiểm tra; trường hợp hồ sơ không đầy đủ, hợp lệ, trong thời hạn 02 (hai) ngày làm việc kể từ ngày nhận được hồ sơ phải trả lời bằng văn bản và nêu rõ lý do.\nTrong thời hạn 05 (năm) ngày làm việc kể từ ngày có kết quả kiểm tra, Cục Kỹ thuật an toàn và Môi trường công nghiệp ban hành Quyết định xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra theo Mẫu số 08 của Phụ lục kèm theo Thông tư này."
+      },
+      {
+        "rank": 8,
+        "score": 0.5903,
+        "chunk_id": "179258_000101_c1d8afec9be9",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Trước ngày 15 tháng 01 hàng năm, tổ chức, cá nhân khai thác khoáng sản hầm lò có khí mêtan phải lập 01 bộ hồ sơ xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra theo quy định tại khoản 1 Điều này nộp về Cục Kỹ thuật an toàn và Môi trường công nghiệp bằng một trong các phương thức sau:"
+      },
+      {
+        "rank": 9,
+        "score": 0.5869,
+        "chunk_id": "184082_000084_2be250b46855",
+        "doc_id": "184082",
+        "so_ky_hieu": "57/2025/TT-BCT",
+        "title": "Thông tư số 57/2025/TT-BCT Quy định một số nội dung kỹ thuật trong hoạt động dầu khí",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Thiết bị đầu giếng, cây thông, van đóng khẩn cấp\"}, \"tiêu_đề\": \"HOẠT ĐỘNG PHÁT TRIỂN MỎ VÀ KHAI THÁC DẦU KHÍ\"}}",
+        "text": "Van đóng khẩn cấp phải được bảo trì, bảo dưỡng định kỳ và kiểm tra ít nhất mỗi năm 01 lần theo Khuyến nghị API RP 14H (Lắp đặt, bảo dưỡng và sửa chữa van an toàn trên đất liền và ngoài khơi) phiên bản mới nhất hoặc các tiêu chuẩn khác phù hợp với thông lệ công nghiệp dầu khí quốc tế."
+      },
+      {
+        "rank": 10,
+        "score": 0.5832,
+        "chunk_id": "184082_000116_07c0a105ae4d",
+        "doc_id": "184082",
+        "so_ky_hieu": "57/2025/TT-BCT",
+        "title": "Thông tư số 57/2025/TT-BCT Quy định một số nội dung kỹ thuật trong hoạt động dầu khí",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Kiểm tra các van, thiết bị cảm biến đối với công trình dầu khí trên đất liền\"}, \"tiêu_đề\": \"HOẠT ĐỘNG PHÁT TRIỂN MỎ VÀ KHAI THÁC DẦU KHÍ\"}}",
+        "text": "Ít nhất 03 tháng một lần kiểm tra các thiết bị kiểm soát mức chất lỏng bằng cách cho các thiết bị cảm biến hoạt động;"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "keyword_search",
+    "reasoning": "Tìm các văn bản cụ thể về quy định kiểm tra định kỳ cho mỏ hầm lò có khí mêtan, kết hợp với kết quả semantic_search đã có",
+    "llm_ms": 3910,
+    "tool_ms": 93,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "kiểm tra định kỳ mỏ hầm lò khí mêtan",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 48.501,
+        "chunk_id": "179258_000094_be3c07cfd25b",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Hồ sơ đề nghị xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra bao gồm:"
+      },
+      {
+        "rank": 2,
+        "score": 45.9255,
+        "chunk_id": "179258_000101_c1d8afec9be9",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Trước ngày 15 tháng 01 hàng năm, tổ chức, cá nhân khai thác khoáng sản hầm lò có khí mêtan phải lập 01 bộ hồ sơ xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra theo quy định tại khoản 1 Điều này nộp về Cục Kỹ thuật an toàn và Môi trường công nghiệp bằng một trong các phương thức sau:"
+      },
+      {
+        "rank": 3,
+        "score": 39.7467,
+        "chunk_id": "179258_000001_19fe993bddcb",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thông tư này quy định về tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản; việc huấn luyện, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản; việc chấp thuận đưa vào vận hành hệ thống thiết bị, phương tiện lần đầu đối với khai thác mỏ hầm lò; xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra; nội dung huấn luyện cho đội ngũ ứng cứu khẩn cấp bán chuyên trách."
+      },
+      {
+        "rank": 4,
+        "score": 34.9942,
+        "chunk_id": "179258_000106_b82af0dbf65d",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Trong thời hạn 07 (bảy) ngày làm việc kể từ ngày nhận được đủ tài liệu hợp lệ Cục Kỹ thuật an toàn và Môi trường công nghiệp phải tổ chức kiểm tra; trường hợp hồ sơ không đầy đủ, hợp lệ, trong thời hạn 02 (hai) ngày làm việc kể từ ngày nhận được hồ sơ phải trả lời bằng văn bản và nêu rõ lý do.\nTrong thời hạn 05 (năm) ngày làm việc kể từ ngày có kết quả kiểm tra, Cục Kỹ thuật an toàn và Môi trường công nghiệp ban hành Quyết định xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra theo Mẫu số 08 của Phụ lục kèm theo Thông tư này."
+      },
+      {
+        "rank": 5,
+        "score": 34.9888,
+        "chunk_id": "179258_000096_dc0ec6b834b2",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Tính toán xếp loại mỏ theo độ thoát khí mêtan tương đối và độ chứa khí mêtan tự nhiên;"
+      },
+      {
+        "rank": 6,
+        "score": 31.5727,
+        "chunk_id": "179258_000049_99af6996828e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Hồ sơ đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò bao gồm:"
+      },
+      {
+        "rank": 7,
+        "score": 31.5449,
+        "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000034_f1a7aff0d986",
+        "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+        "so_ky_hieu": "26/2026/TT-BCT",
+        "title": "Thông tư 26/2026/TT-BCT Sửa đổi, bổ sung một số quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, bãi bỏ một số điều khoản của Thông tư số 43/2025/TT-BCT của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản\"}, \"tiêu_đề\": \"LĨNH VỰC KHOÁNG SẢN\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 9 như sau:\n“3. Trong thời hạn 03 (ba) ngày làm việc kể từ ngày nhận được đủ tài liệu hợp lệ, Cục Kỹ thuật an toàn và Môi trường công nghiệp phải tổ chức kiểm tra; trường hợp hồ sơ không đầy đủ, hợp lệ, trong thời hạn 02 (hai) ngày làm việc kể từ ngày nhận được hồ sơ phải trả lời bằng văn bản và nêu rõ lý do.\nTrong thời hạn 03 (ba) ngày làm việc kể từ ngày có kết quả kiểm tra, Cục Kỹ thuật an toàn và Môi trường công nghiệp ban hành Quyết định xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra theo Mẫu số 08 của Phụ lục kèm theo Thông tư này.”."
+      },
+      {
+        "rank": 8,
+        "score": 30.8799,
+        "chunk_id": "179258_000080_468ea1f55af5",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hệ thống thiết bị, phương tiện trước khi đưa vào vận hành lần đầu trong mỏ hầm lò\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Thẩm quyền kiểm tra, chấp thuận.\nCục Kỹ thuật an toàn và Môi trường công nghiệp kiểm tra, chấp thuận hệ thống thiết bị, phương tiện trước khi đưa vào vận hành lần đầu trong mỏ hầm lò."
+      },
+      {
+        "rank": 9,
+        "score": 29.992,
+        "chunk_id": "179258_000075_cf78cb81a3ee",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hệ thống thiết bị, phương tiện trước khi đưa vào vận hành lần đầu trong mỏ hầm lò\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Danh mục hệ thống thiết bị, phương tiện trước khi đưa vào vận hành lần đầu trong mỏ hầm lò phải được cơ quan quản lý nhà nước có thẩm quyền kiểm tra, chấp thuận bao gồm:"
+      },
+      {
+        "rank": 10,
+        "score": 29.7466,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000073_7bcecdf0b560",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trách nhiệm của cơ quan quản lý nhà nước\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Phạm vi điều chỉnh\nQuy chuẩn kỹ thuật này quy định các yêu cầu kỹ thuật an toàn và quản lý đối với máy phát điện phòng nổ sử dụng trong mỏ hầm lò có khí cháy và bụi nổ.\nIII. QUY ĐỊNH VỀ QUẢN LÝ\nBãi bỏ Điều 11.\nBổ sung Điều 11a trước Điều 12 như sau:"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu thêm về quy định kiểm tra định kỳ cho mỏ hầm lò khí mêtan theo Thông tư 57/2025/TT-BCT (vẫn còn hiệu lực) và so sánh với Thông tư 43/2025/TT-BCT (hết hiệu lực một phần) để xác định các mốc xử lý hồ sơ và kiểm tra định kỳ giữa hai thời điểm.",
+    "llm_ms": 2550,
+    "tool_ms": 242,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "kiểm tra định kỳ mỏ hầm lò khí mêtan Thông tư 57 2025",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6477,
+        "chunk_id": "179258_000106_b82af0dbf65d",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Trong thời hạn 07 (bảy) ngày làm việc kể từ ngày nhận được đủ tài liệu hợp lệ Cục Kỹ thuật an toàn và Môi trường công nghiệp phải tổ chức kiểm tra; trường hợp hồ sơ không đầy đủ, hợp lệ, trong thời hạn 02 (hai) ngày làm việc kể từ ngày nhận được hồ sơ phải trả lời bằng văn bản và nêu rõ lý do.\nTrong thời hạn 05 (năm) ngày làm việc kể từ ngày có kết quả kiểm tra, Cục Kỹ thuật an toàn và Môi trường công nghiệp ban hành Quyết định xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra theo Mẫu số 08 của Phụ lục kèm theo Thông tư này."
+      },
+      {
+        "rank": 2,
+        "score": 0.6422,
+        "chunk_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f_000034_f1a7aff0d986",
+        "doc_id": "c38d4c80-5819-11f1-8cfa-090ca3b5a55f",
+        "so_ky_hieu": "26/2026/TT-BCT",
+        "title": "Thông tư 26/2026/TT-BCT Sửa đổi, bổ sung một số quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong các lĩnh vực thuộc phạm vi quản lý của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, bãi bỏ một số điều khoản của Thông tư số 43/2025/TT-BCT của Bộ trưởng Bộ Công Thương quy định về kỹ thuật an toàn trong khai thác khoáng sản\"}, \"tiêu_đề\": \"LĨNH VỰC KHOÁNG SẢN\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 9 như sau:\n“3. Trong thời hạn 03 (ba) ngày làm việc kể từ ngày nhận được đủ tài liệu hợp lệ, Cục Kỹ thuật an toàn và Môi trường công nghiệp phải tổ chức kiểm tra; trường hợp hồ sơ không đầy đủ, hợp lệ, trong thời hạn 02 (hai) ngày làm việc kể từ ngày nhận được hồ sơ phải trả lời bằng văn bản và nêu rõ lý do.\nTrong thời hạn 03 (ba) ngày làm việc kể từ ngày có kết quả kiểm tra, Cục Kỹ thuật an toàn và Môi trường công nghiệp ban hành Quyết định xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra theo Mẫu số 08 của Phụ lục kèm theo Thông tư này.”."
+      },
+      {
+        "rank": 3,
+        "score": 0.6213,
+        "chunk_id": "179258_000101_c1d8afec9be9",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Trước ngày 15 tháng 01 hàng năm, tổ chức, cá nhân khai thác khoáng sản hầm lò có khí mêtan phải lập 01 bộ hồ sơ xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra theo quy định tại khoản 1 Điều này nộp về Cục Kỹ thuật an toàn và Môi trường công nghiệp bằng một trong các phương thức sau:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6168,
+        "chunk_id": "179258_000095_a221c51bb4f3",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Văn bản đề nghị theo Mẫu số 07 của Phụ lục kèm theo Thông tư này;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6138,
+        "chunk_id": "179258_000100_11637cfb8138",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Sổ cập nhật kết quả đo của hệ thống giám sát khí mỏ tập trung tự động đối với mỏ sử dụng hệ thống giám sát khí mỏ tập trung tự động.\nHồ sơ quy định tại khoản này được lập theo hướng dẫn tại Quy chuẩn kỹ thuật Quốc gia về an toàn chuyên ngành."
+      },
+      {
+        "rank": 6,
+        "score": 0.5956,
+        "chunk_id": "179258_000099_c91aada227e7",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Kết quả dự báo độ chứa, thoát khí mêtan cho các mức sâu hơn đối với từng vỉa;"
+      },
+      {
+        "rank": 7,
+        "score": 0.5953,
+        "chunk_id": "179258_000097_6d1659a06373",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Sơ đồ vị trí các điểm lấy mẫu than hoặc quặng, mẫu khí từng đợt;"
+      },
+      {
+        "rank": 8,
+        "score": 0.5915,
+        "chunk_id": "186217_000913_262a2bd2403e",
+        "doc_id": "186217",
+        "so_ky_hieu": "332/2025/NĐ-CP",
+        "title": "Nghị định số 332/2025/NĐ-CP Quy định chi tiết và biện pháp thi hành một số điều của Luật Năng lượng nguyên tử về bảo đảm an toàn bức xạ, an toàn, an ninh, thanh sát hạt nhân, \n hông báo, khai báo, cấp phép, thanh tra, kiểm tra về an toàn bức xạ và hạt nhân, ứng phó sự cố bức xạ, sự cố hạt nhân và bồi thường  thiệt hại hạt nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 85\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Thẩm quyền, yêu cầu, trình tự thủ tục kiểm tra chuyên ngành về an toàn bức xạ và hạt nhân\"}, \"tiêu_đề\": \"THANH TRA, KIỂM TRA CHUYÊN NGÀNH VỀ AN TOÀN BỨC XẠ VÀ HẠT NHÂN\"}}",
+        "text": "Đáp ứng đầy đủ quy định tại khoản 2 Điều 12 Nghị định số 217/2025/NĐ-CP ngày 05 tháng 8 năm 2025 của Chính phủ về hoạt động kiểm tra chuyên ngành;"
+      },
+      {
+        "rank": 9,
+        "score": 0.5907,
+        "chunk_id": "179258_000105_05edad3df069",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Các phương thức khác theo quy định của pháp luật."
+      },
+      {
+        "rank": 10,
+        "score": 0.5875,
+        "chunk_id": "179258_000098_9014a2a6c98b",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra.\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Kết quả phân tích mẫu than hoặc quặng, mẫu khí;"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4553,
+    "reasoning": "Đã tìm thấy các văn bản liên quan: Thông tư 43/2025/TT-BCT (hết hiệu lực một phần) quy định hồ sơ, trình tự xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan; Thông tư 26/2026/TT-BCT (còn hiệu lực) sửa đổi khoản 3 Điều 9 TT 43/2025 thay đổi thời gian kiểm tra từ 07 sang 03 ngày. Cần đối chiếu mốc tháng 5/2026 với quy định thời gian kiểm tra định kỳ."
+  }
+]

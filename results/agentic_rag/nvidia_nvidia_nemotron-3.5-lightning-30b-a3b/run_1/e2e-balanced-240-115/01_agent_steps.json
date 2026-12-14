@@ -1,0 +1,700 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về giao việc cho trưởng ca tại mỏ hầm lò để làm bước so sánh.",
+    "llm_ms": 2830,
+    "tool_ms": 97,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%hầm lò%' OR title ILIKE '%trưởng ca%' OR so_ky_hieu ILIKE '%hầm lò%') AND tinh_trang_hieu_luc = 'Còn hiệu lực' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-30.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở mỏ hầm lò, ai giao việc cho trưởng ca và phạm vi trách nhiệm của người này kéo dài bao lâu? So sánh định nghĩa ban đầu, bản cuối năm 2025 và việc ghi tên trưởng ca trong nhóm huấn luyện từ tháng 5/2026.\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa các chunk chứa từ khóa 'hầm lò', 'trưởng ca', 'giao việc', 'phạm vi trách nhiệm' để tìm nội dung pháp lý liên quan đến quy định về việc giao việc cho trưởng ca tại mỏ hầm lò.",
+    "llm_ms": 3773,
+    "tool_ms": 640,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hầm lò trưởng ca giao việc phạm vi trách nhiệm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.5882,
+        "chunk_id": "919407f0-7aab-11f1-bf35-7b137c3ddef9_000026_f1506ddb3972",
+        "doc_id": "919407f0-7aab-11f1-bf35-7b137c3ddef9",
+        "so_ky_hieu": "49/2026/TT-BQP",
+        "title": "THÔNG TƯ SỐ 49/2026/TT-BQP QUY ĐỊNH NIÊN HẠN SỬ DỤNG, ĐỊNH MỨC BẢO TRÌ, BẢO QUẢN, BẢO DƯỠNG, SỬA CHỮA HỆ THỐNG BẾP DẦU, BẾP ĐIỆN, BẾP LÒ HƠI CƠ KHÍ VÀ MÁY LỌC NƯỚC UỐNG ĐÓNG CHAI (BÌNH) TRONG QUÂN ĐỘI NHÂN DÂN VIỆT NAM",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "Phân công nhiệm vụ, trách nhiệm cụ thể cho từng cơ quan, bộ phận (hậu cần - kỹ thuật) trực thuộc, người trực tiếp vận hành các hệ thống bếp và hệ thống máy lọc nước uống đóng chai (bình) bằng văn bản để phối hợp triển khai thực hiện. Chịu trách nhiệm trước chỉ huy cấp trên trực tiếp về công tác chỉ đạo kiểm tra, giám sát kỹ thuật lắp đặt, thao tác, vận hành, vệ sinh, bảo dưỡng; chất lượng các chi tiết, cụm chi tiết cho bảo trì, bảo quản, bảo dưỡng, sửa chữa, công tác vệ sinh thiết bị và an toàn đối với người, trang thiết bị trong quá trình sử dụng tại đơn vị."
+      },
+      {
+        "rank": 2,
+        "score": 0.5802,
+        "chunk_id": "187325_000105_b602702aa825",
+        "doc_id": "187325",
+        "so_ky_hieu": "02/2026/QĐ-UBND",
+        "title": "Quyết định số 02/2026/QĐ-UBND Ban hành quy chế làm việc của Ủy ban nhân dân tỉnh Hưng Yên nhiệm kỳ 2021-2026",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Quan hệ công tác giữa các Thủ trưởng sở, ban, ngành\"}, \"tiêu_đề\": \"TRÁCH NHIỆM, PHẠM VI, CÁCH THỨC GIẢI QUYẾT CÔNG VIỆC VÀ QUAN HỆ CÔNG TÁC\"}}",
+        "text": "Thủ trưởng sở, ban, ngành được phân công làm nhiệm vụ thẩm định, thẩm tra phải chịu trách nhiệm thực hiện công việc được giao bảo đảm yêu cầu về nội dung và đúng thời hạn quy định."
+      },
+      {
+        "rank": 3,
+        "score": 0.5798,
+        "chunk_id": "182361_000068_27ab5903b7a5",
+        "doc_id": "182361",
+        "so_ky_hieu": "39/2025/QĐ-UBND",
+        "title": "Quyết định số 39/2025/QĐ-UBND Ban hành Quy chế làm việc của Ủy ban nhân dân tỉnh Đồng Nai nhiệm kỳ 2021 - 2026",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Trách nhiệm, phạm vi giải quyết công việc của Thủ trưởng các cơ quan chuyên môn thuộc Ủy ban nhân dân tỉnh\"}, \"tiêu_đề\": \"TRÁCH NHIỆM, PHẠM VI, CÁCH THỨC GIẢI QUYẾT CÔNG VIỆC VÀ QUAN HỆ CÔNG TÁC\"}}",
+        "text": "Thủ trưởng các cơ quan chuyên môn chịu trách nhiệm cá nhân trước Ủy ban nhân dân tỉnh, Chủ tịch Ủy ban nhân dân tỉnh về toàn bộ công việc thuộc chức năng, thẩm quyền của mình và những công việc được ủy quyền, kể cả khi đã phân công hoặc ủy nhiệm cho cấp phó."
+      },
+      {
+        "rank": 4,
+        "score": 0.5796,
+        "chunk_id": "187599_000059_ac78a6ec2a8c",
+        "doc_id": "187599",
+        "so_ky_hieu": "13/2026/TT-BCT",
+        "title": "Thông tư số 13/2026/TT-BCT Quy định phân cấp thẩm quyền quản lý ngân sách, tài sản công, đầu tư công, đầu tư xây dựng của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trách nhiệm của Thủ trưởng các đơn vị dự toán\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Thực hiện thẩm quyền về quản lý ngân sách, tài sản công, đầu tư, xây dựng được phân cấp tại Thông tư này theo đúng quy định về tiêu chuẩn, điều kiện, trình tự, thủ tục của pháp luật và của Bộ Công Thương; chịu trách nhiệm trước Bộ trưởng và trước pháp luật đối với việc thực hiện thẩm quyền được giao."
+      },
+      {
+        "rank": 5,
+        "score": 0.5752,
+        "chunk_id": "186885_000046_9540d508b97d",
+        "doc_id": "186885",
+        "so_ky_hieu": "05/2025/TT-BCT",
+        "title": "Thông tư số 05/2025/TT-BCT hướng dẫn thực hiện một số nội dung tại Nghị định số 289/2025/NĐ-CP ngày 06 tháng 11 năm 2025 của Chính phủ hướng dẫn thi hành Nghị quyết số 197/2025/QH15 ngày 17 tháng 5 năm 2025 của Quốc hội về một số cơ chế, chính sách đặc biệt tạo đột phá trong xây dựng và tổ chức thi hành pháp luật thuộc thẩm quyền của Bộ Công Thương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Trách nhiệm của các đơn vị thuộc Bộ\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Thủ trưởng các đơn vị thuộc Bộ chịu trách nhiệm trước Bộ trưởng về việc tổ chức thực hiện các nhiệm vụ được giao theo Thông tư này; kịp thời xử lý hoặc kiến nghị xử lý những khó khăn, vướng mắc phát sinh trong quá trình thực hiện."
+      },
+      {
+        "rank": 6,
+        "score": 0.5752,
+        "chunk_id": "182665_000158_06eeb5145528",
+        "doc_id": "182665",
+        "so_ky_hieu": "38/2025/QĐ-UBND",
+        "title": "Quyết định số 38/2025/QĐ-UBND Quy định phân cấp, quản lý kết cấu hạ tầng kỹ thuật trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 24\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm của chủ sở hữu (hoặc đại diện chủ sở hữu) công trình ngầm\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ QUẢN LÝ CÔNG TRÌNH HẠ TẦNG\"}}",
+        "text": "Cung cấp 01 bộ dữ liệu công trình ngầm đang sở hữu theo quy định tại điểm a khoản 1 và khoản 3 Điều 2 Thông tư 11/2010/TT-BXD cho cơ quan quản lý về cơ sở dữ liệu công trình ngầm theo phân công, phân cấp tại Điều 20 Quy định này trong vòng 90 ngày kể từ ngày công trình được đưa vào sử dụng, để triển khai xây dựng cơ sở dữ liệu về công trình xây dựng ngầm đô thị; chịu trách nhiệm trước pháp luật về tính xác thực của các dữ liệu do mình cung cấp."
+      },
+      {
+        "rank": 7,
+        "score": 0.5733,
+        "chunk_id": "7920add0-5f3b-11f1-be8f-a1acdc7a5b36_000105_5ac3d916a09f",
+        "doc_id": "7920add0-5f3b-11f1-be8f-a1acdc7a5b36",
+        "so_ky_hieu": "191/2026/NĐ-CP",
+        "title": "Nghị định 191/2026/NĐ-CP Ban hành Quy chế làm việc của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Quan hệ công tác của Bộ trưởng, Thủ trưởng cơ quan ngang bộ với các bộ, cơ quan ngang bộ\"}, \"tiêu_đề\": \"TRÁCH NHIỆM, PHẠM VI, CÁCH THỨC GIẢI QUYẾT CÔNG VIỆC\"}}",
+        "text": "Trách nhiệm của bộ, cơ quan ngang bộ được lây ý kiê"
+      },
+      {
+        "rank": 8,
+        "score": 0.5731,
+        "chunk_id": "5a347b70-5d03-11f1-b1ac-a9974e906ec3_000041_a569d8611e19",
+        "doc_id": "5a347b70-5d03-11f1-b1ac-a9974e906ec3",
+        "so_ky_hieu": "11/2026/TT-BNV",
+        "title": "Thông tư số 11/2026/TT-BNV Hướng dẫn một số nội dung tại Nghị định số 289/2025/NĐ-CP ngày 06 tháng 11 năm 2025 của Chính phủ hướng dẫn thi hành Nghị quyết số 197/2025/QH15 ngày 17 tháng 5 năm 2025 của Quốc hội về một số cơ chế, chính sách đặc biệt tạo đột phá trong xây dựng và tổ chức thi hành pháp luật thuộc thẩm quyền của Bộ Nội vụ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Trách nhiệm của các đơn vị thuộc Bộ\"}}",
+        "text": "Thủ trưởng các đơn vị thuộc Bộ chịu trách nhiệm trước Bộ trưởng về việc tổ chức thực hiện các nhiệm vụ được giao theo Thông tư này; kịp thời xử lý hoặc kiến nghị xử lý những khó khăn, vướng mắc phát sinh trong quá trình thực hiện."
+      },
+      {
+        "rank": 9,
+        "score": 0.5696,
+        "chunk_id": "180173_000050_d056fc835134",
+        "doc_id": "180173",
+        "so_ky_hieu": "16/2025/QĐ-UBND",
+        "title": "Quyết định số 16/2025/QĐ-UBND Ban hành Quy chế làm việc của Ủy ban nhân dân tỉnh Tây Ninh",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trách nhiệm, phạm vi và cách thức giải quyết công việc của Thủ trưởng các cơ quan chuyên môn, tổ chức hành chính khác, đơn vị sự nghiệp trực thuộc UBND tỉnh\"}, \"tiêu_đề\": \"TRÁCH NHIỆM, PHẠM VI, CÁCH THỨC GIẢI QUYẾT CÔNG VIỆC VÀ QUAN HỆ CÔNG TÁC\"}}",
+        "text": "Thực hiện nhiệm vụ, quyền hạn được giao theo quy định pháp luật; chịu trách nhiệm cá nhân trước UBND tỉnh, Chủ tịch UBND tỉnh và pháp luật về toàn bộ công việc thuộc chức năng, thẩm quyền của mình và những công việc được ủy quyền, kể cả khi đã phân công hoặc phân công, ủy quyền cho cấp phó."
+      },
+      {
+        "rank": 10,
+        "score": 0.569,
+        "chunk_id": "186767_000073_8a2989f1adb4",
+        "doc_id": "186767",
+        "so_ky_hieu": "02/2026/TT-BTP",
+        "title": "Thông tư số 02/2026/TT-BTP Quy định phân cấp thẩm quyền của Bộ trưởng Bộ Tư pháp quản lý\ntrong các lĩnh vực ngân sách, tài sản công, đầu tư xây dựng và \nđầu tư ứng dụng công nghệ thông tin",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quyền hạn và nghĩa vụ của các đơn vị, cá nhân trong việc thực hiện phân cấp\"}, \"tiêu_đề\": \"QUYỀN HẠN, NGHĨA VỤ VÀ TRÁCH NHIỆM KIỂM TRA\"}}",
+        "text": "Chịu trách nhiệm trước pháp luật và Bộ trưởng Bộ Tư pháp về kết quả thực hiện nhiệm vụ, quyền hạn được phân cấp; việc thực hiện trình tự, thủ tục, thời hạn theo quy định của pháp luật đối với các nội dung được phân cấp."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "Từ khóa chính xác để tìm văn bản cụ thể về giao việc cho trưởng ca tại mỏ hầm lò",
+    "llm_ms": 2754,
+    "tool_ms": 56,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trưởng ca giao việc mỏ hầm lò",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 30.3556,
+        "chunk_id": "179258_000010_867774109722",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ đại học trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 03 năm."
+      },
+      {
+        "rank": 2,
+        "score": 30.3556,
+        "chunk_id": "179258_000014_9600bdc634fe",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ cao đẳng trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 02 năm."
+      },
+      {
+        "rank": 3,
+        "score": 30.3556,
+        "chunk_id": "179258_000017_d2eb3e91ff7b",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ trung cấp trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 01 năm;"
+      },
+      {
+        "rank": 4,
+        "score": 29.1122,
+        "chunk_id": "179258_000107_f3270165174e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung huấn luyện đội ngũ ứng cứu khẩn cấp bán chuyên trách trong khai thác khoáng sản\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Đối với mỏ khai thác hầm lò"
+      },
+      {
+        "rank": 5,
+        "score": 28.7909,
+        "chunk_id": "179258_000040_b4d6d87176b7",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Huấn luyện kỹ thuật an toàn về khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Người huấn luyện cho những đối tượng làm việc tại mỏ khai thác khoáng sản hầm lò phải có trình độ từ đại học trở lên thuộc một trong các chuyên ngành kỹ thuật về: kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian làm quản lý kỹ thuật mỏ hầm lò ít nhất là 05 năm, có kinh nghiệm thực tế làm việc tại phân xưởng hầm lò 3 năm trở lên hoặc có kinh nghiệm quản lý nhà nước về kỹ thuật an toàn trong khai thác khoáng sản từ 05 năm liền kề trở lên; có kiến thức pháp luật về khai thác khoáng sản;"
+      },
+      {
+        "rank": 6,
+        "score": 27.636,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000008_20efdf039931",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Ban hành Sửa đổi các Quy chuẩn kỹ thuật quốc gia\"}}",
+        "text": "Sửa đổi 01:2026 QCVN 14:2021/BCT Quy chuẩn kỹ thuật quốc gia về an toàn đối với áptômát phòng nổ sử dụng trong mỏ hầm lò."
+      },
+      {
+        "rank": 7,
+        "score": 27.5487,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000004_28a10a015f12",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Ban hành Sửa đổi các Quy chuẩn kỹ thuật quốc gia\"}}",
+        "text": "Sửa đổi 01:2026 QCVN 03:2017/BCT Quy chuẩn kỹ thuật quốc gia về an toàn đối với vỉ chống thủy lực sử dụng trong mỏ hầm lò."
+      },
+      {
+        "rank": 8,
+        "score": 27.5487,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000012_c0edbca986b1",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 11\"}, \"tiêu_đề\": \"Ban hành Sửa đổi các Quy chuẩn kỹ thuật quốc gia\"}}",
+        "text": "Sửa đổi 01:2026 QCVN 21:2023/BCT Quy chuẩn kỹ thuật quốc gia về an toàn đối với cáp điện phòng nổ sử dụng trong mỏ hầm lò."
+      },
+      {
+        "rank": 9,
+        "score": 27.462,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000013_156b15e8d436",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 12\"}, \"tiêu_đề\": \"Ban hành Sửa đổi các Quy chuẩn kỹ thuật quốc gia\"}}",
+        "text": "Sửa đổi 01:2026 QCVN 22:2023/BCT Quy chuẩn kỹ thuật quốc gia về an toàn đối với động cơ điện phòng nổ sử dụng trong mỏ hầm lò."
+      },
+      {
+        "rank": 10,
+        "score": 27.462,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000009_ce9b9155ba84",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Ban hành Sửa đổi các Quy chuẩn kỹ thuật quốc gia\"}}",
+        "text": "Sửa đổi 01:2026 QCVN 15:2021/BCT Quy chuẩn kỹ thuật quốc gia về an toàn đối với khởi động từ phòng nổ sử dụng trong mỏ hầm lò."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "keyword_search",
+    "reasoning": "Tìm các văn bản quy định về giao việc cho trưởng ca tại mỏ hầm lò, so sánh định nghĩa ban đầu, bản cuối năm 2025 và việc ghi tên trưởng ca trong huấn luyện từ tháng 5/2026",
+    "llm_ms": 4120,
+    "tool_ms": 57,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trưởng ca mỏ hầm lò giao việc trách nhiệm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 30.3556,
+        "chunk_id": "179258_000010_867774109722",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ đại học trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 03 năm."
+      },
+      {
+        "rank": 2,
+        "score": 30.3556,
+        "chunk_id": "179258_000017_d2eb3e91ff7b",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ trung cấp trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 01 năm;"
+      },
+      {
+        "rank": 3,
+        "score": 30.3556,
+        "chunk_id": "179258_000014_9600bdc634fe",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ cao đẳng trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 02 năm."
+      },
+      {
+        "rank": 4,
+        "score": 29.5958,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000018_9b1525cd499e",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "Chánh Văn phòng Bộ, Cục trưởng Cục Kỹ thuật an toàn và Môi trường công nghiệp; Thủ trưởng các cơ quan, tổ chức và cá nhân có liên quan chịu trách nhiệm thi hành Thông tư này./."
+      },
+      {
+        "rank": 5,
+        "score": 29.1122,
+        "chunk_id": "179258_000107_f3270165174e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung huấn luyện đội ngũ ứng cứu khẩn cấp bán chuyên trách trong khai thác khoáng sản\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Đối với mỏ khai thác hầm lò"
+      },
+      {
+        "rank": 6,
+        "score": 28.7909,
+        "chunk_id": "179258_000040_b4d6d87176b7",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Huấn luyện kỹ thuật an toàn về khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Người huấn luyện cho những đối tượng làm việc tại mỏ khai thác khoáng sản hầm lò phải có trình độ từ đại học trở lên thuộc một trong các chuyên ngành kỹ thuật về: kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian làm quản lý kỹ thuật mỏ hầm lò ít nhất là 05 năm, có kinh nghiệm thực tế làm việc tại phân xưởng hầm lò 3 năm trở lên hoặc có kinh nghiệm quản lý nhà nước về kỹ thuật an toàn trong khai thác khoáng sản từ 05 năm liền kề trở lên; có kiến thức pháp luật về khai thác khoáng sản;"
+      },
+      {
+        "rank": 7,
+        "score": 28.6354,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000084_dcd73ace324f",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 15\"}, \"tiêu_đề\": \"Trách nhiệm của cơ quan quản lý nhà nước\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Trách nhiệm của tổ chức sản xuất, kinh doanh, nhập khẩu và sử dụng áptômát phòng nổ"
+      },
+      {
+        "rank": 8,
+        "score": 28.4779,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000116_383037993938",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 16\"}, \"tiêu_đề\": \"Trách nhiệm của cơ quan quản lý nhà nước\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Trách nhiệm của tổ chức sản xuất, kinh doanh, nhập khẩu và sử dụng cáp điện phòng nổ"
+      },
+      {
+        "rank": 9,
+        "score": 28.322,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000124_a16f4f1a37c7",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 17\", \"khoản\": {\"nhãn\": \"Khoản 16\"}, \"tiêu_đề\": \"Trách nhiệm của cơ quan quản lý nhà nước\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Trách nhiệm của tổ chức sản xuất, kinh doanh, nhập khẩu và sử dụng động cơ điện phòng nổ"
+      },
+      {
+        "rank": 10,
+        "score": 28.322,
+        "chunk_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c_000092_2d52b0e9fa65",
+        "doc_id": "700204c0-a6e8-11f1-bc71-237cc7ec1e8c",
+        "so_ky_hieu": "44/2026/TT-BCT",
+        "title": "Thông tư số 44/2026/TT-BCT BAN HÀNH CÁC SỬA ĐỔI QUY CHUẨN KỸ THUẬT QUỐC GIA VỀ AN TOÀN TRONG LĨNH VỰC KHAI THÁC KHOÁNG SẢN VÀ THIẾT BỊ ĐIỆN PHÒNG NỔ SỬ DỤNG TRONG MỎ HẦM LÒ",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 16\", \"khoản\": {\"nhãn\": \"Khoản 15\"}, \"tiêu_đề\": \"Trách nhiệm của cơ quan quản lý nhà nước\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Trách nhiệm của tổ chức sản xuất, kinh doanh, nhập khẩu và sử dụng khởi động từ phòng nổ"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "keyword_search",
+    "reasoning": "Tìm nội dung cụ thể về việc giao việc cho trưởng ca tại mỏ hầm lò và nội dung huấn luyện theo Thông tư 43/2025/TT-BCT",
+    "llm_ms": 2191,
+    "tool_ms": 80,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trưởng ca mỏ hầm lò giao việc nội dung huấn luyện",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 43.6032,
+        "chunk_id": "179258_000001_19fe993bddcb",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thông tư này quy định về tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản; việc huấn luyện, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản; việc chấp thuận đưa vào vận hành hệ thống thiết bị, phương tiện lần đầu đối với khai thác mỏ hầm lò; xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra; nội dung huấn luyện cho đội ngũ ứng cứu khẩn cấp bán chuyên trách."
+      },
+      {
+        "rank": 2,
+        "score": 39.0534,
+        "chunk_id": "179258_000048_c10d43680d94",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Huấn luyện kỹ thuật an toàn về khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác khoáng sản hầm lò: Xây dựng tài liệu huấn luyện theo nội dung quy định tại Điều 5 Thông tư này; lựa chọn người huấn luyện phù hợp với quy định tại khoản 1 Điều này; tổ chức huấn luyện; quản lý, theo dõi công tác huấn luyện kỹ thuật an toàn về khai thác khoáng sản tại doanh nghiệp; đề nghị Ủy ban nhân dân cấp tỉnh nơi có mỏ khai thác khoáng sản kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn cho những người đã được huấn luyện đạt yêu cầu."
+      },
+      {
+        "rank": 3,
+        "score": 38.6646,
+        "chunk_id": "179258_000049_99af6996828e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Hồ sơ đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò bao gồm:"
+      },
+      {
+        "rank": 4,
+        "score": 37.628,
+        "chunk_id": "179258_000040_b4d6d87176b7",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Huấn luyện kỹ thuật an toàn về khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Người huấn luyện cho những đối tượng làm việc tại mỏ khai thác khoáng sản hầm lò phải có trình độ từ đại học trở lên thuộc một trong các chuyên ngành kỹ thuật về: kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian làm quản lý kỹ thuật mỏ hầm lò ít nhất là 05 năm, có kinh nghiệm thực tế làm việc tại phân xưởng hầm lò 3 năm trở lên hoặc có kinh nghiệm quản lý nhà nước về kỹ thuật an toàn trong khai thác khoáng sản từ 05 năm liền kề trở lên; có kiến thức pháp luật về khai thác khoáng sản;"
+      },
+      {
+        "rank": 5,
+        "score": 30.4469,
+        "chunk_id": "179258_000041_dec5c67f8ef1",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Huấn luyện kỹ thuật an toàn về khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Người huấn luyện cho những đối tượng làm việc tại mỏ khai thác khoáng sản lộ thiên phải có trình độ từ đại học trở lên thuộc một trong các chuyên ngành kỹ thuật về: kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian làm quản lý kỹ thuật mỏ lộ thiên hoặc hầm lò ít nhất là 03 năm đối với mỏ có sử dụng vật liệu nổ công nghiệp, có kinh nghiệm thực tế làm việc về kỹ thuật an toàn trong khai thác khoáng sản từ 02 năm trở lên hoặc có kinh nghiệm quản lý nhà nước về kỹ thuật an toàn trong khai thác khoáng sản từ 03 năm trở lên; có kiến thức pháp luật về khai thác khoáng sản;"
+      },
+      {
+        "rank": 6,
+        "score": 30.3556,
+        "chunk_id": "179258_000010_867774109722",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ đại học trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 03 năm."
+      },
+      {
+        "rank": 7,
+        "score": 30.3556,
+        "chunk_id": "179258_000017_d2eb3e91ff7b",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ trung cấp trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 01 năm;"
+      },
+      {
+        "rank": 8,
+        "score": 30.3556,
+        "chunk_id": "179258_000014_9600bdc634fe",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ cao đẳng trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 02 năm."
+      },
+      {
+        "rank": 9,
+        "score": 29.3979,
+        "chunk_id": "179720_000108_5507ea9edf54",
+        "doc_id": "179720",
+        "so_ky_hieu": "36/2025/TT-BNNMT",
+        "title": "Thông tư số 36/2025/TT-BNNMT Quy định về khai thác khoáng sản, khai thác tận thu khoáng sản và thu hồi khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Nội dung của bản đồ hiện trạng khu vực được phép khai thác khoáng sản\"}, \"tiêu_đề\": \"KHAI THÁC KHOÁNG SẢN,\"}}",
+        "text": "Đối với mỏ khoáng sản khai thác bằng phương pháp hầm lò, bản đồ hiện trạng khu vực được phép khai thác khoáng sản gồm các nội dung sau đây:"
+      },
+      {
+        "rank": 10,
+        "score": 29.1122,
+        "chunk_id": "179258_000107_f3270165174e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung huấn luyện đội ngũ ứng cứu khẩn cấp bán chuyên trách trong khai thác khoáng sản\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Đối với mỏ khai thác hầm lò"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "keyword_search",
+    "reasoning": "Cần tìm nội dung cụ thể về việc trưởng ca giao việc và các quy định về huấn luyện tại mỏ hầm lò theo Thông tư 43/2025/TT-BCT",
+    "llm_ms": 3782,
+    "tool_ms": 118,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trưởng ca mỏ hầm lò giao việc nội dung huấn luyện nội dung quy định",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 43.8375,
+        "chunk_id": "179258_000001_19fe993bddcb",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Thông tư này quy định về tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản; việc huấn luyện, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản; việc chấp thuận đưa vào vận hành hệ thống thiết bị, phương tiện lần đầu đối với khai thác mỏ hầm lò; xếp loại mỏ hầm lò theo mức độ nguy hiểm do khí mêtan cháy, nổ gây ra; nội dung huấn luyện cho đội ngũ ứng cứu khẩn cấp bán chuyên trách."
+      },
+      {
+        "rank": 2,
+        "score": 39.3108,
+        "chunk_id": "179258_000048_c10d43680d94",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Huấn luyện kỹ thuật an toàn về khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác khoáng sản hầm lò: Xây dựng tài liệu huấn luyện theo nội dung quy định tại Điều 5 Thông tư này; lựa chọn người huấn luyện phù hợp với quy định tại khoản 1 Điều này; tổ chức huấn luyện; quản lý, theo dõi công tác huấn luyện kỹ thuật an toàn về khai thác khoáng sản tại doanh nghiệp; đề nghị Ủy ban nhân dân cấp tỉnh nơi có mỏ khai thác khoáng sản kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn cho những người đã được huấn luyện đạt yêu cầu."
+      },
+      {
+        "rank": 3,
+        "score": 38.9119,
+        "chunk_id": "179258_000049_99af6996828e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hồ sơ, trình tự, thủ tục kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Hồ sơ đề nghị kiểm tra, cấp giấy chứng nhận huấn luyện kỹ thuật an toàn về khai thác khoáng sản đối với mỏ hầm lò bao gồm:"
+      },
+      {
+        "rank": 4,
+        "score": 37.7945,
+        "chunk_id": "179258_000040_b4d6d87176b7",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Huấn luyện kỹ thuật an toàn về khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Người huấn luyện cho những đối tượng làm việc tại mỏ khai thác khoáng sản hầm lò phải có trình độ từ đại học trở lên thuộc một trong các chuyên ngành kỹ thuật về: kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian làm quản lý kỹ thuật mỏ hầm lò ít nhất là 05 năm, có kinh nghiệm thực tế làm việc tại phân xưởng hầm lò 3 năm trở lên hoặc có kinh nghiệm quản lý nhà nước về kỹ thuật an toàn trong khai thác khoáng sản từ 05 năm liền kề trở lên; có kiến thức pháp luật về khai thác khoáng sản;"
+      },
+      {
+        "rank": 5,
+        "score": 30.6023,
+        "chunk_id": "179258_000041_dec5c67f8ef1",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Huấn luyện kỹ thuật an toàn về khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Người huấn luyện cho những đối tượng làm việc tại mỏ khai thác khoáng sản lộ thiên phải có trình độ từ đại học trở lên thuộc một trong các chuyên ngành kỹ thuật về: kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian làm quản lý kỹ thuật mỏ lộ thiên hoặc hầm lò ít nhất là 03 năm đối với mỏ có sử dụng vật liệu nổ công nghiệp, có kinh nghiệm thực tế làm việc về kỹ thuật an toàn trong khai thác khoáng sản từ 02 năm trở lên hoặc có kinh nghiệm quản lý nhà nước về kỹ thuật an toàn trong khai thác khoáng sản từ 03 năm trở lên; có kiến thức pháp luật về khai thác khoáng sản;"
+      },
+      {
+        "rank": 6,
+        "score": 30.5714,
+        "chunk_id": "179258_000017_d2eb3e91ff7b",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ trung cấp trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 01 năm;"
+      },
+      {
+        "rank": 7,
+        "score": 30.5714,
+        "chunk_id": "179258_000010_867774109722",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ đại học trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 03 năm."
+      },
+      {
+        "rank": 8,
+        "score": 30.5714,
+        "chunk_id": "179258_000014_9600bdc634fe",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chuẩn của các chức danh quản lý, điều hành sản xuất trong khai thác khoáng sản\"}, \"tiêu_đề\": \"TIÊU CHUẨN CỦA CÁC CHỨC DANH QUẢN LÝ, ĐIỀU HÀNH SẢN XUẤT; VIỆC HUẤN LUYỆN, CẤP GIẤY CHỨNG NHẬN HUẤN LUYỆN KỸ THUẬT AN TOÀN VỀ KHAI THÁC KHOÁNG SẢN\"}}",
+        "text": "Đối với mỏ khai thác hầm lò: Phải có trình độ từ cao đẳng trở lên thuộc chuyên ngành kỹ thuật về kỹ thuật mỏ, xây dựng mỏ, cơ điện mỏ có thời gian kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất là 02 năm."
+      },
+      {
+        "rank": 9,
+        "score": 29.6342,
+        "chunk_id": "179720_000108_5507ea9edf54",
+        "doc_id": "179720",
+        "so_ky_hieu": "36/2025/TT-BNNMT",
+        "title": "Thông tư số 36/2025/TT-BNNMT Quy định về khai thác khoáng sản, khai thác tận thu khoáng sản và thu hồi khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Nội dung của bản đồ hiện trạng khu vực được phép khai thác khoáng sản\"}, \"tiêu_đề\": \"KHAI THÁC KHOÁNG SẢN,\"}}",
+        "text": "Đối với mỏ khoáng sản khai thác bằng phương pháp hầm lò, bản đồ hiện trạng khu vực được phép khai thác khoáng sản gồm các nội dung sau đây:"
+      },
+      {
+        "rank": 10,
+        "score": 29.3942,
+        "chunk_id": "179258_000107_f3270165174e",
+        "doc_id": "179258",
+        "so_ky_hieu": "43/2025/TT-BCT",
+        "title": "Thông tư số 43/2025/TT-BCT Quy định về kỹ thuật an toàn trong khai thác khoáng sản",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nội dung huấn luyện đội ngũ ứng cứu khẩn cấp bán chuyên trách trong khai thác khoáng sản\"}, \"tiêu_đề\": \"HỆ THỐNG THIẾT BỊ, PHƯƠNG TIỆN TRƯỚC KHI ĐƯA VÀO VẬN HÀNH LẦN ĐẦU TRONG MỎ, XẾP LOẠI MỎ HẦM LÒ THEO MỨC ĐỘ NGUY HIỂM DO KHÍ MÊTAN CHÁY, NỔ GÂY RA VÀ NỘI DUNG HUẤN LUYỆN ỨNG CỨU KHẨN CẤP BÁN CHUYÊN TRÁCH\"}}",
+        "text": "Đối với mỏ khai thác hầm lò"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 13485,
+    "reasoning": "Đã tìm thấy các quy định về việc giao việc cho trưởng ca tại mỏ hầm lò trong Thông tư 43/2025/TT-BCT: Trưởng ca phải có trình độ đại học trở lên, chuyên ngành kỹ thuật mỏ/điện mỏ, kinh nghiệm tham gia công việc liên quan đến khai thác mỏ hầm lò ít nhất 03 năm (điểm a Điều 4). Người huấn luyện cho đối tượng tại mỏ hầm lò phải có trình độ đại học trở lên, chuyên ngành kỹ thuật mỏ, có kinh nghiệm làm quản lý kỹ thuật mỏ hầm lò ít nhất 05 năm hoặc kinh nghiệm quản lý nhà nước từ 05 năm liền kề. Cần so sánh ban đầu (thông tư cũ) và bản cuối năm 2025 (thông tư 43/2025/TT-BCT) cũng như việc ghi tên trưởng ca trong nhóm huấn luyện từ tháng 5/2026."
+  }
+]

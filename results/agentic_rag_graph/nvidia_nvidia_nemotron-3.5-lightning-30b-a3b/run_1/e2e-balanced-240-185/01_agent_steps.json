@@ -1,0 +1,321 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến phạt cổ đông lớn và xử phạt cổ đông sáng lập báo cáo không đúng thời hạn trước khi giao dịch cổ phiếu bị hạn chế chuyển nhượng",
+    "llm_ms": 3063,
+    "tool_ms": 13,
+    "error": null,
+    "args": {
+      "sql": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%cổ đông%' AND (title ILIKE '%phạt%' OR title ILIKE '%báo cáo%' OR title ILIKE '%hạn chế chuyển nhượng%') LIMIT 20",
+      "query": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%cổ đông%' AND (title ILIKE '%phạt%' OR title ILIKE '%báo cáo%' OR title ILIKE '%hạn chế chuyển nhượng%') LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-09.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Không báo cáo khi không còn là cổ đông lớn bị phạt bao nhiêu tiền, và cổ đông sáng lập báo cáo không đúng thời hạn trước khi giao dịch cổ phiếu bị hạn chế chuyển nhượng bị xử phạt thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa các văn bản liên quan đến phạt, báo cáo và hạn chế chuyển nhượng cổ đông để bù đắp cho kết quả sql_query rỗng.",
+    "llm_ms": 2934,
+    "tool_ms": 202,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "phạt cổ đông báo cáo hạn chế chuyển nhượng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.72,
+        "chunk_id": "186388_000101_5f9fc2fdfbb7",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 100.000.000 đồng đến 140.000.000 đồng đối với hành vi không báo cáo trước khi thực hiện giao dịch cổ phiếu bị hạn chế chuyển nhượng."
+      },
+      {
+        "rank": 2,
+        "score": 0.7085,
+        "chunk_id": "186388_000099_b31453680755",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Hành vi vi phạm quy định về thời hạn báo cáo của cổ đông sáng lập trước khi thực hiện giao dịch cổ phiếu bị hạn chế chuyển nhượng bị xử phạt như sau:"
+      },
+      {
+        "rank": 3,
+        "score": 0.7061,
+        "chunk_id": "186388_000100_a31b0f98c5a0",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 50.000.000 đồng đến 70.000.000 đồng đối với hành vi báo cáo không đúng thời hạn trước khi thực hiện giao dịch cổ phiếu bị hạn chế chuyển nhượng;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6946,
+        "chunk_id": "186388_000094_80d57ca92aa7",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 25.000.000 đồng đến 35.000.000 đồng đối với hành vi báo cáo không đúng thời hạn khi có thay đổi về tỷ lệ cổ phiếu hoặc chứng chỉ quỹ sở hữu qua các ngưỡng 1% số lượng cổ phiếu có quyền biểu quyết hoặc chứng chỉ quỹ của quỹ đóng;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6907,
+        "chunk_id": "186388_000095_6e9356890811",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 50.000.000 đồng đến 70.000.000 đồng đối với hành vi không báo cáo khi có thay đổi về tỷ lệ cổ phiếu hoặc chứng chỉ quỹ sở hữu qua các ngưỡng 1% số lượng cổ phiếu có quyền biểu quyết hoặc chứng chỉ quỹ của quỹ đóng."
+      },
+      {
+        "rank": 6,
+        "score": 0.6869,
+        "chunk_id": "186388_000098_2304280c606f",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 100.000.000 đồng đến 140.000.000 đồng đối với hành vi không báo cáo khi sở hữu từ 5% trở lên số cổ phiếu có quyền biểu quyết của một công ty đại chúng, công ty đầu tư chứng khoán đại chúng hoặc chứng chỉ quỹ của quỹ đóng, khi không còn là cổ đông lớn, nhà đầu tư sở hữu từ 5% trở lên chứng chỉ quỹ của quỹ đóng."
+      },
+      {
+        "rank": 7,
+        "score": 0.686,
+        "chunk_id": "186388_000097_a252a4b6910d",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 50.000.000 đồng đến 70.000.000 đồng đối với hành vi báo cáo không đúng thời hạn khi sở hữu từ 5% trở lên số cổ phiếu có quyền biểu quyết của một công ty đại chúng, công ty đầu tư chứng khoán đại chúng hoặc chứng chỉ quỹ của quỹ đóng, khi không còn là cổ đông lớn, nhà đầu tư sở hữu từ 5% trở lên chứng chỉ quỹ của quỹ đóng;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6647,
+        "chunk_id": "186388_000105_09221ddbcffe",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 5.000.000 đồng đến 10.000.000 đồng đối với hành vi báo cáo không đúng thời hạn về kết quả thực hiện giao dịch nếu đăng ký giao dịch có giá trị từ 400.000.000 đồng đến dưới 600.000.000 đồng và phạt tiền từ 10.000.000 đồng đến 20.000.000 đồng đối với hành vi không báo cáo về kết quả thực hiện giao dịch nếu đăng ký giao dịch có giá trị từ 400.000.000 đồng đến dưới 600.000.000 đồng;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6636,
+        "chunk_id": "186388_000106_ec735eab34f7",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 10.000.000 đồng đến 15.000.000 đồng đối với hành vi báo cáo không đúng thời hạn về kết quả thực hiện giao dịch nếu đăng ký giao dịch có giá trị từ 600.000.000 đồng đến dưới 1.000.000.000 đồng và phạt tiền từ 10.000.000 đồng đến 30.000.000 đồng đối với hành vi không báo cáo về kết quả thực hiện giao dịch nếu đăng ký giao dịch có giá trị từ 600.000.000 đồng đến dưới 1.000.000.000 đồng;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6634,
+        "chunk_id": "186388_000093_198e71a65019",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Hành vi vi phạm quy định về thời hạn báo cáo khi có thay đổi về tỷ lệ cổ phiếu hoặc chứng chỉ quỹ sở hữu qua các ngưỡng 1% số lượng cổ phiếu có quyền biểu quyết hoặc chứng chỉ quỹ của quỹ đóng thì bị xử phạt như sau:"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy Nghị định 306/2025/NĐ-CP (Điều 8c) liên quan đến phạt cho cổ đông. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-01-09 hay không.",
+    "llm_ms": 3935,
+    "tool_ms": 23,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "186388"
+      ],
+      "doc_ids_used": [
+        "186388"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu thêm về các mức phạt cho hành vi báo cáo không đúng thời hạn hoặc không báo cáo khi không còn là cổ đông lớn (từ rank 6, 7 trong kết quả search trước), và kiểm tra xem có văn bản sửa đổi/bãi bỏ nào cho Nghị định 306/2025 không.",
+    "llm_ms": 4121,
+    "tool_ms": 204,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "phạt không báo cáo khi không còn là cổ đông lớn",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.724,
+        "chunk_id": "186388_000098_2304280c606f",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 100.000.000 đồng đến 140.000.000 đồng đối với hành vi không báo cáo khi sở hữu từ 5% trở lên số cổ phiếu có quyền biểu quyết của một công ty đại chúng, công ty đầu tư chứng khoán đại chúng hoặc chứng chỉ quỹ của quỹ đóng, khi không còn là cổ đông lớn, nhà đầu tư sở hữu từ 5% trở lên chứng chỉ quỹ của quỹ đóng."
+      },
+      {
+        "rank": 2,
+        "score": 0.6901,
+        "chunk_id": "186388_000097_a252a4b6910d",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 50.000.000 đồng đến 70.000.000 đồng đối với hành vi báo cáo không đúng thời hạn khi sở hữu từ 5% trở lên số cổ phiếu có quyền biểu quyết của một công ty đại chúng, công ty đầu tư chứng khoán đại chúng hoặc chứng chỉ quỹ của quỹ đóng, khi không còn là cổ đông lớn, nhà đầu tư sở hữu từ 5% trở lên chứng chỉ quỹ của quỹ đóng;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6817,
+        "chunk_id": "186388_000095_6e9356890811",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 50.000.000 đồng đến 70.000.000 đồng đối với hành vi không báo cáo khi có thay đổi về tỷ lệ cổ phiếu hoặc chứng chỉ quỹ sở hữu qua các ngưỡng 1% số lượng cổ phiếu có quyền biểu quyết hoặc chứng chỉ quỹ của quỹ đóng."
+      },
+      {
+        "rank": 4,
+        "score": 0.6743,
+        "chunk_id": "186388_000043_1a9a0398d590",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Sửa đổi, bổ sung khoản 2 Điều 15 như sau:\n“2. Phạt tiền từ 30.000.000 đồng đến 50.000.000 đồng đối với công ty đại chúng không đưa nội dung thù lao của từng thành viên Hội đồng quản trị, từng thành viên Ban kiểm soát, tiền lương của Tổng Giám đốc (Giám đốc) và người quản lý khác thành mục riêng trong Báo cáo tài chính hàng năm của công ty hoặc không báo cáo Đại hội đồng cổ đông tại cuộc họp thường niên.”;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6719,
+        "chunk_id": "186388_000096_162b96e6a019",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Hành vi vi phạm quy định về thời hạn báo cáo khi sở hữu từ 5% trở lên số cổ phiếu có quyền biểu quyết của một công ty đại chúng, công ty đầu tư chứng khoán đại chúng hoặc chứng chỉ quỹ của quỹ đóng, khi không còn là cổ đông lớn, nhà đầu tư sở hữu từ 5% trở lên chứng chỉ quỹ của quỹ đóng bị xử phạt như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6516,
+        "chunk_id": "186388_000101_5f9fc2fdfbb7",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 100.000.000 đồng đến 140.000.000 đồng đối với hành vi không báo cáo trước khi thực hiện giao dịch cổ phiếu bị hạn chế chuyển nhượng."
+      },
+      {
+        "rank": 7,
+        "score": 0.6502,
+        "chunk_id": "9deeacf0-8a44-11f1-875e-8b9ede49b9c7_000017_d0f2058da75f",
+        "doc_id": "9deeacf0-8a44-11f1-875e-8b9ede49b9c7",
+        "so_ky_hieu": "288/2026/NĐ-CP",
+        "title": "Nghị định số 288/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 122/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ quy định về xử phạt vi phạm hành chính trong lĩnh vực kế hoạch và đầu tư",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 48 như sau:\"}}",
+        "text": "Phạt tiền từ 50.000.000 đồng đến 70.000.000 đồng đối với hành vi không báo cáo, không cung cấp thông tin theo yêu cầu hoặc báo cáo, cung cấp thông tin không trung thực, không chính xác theo yêu cầu (bao gồm thông tin về chủ sở hữu hưởng lợi)."
+      },
+      {
+        "rank": 8,
+        "score": 0.6419,
+        "chunk_id": "c657f4c0-79c4-11f1-bc7d-3163e45bafe5_000010_18b0aa7d3177",
+        "doc_id": "c657f4c0-79c4-11f1-bc7d-3163e45bafe5",
+        "so_ky_hieu": "80/2026/TT-BTC",
+        "title": "Thông tư số 80/2026/TT-BTC Sửa đổi, bổ sung một số điều của Thông tư số 19/2025/TT-BTC ngày 05 tháng 05 năm 2025 của Bộ trưởng Bộ Tài chính quy định việc đăng ký công ty đại chúng, hủy tư cách công ty đại chúng, báo cáo về vốn điều lệ đã góp được kiểm toán",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 8\"}}",
+        "text": "Trong thời hạn 15 ngày kể từ ngày không còn đáp ứng một trong các điều kiện quy định tại điểm a khoản 1 Điều 32 Luật Chứng khoán số 54/2019/QH14 được sửa đổi, bổ sung tại điểm a khoản 11 Điều 1 Luật số 56/2024/QH15 , công ty đại chúng có trách nhiệm gửi Ủy ban Chứng khoán Nhà nước văn bản thông báo theo mẫu tại Phụ lục số V ban hành kèm theo Thông tư này, kèm theo danh sách cổ đông do Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam cung cấp hoặc do công ty tự lập đối với công ty đại chúng chưa đăng ký cổ phiếu tại Tổng công ty Lưu ký và Bù trừ chứng khoán Việt Nam trong trường hợp công ty không đáp ứng điều kiện về cơ cấu cổ đông, hoặc báo cáo tài chính năm gần nhất được kiểm toán hoặc văn bản xác nhận về vốn chủ sở hữu của tổ chức kiểm toán được chấp thuận trong trường hợp công ty không đáp ứng điều kiện về vốn điều lệ hoặc vốn chủ sở hữu; đồng thời thực hiện công bố thông tin trên trang thông tin điện tử của công ty đại chúng, trang thông tin điện tử của Sở Giao dịch chứng khoán nơi công ty có cổ phiếu niêm yết, đăng ký giao dịch về việc không đáp ứng một trong các điều kiện quy định tại điểm a khoản 1 Điều 32 Luật Chứng khoán số 54/2019/QH14 được sửa đổi, bổ sung tại điểm a khoản 11 Điều 1 Luật số 56/2024/QH15.\nCông ty phải thực hiện đầy đủ các quy định liên quan đến công ty đại chúng cho đến thời điểm Ủy ban Chứng khoán Nhà nước thông báo hủy tư cách công ty đại chúng theo quy định tại khoản 3 Điều 38 Luật Chứng khoán số 54/2019/QH14;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6395,
+        "chunk_id": "186388_000094_80d57ca92aa7",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Phạt tiền từ 25.000.000 đồng đến 35.000.000 đồng đối với hành vi báo cáo không đúng thời hạn khi có thay đổi về tỷ lệ cổ phiếu hoặc chứng chỉ quỹ sở hữu qua các ngưỡng 1% số lượng cổ phiếu có quyền biểu quyết hoặc chứng chỉ quỹ của quỹ đóng;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6365,
+        "chunk_id": "186388_000120_fba3f8ca04d0",
+        "doc_id": "186388",
+        "so_ky_hieu": "306/2025/NĐ-CP",
+        "title": "Nghị định số 306/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 156/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực chứng khoán và thị trường chứng khoán (được sửa đổi, bổ sung một số điều theo Nghị định số 128/2021/NĐ-CP ngày 30 tháng 12 năm 2021 của Chính phủ) và Nghị định số 158/2020/NĐ-CP ngày 31 tháng 12 năm 2020 của Chính phủ về chứng khoán phái sinh và thị trường chứng khoán phái sinh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8c\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Vi phạm quy định về cung cấp dịch vụ liên quan đến chào bán trái phiếu doanh nghiệp riêng lẻ\"}}",
+        "text": "Hành vi không báo cáo về việc dự kiến giao dịch bị xử phạt theo giá trị chứng khoán giao dịch thực tế tính theo mệnh giá (đối với cổ phiếu, trái phiếu chuyển đổi, chứng chỉ quỹ) hoặc theo giá phát hành gần nhất (đối với chứng quyền có bảo đảm) hoặc giá trị chuyển nhượng (đối với quyền mua cổ phiếu, quyền mua trái phiếu chuyển đổi, quyền mua chứng chỉ quỹ) như sau:"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 6069,
+    "reasoning": "Đã tìm thấy các quy định phạt trong Nghị định 306/2025/NĐ-CP (Điều 8c). Không báo cáo khi không còn cổ đông lớn: 100-140 triệu đồng (khoản 2 điểm b). Báo cáo không đúng thời hạn trước khi giao dịch hạn chế chuyển nhượng: 50-70 triệu đồng (khoản 3 điểm a). Báo cáo không đúng thời hạn khi thay đổi tỷ lệ cổ phiếu trên 1%: 50-70 triệu đồng (khoản 1 điểm b)."
+  }
+]

@@ -1,0 +1,317 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về quy trình giải ngân vốn đầu tư cho dự án đầu tư lớn tại Hà Nội",
+    "llm_ms": 2662,
+    "tool_ms": 76,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist\nHINT:  Perhaps you meant to reference the column \"dc.content_text\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, dc.content_text FROM documents d JOIN document_chunks dc ON d.id = dc.doc_id WHERE (d.title ILIKE '%giải ngân%' OR d.content_text ILIKE '%giải ngân%' OR dc.content_text ILIKE '%giải ngân%') AND (d.title ILIKE '%Hà Nội%' OR d.so_ky_hieu ILIKE '%Hà Nội%') AND d.tinh_trang_hieu_luc = 'Còn hiệu lực' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist\nHINT:  Perhaps you meant to reference the column \"dc.content_text\". [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Hà Nội, dự án đầu tư có quy mô vốn trên 6.000 tỷ đồng, từ 30.000 tỷ đồng và từ 50.000 tỷ đồng phải giải ngân tổng vốn đầu tư trong thời hạn bao lâu kể từ ngày bàn giao đất?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN đúng bảng document_chunks và dùng dc.content_text cho ILIKE.",
+    "llm_ms": 4044,
+    "tool_ms": 2012,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, dc.content_text FROM documents d JOIN document_chunks dc ON d.id = dc.doc_id WHERE (dc.content_text ILIKE '%giải ngân%' OR d.title ILIKE '%giải ngân%') AND (d.title ILIKE '%Hà Nội%' OR d.so_ky_hieu ILIKE '%Hà Nội%') AND d.tinh_trang_hieu_luc = 'Còn hiệu lực' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "title": "QUYẾT ĐỊNH SỐ 119/2026/QĐ-UBND QUY ĐỊNH TIÊU CHÍ, ĐIỀU KIỆN VÀ TỔ CHỨC THỰC HIỆN CHÍNH SÁCH KHUYẾN KHÍCH, HỖ TRỢ CÁ NHÂN, TỔ CHỨC BẢO VỆ VÀ PHÁT HUY GIÁ TRỊ KHU VỰC CÓ GIÁ TRỊ VĂN HÓA, LỊCH SỬ; CÔNG TRÌNH KIẾN TRÚC CÓ GIÁ TRỊ TRÊN ĐỊA BÀN THÀNH PHỐ HÀ NỘI",
+        "so_ky_hieu": "119/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-31",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Sau khi Danh mục được phê duyệt, chủ trì phối hợp với các đơn vị liên quan lập đề án hỗ trợ kinh phí bảo tồn, cải tạo trên cơ sở hồ sơ dự toán đã được thẩm định theo quy định pháp luật về xây dựng để làm căn cứ triển khai và giải ngân kinh phí."
+      },
+      {
+        "title": "Quyết định số 104/2026/QĐ-UBND Quy định trình tự, thủ tục triển khai thực hiện nghị quyết số 49/2025/nq-hđnd ngày 26/11/2025 của hđnd thành phố quy định một số chính sách hỗ trợ bảo tồn, phát triển làng nghề và ngành nghề nông thôn trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "104/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-03",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Trình tự, thủ tục hỗ trợ\n- Hằng năm, UBND cấp xã tổ chức khảo sát, hướng dẫn cơ sở ngành nghề nông thôn lập dự án, tổ chức thẩm định, lựa chọn các dự án đáp ứng tiêu chí tại Khoản 1 Điều này và tổng hợp có văn bản đề xuất kèm theo hồ sơ dự án gửi về Sở Nông nghiệp và Môi trường.\n- Trên cơ sở đề xuất của UBND cấp xã, Sở Nông nghiệp và Môi trường tổng hợp danh mục dự án vào dự toán Ngân sách hằng năm trình UBND Thành phố phê duyệt; tham mưu UBND Thành phố ban hành Kế hoạch triển khai thực hiện.\n- Căn cứ kinh phí được phân bổ, UBND cấp xã phê duyệt kế hoạch chi tiết và thực hiện giải ngân, thanh toán kinh phí hỗ trợ cho dự án theo đúng quy định."
+      },
+      {
+        "title": "Nghị quyết số 47/2026/NQ-HĐND Quy định về tiêu chí, điều kiện, hồ sơ, trình tự, thủ tục thực hiện ưu đãi, hỗ trợ đầu tư trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "47/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Tình hình giải ngân;"
+      },
+      {
+        "title": "Nghị quyết số 59/2026/NQ-HĐND Quy định chính sách thúc đẩy chuyển đổi số, phát triển sản phẩm, dịch vụ công nghệ số trên địa bàn thành phố Hà Nội (thực hiện điểm b, điểm e khoản 2 Điều 18 Luật Thủ đô số 02/2026/QH16)",
+        "so_ky_hieu": "59/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Tổ chức quy định tại điểm a khoản này được Ủy ban nhân dân Thành phố hỗ trợ sử dụng nguồn lực số của Thành phố quy định tại Điều 9 Nghị quyết này, được hỗ trợ tối đa 50% tiền lãi vay thực tế phát sinh từ các khoản vay ngân hàng, Quỹ Đầu tư phát triển Thành phố hoặc quỹ tài chính nhà nước ngoài ngân sách để thực hiện hoạt động được phép, với thời hạn hỗ trợ tối đa 05 năm kể từ ngày giải ngân. Mức hỗ trợ cụ thể do Ủy ban nhân dân Thành phố quyết định căn cứ hồ sơ đề nghị, hiệu quả kinh tế - xã hội và khả năng cân đối ngân sách;"
+      },
+      {
+        "title": "Nghị quyết số 45/2026/NQ-HĐND Quy định về quyết định, chấp thuận chủ trương đầu tư và điều chỉnh chủ trương đầu tư; lựa chọn nhà đầu tư, nhà thầu trong trường hợp đặc biệt; việc xác định dự án cần triển khai ngay trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "45/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Cam kết về giải ngân, đào tạo, phát triển nguồn nhân lực, tỷ lệ nội địa hóa, chuyển giao công nghệ và các cam kết khác (đối với dự án thu hút nhà đầu tư chiến lược)."
+      },
+      {
+        "title": "Nghị quyết số 45/2026/NQ-HĐND Quy định về quyết định, chấp thuận chủ trương đầu tư và điều chỉnh chủ trương đầu tư; lựa chọn nhà đầu tư, nhà thầu trong trường hợp đặc biệt; việc xác định dự án cần triển khai ngay trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "45/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Cam kết về giải ngân, đào tạo, phát triển nguồn nhân lực, tỷ lệ nội địa hóa, chuyển giao công nghệ và các cam kết khác theo quy định tại Nghị quyết của Hội đồng nhân dân thành phố Hà Nội quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội (đối với dự án thu hút nhà đầu tư chiến lược);"
+      },
+      {
+        "title": "Nghị quyết số 45/2026/NQ-HĐND Quy định về quyết định, chấp thuận chủ trương đầu tư và điều chỉnh chủ trương đầu tư; lựa chọn nhà đầu tư, nhà thầu trong trường hợp đặc biệt; việc xác định dự án cần triển khai ngay trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "45/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Nghĩa vụ của nhà đầu tư chiến lược về tiến độ giải ngân, chuyển nhượng dự án, đào tạo, phát triển nguồn nhân lực, tỷ lệ nội địa hóa, chuyển giao công nghệ (đối với nhà đầu tư chiến lược) và việc thực hiện các cam kết khác với thành phố Hà Nội."
+      },
+      {
+        "title": "Nghị quyết số 25/2026/NQ-HĐND Về một số chính sách ưu đãi, hỗ trợ phát triển hạ tầng, tổ chức có hoạt động trong lĩnh vực khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số trên địa bàn thành phố Hà Nội (thực hiện điểm a khoản 2 Điều 18 Luật Thủ đô số 02/2026/QH16)",
+        "so_ky_hieu": "25/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Việc giải ngân kinh phí hỗ trợ được thực hiện theo tiến độ và kết quả thực hiện các nội dung cam kết."
+      },
+      {
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định một số chính sách thúc đẩy nghiên cứu khoa học, phát triển công nghệ và chuyển giao công nghệ của thành phố Hà Nội (thực hiện điểm b, đ, e khoản 2 Điều 18 Luật Thủ đô số 02/2026/QH16)",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Thời hạn hỗ trợ lãi suất vay đối với khoản vay được tính từ thời điểm Quỹ quyết định giải ngân khoản hỗ trợ lãi suất vay đầu tiên đến khi doanh nghiệp hoàn thành nghĩa vụ trả nợ với tổ chức tín dụng, nhưng không quá 05 năm và phải còn tối thiểu 12 tháng thời hạn vay tính đến thời điểm hoàn thành nghĩa vụ trả nợ với tổ chức tín dụng."
+      },
+      {
+        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định một số nội dung về bố trí vốn đầu tư công, vốn chi thường xuyên và việc sử dụng ngân sách cấp xã trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Quy định bố trí vốn: Bố trí vốn thực hiện dự án trong tổng nguồn vốn đã giao thực hiện các dự án trong Kế hoạch đầu tư công hằng năm được cấp có thẩm quyền phê duyệt và không phụ thuộc mức vốn hằng năm đã giao cho từng dự án. Việc bố trí vốn thực hiện dự án phù hợp theo tiến độ, khả năng triển khai thực tế và đảm bảo việc bố trí vốn, giải ngân không vượt quá tổng mức đầu tư của dự án được duyệt.\nCác dự án đã hoàn thành còn kinh phí giải phóng mặt bằng tồn đọng được áp dụng theo điều khoản này không phải điều chỉnh thời gian thực hiện dự án.\nTrường hợp các dự án đã vượt quá thời gian bố trí vốn thực hiện theo quy định tại điểm b và điểm c khoản 3 Điều 57 Luật Đầu tư công mà phải tiếp tục gia hạn, chủ đầu tư kiểm điểm trách nhiệm, báo cáo Ủy ban nhân dân các cấp xem xét, quyết định gia hạn thời gian bố trí vốn thực hiện dự án đối với các dự án thuộc thẩm quyền của Hội đồng nhân dân cùng cấp."
+      },
+      {
+        "title": "Nghị quyết số 60/2026/NQ-HĐND Quy định việc thành lập, cơ chế tổ chức, hoạt động, quản lý quỹ phát triển khoa học, công nghệ và đổi mới sáng tạo của thành phố Hà Nội (thực hiện điểm c khoản 2 Điều 18 Luật Thủ đô số 02/2026/QH16)",
+        "so_ky_hieu": "60/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Điều kiện, tiêu chí, hồ sơ, trình tự, thủ tục, mức hỗ trợ, cơ chế hỗ trợ lãi suất vay, đồng tài trợ, đồng đặt hàng, giải ngân, tạm ứng, thanh toán, quyết toán, thu hồi kinh phí, đánh giá hiệu quả, phân loại và xử lý rủi ro đối với từng phương thức hỗ trợ của Quỹ được thực hiện theo Luật Khoa học, công nghệ và đổi mới sáng tạo, Luật Thủ đô, Luật Ngân sách nhà nước và các pháp luật có liên quan."
+      },
+      {
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Trường hợp nhà đầu tư chiến lược không được hưởng ưu đãi do không đáp ứng điều kiện về vốn, tiến độ giải ngân, các điều kiện khác đối với nhà đầu tư chiến lược và không thực hiện đúng cam kết với thành phố Hà Nội; trách nhiệm bồi hoàn các khoản ưu đãi đã nhận quy định tại điểm b khoản 8 Điều 26 Luật Thủ đô số 02/2026/QH16."
+      },
+      {
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Nhà đầu tư chiến lược phải hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 03 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa đối với dự án có quy mô vốn đầu tư dưới 6.000 tỷ đồng; giải ngân tối thiểu 6.000 tỷ đồng trong thời hạn 03 năm đối với dự án có quy mô vốn đầu tư từ 6.000 tỷ đồng trở lên kể từ ngày bàn giao đất, đất có mặt nước trên thực địa và đáp ứng điều kiện giải ngân như sau:"
+      },
+      {
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Dự án có quy mô vốn đầu tư từ trên 6.000 tỷ đồng đến dưới 30.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 05 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      },
+      {
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Dự án có quy mô vốn đầu tư từ 30.000 tỷ đồng đến dưới 50.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 07 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      },
+      {
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Dự án có quy mô vốn đầu tư từ 50.000 tỷ đồng đến dưới 100.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      },
+      {
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Dự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên thì phải giải ngân tối thiểu 50.000 tỷ đồng trong thời hạn 10 năm đầu tiên và hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 15 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;\nĐối với các dự án không thuộc trường hợp được bàn giao đất, đất có mặt nước trên thực địa, thời gian giải ngân tính kể từ ngày được cấp Giấy chứng nhận đăng ký đầu tư, Quyết định chấp thuận chủ trương đầu tư đồng thời với chấp thuận nhà đầu tư, Quyết định phê duyệt dự án đồng thời phê duyệt nhà đầu tư hoặc Quyết định phê duyệt thông tin dự án đồng thời phê duyệt nhà đầu tư. Trường hợp nhà đầu tư chiến lược chậm được bàn giao mặt bằng, thời gian chậm bàn giao không tính vào thời hạn giải ngân của nhà đầu tư."
+      },
+      {
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Nhà đầu tư chiến lược không được chuyển nhượng dự án (đối với dự án đầu tư theo quy định của pháp luật về đầu tư), chuyển nhượng cổ phần, phần vốn góp (đối với dự án đầu tư theo phương thức đối tác công tư) trong thời hạn giải ngân quy định tại điểm a, b, c khoản 2 Điều này kể từ ngày bàn giao đất, đất có mặt nước trên thực địa; đối với dự án quy định tại điểm d khoản 2 Điều này thì không được chuyển nhượng dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa; trừ trường hợp quy định tại khoản 6 Điều này."
+      },
+      {
+        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định một số nội dung về bố trí vốn đầu tư công, vốn chi thường xuyên và việc sử dụng ngân sách cấp xã trên địa bàn thành phố Hà Nội",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Việc bố trí vốn phải đảm bảo yêu cầu về kỷ luật, kỷ cương giải ngân các nguồn vốn, không phát sinh nợ đọng xây dựng cơ bản."
+      },
+      {
+        "title": "Nghị quyết số 60/2026/NQ-HĐND Quy định việc thành lập, cơ chế tổ chức, hoạt động, quản lý quỹ phát triển khoa học, công nghệ và đổi mới sáng tạo của thành phố Hà Nội (thực hiện điểm c khoản 2 Điều 18 Luật Thủ đô số 02/2026/QH16)",
+        "so_ky_hieu": "60/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "content_text": "Nhiệm vụ, quyền hạn của Cơ quan điều hành Quỹ:\n(1) Tổ chức triển khai thực hiện các nghị quyết, quyết định, chiến lược, kế hoạch do Hội đồng quản lý Quỹ phê duyệt;\n(2) Trực tiếp quản lý, vận hành nguồn tài chính, tài sản của Quỹ; thực hiện các nghiệp vụ giải ngân, thanh toán, quyết toán kinh phí tài trợ, đặt hàng, hỗ trợ theo đúng hợp đồng và quy định của pháp luật;\n(3) Tổ chức thực hiện hậu kiểm, đánh giá hiệu quả sử dụng vốn và quản trị rủi ro tài chính của Quỹ;\n(4) Chỉ đạo, điều phối và giám sát toàn diện hoạt động của Văn phòng Quỹ; quyết định việc thuê các tổ chức, chuyên gia tư vấn độc lập để thực hiện các nhiệm vụ chuyên môn, kỹ thuật phục vụ hoạt động của Quỹ;\n(5) Định kỳ hoặc đột xuất báo cáo, giải trình trước Hội đồng quản lý Quỹ, Ủy ban nhân dân Thành phố và Sở Khoa học và Công nghệ về tình hình hoạt động, quản lý tài chính của Quỹ."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "Tìm các văn bản quy định về thời gian giải ngân theo quy mô vốn (6.000, 30.000, 50.000 tỷ đồng) tại Hà Nội",
+    "llm_ms": 3511,
+    "tool_ms": 155,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "giải ngân vốn đầu tư dự án Hà Nội 6000 30000 50000 tỷ đồng thời hạn",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 39.9542,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000036_aee54e297a06",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Dự án có quy mô vốn đầu tư từ 50.000 tỷ đồng đến dưới 100.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      },
+      {
+        "rank": 2,
+        "score": 39.9542,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000035_1424aabe5963",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Dự án có quy mô vốn đầu tư từ 30.000 tỷ đồng đến dưới 50.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 07 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      },
+      {
+        "rank": 3,
+        "score": 39.8027,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000034_d176b15abe2c",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Dự án có quy mô vốn đầu tư từ trên 6.000 tỷ đồng đến dưới 30.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 05 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      },
+      {
+        "rank": 4,
+        "score": 36.3486,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000033_a4f817d0f1ab",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Nhà đầu tư chiến lược phải hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 03 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa đối với dự án có quy mô vốn đầu tư dưới 6.000 tỷ đồng; giải ngân tối thiểu 6.000 tỷ đồng trong thời hạn 03 năm đối với dự án có quy mô vốn đầu tư từ 6.000 tỷ đồng trở lên kể từ ngày bàn giao đất, đất có mặt nước trên thực địa và đáp ứng điều kiện giải ngân như sau:"
+      },
+      {
+        "rank": 5,
+        "score": 34.4369,
+        "chunk_id": "eda61e20-7501-11f1-bd8f-1bca119aaace_000037_436569b5e631",
+        "doc_id": "eda61e20-7501-11f1-bd8f-1bca119aaace",
+        "so_ky_hieu": "46/2026/NQ-HĐND",
+        "title": "Nghị quyết số 46/2026/NQ-HĐND Quy định về thu hút nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Tiêu chí, điều kiện của nhà đầu tư chiến lược trên địa bàn thành phố Hà Nội\"}}",
+        "text": "Dự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên thì phải giải ngân tối thiểu 50.000 tỷ đồng trong thời hạn 10 năm đầu tiên và hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 15 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;\nĐối với các dự án không thuộc trường hợp được bàn giao đất, đất có mặt nước trên thực địa, thời gian giải ngân tính kể từ ngày được cấp Giấy chứng nhận đăng ký đầu tư, Quyết định chấp thuận chủ trương đầu tư đồng thời với chấp thuận nhà đầu tư, Quyết định phê duyệt dự án đồng thời phê duyệt nhà đầu tư hoặc Quyết định phê duyệt thông tin dự án đồng thời phê duyệt nhà đầu tư. Trường hợp nhà đầu tư chiến lược chậm được bàn giao mặt bằng, thời gian chậm bàn giao không tính vào thời hạn giải ngân của nhà đầu tư."
+      },
+      {
+        "rank": 6,
+        "score": 33.8488,
+        "chunk_id": "186299_000055_37164acd7068",
+        "doc_id": "186299",
+        "so_ky_hieu": "260/2025/QH15",
+        "title": "Nghị quyết số 260/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 98/2023/QH15  ngày 24/6/2023 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển thành phố Hồ Chí Minh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 98/2023/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
+        "text": "Sửa đổi, bổ sung điểm b và bổ sung điểm b1 vào sau điểm b khoản 9 như sau:\n“b) Dự án có quy mô vốn đầu tư dưới 30.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 05 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa.\nDự án có quy mô vốn đầu tư từ 30.000 tỷ đồng đến dưới 50.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 07 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa.\nDự án có quy mô vốn đầu tư từ 50.000 tỷ đồng đến dưới 100.000 tỷ đồng thì phải giải ngân tổng vốn đầu tư của dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa.\nDự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên thì phải giải ngân tối thiểu 50.000 tỷ đồng trong thời hạn 10 năm đầu tiên và hoàn tất việc đầu tư, xây dựng theo tiến độ thực hiện dự án nhưng tối đa không quá 20 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;\nb1) Không được chuyển nhượng dự án trong thời hạn giải ngân quy định tại điểm b khoản này kể từ ngày bàn giao đất, đất có mặt nước trên thực địa; đối với dự án có quy mô vốn đầu tư từ 100.000 tỷ đồng trở lên quy định tại điểm b khoản này thì không được chuyển nhượng dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;”;"
+      },
+      {
+        "rank": 7,
+        "score": 31.9328,
+        "chunk_id": "31f16740-791e-11f1-8fc2-97662b4b0084_000045_e595c2000052",
+        "doc_id": "31f16740-791e-11f1-8fc2-97662b4b0084",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "title": "Nghị quyết số 44/2026/NQ-HĐND Quy định một số nội dung về bố trí vốn đầu tư công, vốn chi thường xuyên và việc sử dụng ngân sách cấp xã trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 14\", \"tiêu_đề\": \"Tổng mức kinh phí thực hiện nhiệm vụ\"}, \"tiêu_đề\": \"QUY ĐỊNH VỀ SỬ DỤNG KINH PHÍ CHI THƯỜNG XUYÊN CỦA NGÂN SÁCH THÀNH PHỐ THỰC HIỆN NHIỆM VỤ SỬA CHỮA, CẢI TẠO, NÂNG CẤP, MỞ RỘNG, XÂY DỰNG MỚI HẠNG MỤC CÔNG TRÌNH TRONG CÁC DỰ ÁN ĐÃ ĐẦU TƯ XÂY DỰNG\"}}",
+        "text": "Nhiệm vụ sửa chữa, cải tạo, nâng cấp, mở rộng, xây dựng mới hạng mục công trình trong các dự án đã đầu tư xây dựng quy định tại Nghị quyết này có tổng mức đầu tư dưới 20 tỷ đồng. Trong trường hợp cần thiết, Ủy ban nhân dân thành phố Hà Nội chấp thuận chủ trương việc thực hiện dự án có tổng mức đầu tư từ 20 tỷ đồng trở lên nhưng không vượt quá 90 tỷ đồng và thời gian thực hiện không quá 02 năm."
+      },
+      {
+        "rank": 8,
+        "score": 31.4162,
+        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000068_268fa8d10805",
+        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
+        "so_ky_hieu": "259/2025/QH15",
+        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
+        "text": "Dự án có quy mô vốn đầu tư từ 30.000 tỷ đồng đến dưới 100.000 tỷ đồng thì phải giải ngân vốn đầu tư của dự án trong thời hạn 10 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      },
+      {
+        "rank": 9,
+        "score": 31.4162,
+        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000067_466bb22af697",
+        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
+        "so_ky_hieu": "259/2025/QH15",
+        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
+        "text": "Dự án có quy mô vốn đầu tư từ 10.000 tỷ đồng đến dưới 30.000 tỷ đồng thì phải giải ngân vốn đầu tư của dự án trong thời hạn 08 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      },
+      {
+        "rank": 10,
+        "score": 30.6279,
+        "chunk_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe_000066_1dd12d5122f7",
+        "doc_id": "f6f25190-9628-11f1-81b4-3d75bad9e9fe",
+        "so_ky_hieu": "259/2025/QH15",
+        "title": "Nghị quyết số 259/2025/QH15 Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 ngày 26 tháng 6 năm 2024 của Quốc hội về thí điểm một số cơ chế, chính sách đặc thù phát triển Thành phố Đà Nẵng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết số 136/2024/QH15 đã được sửa đổi, bổ sung một số điều theo Luật số 71/2025/QH15 và Luật số 72/2025/QH15\"}}",
+        "text": "Dự án có quy mô vốn đầu tư dưới 10.000 tỷ đồng thì phải giải ngân vốn đầu tư của dự án trong thời hạn 05 năm kể từ ngày bàn giao đất, đất có mặt nước trên thực địa;"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 7039,
+    "reasoning": "Tìm thấy đầy đủ các trường hợp quy định về thời gian giải ngân theo quy mô vốn: Từ trên 6.000 đến dưới 30.000 tỷ đồng: 5 năm; Từ 30.000 đến dưới 50.000 tỷ đồng: 7 năm; Từ 50.000 đến dưới 100.000 tỷ đồng: 10 năm. Dự án trên 100.000 tỷ đồng: tối thiểu 50.000 tỷ đồng trong 10 năm đầu tiên."
+  }
+]

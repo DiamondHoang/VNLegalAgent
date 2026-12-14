@@ -1,0 +1,157 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm Nghị quyết 69/2025/NQ-HĐND Hà Nội và Nghị quyết 89/2025 theo số hiệu và title",
+    "llm_ms": 3125,
+    "tool_ms": 110,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc FROM documents WHERE (title ILIKE '%Nghị quyết 69/2025%' OR title ILIKE '%Nghị quyết 89/2025%') AND tinh_trang_hieu_luc = 'Còn hiệu lực' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-02.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Đối chiếu Điều 6 Nghị quyết 69/2025/NQ-HĐND Hà Nội với Nghị quyết 89/2025 và văn bản thay thế tháng 7/2026. Khoản nào được viết lại, khoản nào được bổ sung và nhóm nào có thêm lựa chọn thuê nhà ở xã hội?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa để tìm văn bản Nghị quyết 69/2025 và nội dung Điều 6, vì sql_query trả về rỗng có thể do ILIKE không khớp chính xác hoặc cột title khác.",
+    "llm_ms": 3340,
+    "tool_ms": 959,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị quyết 69/2025 Hà Nội Điều 6",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6796,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000038_2e813c3bb789",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6581,
+        "chunk_id": "5d5c3600-7525-11f1-9778-8b058efc6240_000131_96d2c4a798da",
+        "doc_id": "5d5c3600-7525-11f1-9778-8b058efc6240",
+        "so_ky_hieu": "66/2026/NQ-HĐND",
+        "title": "Nghị quyết số 66/2026/NQ-HĐND Quy định chính sách cải tạo, chỉnh trang, tái thiết đô thị và phát triển đô thị tại khu vực tod trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 23\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Nghị quyết này thay thế các Nghị quyết của Hội đồng nhân dân thành phố Hà Nội: số 67/2025/NQ-HĐND ngày 27/11/2025; số 68/2025/NQ-HĐND ngày 27/11/2025; số 69/2025/NQ-HĐND ngày 27/11/2025 được sửa đổi, bổ sung bởi Nghị quyết số 89/2025/NQ-HĐND ngày 14/12/2025.\nBãi bỏ các Điều 3, Điều 4, Điều 5, Điều 6 Nghị quyết số 17/2013/NQ-HĐND ngày 23/7/2013 của Hội đồng nhân dân thành phố Hà Nội."
+      },
+      {
+        "rank": 3,
+        "score": 0.6425,
+        "chunk_id": "154f1150-8fb2-11f1-ba63-e9a551c94dea_000022_2a4df24dafa1",
+        "doc_id": "154f1150-8fb2-11f1-ba63-e9a551c94dea",
+        "so_ky_hieu": "86/2026/NQ-HĐND",
+        "title": "Nghị quyết số 86/2026/NQ-HĐND Phê duyệt mức học phí đối với cơ sở giáo dục phổ thông công lập do các trường đại học, cao đẳng, viện nghiên cứu thành lập theo quy định trên địa bàn thành phố Hà Nội năm học 2026-2027",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết này có hiệu lực từ ngày 25 tháng 7 năm 2026.\nNghị quyết này đã được Hội đồng nhân dân thành phố Hà Nội khóa XVII, kỳ họp thứ năm thông qua ngày 15 tháng 7 năm 2026./."
+      },
+      {
+        "rank": 4,
+        "score": 0.6409,
+        "chunk_id": "f2a0e4d0-8fb1-11f1-bdf8-c9e7880b69bd_000040_59483656bf19",
+        "doc_id": "f2a0e4d0-8fb1-11f1-bdf8-c9e7880b69bd",
+        "so_ky_hieu": "85/2026/NQ-HĐND",
+        "title": "Nghị quyết số 85/2026/NQ-HĐND Phê duyệt giá dịch vụ giáo dục mầm non, giáo dục phổ thông sử dụng ngân sách nhà nước của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết này có hiệu lực từ ngày 25 tháng 7 năm 2026.\nNghị quyết này đã được Hội đồng nhân dân thành phố Hà Nội khóa XVII, kỳ họp thứ Năm thông qua ngày 15 tháng 7 năm 2026./."
+      },
+      {
+        "rank": 5,
+        "score": 0.6301,
+        "chunk_id": "f3e6d9e0-79da-11f1-834b-c95277a94c4d_000083_387494ebc7c1",
+        "doc_id": "f3e6d9e0-79da-11f1-834b-c95277a94c4d",
+        "so_ky_hieu": "72/2026/NQ-HĐND",
+        "title": "Nghị quyết số 72/2026/NQ-HĐND Quy định cơ chế, chính sách về đầu tư, phát triển và hỗ trợ nhà ở trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Nghị quyết này thay thế Nghị quyết số 70/2025/NQ-HĐND của Hội đồng nhân dân thành phố Hà Nội."
+      },
+      {
+        "rank": 6,
+        "score": 0.6287,
+        "chunk_id": "184122_000019_bcae569693df",
+        "doc_id": "184122",
+        "so_ky_hieu": "61/2025/NQ-HĐND",
+        "title": "Nghị quyết số 61/2025/NQ-HĐND Quy định mức giá dịch vụ cấp cứu ngoại viện và tỷ lệ đồng chi trả của người bệnh khi sử dụng dịch vụ cấp cứu ngoại viện của thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Nghị quyết có hiệu lực thi hành kể từ ngày 01 tháng 01 năm 2026.\nNghị quyết được Hội đồng nhân dân thành phố Hà Nội khóa XVI, kỳ họp thứ 28 thông qua ngày 27 tháng 11 năm 2025./."
+      },
+      {
+        "rank": 7,
+        "score": 0.6246,
+        "chunk_id": "d7100910-a11a-11f1-b986-ef5d1d5cbcbd_000025_5a1b38593324",
+        "doc_id": "d7100910-a11a-11f1-b986-ef5d1d5cbcbd",
+        "so_ky_hieu": "93/2026/NQ-HĐND",
+        "title": "NGHỊ QUYẾT SỐ 93/2026/NQ-HĐND PHÊ DUYỆT MỨC THU HỌC PHÍ CHƯƠNG TRÌNH BỔ SUNG ÁP DỤNG ĐỐI VỚI CƠ SỞ GIÁO DỤC CÔNG LẬP CHẤT LƯỢNG CAO CỦA THÀNH PHỐ HÀ NỘI NĂM HỌC 2026-2027",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết này có hiệu lực từ ngày 20 tháng 8 năm 2026.\nNghị quyết này đã được Hội đồng nhân dân thành phố Hà Nội khóa XVII, kỳ họp thứ Sáu thông qua ngày 10 tháng 8 năm 2026./."
+      },
+      {
+        "rank": 8,
+        "score": 0.617,
+        "chunk_id": "9210bc80-482b-11f1-9f33-758077a19dae_000016_8cffaeea2246",
+        "doc_id": "9210bc80-482b-11f1-9f33-758077a19dae",
+        "so_ky_hieu": "25/2026/QĐ-UBND",
+        "title": "Quyết định 25/2026/QĐ-UBND Quy định chính sách ưu đãi (miễn, giảm) tiền thuê nhà cho các đối tượng ưu tiên trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "PAGE\n1"
+      },
+      {
+        "rank": 9,
+        "score": 0.6158,
+        "chunk_id": "183684_000018_37c3cc759656",
+        "doc_id": "183684",
+        "so_ky_hieu": "100/2025/NQLT/UBTVQH15-CP- ĐCTUBTWMTTQVN",
+        "title": "Nghị quyết liên tịch số 100/2025/NQLT/UBTVQH15-CP- ĐCTUBTWMTTQVN Sửa đổi, bổ sung một số điều của Nghị quyết liên tịch số 72/2025/NQLT/UBTVQH15-CP-ĐCTUBTWMTTQVN của Ủy ban Thường vụ Quốc hội, Chính phủ và Đoàn Chủ tịch Ủy ban Trung ương Mặt trận Tổ quốc Việt Nam quy định chi tiết việc tổ chức tiếp xúc cử tri của đại biểu Quốc hội và đại biểu Hội đồng nhân dân các cấp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị quyết liên tịch số 72/2025/NQLT/UBTVQH15-CP-ĐCTUBTWMTTQVN\"}}",
+        "text": "Sửa đổi, bổ sung, bãi bỏ một số điểm, khoản của Điều 12 như sau:"
+      },
+      {
+        "rank": 10,
+        "score": 0.6149,
+        "chunk_id": "179921_000043_410a079e6686",
+        "doc_id": "179921",
+        "so_ky_hieu": "20/2025/NQ-HĐND",
+        "title": "Nghị quyết số 20/2025/NQ-HĐND Quy định về chính sách hỗ trợ sản xuất nông nghiệp để khôi phục sản xuất vùng bị thiệt hại do thiên tai, dịch hại thực vật trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Tổ chức thực hiện và hiệu lực thi hành\"}}",
+        "text": "Nghị quyết này có hiệu lực kể từ ngày 19 tháng 7 năm 2025.\nNghị quyết này đã được Hội đồng nhân dân thành phố Hà Nội khóa XVI, kỳ họp thứ 25 thông qua ngày 09 tháng 7 năm 2025./."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "error",
+    "error": "Traceback (most recent call last):\n  File \"D:\\Projects\\VNLegalAgent\\backend\\scripts\\experiments\\baseline_agentic_rag.py\", line 291, in run_case\n    step = await llm.generate_structured(prompt, AgentStep)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\backend\\src\\vnlegalagent\\infrastructure\\llm\\client.py\", line 188, in generate_structured\n    async for attempt in retrying:\n  File \"D:\\Projects\\VNLegalAgent\\.venv\\Lib\\site-packages\\tenacity\\asyncio\\__init__.py\", line 170, in __anext__\n    do = await self.iter(retry_state=self._retry_state)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\.venv\\Lib\\site-packages\\tenacity\\asyncio\\__init__.py\", line 157, in iter\n    result = await action(retry_state)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\.venv\\Lib\\site-packages\\tenacity\\_utils.py\", line 111, in inner\n    return call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\.venv\\Lib\\site-packages\\tenacity\\__init__.py\", line 393, in <lambda>\n    self._add_action_func(lambda rs: rs.outcome.result())\n                                     ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\huytr\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 449, in result\n    return self.__get_result()\n           ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\huytr\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"D:\\Projects\\VNLegalAgent\\backend\\src\\vnlegalagent\\infrastructure\\llm\\client.py\", line 191, in generate_structured\n    return await self._call_once(\n           ^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\backend\\src\\vnlegalagent\\infrastructure\\llm\\client.py\", line 272, in _call_once\n    raise error_cls(\nvnlegalagent.infrastructure.llm.client.SchemaMismatchError: đầu ra không khớp schema AgentStep: None [finish_reason=stop, dài=381, đầu='{\"action\": \"get_relationships\", \"reasoning\": \"Tìm thấy Nghị quyết 69/2025/NQ-HĐND (doc_id: 0e8b0e40-7500-11f1-a0d4-21ec1', cuối='y không trước ngày 2026-07-02.\", \"doc_ids\": \"0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d,5d5c3600-7525-11f1-9778-8b058efc6240\"}']\n"
+  }
+]

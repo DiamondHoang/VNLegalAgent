@@ -1,0 +1,456 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản pháp lý liên quan đến 'vi phạm hành chính về tài sản mã hóa' trong bảng documents và document_chunks.",
+    "llm_ms": 2621,
+    "tool_ms": 58,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc, c.chunk_id, c.content_text FROM documents d JOIN document_chunks c ON d.id = c.doc_id WHERE (d.title ILIKE '%vi phạm hành chính%' OR d.title ILIKE '%tài sản mã hóa%' OR d.so_ky_hieu ILIKE '%vi phạm hành chính%' OR d.so_ky_hieu ILIKE '%tài sản mã hóa%') AND d.tinh_trang_hieu_luc = 'Hiệu lực' AND (c.content_text ILIKE '%vi phạm hành chính%' OR c.content_text ILIKE '%tài sản mã hóa%' OR c.content_text ILIKE '%tài sản số%') LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-09-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Vi phạm hành chính về tài sản mã hóa bị áp dụng những hình thức xử phạt nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 2199,
+    "tool_ms": 239,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "vi phạm hành chính tài sản mã hóa hình thức xử phạt",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7361,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000001_5df4539a2c71",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Nghị định này quy định các hành vi vi phạm hành chính, hình thức xử phạt, mức xử phạt, biện pháp khắc phục hậu quả, việc thi hành các hình thức xử phạt vi phạm hành chính và biện pháp khắc phục hậu quả, thẩm quyền lập biên bản và thẩm quyền xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa tại Việt Nam theo Nghị quyết số 05/2025/NQ-CP ngày 09 tháng 9 năm 2025 của Chính phủ về việc triển khai thí điểm thị trường tài sản mã hóa tại Việt Nam."
+      },
+      {
+        "rank": 2,
+        "score": 0.7121,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000122_9fecf7d396bc",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hành vi thu thập, tàng trữ, trao đổi, mua bán, tặng cho, công khai hóa trái phép dữ liệu, thông tin tài khoản tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:\nĐình chỉ hoạt động giao dịch tài sản mã hóa có thời hạn từ 01 tháng đến 03 tháng đối với hành vi vi phạm quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 3,
+        "score": 0.7104,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000074_d2405af5d03e",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Vi phạm quy định về tổ chức thị trường giao dịch tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Tịch thu tang vật, phương tiện vi phạm hành chính đối với hành vi vi phạm quy định tại điểm a khoản 4 Điều này."
+      },
+      {
+        "rank": 4,
+        "score": 0.7082,
+        "chunk_id": "a4e4c2d0-504f-11f1-8f9a-f539e59cc55b_000024_e0370460e02f",
+        "doc_id": "a4e4c2d0-504f-11f1-8f9a-f539e59cc55b",
+        "so_ky_hieu": "05/2025/NQ-CP",
+        "title": "Nghị quyết 05/2025/NQ-CP Về việc triển khai thí điểm thị trường tài sản mã hóa tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Nguyên tắc triển khai thí điểm thị trường tài sản mã hóa\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Tổ chức, cá nhân có hành vi vi phạm quy định pháp luật liên quan đến tài sản mã hóa và thị trường tài sản mã hóa, tùy theo tính chất, mức độ vi phạm, bị xử lý theo quy định pháp luật hình sự hoặc xử lý vi phạm hành chính. Các hành vi vi phạm về tài sản mã hóa và thị trường tài sản mã hóa, mức phạt, hình thức xử phạt và thẩm quyền xử phạt theo quy định của Chính phủ. Bộ Tài chính có thẩm quyền tạm ngừng, đình chỉ một hoặc một số hoạt động của tổ chức cung cấp dịch vụ tài sản mã hóa theo nguyên tắc bảo đảm quyền và lợi ích hợp pháp của nhà đầu tư, doanh nghiệp và Nhà nước."
+      },
+      {
+        "rank": 5,
+        "score": 0.7053,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000078_487bd50089c5",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Vi phạm quy định về tổ chức thị trường giao dịch tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Buộc nộp lại số tiền bằng với giá trị tang vật, phương tiện vi phạm hành chính đã bị tiêu thụ, tẩu tán, tiêu hủy trái quy định pháp luật đối với hành vi vi phạm quy định tại điểm a khoản 4 Điều này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.7045,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000202_49956667e815",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Nguyên tắc xác định và phân định thẩm quyền xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT, LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH, ÁP DỤNG HÌNH THỨC XỬ PHẠT BỔ SUNG, BIỆN PHÁP KHẮC PHỤC HẬU QUẢ ĐỐI VỚI VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Trường hợp vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa thuộc thẩm quyền xử phạt của nhiều người thì việc xử phạt vi phạm hành chính do người thụ lý đầu tiên thực hiện.\n3.Trường hợp hình thức, mức xử phạt, hình thức xử phạt bổ sung, biện pháp khắc phục hậu quả được quy định đối với một trong các hành vi vượt quá\nthẩm quyền của người xử phạt vi phạm hành chính đang xử lý vụ việc thì người đó phải chuyển vụ vi phạm đến cấp có thẩm quyền xử phạt."
+      },
+      {
+        "rank": 7,
+        "score": 0.7033,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000110_ca540368925a",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Vi phạm quy định về giao dịch tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Phạt tiền từ 30.000.000 đồng đến 50.000.000 đồng đối với nhà đầu tư trong nước giao dịch tài sản mã hóa không thông qua tổ chức cung cấp dịch vụ tài sản mã hóa do Bộ Tài chính cấp phép theo quy định tại khoản 2 Điều 7 Nghị quyết số 05/2025/NQ-CP."
+      },
+      {
+        "rank": 8,
+        "score": 0.7019,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000054_15e21724c3e8",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Vi phạm quy định về chào bán, phát hành tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      },
+      {
+        "rank": 9,
+        "score": 0.7015,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000038_599b1d307cbb",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thời hiệu xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa; hành vi vi phạm hành chính đã kết thúc, hành vi vi phạm hành chính đang thực hiện\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Thời hiệu xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa là 01 năm."
+      },
+      {
+        "rank": 10,
+        "score": 0.7013,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000216_347cf4a366c7",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Áp dụng hình thức đình chỉ hoạt động cung cấp dịch vụ tài sản mã hóa\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT, LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH, ÁP DỤNG HÌNH THỨC XỬ PHẠT BỔ SUNG, BIỆN PHÁP KHẮC PHỤC HẬU QUẢ ĐỐI VỚI VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Tổ chức bị xử phạt phải dừng ngay một hoặc một số dịch vụ, hoạt động về tài sản mã hóa được ghi trong quyết định xử phạt trong thời hạn bị đình chỉ hoạt động; không được ký mới, gia hạn các hợp đồng có liên quan đến dịch vụ, hoạt động về tài sản mã hóa bị đình chỉ hoạt động; phải thực hiện tất toán, chuyển tài khoản theo yêu cầu của nhà đầu tư (nếu có)."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản chính là Nghị định 284/2026/NĐ-CP. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-09-01 hay không.",
+    "llm_ms": 4441,
+    "tool_ms": 110,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "06632380-8642-11f1-bb6f-4dcf390b7388"
+      ],
+      "doc_ids_used": [
+        "06632380-8642-11f1-bb6f-4dcf390b7388"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "keyword_search",
+    "reasoning": "Tìm các nội dung cụm từ 'hình thức xử phạt bổ sung' để xác định đầy đủ các hình thức xử phạt kèm theo nội dung chi tiết trong văn bản 284/2026/NĐ-CP",
+    "llm_ms": 3559,
+    "tool_ms": 43,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hình thức xử phạt bổ sung tài sản mã hóa",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 41.0695,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000131_a65d62fafe24",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hành vi cản trở việc thanh tra, kiểm tra, yêu cầu cung cấp thông tin\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      },
+      {
+        "rank": 2,
+        "score": 41.0695,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000054_15e21724c3e8",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Vi phạm quy định về chào bán, phát hành tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      },
+      {
+        "rank": 3,
+        "score": 41.0695,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000072_17b623d28496",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Vi phạm quy định về tổ chức thị trường giao dịch tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      },
+      {
+        "rank": 4,
+        "score": 41.0695,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000023_66ad4146e642",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hình thức xử phạt vi phạm hành chính và biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      },
+      {
+        "rank": 5,
+        "score": 41.0695,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000106_0af9699d8a2d",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Vi phạm quy định về trách nhiệm của tổ chức cung cấp dịch vụ tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      },
+      {
+        "rank": 6,
+        "score": 41.0695,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000163_fac072696d2f",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 13\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Hành vi vi phạm quy định về phòng, chống rửa tiền; phòng, chống tài trợ khủng bố; phòng, chống tài trợ phổ biến vũ khí hủy diệt hàng loạt\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      },
+      {
+        "rank": 7,
+        "score": 37.3673,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000184_8d56539819c0",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt vi phạm hành chính\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT, LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH, ÁP DỤNG HÌNH THỨC XỬ PHẠT BỔ SUNG, BIỆN PHÁP KHẮC PHỤC HẬU QUẢ ĐỐI VỚI VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Áp dụng hình thức xử phạt bổ sung và biện pháp khắc phục hậu quả quy định tại khoản 2 và khoản 3 Điều 3 Nghị định này."
+      },
+      {
+        "rank": 8,
+        "score": 37.3673,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000188_b455448118cf",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt vi phạm hành chính\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT, LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH, ÁP DỤNG HÌNH THỨC XỬ PHẠT BỔ SUNG, BIỆN PHÁP KHẮC PHỤC HẬU QUẢ ĐỐI VỚI VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Áp dụng hình thức xử phạt bổ sung và biện pháp khắc phục hậu quả quy định tại khoản 2 và khoản 3 Điều 3 Nghị định này."
+      },
+      {
+        "rank": 9,
+        "score": 37.3673,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000192_5255d74c3709",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt vi phạm hành chính\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT, LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH, ÁP DỤNG HÌNH THỨC XỬ PHẠT BỔ SUNG, BIỆN PHÁP KHẮC PHỤC HẬU QUẢ ĐỐI VỚI VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Áp dụng hình thức xử phạt bổ sung và biện pháp khắc phục hậu quả quy định tại khoản 2 và khoản 3 Điều 3 Nghị định này."
+      },
+      {
+        "rank": 10,
+        "score": 37.3673,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000196_0266a25d6167",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt vi phạm hành chính\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT, LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH, ÁP DỤNG HÌNH THỨC XỬ PHẠT BỔ SUNG, BIỆN PHÁP KHẮC PHỤC HẬU QUẢ ĐỐI VỚI VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Áp dụng hình thức xử phạt bổ sung và biện pháp khắc phục hậu quả, quy định tại khoản 2 và khoản 3 Điều 3 Nghị định này."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu thêm về các hình thức xử phạt bổ sung cụ thể (đình chỉ, tịch thu, phạt tiền) và biện pháp khắc phục hậu quả cho vi phạm tài sản mã hóa theo Nghị định 284/2026/NĐ-CP",
+    "llm_ms": 2070,
+    "tool_ms": 204,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "hình thức xử phạt bổ sung biện pháp khắc phục hậu quả tài sản mã hóa Nghị định 284",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7128,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000109_13e4673fc72d",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Vi phạm quy định về trách nhiệm của tổ chức cung cấp dịch vụ tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Biện pháp khắc phục hậu quả:\nBuộc hủy bỏ thông tin, cải chính thông tin đối với hành vi vi phạm quy định tại điểm b khoản 5 Điều này."
+      },
+      {
+        "rank": 2,
+        "score": 0.7006,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000106_0af9699d8a2d",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Vi phạm quy định về trách nhiệm của tổ chức cung cấp dịch vụ tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      },
+      {
+        "rank": 3,
+        "score": 0.6987,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000219_00b76fa3e7b2",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 19\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Áp dụng biện pháp khắc phục hậu quả\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT, LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH, ÁP DỤNG HÌNH THỨC XỬ PHẠT BỔ SUNG, BIỆN PHÁP KHẮC PHỤC HẬU QUẢ ĐỐI VỚI VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Biện pháp khắc phục hậu quả buộc hủy bỏ đợt chào bán, phát hành tài sản mã hóa và buộc phải trả lại toàn bộ số tiền thu được từ đợt chào bán, phát hành tài sản mã hóa quy định tại điểm b khoản 5 Điều 6 Nghị định này được thực hiện như sau:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6912,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000075_36f773823435",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Vi phạm quy định về tổ chức thị trường giao dịch tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Biện pháp khắc phục hậu quả:"
+      },
+      {
+        "rank": 5,
+        "score": 0.69,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000001_5df4539a2c71",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Nghị định này quy định các hành vi vi phạm hành chính, hình thức xử phạt, mức xử phạt, biện pháp khắc phục hậu quả, việc thi hành các hình thức xử phạt vi phạm hành chính và biện pháp khắc phục hậu quả, thẩm quyền lập biên bản và thẩm quyền xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa tại Việt Nam theo Nghị quyết số 05/2025/NQ-CP ngày 09 tháng 9 năm 2025 của Chính phủ về việc triển khai thí điểm thị trường tài sản mã hóa tại Việt Nam."
+      },
+      {
+        "rank": 6,
+        "score": 0.6892,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000123_b35d943f2ed3",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Hành vi thu thập, tàng trữ, trao đổi, mua bán, tặng cho, công khai hóa trái phép dữ liệu, thông tin tài khoản tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Biện pháp khắc phục hậu quả:\nBuộc nộp lại số lợi bất hợp pháp có được do thực hiện hành vi vi phạm quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 7,
+        "score": 0.6864,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000054_15e21724c3e8",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Vi phạm quy định về chào bán, phát hành tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6839,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000122_9fecf7d396bc",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 11\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hành vi thu thập, tàng trữ, trao đổi, mua bán, tặng cho, công khai hóa trái phép dữ liệu, thông tin tài khoản tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:\nĐình chỉ hoạt động giao dịch tài sản mã hóa có thời hạn từ 01 tháng đến 03 tháng đối với hành vi vi phạm quy định tại khoản 1 Điều này."
+      },
+      {
+        "rank": 9,
+        "score": 0.682,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000213_cfefb51706df",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 18\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Áp dụng hình thức đình chỉ hoạt động cung cấp dịch vụ tài sản mã hóa\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT, LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH, ÁP DỤNG HÌNH THỨC XỬ PHẠT BỔ SUNG, BIỆN PHÁP KHẮC PHỤC HẬU QUẢ ĐỐI VỚI VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Khi áp dụng hình thức xử phạt bổ sung là đình chỉ hoạt động cung cấp dịch vụ tài sản mã hóa quy định tại khoản 8 Điều 8, điểm a khoản 3 Điều 12, điểm a khoản 10 Điều 13 Nghị định này, người có thẩm quyền quy định tại Điều 14 Nghị định này có quyền ra quyết định đình chỉ có thời hạn một hoặc một số dịch vụ, hoạt động về tài sản mã hóa của tổ chức vi phạm trong trường hợp hành vi vi phạm phát sinh từ việc cung cấp một hoặc một số dịch vụ, hoạt động đó."
+      },
+      {
+        "rank": 10,
+        "score": 0.6797,
+        "chunk_id": "06632380-8642-11f1-bb6f-4dcf390b7388_000072_17b623d28496",
+        "doc_id": "06632380-8642-11f1-bb6f-4dcf390b7388",
+        "so_ky_hieu": "284/2026/NĐ-CP",
+        "title": "Nghị định số 284/2026/NĐ-CP Quy định xử phạt vi phạm hành chính về tài sản mã hóa và thị trường tài sản mã hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Vi phạm quy định về tổ chức thị trường giao dịch tài sản mã hóa\"}, \"tiêu_đề\": \"HÀNH VI VI PHẠM HÀNH CHÍNH, HÌNH THỨC XỬ PHẠT VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ\"}}",
+        "text": "Hình thức xử phạt bổ sung:"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 11598,
+    "reasoning": "Đã tìm thấy đầy đủ căn cứ pháp lý trong Nghị định 284/2026/NĐ-CP về hình thức xử phạt và biện pháp khắc phục hậu quả cho vi phạm về tài sản mã hóa. Cần tổng hợp các hình thức chính từ các chunk đã đọc."
+  }
+]

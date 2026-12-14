@@ -1,0 +1,340 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về quy trình xử lý đất đai nhỏ hẹp, xen kẹt tại tỉnh Thừa Thiên Huế",
+    "llm_ms": 2204,
+    "tool_ms": 51,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%đất đai%' OR d.title ILIKE '%xen kẹt%' OR d.title ILIKE '%nhỏ hẹp%') AND d.co_quan_ban_hanh ILIKE '%Huế%' AND d.tinh_trang_hieu_luc = 'Có hiệu lực' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-24.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Huế, sau khi kết thúc lấy ý kiến về danh mục thửa đất nhỏ hẹp, xen kẹt, cơ quan quản lý đất đai cấp xã phải làm gì và trong bao lâu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 tìm theo title không kết quả, dùng tìm ngữ nghĩa để tìm văn bản liên quan đến quy trình xử lý tại Huế.",
+    "llm_ms": 3310,
+    "tool_ms": 200,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Huyện Huế quy định xử lý danh mục thửa đất nhỏ hẹp xen kẹt cơ quan quản lý xã",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7734,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000004_42e74ad316fe",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung Điều 3 như sau:\n“Điều 3. Rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\nHằng năm, Ủy ban nhân dân cấp xã có trách nhiệm chỉ đạo cơ quan có chức năng quản lý đất đai cấp xã căn cứ các tiêu chí quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai (được sửa đổi, bổ sung bởi điểm a khoản 4 Điều 7 Nghị định 226/2025/NĐ-CP của Chính phủ sửa đổi, bổ sung một số điều của các nghị định quy định chi tiết thi hành Luật Đất đai) để rà soát và lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt (theo mẫu số 01 Phụ lục kèm theo Quyết định này)”."
+      },
+      {
+        "rank": 2,
+        "score": 0.7441,
+        "chunk_id": "181769_000001_225174a5454d",
+        "doc_id": "181769",
+        "so_ky_hieu": "76/2025/QĐ-UBND",
+        "title": "Quyết định số 76/2025/QĐ-UBND Quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt (sau đây viết tắt là danh mục) và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế theo khoản 4 Điều 47 Nghị định số 102/2024/NĐ-CP ngày 30 tháng 7 năm 2024 của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai."
+      },
+      {
+        "rank": 3,
+        "score": 0.74,
+        "chunk_id": "181769_000000_71e317c86e81",
+        "doc_id": "181769",
+        "so_ky_hieu": "76/2025/QĐ-UBND",
+        "title": "Quyết định số 76/2025/QĐ-UBND Quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất\nnhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\n________________________________\nCăn cứ Luật Tổ chức Chính quyền địa phương số 72/2025/QH15 ;\nCăn cứ Luật Đất đai số 31/2024/QH15 ;\nCăn cứ Luật sửa đổi, bổ sung một số điều của Luật Đất đai số 31/2024/QH15 , Luật Nhà ở số 27/2023/QH15 , Luật Kinh doanh bất động sản số 29/2023/QH15 và Luật Các tổ chức tín dụng số 32/2024/QH15 ;\nCăn cứ Nghị định số 102/2024/NĐ-CP ngày 30 tháng 7 năm 2024 của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai ;\nCăn cứ Nghị định số 151/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ về việc phân định thẩm quyền của chính quyền địa phương 02 cấp, phân quyền, phân cấp trong lĩnh vực đất đai;\nTheo đề nghị của Sở Nông nghiệp và Môi trường;\nỦy ban nhân dân ban hành Quyết định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế"
+      },
+      {
+        "rank": 4,
+        "score": 0.7391,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000005_3205cb5ef1ab",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 4 như sau:\n“3. Trong thời gian 03 ngày làm việc kể từ ngày kết thúc việc lấy ý kiến, cơ quan có chức năng quản lý đất đai cấp xã nơi có đất có trách nhiệm lập biên bản kết thúc việc niêm yết danh mục, trả lời các ý kiến (nếu có) bằng văn bản và tổng hợp, báo cáo trình Ủy ban nhân dân cấp xã phê duyệt danh mục. Nội dung báo cáo, bao gồm: danh mục; thời gian, hình thức; ý kiến của người dân; các đề xuất, kiến nghị (nếu có)”"
+      },
+      {
+        "rank": 5,
+        "score": 0.7234,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000006_100a7cd226ee",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 Điều 5 như sau:\n“1. Trong thời hạn 05 ngày làm việc, kể từ ngày nhận được báo cáo của Cơ quan có chức năng quản lý đất đai cấp xã tại khoản 3 Điều 4 Quyết định này, Ủy ban nhân dân cấp xã có trách nhiệm phê duyệt công bố công khai danh mục (theo mẫu số 2 Phụ lục kèm theo Quyết định này) để người sử dụng đất biết và đăng ký nhu cầu sử dụng đất.”"
+      },
+      {
+        "rank": 6,
+        "score": 0.7161,
+        "chunk_id": "795e82c0-859e-11f1-bea1-3feb4912fc04_000015_7fac71ba5e19",
+        "doc_id": "795e82c0-859e-11f1-bea1-3feb4912fc04",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phê duyệt danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}, \"tiêu_đề\": \"VIỆC RÀ SOÁT, CÔNG BỐ CÔNG KHAI, LẬP DANH MỤC CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT VÀ VIỆC GIAO ĐẤT, CHO THUÊ ĐẤT ĐỐI VỚI CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT DO NHÀ NƯỚC QUẢN LÝ\"}}",
+        "text": "Căn cứ vào kết quả thực hiện tại khoản 3 Điều 4 Quy định này, Ủy ban nhân dân cấp xã có trách nhiệm chỉ đạo Phòng chuyên môn của Ủy ban nhân dân cấp xã phối hợp với các cơ quan, đơn vị có liên quan thực hiện kiểm tra, rà soát các tiêu chí được quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP của Chính phủ, tổng hợp danh mục các thửa đất đủ điều kiện trình Ủy ban nhân dân cấp xã xem xét, phê duyệt danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý."
+      },
+      {
+        "rank": 7,
+        "score": 0.7024,
+        "chunk_id": "795e82c0-859e-11f1-bea1-3feb4912fc04_000011_43eb6538b82b",
+        "doc_id": "795e82c0-859e-11f1-bea1-3feb4912fc04",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}, \"tiêu_đề\": \"VIỆC RÀ SOÁT, CÔNG BỐ CÔNG KHAI, LẬP DANH MỤC CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT VÀ VIỆC GIAO ĐẤT, CHO THUÊ ĐẤT ĐỐI VỚI CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT DO NHÀ NƯỚC QUẢN LÝ\"}}",
+        "text": "Ủy ban nhân dân cấp xã căn cứ các tiêu chí được quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP của Chính phủ thực hiện rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn cấp xã (theo Biểu mẫu 01 kèm theo Quy định này)."
+      },
+      {
+        "rank": 8,
+        "score": 0.7018,
+        "chunk_id": "4879b8b0-9b7d-11f1-850b-e36504db303e_000005_73cb13542c58",
+        "doc_id": "4879b8b0-9b7d-11f1-850b-e36504db303e",
+        "so_ky_hieu": "61/2026/QĐ-UBND",
+        "title": "Quyết định 61/2026/QĐ-UBND Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Khánh Hòa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}}",
+        "text": "Định kỳ Quý I hàng năm, cơ quan chuyên môn về nông nghiệp và môi trường thuộc Ủy ban nhân dân các xã, phường, đặc khu (sau đây gọi chung là Ủy ban nhân dân cấp xã) chủ trì, phối hợp với Trung tâm Phát triển quỹ đất Khánh Hòa và các Chi nhánh phát triển quỹ đất khu vực thực hiện việc rà soát các thửa đất có diện tích nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý đáp ứng các tiêu chí quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP để lập danh mục các thửa đất theo nguyên tắc quy định tại điểm a khoản 2 Điều 47 Nghị định số 102/2024/NĐ-CP .\nDanh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý theo Mẫu số 01/DS tại Phụ lục ban hành kèm theo Quyết định này."
+      },
+      {
+        "rank": 9,
+        "score": 0.6988,
+        "chunk_id": "186171_000065_0b4106b86b21",
+        "doc_id": "186171",
+        "so_ky_hieu": "192/2025/QĐ-UBND",
+        "title": "Quyết định số 192/2025/QĐ-UBND Ban hành Quy định điều kiện, diện tích tối thiểu tách thửa đất, điều kiện\nhợp thửa đất đối với từng loại đất; Điều kiện, tiêu chí, quy mô, tỷ lệ về\ndiện tích đất để tách thành dự án độc lập; Rà soát, công bố công khai,\nlập danh mục các thửa đất nhỏ hẹp; Diện tích, vị trí, mục đích sử dụng\ncủa công trình xây dựng phục vụ trực tiếp sản xuất nông nghiệp\ntrên đất trồng lúa trên địa bàn tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Rà soát, công bố công khai, lập danh mục và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}, \"tiêu_đề\": \"TÁCH THÀNH DỰ ÁN ĐỘC LẬP; RÀ SOÁT, CÔNG BỐ CÔNG KHAI, LẬP DANH MỤC VÀ GIAO ĐẤT, CHO THUÊ ĐẤT CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Ủy ban nhân dân cấp xã xây dựng phương án xử lý thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý theo mẫu số NB-02 ban hành kèm theo Quyết định này và tổ chức công bố công khai trong thời gian 15 ngày làm việc như quy định tại khoản 3 Điều này."
+      },
+      {
+        "rank": 10,
+        "score": 0.6978,
+        "chunk_id": "182841_000209_a3248463fbba",
+        "doc_id": "182841",
+        "so_ky_hieu": "79/2025/QĐ-UBND",
+        "title": "Quyết định số 79/2025/QĐ-UBND Sửa đổi, thay thế, bãi bỏ một phần quy định tại các Quyết định của Ủy ban nhân dân tỉnh về thi hành Luật Đất đai và các Nghị định quy định chi tiết thi hành Luật Đất đai trên địa bàn tỉnh Lạng Sơn",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi một số điều của Quyết định số 75/2024/QĐ-UBND ngày 31 tháng 12 năm 2024 của Ủy ban nhân dân tỉnh ban hành Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do nhà nước quản lý và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn tỉnh Lạng Sơn\"}}",
+        "text": "Cơ quan có chức năng quản lý đất đai cấp xã có trách nhiệm tổng hợp kết quả rà soát các nội dung tại Điều 3 Quy định này, thực hiện niêm yết công khai danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý tại trụ sở của Ủy ban nhân dân cấp xã, tại Nhà văn hóa khối, phố, Nh à văn hoá thôn; đồng thời thông báo trên phương tiện truyền thanh và trên trang thông tin điện tử của địa phương về danh mục các thửa đất nhỏ hẹp, nằm xen kẹt để người sử dụng đất biết, tham gia ý kiến bằng văn bản và đăng ký nhu cầu sử dụng đất theo đúng quy định ."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản gốc 76/2025/QĐ-UBND (hết hiệu lực một phần) và văn bản sửa đổi 68/2026/QĐ-UBND (còn hiệu lực). Cần kiểm tra xem 76/2025 có bị sửa đổi/bãi bỏ bởi 68/2026 trước ngày 2026-07-24 không.",
+    "llm_ms": 4192,
+    "tool_ms": 46,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "181769"
+      ],
+      "doc_ids_used": [
+        "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "181769"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "181769",
+        "so_ky_hieu": "76/2025/QĐ-UBND",
+        "affected_by": [
+          {
+            "document_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+            "so_ky_hieu": "68/2026/QĐ-UBND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-07-25",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm nội dung chi tiết về quy trình xử lý ý kiến sau khi lấy ý kiến trong văn bản 68/2026/QĐ-UBND (khoản 3 Điều 4) và các điều khoản liên quan khác để trả lời câu hỏi hoàn chỉnh.",
+    "llm_ms": 4006,
+    "tool_ms": 128,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Huyện Huế quy định xử lý ý kiến người dân sau khi kết thúc lấy ý kiến về danh mục thửa đất nhỏ hẹp xen kẹt cơ quan quản lý xã",
+      "doc_ids": [
+        "fbaf8e60-8196-11f1-b8f3-530bc26af76b"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7682,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000005_3205cb5ef1ab",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 4 như sau:\n“3. Trong thời gian 03 ngày làm việc kể từ ngày kết thúc việc lấy ý kiến, cơ quan có chức năng quản lý đất đai cấp xã nơi có đất có trách nhiệm lập biên bản kết thúc việc niêm yết danh mục, trả lời các ý kiến (nếu có) bằng văn bản và tổng hợp, báo cáo trình Ủy ban nhân dân cấp xã phê duyệt danh mục. Nội dung báo cáo, bao gồm: danh mục; thời gian, hình thức; ý kiến của người dân; các đề xuất, kiến nghị (nếu có)”"
+      },
+      {
+        "rank": 2,
+        "score": 0.7522,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000004_42e74ad316fe",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung Điều 3 như sau:\n“Điều 3. Rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\nHằng năm, Ủy ban nhân dân cấp xã có trách nhiệm chỉ đạo cơ quan có chức năng quản lý đất đai cấp xã căn cứ các tiêu chí quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai (được sửa đổi, bổ sung bởi điểm a khoản 4 Điều 7 Nghị định 226/2025/NĐ-CP của Chính phủ sửa đổi, bổ sung một số điều của các nghị định quy định chi tiết thi hành Luật Đất đai) để rà soát và lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt (theo mẫu số 01 Phụ lục kèm theo Quyết định này)”."
+      },
+      {
+        "rank": 3,
+        "score": 0.731,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000006_100a7cd226ee",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 Điều 5 như sau:\n“1. Trong thời hạn 05 ngày làm việc, kể từ ngày nhận được báo cáo của Cơ quan có chức năng quản lý đất đai cấp xã tại khoản 3 Điều 4 Quyết định này, Ủy ban nhân dân cấp xã có trách nhiệm phê duyệt công bố công khai danh mục (theo mẫu số 2 Phụ lục kèm theo Quyết định này) để người sử dụng đất biết và đăng ký nhu cầu sử dụng đất.”"
+      },
+      {
+        "rank": 4,
+        "score": 0.6824,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000007_dcbebc4d16f0",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Bãi bỏ điểm a khoản 3 Điều 7."
+      },
+      {
+        "rank": 5,
+        "score": 0.6359,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000001_a4901874696e",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "chức thi hành Luật Đất đai;\nTheo đề nghị của Sở Nông nghiệp và Môi trường;\nỦy ban nhân dân ban hành Quyết định sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai."
+      },
+      {
+        "rank": 6,
+        "score": 0.5861,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000008_90871e768601",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"tiêu_đề\": \"Bổ sung Điều 6a vào sau Điều 6 Quyết định số 60/2024/QĐ-UBND ngày 20 tháng 8 năm 2024 của Ủy ban nhân dân tỉnh Thừa Thiên Huế quy định hạn mức giao đất ở; hạn mức công nhận đất ở cho cá nhân, người sử dụng đất trên địa bàn tỉnh Thừa Thiên Huế (nay là thành phố Huế).\"}}",
+        "text": "“Điều 6a. Xác định diện tích đất ở của hộ gia đình, cá nhân trong trường hợp thửa đất ở có vườn, ao, đất thổ cư đã được cấp Giấy chứng nhận trước ngày 01 tháng 7 năm 2004 không thuộc trường hợp quy định tại khoản 6 Điều 141 Luật số 31/2024/QH15"
+      },
+      {
+        "rank": 7,
+        "score": 0.5834,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000010_01d22d701e2d",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Bổ sung Điều 6a vào sau Điều 6 Quyết định số 60/2024/QĐ-UBND ngày 20 tháng 8 năm 2024 của Ủy ban nhân dân tỉnh Thừa Thiên Huế quy định hạn mức giao đất ở; hạn mức công nhận đất ở cho cá nhân, người sử dụng đất trên địa bàn tỉnh Thừa Thiên Huế (nay là thành phố Huế).\"}}",
+        "text": "Đối với Giấy chứng nhận quyền sử dụng đất quy định tại Điều này đã được xác nhận thay đổi trên Giấy chứng nhận hoặc trường hợp người nhận chuyển quyền sử dụng toàn bộ thửa đất đã được cấp Giấy chứng nhận mới từ ngày 01 tháng 7 năm 2004 trở về sau nhưng trên Giấy chứng nhận chưa xác định cụ thể diện tích đất ở thì thực hiện xác định diện tích đất ở theo quy định tại Điều này."
+      },
+      {
+        "rank": 8,
+        "score": 0.5807,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000003_a181ac8fd451",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 13/2025/QĐ-UBND ngày 04 tháng 3 năm 2025 của Ủy ban nhân dân thành phố Huế quy định hạn mức đất giao cho tổ chức tôn giáo, tổ chức tôn giáo trực thuộc trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung Điều 4 như sau:\n“ Điều 4. Tổ chức thực hiện\nChánh Văn phòng Ủy ban nhân dân thành phố, Giám đốc các Sở: Nông nghiệp và Môi trường, Nội vụ, Xây dựng; Giám đốc Công an thành phố; Trưởng ban Ban Dân tộc Tôn giáo; Chủ tịch Ủy ban nhân dân các xã, phường; Thủ trưởng các cơ quan, đơn vị và các tổ chức, cá nhân có liên quan chịu trách nhiệm thi hành Quyết định này.”"
+      },
+      {
+        "rank": 9,
+        "score": 0.5783,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000011_bd8190406b6d",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Bổ sung Điều 6a vào sau Điều 6 Quyết định số 60/2024/QĐ-UBND ngày 20 tháng 8 năm 2024 của Ủy ban nhân dân tỉnh Thừa Thiên Huế quy định hạn mức giao đất ở; hạn mức công nhận đất ở cho cá nhân, người sử dụng đất trên địa bàn tỉnh Thừa Thiên Huế (nay là thành phố Huế).\"}}",
+        "text": "Trường hợp người nhận chuyển quyền sử dụng đất đã được cấp Giấy chứng nhận mới và được xác định cụ thể diện tích đất ở trên Giấy chứng nhận thì không xác định diện tích đất ở theo quy định tại Điều này”."
+      },
+      {
+        "rank": 10,
+        "score": 0.5681,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000009_9b0f204e56d7",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Bổ sung Điều 6a vào sau Điều 6 Quyết định số 60/2024/QĐ-UBND ngày 20 tháng 8 năm 2024 của Ủy ban nhân dân tỉnh Thừa Thiên Huế quy định hạn mức giao đất ở; hạn mức công nhận đất ở cho cá nhân, người sử dụng đất trên địa bàn tỉnh Thừa Thiên Huế (nay là thành phố Huế).\"}}",
+        "text": "Trường hợp Giấy chứng nhận đã cấp trước ngày 01 tháng 7 năm 2004 mà trên Giấy chứng nhận đã được cấp có ghi mục đích sử dụng là \"đất ở và đất vườn\" hoặc \"đất ở + vườn\" hoặc \"đất thổ cư + đất vườn\" hoặc \"đất thổ cư và đất vườn\" hoặc \"đất thổ cư\" hoặc \"đất vườn ở\" hoặc \"đất ở; đất vườn\", thời gian sử dụng là \"lâu dài\" thì diện tích đất ở được xác định bằng hạn mức giao đất ở theo quy định tại khoản 1 Điều 1 Quyết định số 83/2025/QĐ-UBND ngày 22 tháng 9 năm 2025 của Ủy ban nhân dân thành phố Huế sửa đổi, bổ sung một số điều của Quyết định số 60/2024/QĐ-UBND ngày 20 tháng 8 năm 2024 của Ủy ban nhân dân tỉnh Thừa Thiên Huế quy định về hạn mức giao đất ở; hạn mức công nhận đất ở cho cá nhân, người sử dụng đất trên địa bàn tỉnh Thừa Thiên Huế (nay là thành phố Huế); người sử dụng đất không phải nộp tiền sử dụng đất đối với diện tích được xác định lại là đất ở.\nTrường hợp người sử dụng đất đã thực hiện chuyển quyền sử dụng đất một phần diện tích đất ở của thửa đất hoặc Nhà nước đã thu hồi một phần diện tích đất ở của thửa đất thì khi xác định lại diện tích đất ở phải trừ đi phần diện tích đất ở đã chuyển quyền sử dụng đất hoặc thu hồi. Người sử dụng đất phải nộp tiền sử dụng đất đối với diện tích vượt hạn mức công nhận đất ở."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 5102,
+    "reasoning": "Đã tìm thấy văn bản Quyết định số 68/2026/QĐ-UBND (còn hiệu lực từ 2026-07-25) sửa đổi Điều 4 khoản 3, quy định cơ quan quản lý đất đai cấp xã phải báo cáo phê duyệt danh mục trong 03 ngày làm việc kể từ ngày kết thúc lấy ý kiến."
+  }
+]

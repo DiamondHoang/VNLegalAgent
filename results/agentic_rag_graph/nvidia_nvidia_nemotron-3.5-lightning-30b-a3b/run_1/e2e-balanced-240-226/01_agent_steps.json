@@ -1,0 +1,382 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản gốc theo số hiệu '293/2025/NĐ-CP' (giả sử là Nghị định 297 dựa trên ngữ cảnh) để lấy chunk_id và nội dung điều 3.",
+    "llm_ms": 6624,
+    "tool_ms": 11,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: jsonb ~~ unknown\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT chunk_id, content_text FROM document_chunks WHERE doc_id IN (SELECT id FROM documents WHERE so_ky_hieu ILIKE '%297/2025/NĐ-CP%' AND title ILIKE '%Nghị định%' LIMIT 1) AND hierarchy_path LIKE '%Điều 3%';",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: jsonb ~~ unknown\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-11-17.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Điều 3 Nghị định 297/2025/NĐ-CP quy định thế nào về việc tổ chức tiếp nhận, giải quyết thủ tục hành chính trên môi trường điện tử?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn bằng cách ép kiểu jsonb sang text cho phép dùng LIKE, và đảm bảo tìm đúng văn bản Nghị định 297/2025/NĐ-CP.",
+    "llm_ms": 6793,
+    "tool_ms": 10,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: jsonb ~~ text\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT chunk_id, content_text FROM document_chunks WHERE doc_id IN (SELECT id FROM documents WHERE so_ky_hieu ILIKE '%297/2025/NĐ-CP%' AND title ILIKE '%Nghị định%' LIMIT 1) AND hierarchy_path LIKE '%Điều 3%'::text;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: jsonb ~~ text\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi cú pháp truy vấn JSONB bằng cách ép kiểu hierarchy_path sang text để dùng LIKE.",
+    "llm_ms": 1768,
+    "tool_ms": 26,
+    "error": null,
+    "args": {
+      "sql": "SELECT chunk_id, content_text FROM document_chunks WHERE doc_id IN (SELECT id FROM documents WHERE so_ky_hieu ILIKE '%297/2025/NĐ-CP%' AND title ILIKE '%Nghị định%' LIMIT 1) AND hierarchy_path::text LIKE '%Điều 3%';",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "chunk_id": "183843_000003_f70fb57cec36",
+        "content_text": "Việc tổ chức tiếp nhận, giải quyết thủ tục hành chính trên môi trường điện tử được thực hiện từ Cổng Dịch vụ công quốc gia qua Phần mềm dịch vụ công liên thông, bảo đảm yêu cầu khai thác, tái cấu trúc quy trình nghiệp vụ theo hướng tích hợp, phối hợp giải quyết, nâng cao chất lượng phục vụ hành chính của các cơ quan Nhà nước có liên quan, tạo thuận lợi cho hộ kinh doanh, cá nhân và cơ quan, tổ chức có liên quan trong việc tiếp nhận, giải quyết thủ tục hành chính."
+      },
+      {
+        "chunk_id": "183843_000004_15addd78209e",
+        "content_text": "Việc thực hiện thủ tục hành chính liên thông điện tử có giá trị pháp lý như các hình thức khác theo quy định của pháp luật; không làm tăng chi phí cho cá nhân, tổ chức."
+      },
+      {
+        "chunk_id": "183843_000005_e8ca2828ab50",
+        "content_text": "Kết quả giải quyết của thủ tục hành chính liên thông điện tử được hệ thống tự động chia sẻ hồ sơ gửi đến cơ quan có thẩm quyền giải quyết theo quy định."
+      },
+      {
+        "chunk_id": "183843_000006_17afe0d464d5",
+        "content_text": "Quá trình giải quyết thủ tục hành chính được đôn đốc, kiểm tra, theo dõi, giám sát, đánh giá bằng các phương thức như: thu thập, tổng hợp, phân tích dữ liệu điện tử, lấy ý kiến đánh giá, phản hồi trực tuyến của tổ chức, hộ kinh doanh và cá nhân trên cơ sở đẩy mạnh ứng dụng công nghệ thông tin và có sự tham gia của tổ chức, cá nhân."
+      },
+      {
+        "chunk_id": "183843_000007_9fe04cfa56bd",
+        "content_text": "Trường hợp hồ sơ được tiếp nhận trên Cổng Dịch vụ công quốc gia sau 17 giờ 00 hàng ngày hoặc vào ngày nghỉ, ngày lễ, Tết theo quy định thì thời hạn trả kết quả giải quyết thủ tục đăng ký thành lập hộ kinh doanh quy định tại Nghị định này được tính từ 08 giờ 00 ngày làm việc kế tiếp của ngày hồ sơ được tiếp nhận."
+      },
+      {
+        "chunk_id": "183843_000008_fc6baae3df6e",
+        "content_text": "Hồ sơ, biểu mẫu điện tử của từng thủ tục sẽ được Phần mềm dịch vụ công liên thông tự động phân tách để chuyển cho các cơ quan có thẩm quyền giải quyết theo đúng quy định. Các thông tin trong tờ khai điện tử quy định tại Nghị định này đã có trong Cơ sở dữ liệu quốc gia về dân cư, Cơ sở dữ liệu quốc gia về đăng ký hộ kinh doanh, hệ thống thông tin có liên quan được Phần mềm dịch vụ công liên thông tự động cập nhật."
+      },
+      {
+        "chunk_id": "183843_000009_9ffee1df3a6f",
+        "content_text": "Đối với những dữ liệu mà cơ quan thực hiện thủ tục hành chính đang quản lý hoặc đã được cơ quan nhà nước khác sẵn sàng chia sẻ thực hiện theo quy định tại Nghị định số 118/2025/NĐ-CP ngày 09 tháng 6 năm 2025 của Chính phủ quy định về việc thực hiện thủ tục hành chính theo cơ chế một cửa, một cửa liên thông tại Bộ phận Một cửa và Cổng Dịch vụ công quốc gia."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Đã tìm thấy nội dung Điều 3 của Nghị định 297/2025/NĐ-CP. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2025-11-17 không.",
+    "llm_ms": 5192,
+    "tool_ms": 30,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "183843"
+      ],
+      "doc_ids_used": [
+        "183843"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "183843",
+        "so_ky_hieu": "297/2025/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản sửa đổi, bãi bỏ hoặc thay thế có thể tác động lên Nghị định 297/2025/NĐ-CP để kiểm tra hiệu lực tại ngày 2025-11-17.",
+    "llm_ms": 2824,
+    "tool_ms": 195,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 297/2025/NĐ-CP sửa đổi bãi bỏ thay thế nội dung Điều 3",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7527,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000155_76a0b049529c",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 28\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Bãi bỏ khoản 3 Điều 31."
+      },
+      {
+        "rank": 2,
+        "score": 0.7019,
+        "chunk_id": "179644_000283_7131d8d8d5fa",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Thay thế Phụ lục III ban hành kèm theo Nghị định số 78/2025/NĐ-CP bằng Phụ lục III ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6905,
+        "chunk_id": "179644_000282_616c6f3f29fb",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Thay thế Phụ lục II ban hành kèm theo Nghị định số 78/2025/NĐ-CP bằng Phụ lục II ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6887,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000137_5023f038de88",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Chấm dứt tham gia cơ chế mua bán điện trực tiếp"
+      },
+      {
+        "rank": 5,
+        "score": 0.6886,
+        "chunk_id": "179644_000281_d25b31e12998",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Thay thế Phụ lục I ban hành kèm theo Nghị định số 78/2025/NĐ-CP bằng Phụ lục I ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6878,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000017_2824349a5610",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "Miễn phí thực hiện theo quy định tại Điều 5 Nghị định số 346/2025/NĐ-CP ."
+      },
+      {
+        "rank": 7,
+        "score": 0.6827,
+        "chunk_id": "179644_000280_531ba545a017",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Thay thế một số Phụ lục của Nghị định số 78/2025/NĐ-CP như sau:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6788,
+        "chunk_id": "179644_000275_6c0476e40255",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Bãi bỏ cụm từ \"(nếu có)\" tại các điểm d khoản 7 Điều 28; điểm d khoản 7 Điều 37; điểm đ khoản 5 Điều 40; điểm d khoản 6 Điều 45; điểm đ khoản 3 Điều 47."
+      },
+      {
+        "rank": 9,
+        "score": 0.6772,
+        "chunk_id": "179644_000276_b35561d99c88",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Bãi bỏ, thay thế một số từ, cụm từ, khoản của Nghị định số 79/2025/NĐ-CP như sau:"
+      },
+      {
+        "rank": 10,
+        "score": 0.6751,
+        "chunk_id": "179644_000284_9884cc74cebf",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Thay thế Phụ lục IV ban hành kèm theo Nghị định số 78/2025/NĐ-CP bằng Phụ lục IV ban hành kèm theo Nghị định này."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản sửa đổi, bãi bỏ thay thế Điều 3 của Nghị định 297/2025/NĐ-CP hoặc các văn bản liên quan khác sau ngày 2025-11-17 để kiểm tra hiệu lực.",
+    "llm_ms": 4156,
+    "tool_ms": 90,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 297/2025/NĐ-CP sửa đổi bãi bỏ thay thế Điều 3",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7698,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000155_76a0b049529c",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 28\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Bãi bỏ khoản 3 Điều 31."
+      },
+      {
+        "rank": 2,
+        "score": 0.7118,
+        "chunk_id": "179644_000283_7131d8d8d5fa",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Thay thế Phụ lục III ban hành kèm theo Nghị định số 78/2025/NĐ-CP bằng Phụ lục III ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6984,
+        "chunk_id": "179644_000282_616c6f3f29fb",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Thay thế Phụ lục II ban hành kèm theo Nghị định số 78/2025/NĐ-CP bằng Phụ lục II ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6982,
+        "chunk_id": "179644_000281_d25b31e12998",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Thay thế Phụ lục I ban hành kèm theo Nghị định số 78/2025/NĐ-CP bằng Phụ lục I ban hành kèm theo Nghị định này;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6949,
+        "chunk_id": "179644_000280_531ba545a017",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Thay thế một số Phụ lục của Nghị định số 78/2025/NĐ-CP như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6898,
+        "chunk_id": "179644_000275_6c0476e40255",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Bãi bỏ cụm từ \"(nếu có)\" tại các điểm d khoản 7 Điều 28; điểm d khoản 7 Điều 37; điểm đ khoản 5 Điều 40; điểm d khoản 6 Điều 45; điểm đ khoản 3 Điều 47."
+      },
+      {
+        "rank": 7,
+        "score": 0.6895,
+        "chunk_id": "179644_000276_b35561d99c88",
+        "doc_id": "179644",
+        "so_ky_hieu": "187/2025/NĐ-CP",
+        "title": "Nghị định số 187/2025/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số quy định của Nghị định số 78/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Ban hành văn bản quy phạm pháp luật và Nghị định số 79/2025/NĐ-CP ngày 01 tháng 4 năm 2025 của Chính phủ về kiểm tra, rà soát, hệ thống hóa và xử lý văn bản quy phạm pháp luật\"}}",
+        "text": "Bãi bỏ, thay thế một số từ, cụm từ, khoản của Nghị định số 79/2025/NĐ-CP như sau:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6886,
+        "chunk_id": "f2104e80-949c-11f1-97a0-2555f957d83c_000017_2824349a5610",
+        "doc_id": "f2104e80-949c-11f1-97a0-2555f957d83c",
+        "so_ky_hieu": "20/2026/NQ-HĐND",
+        "title": "Nghị quyết số 20/2026/NQ-HĐND Sửa đổi một số điều của Quy định mức thu, miễn, giảm, thu, nộp và sử dụng các khoản phí, lệ phí thuộc thẩm quyền quyết định của Hội đồng nhân dân tỉnh trên địa bàn tỉnh Ninh Bình ban hành kèm theo Nghị quyết số 06/2025/NQ-HĐND ngày 30/7/2025 của Hội đồng nhân dân tỉnh Ninh Bình",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi Điều 15 như sau:\"}}",
+        "text": "Miễn phí thực hiện theo quy định tại Điều 5 Nghị định số 346/2025/NĐ-CP ."
+      },
+      {
+        "rank": 9,
+        "score": 0.6885,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000137_5023f038de88",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Chấm dứt tham gia cơ chế mua bán điện trực tiếp"
+      },
+      {
+        "rank": 10,
+        "score": 0.6851,
+        "chunk_id": "cf007110-59a3-11f1-8c15-2dbf1042f751_000029_38cad4b3596b",
+        "doc_id": "cf007110-59a3-11f1-8c15-2dbf1042f751",
+        "so_ky_hieu": "128/2026/NĐ-CP",
+        "title": "Nghị định 128/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 85/2024/NĐ-CP ngày 10 tháng 7 năm 2024 của Chính phủ quy định chi tiết một số điều của Luật Giá số 16/2023/QH15 được sửa đổi, bổ sung bởi Luật số 44/2024/QH15, Luật số 61/2024/QH15, Luật số 95/2025/QH15 và Luật số 140/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số cụm từ, khoản, phụ lục của Nghị định số 85/2024/NĐ-CP\"}}",
+        "text": "Bãi bỏ khoản 3 Điều 22."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 8387,
+    "reasoning": "Đã tìm thấy nội dung Điều 3 Nghị định 297/2025/NĐ-CP về tổ chức tiếp nhận, giải quyết thủ tục hành chính trên môi trường điện tử. Kết quả get_relationships cho thấy văn bản này không bị sửa đổi/bãi bỏ (affected_by rỗng). Cần trả lời câu hỏi dựa trên nội dung chunk đã đọc."
+  }
+]

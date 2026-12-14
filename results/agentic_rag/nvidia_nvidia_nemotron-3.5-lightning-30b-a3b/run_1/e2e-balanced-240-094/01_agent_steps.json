@@ -1,0 +1,176 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về nhiệm kỳ người đứng đầu doanh nghiệp nhà nước tại Hà Nội",
+    "llm_ms": 3449,
+    "tool_ms": 80,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, dc.content_text FROM documents d JOIN document_chunks dc ON d.id = dc.doc_id WHERE d.loai_van_ban ILIKE '%doanh nghiệp nhà nước%' AND (d.title ILIKE '%thuê%' OR d.title ILIKE '%tuyển dụng%' OR dc.content_text ILIKE '%thuê%' OR dc.content_text ILIKE '%tuyển dụng%') AND d.tinh_trang_hieu_luc = 'CO_HIEU_LUC' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-06-15.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Hà Nội, nhiệm kỳ đầu tiên của người đứng đầu doanh nghiệp nhà nước được thuê, tuyển dụng tối đa là bao lâu?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 tìm bằng tiêu đề/khóa từ khóa không kết quả, dùng tìm ngữ nghĩa để tìm nội dung phù hợp trong các đoạn văn bản.",
+    "llm_ms": 2844,
+    "tool_ms": 5180,
+    "error": "ResponseHandlingException: ",
+    "args": {
+      "sql": null,
+      "query": "thuê tuyển dụng doanh nghiệp nhà nước nhiệm kỳ đầu tiên thời hạn",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ResponseHandlingException: "
+    }
+  },
+  {
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "Bước 1 sql_query không tìm thấy kết quả, bước 2 semantic_search gặp lỗi. Sử dụng keyword_search với câu truy vấn rút gọn để tìm văn bản cụ thể hơn.",
+    "llm_ms": 2602,
+    "tool_ms": 198,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thuê doanh nghiệp nhà nước nhiệm kỳ đầu tiên thời hạn",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 31.2533,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000203_6c0bf4f170b0",
+        "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
+        "so_ky_hieu": "53/2026/NQ-HĐND",
+        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 27\", \"tiêu_đề\": \"Thời gian giữ chức vụ đối với người được thuê, tuyển dụng đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"NGUYÊN TẮC, ĐIỀU KIỆN, TIÊU CHUẨN ĐỐI VỚI NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Thời hạn giữ chức vụ cho nhiệm kỳ đầu tiên đối với người được thuê, tuyển dụng là người đứng đầu doanh nghiệp nhà nước là không quá 5 năm (60 tháng) hoặc tùy thuộc vào Đề án thuê, tuyển dụng người đứng đầu doanh nghiệp. Người được thuê, tuyển dụng có thể được xem xét gia hạn hoặc bổ nhiệm lại với nhiệm kỳ không quá 5 năm (60 tháng) đồng thời không giữ chức vụ quá 2 nhiệm kỳ."
+      },
+      {
+        "rank": 2,
+        "score": 25.7564,
+        "chunk_id": "186493_000411_7d37b21beb56",
+        "doc_id": "186493",
+        "so_ky_hieu": "320/2025/NĐ-CP",
+        "title": "Nghị định số 320/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 23\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Điều kiện áp dụng ưu đãi thuế thu nhập doanh nghiệp\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Trường hợp doanh nghiệp công nghệ cao, doanh nghiệp nông nghiệp ứng dụng công nghệ cao, doanh nghiệp khoa học và công nghệ trong kỳ tính thuế đầu tiên phát sinh doanh thu hoặc trong kỳ tính thuế đầu tiên có thu nhập có thời gian phát sinh doanh thu, thu nhập được hưởng ưu đãi thuế dưới 12 tháng, doanh nghiệp được lựa chọn hưởng ưu đãi thuế (thuế suất, thời gian miễn thuế, giảm thuế) ngay từ kỳ tính thuế đầu tiên đó hoặc đăng ký với cơ quan thuế thời gian bắt đầu được hưởng ưu đãi thuế từ kỳ tính thuế tiếp theo. Trường hợp doanh nghiệp đăng ký thời gian ưu đãi thuế vào kỳ tính thuế tiếp theo thì phải xác định số thuế phải nộp của kỳ tính thuế đầu tiên để nộp vào ngân sách nhà nước theo quy định."
+      },
+      {
+        "rank": 3,
+        "score": 25.5446,
+        "chunk_id": "186493_000385_c416d9189f5d",
+        "doc_id": "186493",
+        "so_ky_hieu": "320/2025/NĐ-CP",
+        "title": "Nghị định số 320/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 21\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Các trường hợp miễn thuế, giảm thuế khác\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Thời gian miễn thuế quy định tại khoản này được tính liên tục từ năm đầu tiên doanh nghiệp có thu nhập chịu thuế, trường hợp không có thu nhập chịu thuế trong ba năm đầu, kể từ năm đầu tiên có doanh thu thì thời gian miễn thuế được tính từ năm thứ 04.\nTrường hợp trong kỳ tính thuế đầu tiên của doanh nghiệp có thời gian sản xuất, kinh doanh được miễn thuế dưới 12 tháng, doanh nghiệp được lựa chọn hưởng miễn thuế ngay kỳ tính thuế đó hoặc đăng ký với cơ quan thuế thời gian bắt đầu được miễn thuế từ kỳ tính thuế tiếp theo. Trường hợp doanh nghiệp đăng ký thời gian miễn thuế vào kỳ tính thuế tiếp theo thì phải xác định số thuế phải nộp của kỳ tính thuế đầu tiên để nộp ngân sách nhà nước theo quy định;"
+      },
+      {
+        "rank": 4,
+        "score": 23.8929,
+        "chunk_id": "186255_000014_7d99ab0004b9",
+        "doc_id": "186255",
+        "so_ky_hieu": "06/2026/QĐ-UBND",
+        "title": "Quyết định số 06/2026/QĐ-UBND Quy định việc ưu tiên các đối tượng được thuê nhà ở xã hội do Nhà nước đầu tư xây dựng bằng vốn đầu tư công; tiêu chuẩn, đối tượng và điều kiện được mua, thuê, thuê mua nhà ở xã hội trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm m\"}}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Doanh nghiệp, hợp tác xã, liên hiệp hợp tác xã trong khu công nghiệp."
+      },
+      {
+        "rank": 5,
+        "score": 23.66,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000246_d1d2764ba619",
+        "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
+        "so_ky_hieu": "53/2026/NQ-HĐND",
+        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước"
+      },
+      {
+        "rank": 6,
+        "score": 23.6104,
+        "chunk_id": "186493_000410_b3f25c466010",
+        "doc_id": "186493",
+        "so_ky_hieu": "320/2025/NĐ-CP",
+        "title": "Nghị định số 320/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 23\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Điều kiện áp dụng ưu đãi thuế thu nhập doanh nghiệp\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Trường hợp dự án đầu tư mới của doanh nghiệp tại năm đầu tiên phát sinh doanh thu, thu nhập được hưởng ưu đãi thuế có thời gian dưới 12 tháng, doanh nghiệp được lựa chọn hưởng ưu đãi thuế (thuế suất, thời gian miễn thuế, giảm thuế) đối với dự án đầu tư ngay từ kỳ tính thuế phát sinh doanh thu, thu nhập đó hoặc đăng ký với cơ quan thuế thời gian bắt đầu được hưởng ưu đãi thuế từ kỳ tính thuế tiếp theo. Trường hợp doanh nghiệp đăng ký thời gian áp dụng ưu đãi thuế của dự án đầu tư mới vào kỳ tính thuế tiếp theo thì phải xác định số thuế phải nộp từ dự án đầu tư này của năm đầu tiên phát sinh doanh thu, thu nhập để nộp vào ngân sách nhà nước theo quy định."
+      },
+      {
+        "rank": 7,
+        "score": 23.2774,
+        "chunk_id": "179941_000134_cd9f80d0e648",
+        "doc_id": "179941",
+        "so_ky_hieu": "67/2025/QH15",
+        "title": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nguyên tắc, đối tượng áp dụng ưu đãi thuế thu nhập doanh nghiệp\"}, \"tiêu_đề\": \"ƯU ĐÃI THUẾ THU NHẬP DOANH NGHIỆP\"}}",
+        "text": "Trường hợp trong kỳ tính thuế đầu tiên có doanh thu hoặc trong kỳ tính thuế đầu tiên có thu nhập từ dự án đầu tư của doanh nghiệp (bao gồm cả dự án đầu tư mới, dự án đầu tư mở rộng, doanh nghiệp công nghệ cao, doanh nghiệp nông nghiệp ứng dụng công nghệ cao, doanh nghiệp khoa học và công nghệ) có thời gian phát sinh doanh thu, thu nhập được hưởng ưu đãi thuế dưới 12 tháng."
+      },
+      {
+        "rank": 8,
+        "score": 22.9559,
+        "chunk_id": "186255_000008_185a3406cb42",
+        "doc_id": "186255",
+        "so_ky_hieu": "06/2026/QĐ-UBND",
+        "title": "Quyết định số 06/2026/QĐ-UBND Quy định việc ưu tiên các đối tượng được thuê nhà ở xã hội do Nhà nước đầu tư xây dựng bằng vốn đầu tư công; tiêu chuẩn, đối tượng và điều kiện được mua, thuê, thuê mua nhà ở xã hội trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Công nhân, người lao động đang làm việc tại doanh nghiệp, hợp tác xã, liên hiệp hợp tác xã trong và ngoài khu công nghiệp;"
+      },
+      {
+        "rank": 9,
+        "score": 22.6555,
+        "chunk_id": "57667bf0-791e-11f1-b222-a9d17a3aa779_000247_63a3578383ff",
+        "doc_id": "57667bf0-791e-11f1-b222-a9d17a3aa779",
+        "so_ky_hieu": "53/2026/NQ-HĐND",
+        "title": "Nghị quyết số 53/2026/NQ-HĐND Quy định về chế độ quản lý, sử dụng công chức, viên chức; việc thuê, tuyển dụng và bổ nhiệm người đứng đầu đơn vị sự nghiệp công lập, doanh nghiệp nhà nước thuộc phạm vi quản lý của ủy ban nhân dân thành phố Hà Nội (thực hiện điểm i, k khoản 1 Điều 7 Luật Thủ đô số 02/2026/QH16)",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 2\", \"điều\": {\"nhãn\": \"Điều 32\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Quy trình gia hạn thời gian thuê người đứng đầu doanh nghiệp nhà nước và bổ nhiệm lại đối với người được tuyển dụng là người đứng đầu doanh nghiệp nhà nước\"}, \"tiêu_đề\": \"QUY TRÌNH, TRÌNH TỰ, THỦ TỤC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC\"}, \"nhãn\": \"Chương IV\", \"tiêu_đề\": \"VIỆC THUÊ, TUYỂN DỤNG VÀ BỔ NHIỆM NGƯỜI ĐỨNG ĐẦU DOANH NGHIỆP NHÀ NƯỚC THUỘC PHẠM VI QUẢN LÝ CỦA THÀNH PHỐ HÀ NỘI\"}}",
+        "text": "Trước 90 ngày khi hết thời hạn thuê người đứng đầu, căn cứ kết quả điều hành hoạt động, kết quả các mục tiêu đạt được tại Đề án thuê người đứng đầu, tập thể lãnh đạo Công ty họp bàn thống nhất báo cáo cơ quan đại diện chủ sở hữu (thông qua Sở Nội vụ) đề nghị gia hạn thời gian tiếp tục thuê hoặc không thuê đối với người được thuê đứng đầu doanh nghiệp nhà nước;"
+      },
+      {
+        "rank": 10,
+        "score": 22.5782,
+        "chunk_id": "179134_000022_e700ce333a3c",
+        "doc_id": "179134",
+        "so_ky_hieu": "008/2025/QĐ-UBND",
+        "title": "Quyết định số 008/2025/QĐ-UBND Quy định tiêu chuẩn, đối tượng, điều kiện được mua, thuê, thuê mua nhà ở xã hội trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tiêu chuẩn ưu tiên mua, thuê, thuê mua nhà ở xã hội\"}}",
+        "text": "Ưu tiên các trường hợp mua, thuê, thuê mua nhà ở xã hội do các doanh nghiệp đầu tư xây dựng theo thứ tự sau:"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 2476,
+    "reasoning": "Tìm thấy câu trả lời rõ ràng tại Bước 3: Thời hạn giữ chức vụ cho nhiệm kỳ đầu tiên đối với người đứng đầu doanh nghiệp nhà nước là không quá 5 năm (60 tháng). Văn bản có hiệu lực tại Hà Nội."
+  }
+]

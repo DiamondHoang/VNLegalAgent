@@ -1,0 +1,496 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản có so_ky_hieu là 282/2025/NĐ-CP để lấy các chunk liên quan đến Điều 66 và Điều 67.",
+    "llm_ms": 4988,
+    "tool_ms": 86,
+    "error": null,
+    "args": {
+      "sql": "SELECT c.chunk_id, c.content_text, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban FROM document_chunks c JOIN documents d ON c.doc_id = d.id WHERE d.so_ky_hieu = '282/2025/NĐ-CP' AND (c.content_text ILIKE '%Điều 66%' OR c.content_text ILIKE '%Điều 67%') ORDER BY d.ngay_co_hieu_luc DESC, c.chunk_id;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-04-02.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Đối chiếu Điều 66 và Điều 67 Nghị định 282/2025/NĐ-CP. Mỗi điều từng sửa nội dung nào và lần lượt bị bãi bỏ bởi văn bản nào vào tháng 3 và tháng 4/2026?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 sql_query không tìm thấy chunk, có thể nội dung điều nằm trong đoạn văn hoặc cách đánh ký hiệu khác. Sử dụng tìm kiếm ngữ nghĩa để tìm các đoạn liên quan đến Điều 66 và Điều 67 trong văn bản 282/2025.",
+    "llm_ms": 3028,
+    "tool_ms": 245,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 282/2025/NĐ-CP Điều 66 Điều 67",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7165,
+        "chunk_id": "187432_000160_122b7e808c36",
+        "doc_id": "187432",
+        "so_ky_hieu": "48/2026/NĐ-CP",
+        "title": "Nghị định số 48/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2022/NĐ-CP ngày 10 tháng 01 năm 2022 của Chính phủ quy định chi tiết một số điều của Luật Bảo vệ môi trường được sửa đổi, bổ sung bởi Nghị định số 05/2025/NĐ-CP ngày 06 tháng 01 năm 2025",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "87 (được sửa đổi, bổ sung tại khoản 43 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 1, khoản 2 và khoản 3 Điều 88 (được sửa đổi, bổ sung tại khoản 44 Điều 1 Nghị định số 05/2025/NĐ-CP); điểm d khoản 3 và điểm đ khoản 4 Điều 91; khoản 2 và khoản 3 Điều 92; khoản 5 Điều 93; khoản 6 Điều 94; khoản 1 và khoản 2 Điều 95; khoản 1, khoản 6, khoản 7 và khoản 8 Điều 96;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7151,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000038_2e813c3bb789",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau:"
+      },
+      {
+        "rank": 3,
+        "score": 0.7085,
+        "chunk_id": "187298_000149_342b7c9efb7b",
+        "doc_id": "187298",
+        "so_ky_hieu": "66/2026/NĐ-CP",
+        "title": "Nghị định số 66/2026/NĐ-CP quy định chi tiết một số điều của Luật Giáo dục",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Kèm theo Nghị định số 66/2025/NĐ-CP Ngày 12 tháng 3 năm 2025 của Chính phủ)"
+      },
+      {
+        "rank": 4,
+        "score": 0.7042,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000146_8860a929f8c7",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 24\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 28 như sau:"
+      },
+      {
+        "rank": 5,
+        "score": 0.699,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000063_0e55ccdf60f3",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 12\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 16 như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6946,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000002_a4801f41e00b",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 và khoản 2 Điều 2 như sau:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6915,
+        "chunk_id": "183128_000001_56673e6ad17a",
+        "doc_id": "183128",
+        "so_ky_hieu": "81/2025/QĐ-UBND",
+        "title": "Quyết định số 81/2025/QĐ-UBND Quy định cụ thể địa bàn làm căn cứ xác định học sinh, học viên không thể đi đến trường và trở về nhà trong ngày và danh mục trang cấp đồ dùng cá nhân, học phẩm cho học sinh trường phổ thông dân tộc nội trú trên địa bàn tỉnh Quảng Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định chi tiết điểm b khoản 4 Điều 14 Nghị định số 66/2025/NĐ-CP, bao gồm:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6906,
+        "chunk_id": "187432_000159_de81d1012196",
+        "doc_id": "187432",
+        "so_ky_hieu": "48/2026/NĐ-CP",
+        "title": "Nghị định số 48/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2022/NĐ-CP ngày 10 tháng 01 năm 2022 của Chính phủ quy định chi tiết một số điều của Luật Bảo vệ môi trường được sửa đổi, bổ sung bởi Nghị định số 05/2025/NĐ-CP ngày 06 tháng 01 năm 2025",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "điểm b khoản 2 và điểm b khoản 3 Điều 54; điểm đ khoản 2 Điều 58; khoản 4 và khoản 6 Điều 65; khoản 1 và khoản 3 Điều 66; khoản 2 và khoản 3 Điều 67; điểm b khoản 1 và khoản 2 (được sửa đổi, bổ sung tại khoản 29 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 69; khoản 5 Điều 70; điểm b khoản 1 (được sửa đổi, bổ sung tại điểm a khoản 30 Điều 1 Nghị định số 05/2025/NĐ-CP) và khoản 4 (được sửa đổi, bổ sung tại điểm b khoản 30 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 71; khoản 4 và khoản 5 Điều 72; điểm a và điểm b (được sửa đổi, bổ sung tại điểm b khoản 31 Điều 1 Nghị định số 05/2025/NĐ-CP) khoản 3 Điều 74; khoản 2 Điều 75; điểm c khoản 2, điểm d khoản 5 và khoản 8 (được sửa đổi, bổ sung tại điểm c khoản 32 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 76; điểm c khoản 4 (được sửa đổi, bổ sung tại điểm đ khoản 33 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 77; khoản 2 Điều 78 (được sửa đổi, bổ sung tại khoản 34 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 6 (được sửa đổi, bổ sung tại điểm c khoản 35 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 79; khoản 1, khoản 2 và khoản 3 Điều 80 (được sửa đổi, bổ sung tại khoản 36 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 2 và điểm a khoản 3 Điều 81 (được sửa đổi, bổ sung tại khoản 37 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 2 và khoản 3 Điều 82 (được sửa đổi, bổ sung tại khoản 38 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 5 (được sửa đổi, bổ sung tại điểm c khoản 39 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 83; khoản 1 Điều 84; khoản 1 và khoản 3 Điều 85 (được sửa đổi…"
+      },
+      {
+        "rank": 9,
+        "score": 0.6877,
+        "chunk_id": "186554_000003_fa6cd3af6cdc",
+        "doc_id": "186554",
+        "so_ky_hieu": "05/2026/QĐ-UBND",
+        "title": "Quyết định số 05/2026/QĐ-UBND Phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Các nội dung khác có liên quan không được quy định tại Quyết định này thực hiện theo quy định tại Nghị định số 77/2025/NĐ-CP, Nghị định số 286/2025/NĐ-CP, Nghị định số 02/2024/NĐ-CP và các văn bản khác có liên quan."
+      },
+      {
+        "rank": 10,
+        "score": 0.6866,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000189_3988878a85e9",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 58/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 11 như sau:\n“"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản sửa đổi liên quan đến Điều 66 và Điều 67 của Nghị định 282/2025/NĐ-CP (thực chất là Nghị định 48/2026/NĐ-CP). Cần kiểm tra xem các điều này có bị sửa đổi/bãi bỏ trước ngày 2026-04-02 không.",
+    "llm_ms": 3685,
+    "tool_ms": 32,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "187432"
+      ],
+      "doc_ids_used": [
+        "187432"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "187432",
+        "so_ky_hieu": "48/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "sql_query",
+    "reasoning": "Tìm nội dung chi tiết cho Điều 66 và Điều 67 trong Nghị định 282/2025/NĐ-CP (kết quả rỗng có thể do so_ky_hieu sai hoặc nội dung không khớp từ khóa).",
+    "llm_ms": 4298,
+    "tool_ms": 74,
+    "error": null,
+    "args": {
+      "sql": "SELECT c.chunk_id, c.content_text, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban FROM document_chunks c JOIN documents d ON c.doc_id = d.id WHERE d.so_ky_hieu ILIKE '%282%' AND (c.content_text ILIKE '%Điều 66%' OR c.content_text ILIKE '%Điều 67%') ORDER BY d.ngay_co_hieu_luc DESC, c.chunk_id;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa cho các điều 66, 67 của Nghị định 282/2025 để xác định nội dung và các văn bản sửa đổi liên quan",
+    "llm_ms": 3415,
+    "tool_ms": 75,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 282/2025/NĐ-CP Điều 66 Điều 67",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7165,
+        "chunk_id": "187432_000160_122b7e808c36",
+        "doc_id": "187432",
+        "so_ky_hieu": "48/2026/NĐ-CP",
+        "title": "Nghị định số 48/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2022/NĐ-CP ngày 10 tháng 01 năm 2022 của Chính phủ quy định chi tiết một số điều của Luật Bảo vệ môi trường được sửa đổi, bổ sung bởi Nghị định số 05/2025/NĐ-CP ngày 06 tháng 01 năm 2025",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "87 (được sửa đổi, bổ sung tại khoản 43 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 1, khoản 2 và khoản 3 Điều 88 (được sửa đổi, bổ sung tại khoản 44 Điều 1 Nghị định số 05/2025/NĐ-CP); điểm d khoản 3 và điểm đ khoản 4 Điều 91; khoản 2 và khoản 3 Điều 92; khoản 5 Điều 93; khoản 6 Điều 94; khoản 1 và khoản 2 Điều 95; khoản 1, khoản 6, khoản 7 và khoản 8 Điều 96;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7151,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000038_2e813c3bb789",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau:"
+      },
+      {
+        "rank": 3,
+        "score": 0.7085,
+        "chunk_id": "187298_000149_342b7c9efb7b",
+        "doc_id": "187298",
+        "so_ky_hieu": "66/2026/NĐ-CP",
+        "title": "Nghị định số 66/2026/NĐ-CP quy định chi tiết một số điều của Luật Giáo dục",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Kèm theo Nghị định số 66/2025/NĐ-CP Ngày 12 tháng 3 năm 2025 của Chính phủ)"
+      },
+      {
+        "rank": 4,
+        "score": 0.7042,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000146_8860a929f8c7",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 24\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 28 như sau:"
+      },
+      {
+        "rank": 5,
+        "score": 0.699,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000063_0e55ccdf60f3",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 12\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 16 như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6946,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000002_a4801f41e00b",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 và khoản 2 Điều 2 như sau:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6915,
+        "chunk_id": "183128_000001_56673e6ad17a",
+        "doc_id": "183128",
+        "so_ky_hieu": "81/2025/QĐ-UBND",
+        "title": "Quyết định số 81/2025/QĐ-UBND Quy định cụ thể địa bàn làm căn cứ xác định học sinh, học viên không thể đi đến trường và trở về nhà trong ngày và danh mục trang cấp đồ dùng cá nhân, học phẩm cho học sinh trường phổ thông dân tộc nội trú trên địa bàn tỉnh Quảng Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định chi tiết điểm b khoản 4 Điều 14 Nghị định số 66/2025/NĐ-CP, bao gồm:"
+      },
+      {
+        "rank": 8,
+        "score": 0.6906,
+        "chunk_id": "187432_000159_de81d1012196",
+        "doc_id": "187432",
+        "so_ky_hieu": "48/2026/NĐ-CP",
+        "title": "Nghị định số 48/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 08/2022/NĐ-CP ngày 10 tháng 01 năm 2022 của Chính phủ quy định chi tiết một số điều của Luật Bảo vệ môi trường được sửa đổi, bổ sung bởi Nghị định số 05/2025/NĐ-CP ngày 06 tháng 01 năm 2025",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "điểm b khoản 2 và điểm b khoản 3 Điều 54; điểm đ khoản 2 Điều 58; khoản 4 và khoản 6 Điều 65; khoản 1 và khoản 3 Điều 66; khoản 2 và khoản 3 Điều 67; điểm b khoản 1 và khoản 2 (được sửa đổi, bổ sung tại khoản 29 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 69; khoản 5 Điều 70; điểm b khoản 1 (được sửa đổi, bổ sung tại điểm a khoản 30 Điều 1 Nghị định số 05/2025/NĐ-CP) và khoản 4 (được sửa đổi, bổ sung tại điểm b khoản 30 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 71; khoản 4 và khoản 5 Điều 72; điểm a và điểm b (được sửa đổi, bổ sung tại điểm b khoản 31 Điều 1 Nghị định số 05/2025/NĐ-CP) khoản 3 Điều 74; khoản 2 Điều 75; điểm c khoản 2, điểm d khoản 5 và khoản 8 (được sửa đổi, bổ sung tại điểm c khoản 32 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 76; điểm c khoản 4 (được sửa đổi, bổ sung tại điểm đ khoản 33 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 77; khoản 2 Điều 78 (được sửa đổi, bổ sung tại khoản 34 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 6 (được sửa đổi, bổ sung tại điểm c khoản 35 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 79; khoản 1, khoản 2 và khoản 3 Điều 80 (được sửa đổi, bổ sung tại khoản 36 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 2 và điểm a khoản 3 Điều 81 (được sửa đổi, bổ sung tại khoản 37 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 2 và khoản 3 Điều 82 (được sửa đổi, bổ sung tại khoản 38 Điều 1 Nghị định số 05/2025/NĐ-CP); khoản 5 (được sửa đổi, bổ sung tại điểm c khoản 39 Điều 1 Nghị định số 05/2025/NĐ-CP) Điều 83; khoản 1 Điều 84; khoản 1 và khoản 3 Điều 85 (được sửa đổi…"
+      },
+      {
+        "rank": 9,
+        "score": 0.6877,
+        "chunk_id": "186554_000003_fa6cd3af6cdc",
+        "doc_id": "186554",
+        "so_ky_hieu": "05/2026/QĐ-UBND",
+        "title": "Quyết định số 05/2026/QĐ-UBND Phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Các nội dung khác có liên quan không được quy định tại Quyết định này thực hiện theo quy định tại Nghị định số 77/2025/NĐ-CP, Nghị định số 286/2025/NĐ-CP, Nghị định số 02/2024/NĐ-CP và các văn bản khác có liên quan."
+      },
+      {
+        "rank": 10,
+        "score": 0.6866,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000189_3988878a85e9",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 58/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 11 như sau:\n“"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản 48/2026/NĐ-CP (doc_id 187432) có bị sửa đổi/bãi bỏ Điều 66/67 của 282/2025/NĐ-CP hay không",
+    "llm_ms": 4568,
+    "tool_ms": 37,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "187432"
+      ],
+      "doc_ids_used": [
+        "187432"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "187432",
+        "so_ky_hieu": "48/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm các văn bản sửa đổi/bãi bỏ Điều 66, Điều 67 của Nghị định 282/2025/NĐ-CP (đã có trong bước 1 nhưng kết quả rỗng) hoặc các văn bản liên quan đến sửa đổi Điều 66/67 từ các văn bản mới hơn như 48/2026/NĐ-CP, 66/2026/NĐ-CP, 243/2026/NĐ-CP. Cần xác định xem Điều 66,67 của 282/2025 có bị sửa đổi/bãi bỏ chưa.",
+    "llm_ms": 2875,
+    "tool_ms": 209,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Nghị định 282/2025/NĐ-CP Điều 66 Điều 67 sửa đổi bãi bỏ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6927,
+        "chunk_id": "186426_000122_f5e0f6dd0ec6",
+        "doc_id": "186426",
+        "so_ky_hieu": "17/2026/NĐ-CP",
+        "title": "Nghị định số 17/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 162/2018/NĐ-CP ngày 30 tháng 11 năm 2018 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực hàng không dân dụng được sửa đổi, bổ sung bởi Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ về sửa đổi, bổ sung một số điều của các Nghị định quy định xử phạt vi phạm hành chính trong lĩnh vực hàng hải; giao thông đường bộ, đường sắt; hàng không dân dụng và Nghị định số 282/2025/NĐ-CP ngày 30 tháng 10 năm 2025 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, an toàn xã hội; phòng, chống tệ nạn xã hội; phòng, chống bạo lực gia đình (Nghị định số 162/2018/NĐ-CP) về thẩm quyền xử phạt vi phạm hành chính.",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Bãi bỏ Điều 67 Nghị định số 282/2025/NĐ-CP ngày 30 tháng 10 năm 2025 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, an toàn xã hội; phòng, chống tệ nạn xã hội; phòng, chống bạo lực gia đình."
+      },
+      {
+        "rank": 2,
+        "score": 0.6914,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000155_76a0b049529c",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 28\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Bãi bỏ khoản 3 Điều 31."
+      },
+      {
+        "rank": 3,
+        "score": 0.6903,
+        "chunk_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d_000038_2e813c3bb789",
+        "doc_id": "0e8b0e40-7500-11f1-a0d4-21ec1b6cbb6d",
+        "so_ky_hieu": "243/2026/NĐ-CP",
+        "title": "Nghị định số 243/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định cơ chế mua bán điện trực tiếp giữa đơn vị phát điện năng lượng tái tạo và khách hàng sử dụng điện lớn và Nghị định số 58/2025/NĐ-CP ngày 03 tháng 3 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Điện lực về phát triển điện năng lượng tái tạo, điện năng lượng mới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 57/2025/NĐ-CP\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau:"
+      },
+      {
+        "rank": 4,
+        "score": 0.683,
+        "chunk_id": "183971_000131_67825a319747",
+        "doc_id": "183971",
+        "so_ky_hieu": "299/2025/NĐ-CP",
+        "title": "Nghị định số 299/2025/NĐ-CP Sửa đổi, bổ sung một số điều các Nghị định của Chính phủ về biên phòng, biên giới quốc gia",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Thay thế Phụ lục và bãi bỏ một số Điều, khoản của Nghị định số 34/2014/NĐ-CP, Nghị định số 112/2014/NĐ-CP, Nghị định số 71/2015/NĐ-CP, Nghị định số 106/2021/NĐ-CP\"}}",
+        "text": "Bãi bỏ khoản 6 Điều 26 của Nghị định số 112/2014/NĐ-CP;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6781,
+        "chunk_id": "239f2940-75c0-11f1-a334-37f35627b360_000004_2ce4274659d5",
+        "doc_id": "239f2940-75c0-11f1-a334-37f35627b360",
+        "so_ky_hieu": "230/2026/NĐ-CP",
+        "title": "Nghị định số 230/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 28/2018/NĐ-CP ngày 01 tháng 3 năm 2018 của Chính phủ quy định chi tiết Luật Quản lý ngoại thương về một số biện pháp phát triển ngoại thương đã được sửa đổi, bổ sung theo Nghị định số 14/2024/NĐ-CP ngày 07 tháng 02 năm 2024 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi khoản 1, bãi bỏ điểm d khoản 2, bổ sung khoản 3 Điều 5 Nghị định số 28/2018/NĐ-CP\"}}",
+        "text": "Bãi bỏ điểm d khoản 2."
+      },
+      {
+        "rank": 6,
+        "score": 0.6774,
+        "chunk_id": "187063_000225_a7c2d4c74fcd",
+        "doc_id": "187063",
+        "so_ky_hieu": "59/2026/NĐ-CP",
+        "title": "Nghị định số 59/2026/NĐ-CP Quy định hình thức xử phạt trục xuất, biện pháp tạm giữ người, \náp giải người vi phạm theo thủ tục hành chính và quản lý người \nnước ngoài vi phạm pháp luật Việt Nam trong thời gian làm thủ tục trục xuất",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Bãi bỏ Điều 66 Nghị định số 282/2025/NĐ-CP ngày 30 tháng 10 năm 2025 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, an toàn xã hội; phòng, chống tệ nạn xã hội; phòng, chống bạo lực gia đình."
+      },
+      {
+        "rank": 7,
+        "score": 0.6737,
+        "chunk_id": "f3610e80-791e-11f1-b9f5-f71e4de9d6f8_000252_eaaec55c6079",
+        "doc_id": "f3610e80-791e-11f1-b9f5-f71e4de9d6f8",
+        "so_ky_hieu": "133/2025/QH15",
+        "title": "LUẬT CÔNG NGHỆ CAO SỐ 133/2025/QH15",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, bãi bỏ một số điều, khoản của các luật có liên quan\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Bãi bỏ khoản 1 Điều 71."
+      },
+      {
+        "rank": 8,
+        "score": 0.6704,
+        "chunk_id": "6a55adf0-867d-11f1-b30e-ab09edcee484_000423_7334fed8037c",
+        "doc_id": "6a55adf0-867d-11f1-b30e-ab09edcee484",
+        "so_ky_hieu": "292/2026/NĐ-CP",
+        "title": "Nghị định số 292/2026/NĐ-CP Quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý ngoại thương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VIII\", \"điều\": {\"nhãn\": \"Điều 65\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN VÀ ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Nghị định này bãi bỏ:"
+      },
+      {
+        "rank": 9,
+        "score": 0.6685,
+        "chunk_id": "183128_000001_56673e6ad17a",
+        "doc_id": "183128",
+        "so_ky_hieu": "81/2025/QĐ-UBND",
+        "title": "Quyết định số 81/2025/QĐ-UBND Quy định cụ thể địa bàn làm căn cứ xác định học sinh, học viên không thể đi đến trường và trở về nhà trong ngày và danh mục trang cấp đồ dùng cá nhân, học phẩm cho học sinh trường phổ thông dân tộc nội trú trên địa bàn tỉnh Quảng Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định chi tiết điểm b khoản 4 Điều 14 Nghị định số 66/2025/NĐ-CP, bao gồm:"
+      },
+      {
+        "rank": 10,
+        "score": 0.6659,
+        "chunk_id": "187830_000030_9dd18987e0e2",
+        "doc_id": "187830",
+        "so_ky_hieu": "116/2026/NĐ-CP",
+        "title": "Nghị định số 116/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định có quy định thủ tục hành chính liên quan đến hoạt động sản xuất, kinh doanh thuộc phạm vi quản lý của Bộ Văn hóa, Thể thao và Du lịch.",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế một số cụm từ, điểm, khoản của Điều 12 Nghị định số 06/2016/NĐ-CP được sửa đổi, bổ sung bởi Nghị định số 71/2022/NĐ-CP\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 06/2016/NĐ-CP NGÀY 18 THÁNG 01 NĂM 2016 CỦA CHÍNH PHỦ QUẢN LÝ, CUNG CẤP VÀ SỬ DỤNG DỊCH VỤ PHÁT THANH, TRUYỀN HÌNH ĐƯỢC SỬA ĐỔI, BỔ SUNG BỞI NGHỊ ĐỊNH SỐ 71/2022/NĐ-CP\"}}",
+        "text": "Bãi bỏ điểm b khoản 1, điểm đ khoản 2 và khoản 7."
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 9330,
+    "reasoning": "Đã tìm thấy các văn bản sửa đổi/bãi bỏ liên quan đến Điều 66 và Điều 67 của Nghị định 282/2025/NĐ-CP. Kết quả cho thấy Điều 67 đã bị bãi bỏ bởi Nghị định 17/2026/NĐ-CP (tháng 3/2026) và Điều 66 cũng bị bãi bỏ bởi cùng một văn bản hoặc Nghị định 59/2026/NĐ-CP (tháng 4/2026). Cần xác định chính xác nội dung sửa đổi và văn bản bãi bỏ cụ thể cho từng điều."
+  }
+]

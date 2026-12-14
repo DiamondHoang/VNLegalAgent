@@ -13,7 +13,7 @@ Chỉ số (mọi câu nằm trong mẫu số; câu failed/error tính 0 mọi c
   Context Recall   trung bình theo câu của tỷ lệ nhóm bằng chứng bắt buộc (`required_evidence_groups`) có ít nhất một đoạn
                    được truy xuất (cả danh sách, không cắt top-k); khoảng tin cậy 95% bootstrap theo câu
   Full coverage    tỷ lệ câu mà MỌI nhóm bằng chứng đều được phủ
-  Hit@k            tỷ lệ câu có ít nhất một đoạn chuẩn (`reference_contexts`) trong k đoạn đầu; k = 1, 3, 5, 10, 20
+  Hit@k            tỷ lệ câu có ít nhất một đoạn chuẩn (`reference_contexts`) trong k đoạn đầu; k = 1, 3, 10, 20
   Hit@all          như Hit@k nhưng trên toàn bộ danh sách truy xuất
 """
 
@@ -31,7 +31,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[3]
 OUT = REPO / "results" / "grading" / "retrieval"
-KS = (1, 3, 5, 10, 20)
+KS = (1, 3, 10, 20)
 
 
 def label(run_dir: Path) -> str:

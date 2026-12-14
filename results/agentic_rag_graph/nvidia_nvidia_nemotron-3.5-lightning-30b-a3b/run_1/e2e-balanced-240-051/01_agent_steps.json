@@ -1,0 +1,611 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản có so_ky_hieu liên quan đến năm 2025, tháng 12/2025 và tháng 9/2026 để xác định các bản sửa đổi thay đổi chức danh công an",
+    "llm_ms": 3558,
+    "tool_ms": 25,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc, d.title FROM documents d WHERE (d.so_ky_hieu ILIKE '%2025%' OR d.title ILIKE '%2025%') AND d.tinh_trang_hieu_luc = 'Hiệu lực' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-09-27.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Danh sách chức danh công an có thẩm quyền xử phạt thay đổi qua bản ban đầu năm 2025, tháng 12/2025 và tháng 9/2026 như thế nào đối với Trưởng phòng An ninh Công giáo, Trưởng phòng Hồ sơ nghiệp vụ cấp tỉnh và Trưởng Công an cửa khẩu cảng hàng không quốc tế?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản pháp lý liên quan đến chức danh công an, thẩm quyền xử phạt và các bản sửa đổi/revoke trong năm 2025 và 2026 bằng cách tìm kiếm ngữ nghĩa cho các từ khóa quan trọng.",
+    "llm_ms": 2213,
+    "tool_ms": 408,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "chức danh công an thẩm quyền xử phạt sửa đổi 2025 2026",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6735,
+        "chunk_id": "185254_001138_21d1fcaeba53",
+        "doc_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "title": "Nghị định số 282/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, \nan toàn xã hội; phòng, chống tệ nạn, xã hội; phòng, chống bạo lực gia đình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 68\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 189/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ quy định chi tiết Luật Xử lý vi phạm hành chính về thẩm quyền xử phạt vi phạm hành chính\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Sửa đổi, bổ sung đoạn đầu khoản 8 Điều 8 như sau:\n“8. Cục trưởng Cục An ninh chính trị nội bộ, Cục trưởng Cục An ninh kinh tế, Chánh Văn phòng Cơ quan Cảnh sát điều tra Bộ Công an, Cục trưởng Cục Cảnh sát quản lý hành chính về trật tự xã hội, Cục trưởng Cục Cảnh sát điều tra tội phạm về trật tự xã hội, Cục trưởng Cục Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu, Cục trưởng Cục Cảnh sát điều tra tội phạm về ma túy, Cục trưởng Cục Cảnh sát giao thông, Cục trưởng Cục Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ, Cục trưởng Cục Cảnh sát phòng, chống tội phạm về môi trường, Cục trưởng Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao, Cục trưởng Cục An ninh nội địa, Cục trưởng Cục Cảnh sát quản lý tạm giữ, tạm giam và thi hành án hình sự tại cộng đồng, Tư lệnh Cảnh sát cơ động, Giám đốc Trung tâm dữ liệu quốc gia, Cục trưởng Cục Hồ sơ nghiệp vụ có quyền:”."
+      },
+      {
+        "rank": 2,
+        "score": 0.6699,
+        "chunk_id": "180096_000192_2ce3602e3602",
+        "doc_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "title": "Nghị định số 211/2025/NĐ-CP Quy định về hoạt động mật mã dân sự và sửa đổi, bổ sung một số điều của Nghị định số 15/2020/NĐ-CP ngày 03 tháng 02 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực bưu chính, viễn thông, tần số vô tuyến điện, công nghệ thông tin và giao dịch điện tử được sửa đổi, bổ sung một số điều tại Nghị định số 14/2022/NĐ-CP ngày 27 tháng 01 năm 2022 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 116\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Công an nhân dân\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 15/2020/NĐ-CP NGÀY 03 THÁNG 02 NĂM 2020 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC BƯU CHÍNH, VIỄN THÔNG, TẦN SỐ VÔ TUYẾN ĐIỆN, CÔNG NGHỆ THÔNG TIN VÀ GIAO DỊCH ĐIỆN TỬ ĐƯỢC SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU TẠI NGHỊ ĐỊNH SỐ 14/2022/NĐ-CP NGÀY 27 THÁNG 01 NĂM 2022 CỦA CHÍNH PHỦ\"}}",
+        "text": "Cục trưởng Cục An ninh chính trị nội bộ, Cục trưởng Cục An ninh kinh tế, Cục trưởng Cục Cảnh sát quản lý hành chính về trật tự xã hội, Cục trưởng Cục Cảnh sát điều tra tội phạm về trật tự xã hội, Cục trưởng Cục Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu, Cục trưởng Cục Cảnh sát giao thông, Cục trưởng Cục Cảnh sát phòng, chống tội phạm về môi trường, Cục trưởng Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao, Cục trưởng Cục An ninh nội địa, Tư lệnh Cảnh sát cơ động, Giám đốc Trung tâm dữ liệu quốc gia có quyền:"
+      },
+      {
+        "rank": 3,
+        "score": 0.6661,
+        "chunk_id": "180096_000178_929ec224b46b",
+        "doc_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "title": "Nghị định số 211/2025/NĐ-CP Quy định về hoạt động mật mã dân sự và sửa đổi, bổ sung một số điều của Nghị định số 15/2020/NĐ-CP ngày 03 tháng 02 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực bưu chính, viễn thông, tần số vô tuyến điện, công nghệ thông tin và giao dịch điện tử được sửa đổi, bổ sung một số điều tại Nghị định số 14/2022/NĐ-CP ngày 27 tháng 01 năm 2022 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 116\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Công an nhân dân\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 15/2020/NĐ-CP NGÀY 03 THÁNG 02 NĂM 2020 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC BƯU CHÍNH, VIỄN THÔNG, TẦN SỐ VÔ TUYẾN ĐIỆN, CÔNG NGHỆ THÔNG TIN VÀ GIAO DỊCH ĐIỆN TỬ ĐƯỢC SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU TẠI NGHỊ ĐỊNH SỐ 14/2022/NĐ-CP NGÀY 27 THÁNG 01 NĂM 2022 CỦA CHÍNH PHỦ\"}}",
+        "text": "Trưởng Công an cấp xã; Trưởng Công an cửa khẩu Cảng hàng không quốc tế; Trưởng phòng nghiệp vụ thuộc Cục An ninh nội địa; Trưởng phòng nghiệp vụ thuộc Cục An ninh chính trị nội bộ; Trưởng phòng nghiệp vụ thuộc Cục Cảnh sát quản lý hành chính về trật tự xã hội; Trưởng phòng nghiệp vụ thuộc Cục Cảnh sát giao thông; Trưởng phòng nghiệp vụ thuộc Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao; Trưởng phòng nghiệp vụ thuộc Cục Quản lý xuất nhập cảnh; Trưởng phòng nghiệp vụ thuộc Trung tâm dữ liệu quốc gia; Thủ trưởng đơn vị Cảnh sát cơ động cấp trung đoàn; Trưởng phòng Công an cấp tỉnh gồm: Trưởng phòng An ninh nội địa, Trưởng phòng An ninh chính trị nội bộ, Trưởng phòng Cảnh sát quản lý hành chính về trật tự xã hội, Trưởng phòng Cảnh sát điều tra tội phạm về trật tự xã hội, Trưởng phòng Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu, môi trường, Trưởng phòng Cảnh sát giao thông, Trưởng phòng Cảnh sát cơ động, Trưởng phòng An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao, Trưởng phòng An ninh kinh tế, Trưởng phòng An ninh đối ngoại có quyền:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6604,
+        "chunk_id": "187505_000439_895a57db8684",
+        "doc_id": "187505",
+        "so_ky_hieu": "80/2026/NĐ-CP",
+        "title": "Nghị định số 80/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 142/2017/NĐ-CP ngày 11 tháng 12 năm 2017 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực hàng hải được sửa đổi, bổ sung theo Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ và Nghị định số 139/2021/NĐ-CP ngày 31 tháng 12 năm 2021 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường thủy nội địa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 42\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 139/2021/NĐ-CP NGÀY 31 THÁNG 12 NĂM 2021 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC\"}}",
+        "text": "Lực lượng Công an nhân dân trong phạm vi chức năng, nhiệm vụ, trách nhiệm được giao có thẩm quyền xử phạt vi phạm hành chính đối với các hành vi vi phạm quy định tại các điểm, khoản, điều của Nghị định này, cụ thể như sau:"
+      },
+      {
+        "rank": 5,
+        "score": 0.6602,
+        "chunk_id": "180096_000177_7cd69d16ec98",
+        "doc_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "title": "Nghị định số 211/2025/NĐ-CP Quy định về hoạt động mật mã dân sự và sửa đổi, bổ sung một số điều của Nghị định số 15/2020/NĐ-CP ngày 03 tháng 02 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực bưu chính, viễn thông, tần số vô tuyến điện, công nghệ thông tin và giao dịch điện tử được sửa đổi, bổ sung một số điều tại Nghị định số 14/2022/NĐ-CP ngày 27 tháng 01 năm 2022 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 116\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Công an nhân dân\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 15/2020/NĐ-CP NGÀY 03 THÁNG 02 NĂM 2020 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC BƯU CHÍNH, VIỄN THÔNG, TẦN SỐ VÔ TUYẾN ĐIỆN, CÔNG NGHỆ THÔNG TIN VÀ GIAO DỊCH ĐIỆN TỬ ĐƯỢC SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU TẠI NGHỊ ĐỊNH SỐ 14/2022/NĐ-CP NGÀY 27 THÁNG 01 NĂM 2022 CỦA CHÍNH PHỦ\"}}",
+        "text": "Áp dụng biện pháp khắc phục hậu quả quy định tại các điểm a, c, đ và e khoản 1 Điều 28 của Luật Xử lý vi phạm hành chính."
+      },
+      {
+        "rank": 6,
+        "score": 0.6601,
+        "chunk_id": "187505_000525_28df973d09e1",
+        "doc_id": "187505",
+        "so_ky_hieu": "80/2026/NĐ-CP",
+        "title": "Nghị định số 80/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 142/2017/NĐ-CP ngày 11 tháng 12 năm 2017 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực hàng hải được sửa đổi, bổ sung theo Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ và Nghị định số 139/2021/NĐ-CP ngày 31 tháng 12 năm 2021 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường thủy nội địa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"6 . Sửa đổi, bổ sung Điều 45\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 139/2021/NĐ-CP NGÀY 31 THÁNG 12 NĂM 2021 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC\"}}",
+        "text": "“Điều 45. Thẩm quyền xử phạt của Công an nhân dân"
+      },
+      {
+        "rank": 7,
+        "score": 0.659,
+        "chunk_id": "180096_000197_71c543682720",
+        "doc_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "title": "Nghị định số 211/2025/NĐ-CP Quy định về hoạt động mật mã dân sự và sửa đổi, bổ sung một số điều của Nghị định số 15/2020/NĐ-CP ngày 03 tháng 02 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực bưu chính, viễn thông, tần số vô tuyến điện, công nghệ thông tin và giao dịch điện tử được sửa đổi, bổ sung một số điều tại Nghị định số 14/2022/NĐ-CP ngày 27 tháng 01 năm 2022 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 116\", \"khoản\": {\"nhãn\": \"Khoản 7\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Công an nhân dân\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 15/2020/NĐ-CP NGÀY 03 THÁNG 02 NĂM 2020 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC BƯU CHÍNH, VIỄN THÔNG, TẦN SỐ VÔ TUYẾN ĐIỆN, CÔNG NGHỆ THÔNG TIN VÀ GIAO DỊCH ĐIỆN TỬ ĐƯỢC SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU TẠI NGHỊ ĐỊNH SỐ 14/2022/NĐ-CP NGÀY 27 THÁNG 01 NĂM 2022 CỦA CHÍNH PHỦ\"}}",
+        "text": "Áp dụng biện pháp khắc phục hậu quả quy định tại khoản 1 Điều 28 của Luật Xử lý vi phạm hành chính."
+      },
+      {
+        "rank": 8,
+        "score": 0.6589,
+        "chunk_id": "179347_000001_ba9bb4791e6d",
+        "doc_id": "179347",
+        "so_ky_hieu": "189/2025/NĐ-CP",
+        "title": "Nghị định số 189/2025/NĐ-CP Quy định chi tiết Luật Xử lý vi phạm hành chính \nvề thẩm quyền xử phạt vi phạm hành chính",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Nghị định này quy định chi tiết các chức danh có thẩm quyền xử phạt vi phạm hành chính; thẩm quyền áp dụng các hình thức xử phạt, biện pháp khắc phục hậu quả của từng chức danh theo quy định tại khoản 2 Điều 37a của Luật Xử lý vi phạm hành chính năm 2012 được sửa đổi, bổ sung năm 2020, 2025 (sau đây gọi là Luật Xử lý vi phạm hành chính)."
+      },
+      {
+        "rank": 9,
+        "score": 0.6588,
+        "chunk_id": "180096_000172_80e9a89231e8",
+        "doc_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "title": "Nghị định số 211/2025/NĐ-CP Quy định về hoạt động mật mã dân sự và sửa đổi, bổ sung một số điều của Nghị định số 15/2020/NĐ-CP ngày 03 tháng 02 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực bưu chính, viễn thông, tần số vô tuyến điện, công nghệ thông tin và giao dịch điện tử được sửa đổi, bổ sung một số điều tại Nghị định số 14/2022/NĐ-CP ngày 27 tháng 01 năm 2022 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 116\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Công an nhân dân\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 15/2020/NĐ-CP NGÀY 03 THÁNG 02 NĂM 2020 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC BƯU CHÍNH, VIỄN THÔNG, TẦN SỐ VÔ TUYẾN ĐIỆN, CÔNG NGHỆ THÔNG TIN VÀ GIAO DỊCH ĐIỆN TỬ ĐƯỢC SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU TẠI NGHỊ ĐỊNH SỐ 14/2022/NĐ-CP NGÀY 27 THÁNG 01 NĂM 2022 CỦA CHÍNH PHỦ\"}}",
+        "text": "Áp dụng biện pháp khắc phục hậu quả quy định tại các điểm a, c, đ và e khoản 1 Điều 28 của Luật Xử lý vi phạm hành chính."
+      },
+      {
+        "rank": 10,
+        "score": 0.6587,
+        "chunk_id": "f4b0c320-79e6-11f1-8c8a-3587e086d762_000062_094d854ff26b",
+        "doc_id": "f4b0c320-79e6-11f1-8c8a-3587e086d762",
+        "so_ky_hieu": "238/2026/NĐ-CP",
+        "title": "Nghị định số 238/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính phủ quy định xử phạt vi phạm hành chính về trật tự, an toàn giao thông trong lĩnh vực giao thông đường bộ; trừ điểm, phục hồi điểm giấy phép lái xe",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 14\", \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 43\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 168/2024/NĐ-CP NGÀY 26 THÁNG 12 NĂM 2024 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH VỀ TRẬT TỰ, AN TOÀN GIAO THÔNG TRONG LĨNH VỰC GIAO THÔNG ĐƯỜNG BỘ; TRỪ ĐIỂM, PHỤC HỒI ĐIỂM GIẤY PHÉP LÁI XE\"}}",
+        "text": "\"Điều 43. Thẩm quyền xử phạt của Công an nhân dân"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy 3 văn bản sửa đổi liên quan: 282/2025/NĐ-CP (hết hiệu lực một phần), 211/2025/NĐ-CP (còn hiệu lực), 80/2026/NĐ-CP (còn hiệu lực). Cần kiểm tra xem các văn bản này có thay đổi chức danh thẩm quyền cho 3 người trên không.",
+    "llm_ms": 7267,
+    "tool_ms": 82,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185254",
+        "180096",
+        "187505"
+      ],
+      "doc_ids_used": [
+        "185254",
+        "180096",
+        "187505"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "affected_by": [
+          {
+            "document_id": "186426",
+            "so_ky_hieu": "17/2026/NĐ-CP",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-03-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "187063",
+            "so_ky_hieu": "59/2026/NĐ-CP",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-04-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "affected_by": []
+      },
+      {
+        "document_id": "187505",
+        "so_ky_hieu": "80/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản sửa đổi/bổ sung liên quan đến chức danh xử phạt theo các tháng 12/2025 và 9/2026",
+    "llm_ms": 3189,
+    "tool_ms": 216,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "chức danh công an thẩm quyền xử phạt sửa đổi bổ sung 12/2025 9/2026",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7107,
+        "chunk_id": "5c7780a0-6003-11f1-83a3-3b6c5bb4597a_000051_4134031d09cd",
+        "doc_id": "5c7780a0-6003-11f1-83a3-3b6c5bb4597a",
+        "so_ky_hieu": "78/2026/NĐ-CP",
+        "title": "Nghị định 78/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 174/2024/NĐ-CP ngày 30 tháng 12 năm 2024 của Chính phủ quy định về xử phạt vi phạm hành chính trong lĩnh vực kinh doanh bảo hiểm",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 42 như sau:\"}}",
+        "text": "Các chức danh thuộc lực lượng Công an nhân dân quy định tại khoản 3, khoản 4, khoản 5, khoản 6, khoản 7 Điều 41 Nghị định này có quyền xử phạt đối với hành vi vi phạm quy định tại Điều 15, điểm d khoản 2 Điều 16, điểm b khoản 1 Điều 39, Điều 40 Nghị định này;"
+      },
+      {
+        "rank": 2,
+        "score": 0.7022,
+        "chunk_id": "187101_000933_3dcf0be9c4ab",
+        "doc_id": "187101",
+        "so_ky_hieu": "340/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 340/2025/NĐ-CP QUY ĐỊNH VỀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC TIỀN TỆ VÀ NGÂN HÀNG",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 64\", \"khoản\": {\"nhãn\": \"Khoản 6\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt vi phạm hành chính của Công an nhân dân\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH VÀ THẨM QUYỀN LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Áp dụng các hình thức xử phạt bổ sung được quy định tại khoản 2 Điều 5 Nghị định này;"
+      },
+      {
+        "rank": 3,
+        "score": 0.7018,
+        "chunk_id": "187489_000077_28902131bfe7",
+        "doc_id": "187489",
+        "so_ky_hieu": "76/2026/NĐ-CP",
+        "title": "Nghị định số 76/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 125/2021/NĐ-CP của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực bình đẳng giới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 17 như sau:\"}}",
+        "text": "“Điều 17. Thẩm quyền xử phạt vi phạm hành chính của Công an nhân dân"
+      },
+      {
+        "rank": 4,
+        "score": 0.7,
+        "chunk_id": "187489_000187_3db321f0c30a",
+        "doc_id": "187489",
+        "so_ky_hieu": "76/2026/NĐ-CP",
+        "title": "Nghị định số 76/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 125/2021/NĐ-CP của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực bình đẳng giới",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 20 như sau:\"}}",
+        "text": "Lực lượng Công an nhân dân có thẩm quyền xử phạt vi phạm hành chính, áp dụng biện pháp khắc phục hậu quả (nếu có) đối với hành vi vi phạm hành chính quy định tại các Điều 6, 7, 9, 10, 11, 12 và 13 Nghị định này theo thẩm quyền và trong phạm vi nhiệm vụ, quyền hạn được giao."
+      },
+      {
+        "rank": 5,
+        "score": 0.6984,
+        "chunk_id": "187101_000928_54c1d346db63",
+        "doc_id": "187101",
+        "so_ky_hieu": "340/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 340/2025/NĐ-CP QUY ĐỊNH VỀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC TIỀN TỆ VÀ NGÂN HÀNG",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 64\", \"khoản\": {\"nhãn\": \"Khoản 5\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt vi phạm hành chính của Công an nhân dân\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH VÀ THẨM QUYỀN LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Áp dụng các hình thức xử phạt bổ sung được quy định tại khoản 2 Điều 5 Nghị định này;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6966,
+        "chunk_id": "187101_000923_fda20a8a60f8",
+        "doc_id": "187101",
+        "so_ky_hieu": "340/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 340/2025/NĐ-CP QUY ĐỊNH VỀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC TIỀN TỆ VÀ NGÂN HÀNG",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 64\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt vi phạm hành chính của Công an nhân dân\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH VÀ THẨM QUYỀN LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Áp dụng các hình thức xử phạt bổ sung được quy định tại khoản 2 Điều 5 Nghị định này;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6962,
+        "chunk_id": "187101_000919_3b2678b2edc4",
+        "doc_id": "187101",
+        "so_ky_hieu": "340/2025/NĐ-CP",
+        "title": "NGHỊ ĐỊNH SỐ 340/2025/NĐ-CP QUY ĐỊNH VỀ XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC TIỀN TỆ VÀ NGÂN HÀNG",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 64\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Thẩm quyền xử phạt vi phạm hành chính của Công an nhân dân\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH VÀ THẨM QUYỀN LẬP BIÊN BẢN VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Áp dụng các hình thức xử phạt bổ sung được quy định tại điểm a, b khoản 2 Điều 5 Nghị định này."
+      },
+      {
+        "rank": 8,
+        "score": 0.6959,
+        "chunk_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c_000056_c4503e16efb4",
+        "doc_id": "e23574c0-4c1e-11f1-b4dc-a19f4e8a4d2c",
+        "so_ky_hieu": "69/2026/NĐ-CP",
+        "title": "Nghị định 69/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 106/2025/NĐ-CP ngày 15 tháng 5 năm 2025 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực phòng cháy, chữa cháy và cứu nạn, cứu hộ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 15\", \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 31 như sau:\"}}",
+        "text": "“Điều 31. Thẩm quyền xử phạt vi phạm hành chính của Công an nhân dân"
+      },
+      {
+        "rank": 9,
+        "score": 0.6955,
+        "chunk_id": "185625_000208_db62b9936ec1",
+        "doc_id": "185625",
+        "so_ky_hieu": "348/2025/NĐ-CP",
+        "title": "Nghị định số 348/2025/NĐ-CP sửa đổi, bổ sung một số điều của Nghị định số 45/2019/NĐ-CP ngày 21 tháng 5 năm 2019 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực du lịch được sửa đổi, bổ sung bởi Nghị định số 129/2021/NĐ-CP",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 25\"}}",
+        "text": "Công an nhân dân xử phạt đối với các hành vi vi phạm hành chính quy định tại điểm a và điểm b khoản 3, điểm a và điểm c khoản 4, các khoản 5, 6 và 7 Điều 6; khoản 1, điểm b và điểm c khoản 2, điểm a và điểm c khoản 4, điểm c khoản 8, điểm b, điểm c và điểm d khoản 9, điểm d khoản 13, khoản 13a, điểm đ khoản 14 Điều 7; khoản 6 và khoản 7 Điều 8; khoản 3 và khoản 4, điểm a và điểm b khoản 6, các khoản 7, 8 và 9 Điều 9; khoản 6 Điều 10; khoản 4 Điều 12; điểm b khoản 5 Điều 13; Điều 14; các khoản 2, 3, 4, 5, 6, 7 và 8 Điều 15; khoản 1, điểm a khoản 2, điểm c khoản 3, điểm k và điểm l khoản 4, điểm a khoản 5 Điều 16 và Điều 17 Nghị định này.”."
+      },
+      {
+        "rank": 10,
+        "score": 0.6887,
+        "chunk_id": "187505_000439_895a57db8684",
+        "doc_id": "187505",
+        "so_ky_hieu": "80/2026/NĐ-CP",
+        "title": "Nghị định số 80/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 142/2017/NĐ-CP ngày 11 tháng 12 năm 2017 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực hàng hải được sửa đổi, bổ sung theo Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ và Nghị định số 139/2021/NĐ-CP ngày 31 tháng 12 năm 2021 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường thủy nội địa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 41\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 42\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 139/2021/NĐ-CP NGÀY 31 THÁNG 12 NĂM 2021 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC\"}}",
+        "text": "Lực lượng Công an nhân dân trong phạm vi chức năng, nhiệm vụ, trách nhiệm được giao có thẩm quyền xử phạt vi phạm hành chính đối với các hành vi vi phạm quy định tại các điểm, khoản, điều của Nghị định này, cụ thể như sau:"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra các văn bản sửa đổi/bổ sung (17/2026/NĐ-CP, 59/2026/NĐ-CP) đã được tìm thấy trong Bước 3 để xác định thay đổi thẩm quyền đối với 3 chức danh yêu cầu trong ngày 2026-09-27",
+    "llm_ms": 1835,
+    "tool_ms": 448,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185254",
+        "180096",
+        "187505"
+      ],
+      "doc_ids_used": [
+        "185254",
+        "180096",
+        "187505"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "affected_by": [
+          {
+            "document_id": "186426",
+            "so_ky_hieu": "17/2026/NĐ-CP",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-03-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "187063",
+            "so_ky_hieu": "59/2026/NĐ-CP",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-04-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "affected_by": []
+      },
+      {
+        "document_id": "187505",
+        "so_ky_hieu": "80/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm các văn bản sửa đổi/bổ sung cụ thể về chức danh thẩm quyền xử phạt cho 3 vị trí: Trưởng phòng An ninh Công giáo, Trưởng phòng Hồ sơ nghiệp vụ cấp tỉnh, Trưởng Công an cửa khẩu cảng hàng không quốc tế. Từ khóa tìm kiếm sẽ tập trung vào các văn bản đã được tìm thấy (185254, 180096, 187505) và các văn bản mới có thể thay đổi thẩm quyền vào tháng 12/2025 và tháng 9/2026.",
+    "llm_ms": 2052,
+    "tool_ms": 426,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "chức danh thẩm quyền xử phạt Trưởng phòng An ninh Công giáo Trưởng phòng Hồ sơ nghiệp vụ cấp tỉnh Trưởng Công an cửa khẩu cảng hàng không quốciale 12/2025 9/2026",
+      "doc_ids": [
+        "185254",
+        "180096",
+        "187505"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6859,
+        "chunk_id": "185254_000873_2a2cea68c066",
+        "doc_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "title": "Nghị định số 282/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, \nan toàn xã hội; phòng, chống tệ nạn, xã hội; phòng, chống bạo lực gia đình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 55\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Thẩm quyền của Công an nhân dân\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Trưởng Công an cửa khẩu Cảng hàng không quốc tế; Trưởng phòng nghiệp vụ thuộc Cục An ninh nội địa gồm: Trưởng phòng Tham mưu tổng hợp, Trưởng phòng An ninh Công giáo, Trưởng phòng An ninh tôn giáo khác, Trưởng phòng An ninh dân tộc, Trưởng phòng Chống phản động, Trưởng phòng Chống khủng bố, Trưởng phòng An ninh xã hội; Trưởng phòng nghiệp vụ thuộc Cục An ninh chính trị nội bộ gồm: Trưởng phòng Bảo vệ nội bộ các cơ quan Đảng, Nhà nước Trung ương, Trưởng phòng An ninh các cơ quan tư pháp, xây dựng pháp luật, tổ chức chính trị - xã hội Trung ương, Trưởng phòng An ninh báo chí, xuất bản, Trưởng phòng An ninh y tế, giáo dục, Trưởng phòng An ninh văn hóa, thể thao và lao động xã hội, Trưởng phòng An ninh bưu chính, viễn thông và công nghệ thông tin, Trưởng phòng Quản lý nhà nước về bảo vệ bí mật Nhà nước; Trưởng phòng nghiệp vụ thuộc Cục An ninh kinh tế gồm: Trưởng phòng An ninh công thương, Trưởng phòng An ninh tiền tệ, Trưởng phòng An ninh giao thông, xây dựng, Trưởng phòng An ninh tài chính, đầu tư, Trưởng phòng An ninh nông, lâm, ngư nghiệp, Trưởng phòng An ninh khoa học, công nghệ và tài nguyên, môi trường; Trưởng phòng nghiệp vụ thuộc Cục Cảnh sát điều tra tội phạm về ma túy gồm: Trưởng phòng Phòng ngừa, điều tra tội phạm lĩnh vực mua bán, vận chuyển trái phép chất ma túy, Trưởng phòng Phòng ngừa, điều tra tội phạm lĩnh vực tổ chức, chứa chấp sử dụng trái phép chất ma túy, Trưởng phòng Phòng ngừa, điều tra tội phạm lĩnh vực sản xuất trái phép chất ma túy, Trưởng phòng Phòng n…"
+      },
+      {
+        "rank": 2,
+        "score": 0.6819,
+        "chunk_id": "185254_001112_89207310014a",
+        "doc_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "title": "Nghị định số 282/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, \nan toàn xã hội; phòng, chống tệ nạn, xã hội; phòng, chống bạo lực gia đình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 67\", \"khoản\": {\"nhãn\": \"Khoản 5\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 34 của Nghị định số 162/2018/NĐ-CP ngày 30 tháng 11 năm 2018 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực hàng không dân dụng (đã được sửa đổi, bổ sung tại Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ)\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Trưởng Công an cửa khẩu Cảng hàng không quốc tế; Trưởng phòng nghiệp vụ thuộc Cục Cảnh sát quản lý hành chính về trật tự xã hội; Trưởng phòng nghiệp vụ thuộc Cục Cảnh sát giao thông; Trưởng phòng nghiệp vụ thuộc Cục Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ; Trưởng phòng nghiệp vụ thuộc Cục Quản lý xuất nhập cảnh; Thủ trưởng đơn vị Cảnh sát cơ động cấp trung đoàn; Trưởng phòng Công an cấp tỉnh gồm: Trưởng phòng Cảnh sát quản lý hành chính về trật tự xã hội, Trưởng phòng Cảnh sát điều tra tội phạm về trật tự xã hội, Trưởng phòng Cảnh sát giao thông, Trưởng phòng Cảnh sát cơ động, Trưởng phòng Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu, môi trường, Trưởng phòng Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ, Trưởng phòng Cảnh sát cơ động có quyền:"
+      },
+      {
+        "rank": 3,
+        "score": 0.6815,
+        "chunk_id": "185254_001137_e77e3698d26e",
+        "doc_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "title": "Nghị định số 282/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, \nan toàn xã hội; phòng, chống tệ nạn, xã hội; phòng, chống bạo lực gia đình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 68\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 189/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ quy định chi tiết Luật Xử lý vi phạm hành chính về thẩm quyền xử phạt vi phạm hành chính\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Sửa đổi, bổ sung đoạn đầu khoản 5 Điều 8 như sau:\n“5. Trưởng Công an cửa khẩu Cảng hàng không quốc tế; Trưởng phòng nghiệp vụ thuộc Cục An ninh nội địa gồm: Trưởng phòng Tham mưu tổng hợp, Trưởng phòng An ninh Công giáo, Trưởng phòng An ninh tôn giáo khác, Trưởng phòng An ninh dân tộc, Trưởng phòng Chống phản động, Trưởng phòng Chống khủng bố, Trưởng phòng An ninh xã hội; Trưởng phòng nghiệp vụ thuộc Cục An ninh chính trị nội bộ gồm: Trưởng phòng Bảo vệ nội bộ các cơ quan Đảng, Nhà nước Trung ương, Trưởng phòng An ninh các cơ quan tư pháp, xây dựng pháp luật, tổ chức chính trị - xã hội Trung ương, Trưởng phòng An ninh báo chí, xuất bản, Trưởng phòng An ninh y tế, giáo dục, Trưởng phòng An ninh văn hóa, thể thao và lao động xã hội, Trưởng phòng An ninh bưu chính, viễn thông và công nghệ thông tin, Trưởng phòng Quản lý nhà nước về bảo vệ bí mật Nhà nước; Trưởng phòng nghiệp vụ thuộc Cục An ninh kinh tế gồm: Trưởng phòng An ninh công thương, Trưởng phòng An ninh tiền tệ, Trưởng phòng An ninh giao thông, xây dựng, Trưởng phòng An ninh tài chính, đầu tư, Trưởng phòng An ninh nông, lâm, ngư nghiệp, Trưởng phòng An ninh khoa học, công nghệ và tài nguyên, môi trường; Trưởng phòng nghiệp vụ thuộc Cục Cảnh sát điều tra tội phạm về ma túy gồm: Trưởng phòng Phòng ngừa, điều tra tội phạm lĩnh vực mua bán, vận chuyển trái phép chất ma túy, Trưởng phòng Phòng ngừa, điều tra tội phạm lĩnh vực tổ chức, chứa chấp sử dụng trái phép chất ma túy, Trưởng phòng Phòng ngừa, điều tra tội phạm lĩnh vự…"
+      },
+      {
+        "rank": 4,
+        "score": 0.6669,
+        "chunk_id": "180096_000178_929ec224b46b",
+        "doc_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "title": "Nghị định số 211/2025/NĐ-CP Quy định về hoạt động mật mã dân sự và sửa đổi, bổ sung một số điều của Nghị định số 15/2020/NĐ-CP ngày 03 tháng 02 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực bưu chính, viễn thông, tần số vô tuyến điện, công nghệ thông tin và giao dịch điện tử được sửa đổi, bổ sung một số điều tại Nghị định số 14/2022/NĐ-CP ngày 27 tháng 01 năm 2022 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 116\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Công an nhân dân\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 15/2020/NĐ-CP NGÀY 03 THÁNG 02 NĂM 2020 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC BƯU CHÍNH, VIỄN THÔNG, TẦN SỐ VÔ TUYẾN ĐIỆN, CÔNG NGHỆ THÔNG TIN VÀ GIAO DỊCH ĐIỆN TỬ ĐƯỢC SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU TẠI NGHỊ ĐỊNH SỐ 14/2022/NĐ-CP NGÀY 27 THÁNG 01 NĂM 2022 CỦA CHÍNH PHỦ\"}}",
+        "text": "Trưởng Công an cấp xã; Trưởng Công an cửa khẩu Cảng hàng không quốc tế; Trưởng phòng nghiệp vụ thuộc Cục An ninh nội địa; Trưởng phòng nghiệp vụ thuộc Cục An ninh chính trị nội bộ; Trưởng phòng nghiệp vụ thuộc Cục Cảnh sát quản lý hành chính về trật tự xã hội; Trưởng phòng nghiệp vụ thuộc Cục Cảnh sát giao thông; Trưởng phòng nghiệp vụ thuộc Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao; Trưởng phòng nghiệp vụ thuộc Cục Quản lý xuất nhập cảnh; Trưởng phòng nghiệp vụ thuộc Trung tâm dữ liệu quốc gia; Thủ trưởng đơn vị Cảnh sát cơ động cấp trung đoàn; Trưởng phòng Công an cấp tỉnh gồm: Trưởng phòng An ninh nội địa, Trưởng phòng An ninh chính trị nội bộ, Trưởng phòng Cảnh sát quản lý hành chính về trật tự xã hội, Trưởng phòng Cảnh sát điều tra tội phạm về trật tự xã hội, Trưởng phòng Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu, môi trường, Trưởng phòng Cảnh sát giao thông, Trưởng phòng Cảnh sát cơ động, Trưởng phòng An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao, Trưởng phòng An ninh kinh tế, Trưởng phòng An ninh đối ngoại có quyền:"
+      },
+      {
+        "rank": 5,
+        "score": 0.6486,
+        "chunk_id": "185254_001118_998094003369",
+        "doc_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "title": "Nghị định số 282/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, \nan toàn xã hội; phòng, chống tệ nạn, xã hội; phòng, chống bạo lực gia đình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 67\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 34 của Nghị định số 162/2018/NĐ-CP ngày 30 tháng 11 năm 2018 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực hàng không dân dụng (đã được sửa đổi, bổ sung tại Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ)\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Trưởng phòng Quản lý xuất nhập cảnh thuộc Công an cấp tỉnh có thẩm quyền xử phạt theo quy định tại khoản 5 Điều này và có quyền quyết định áp dụng hình thức xử phạt trục xuất."
+      },
+      {
+        "rank": 6,
+        "score": 0.6425,
+        "chunk_id": "180096_000213_c1127b72a6e5",
+        "doc_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "title": "Nghị định số 211/2025/NĐ-CP Quy định về hoạt động mật mã dân sự và sửa đổi, bổ sung một số điều của Nghị định số 15/2020/NĐ-CP ngày 03 tháng 02 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực bưu chính, viễn thông, tần số vô tuyến điện, công nghệ thông tin và giao dịch điện tử được sửa đổi, bổ sung một số điều tại Nghị định số 14/2022/NĐ-CP ngày 27 tháng 01 năm 2022 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 117\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Thẩm quyền xử phạt của Bộ đội biên phòng\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 15/2020/NĐ-CP NGÀY 03 THÁNG 02 NĂM 2020 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC BƯU CHÍNH, VIỄN THÔNG, TẦN SỐ VÔ TUYẾN ĐIỆN, CÔNG NGHỆ THÔNG TIN VÀ GIAO DỊCH ĐIỆN TỬ ĐƯỢC SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU TẠI NGHỊ ĐỊNH SỐ 14/2022/NĐ-CP NGÀY 27 THÁNG 01 NĂM 2022 CỦA CHÍNH PHỦ\"}}",
+        "text": "Đồn trưởng Đồn biên phòng, Hải đội trưởng Hải đội biên phòng, Chỉ huy trưởng Ban chỉ huy Biên phòng Cửa khẩu cảng có quyền:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6331,
+        "chunk_id": "185254_001132_6db5ce3d659a",
+        "doc_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "title": "Nghị định số 282/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, \nan toàn xã hội; phòng, chống tệ nạn, xã hội; phòng, chống bạo lực gia đình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 67\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 34 của Nghị định số 162/2018/NĐ-CP ngày 30 tháng 11 năm 2018 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực hàng không dân dụng (đã được sửa đổi, bổ sung tại Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ)\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Cục trưởng Cục Quản lý xuất nhập cảnh có thẩm quyền xử phạt theo quy định tại khoản 8 Điều này và có quyền quyết định áp dụng hình thức xử phạt trục xuất."
+      },
+      {
+        "rank": 8,
+        "score": 0.6296,
+        "chunk_id": "187505_000585_efc5269cf973",
+        "doc_id": "187505",
+        "so_ky_hieu": "80/2026/NĐ-CP",
+        "title": "Nghị định số 80/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 142/2017/NĐ-CP ngày 11 tháng 12 năm 2017 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực hàng hải được sửa đổi, bổ sung theo Nghị định số 123/2021/NĐ-CP ngày 28 tháng 12 năm 2021 của Chính phủ và Nghị định số 139/2021/NĐ-CP ngày 31 tháng 12 năm 2021 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường thủy nội địa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"8 . Sửa đổi, bổ sung Điều 49\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 139/2021/NĐ-CP NGÀY 31 THÁNG 12 NĂM 2021 CỦA CHÍNH PHỦ QUY ĐỊNH XỬ PHẠT VI PHẠM HÀNH CHÍNH TRONG LĨNH VỰC\"}}",
+        "text": "Đồn trưởng Đồn biên phòng, Hải đội trưởng Hải đội biên phòng, Chỉ huy trưởng Ban chỉ huy Biên phòng Cửa khẩu cảng có quyền:"
+      },
+      {
+        "rank": 9,
+        "score": 0.6286,
+        "chunk_id": "185254_000879_f92c26a8412d",
+        "doc_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "title": "Nghị định số 282/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, \nan toàn xã hội; phòng, chống tệ nạn, xã hội; phòng, chống bạo lực gia đình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 55\", \"khoản\": {\"nhãn\": \"Khoản 6\"}, \"tiêu_đề\": \"Thẩm quyền của Công an nhân dân\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Trưởng phòng Quản lý xuất nhập cảnh thuộc Công an cấp tỉnh có thẩm quyền xử phạt theo quy định tại khoản 5 Điều này và có quyền quyết định áp dụng hình thức xử phạt trục xuất."
+      },
+      {
+        "rank": 10,
+        "score": 0.626,
+        "chunk_id": "185254_000908_0c156495d735",
+        "doc_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "title": "Nghị định số 282/2025/NĐ-CP Quy định xử phạt vi phạm hành chính trong lĩnh vực an ninh, trật tự, \nan toàn xã hội; phòng, chống tệ nạn, xã hội; phòng, chống bạo lực gia đình",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 56\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Thẩm quyền của Bộ đội Biên phòng\"}, \"tiêu_đề\": \"THẨM QUYỀN XỬ PHẠT VI PHẠM HÀNH CHÍNH\"}}",
+        "text": "Đồn trưởng Đồn biên phòng, Hải đội trưởng Hải đội biên phòng, Chỉ huy trưởng Ban chỉ huy Biên phòng Cửa khẩu cảng có quyền:"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra các văn bản đã tìm thấy (185254, 180096, 187505) xem có bị sửa đổi/bãi bỏ trước ngày 2026-09-27 không, đặc biệt là 282/2025/NĐ-CP đang 'Hết hiệu lực một phần' và có affected_by từ 17/2026/NĐ-CP (03-01-2026) và 59/2026/NĐ-CP (01-04-2026).",
+    "llm_ms": 3488,
+    "tool_ms": 77,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "185254",
+        "180096",
+        "187505"
+      ],
+      "doc_ids_used": [
+        "185254",
+        "180096",
+        "187505"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "185254",
+        "so_ky_hieu": "282/2025/NĐ-CP",
+        "affected_by": [
+          {
+            "document_id": "186426",
+            "so_ky_hieu": "17/2026/NĐ-CP",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-03-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "187063",
+            "so_ky_hieu": "59/2026/NĐ-CP",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-04-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "180096",
+        "so_ky_hieu": "211/2025/NĐ-CP",
+        "affected_by": []
+      },
+      {
+        "document_id": "187505",
+        "so_ky_hieu": "80/2026/NĐ-CP",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 10402,
+    "reasoning": "Đã tìm thấy các văn bản quy định thẩm quyền xử phạt và các thay đổi qua các bản sửa đổi, bổ sung, bãi bỏ. Kết hợp với ngày xét 2026-09-27, xác định được chức danh hiện hành cho từng cá nhân."
+  }
+]

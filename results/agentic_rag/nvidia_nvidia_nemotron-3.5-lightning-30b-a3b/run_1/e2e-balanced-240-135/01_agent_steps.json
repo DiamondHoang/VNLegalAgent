@@ -1,0 +1,295 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến tiền ăn trực tại thành phố Cần Thơ, đặc biệt là văn bản quy định cho Ban Chỉ huy Phòng thủ dân sự.",
+    "llm_ms": 3394,
+    "tool_ms": 17,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE (title ILIKE '%Cần Thơ%' OR title ILIKE '%Phòng thủ dân sự%' OR so_ky_hieu ILIKE '%Cần Thơ%') AND tinh_trang_hieu_luc = 'Có hiệu lực' ORDER BY ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-10.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở thành phố Cần Thơ, người trực đêm tại văn phòng thường trực Ban Chỉ huy Phòng thủ dân sự được hưởng tiền ăn thêm thế nào khi trực từ 04 giờ trở lên và khi trực từ 02 giờ đến dưới 04 giờ?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm ngữ nghĩa để tìm văn bản quy định tiền ăn trực đêm tại thành phố Cần Thơ liên quan đến Phòng thủ dân sự",
+    "llm_ms": 3220,
+    "tool_ms": 449,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "trực đêm văn phòng thường trực Ban Chỉ huy Phòng thủ dân sự Cần Thơ tiền ăn",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7376,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000016_12ca9c6af869",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Mức chi\"}}",
+        "text": "Người làm nhiệm vụ trực đêm, tính từ 22 giờ đến 06 giờ sáng ngày hôm sau tại Văn phòng thường trực Ban Chỉ huy Phòng thủ dân sự thành phố, Chi cục Thủy lợi; cơ quan giúp việc của Ban Chỉ huy Phòng thủ dân sự cấp xã được hưởng tiền ăn thêm tính theo ngày như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.7144,
+        "chunk_id": "179784_000270_3b321e9ee342",
+        "doc_id": "179784",
+        "so_ky_hieu": "200/2025/NĐ-CP",
+        "title": "Nghị định số 200/2025/NĐ-CP Quy định chi tiết một số điều của Luật Phòng thủ dân sự",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IX\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chế độ đối với người làm nhiệm vụ trực\"}, \"tiêu_đề\": \"CHẾ ĐỘ, CHÍNH SÁCH ĐỐI VỚI LỰC LƯỢNG PHÒNG THỦ DÂN SỰ\"}}",
+        "text": "Người làm nhiệm vụ trực đêm, tính từ 22 giờ đến 06 giờ sáng ngày hôm sau tại các cơ quan tham mưu, giúp việc cho Ban Chỉ đạo Phòng thủ dân sự quốc gia, Ban Chỉ huy Phòng thủ dân sự các cấp được hưởng tiền ăn thêm tính theo ngày như sau:\nMức 1: Trực có thời gian từ 04 giờ trở lên được hưởng mức tiền ăn thêm bằng mức tiền ăn cơ bản 01 ngày của Dân quân được huy động làm nhiệm vụ.\nMức 2: Trực có thời gian từ 02 giờ đến dưới 04 giờ được hưởng mức tiền ăn thêm bằng 0,5 mức tiền ăn cơ bản 01 ngày của Dân quân được huy động làm nhiệm vụ."
+      },
+      {
+        "rank": 3,
+        "score": 0.7057,
+        "chunk_id": "0fd937e0-7f6e-11f1-89f9-371fb57dfbd8_000031_730a26a7d110",
+        "doc_id": "0fd937e0-7f6e-11f1-89f9-371fb57dfbd8",
+        "so_ky_hieu": "69/2026/TT-BTC",
+        "title": "Thông tư số 69/2026/TT-BTC Hướng dẫn một số nội dung chi, mức chi đặc thù trong nội dung chi ngân sách cho hoạt động phòng thủ dân sự quy định tại Điều 41 Nghị định số 200/2025/NĐ-CP ngày 09 tháng 7 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Phòng thủ dân sự",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Chi phí tiền ăn thêm, bồi dưỡng cho các lực lượng tham gia phòng thủ dân sự\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ VỀ CHI THANH TOÁN THỰC HIỆN NHIỆM VỤ ĐỘT XUẤT PHÁT SINH TRONG NĂM CHO HOẠT ĐỘNG PHÒNG THỦ DÂN SỰ\"}}",
+        "text": "Người làm nhiệm vụ trực tăng cường (bao gồm người làm nhiệm vụ trực Tổng đài 112) tại các cơ quan tham mưu, giúp việc cho Ban Chỉ đạo Phòng thủ dân sự quốc gia, Ban Chỉ huy phòng thủ dân sự các cấp để thực hiện nhiệm vụ phòng thủ dân sự được hưởng tiền ăn thêm tính theo ngày bằng mức tiền ăn cơ bản 01 ngày của Dân quân được huy động làm nhiệm vụ, áp dụng với đối tượng làm nhiệm vụ liên tục từ 04 giờ trở lên;\nCăn cứ tình hình thực tế, số lượng người trực tại Ban Chỉ đạo Phòng thủ dân sự quốc gia do Trưởng Ban Chỉ đạo Phòng thủ dân sự quốc gia quyết định; số lượng người trực tại Ban Chỉ huy Phòng thủ dân sự cấp nào thì do Trưởng Ban Chỉ huy Phòng thủ dân sự cấp đó quyết định."
+      },
+      {
+        "rank": 4,
+        "score": 0.6681,
+        "chunk_id": "8efee340-7b5d-11f1-893e-83e862e4d275_000014_a6262987d081",
+        "doc_id": "8efee340-7b5d-11f1-893e-83e862e4d275",
+        "so_ky_hieu": "12/2026/NQ-HĐND",
+        "title": "Nghị quyết số 12/2026/NQ-HĐND Quy định mức chi tiếp khách nước ngoài, chi tổ chức hội nghị, hội thảo quốc tế và chi tiếp khách trong nước đối với các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"Mức chi hội nghị quốc tế tổ chức tại thành phố Cần Thơ (trừ hội nghị quốc tế tổ chức luân phiên giữa các nước mà Việt Nam đăng cai tổ chức tại Việt Nam và do lãnh đạo Đảng, Nhà nước chủ trì) do phía thành phố Cần Thơ đài thọ toàn bộ chi phí\"}}",
+        "text": "Trường hợp được cấp có thẩm quyền phê duyệt chương trình, đề án tổ chức đón đoàn, tổ chức hội nghị đồng ý cho phép bố trí ăn tập trung cho lực lượng phục vụ (an ninh, bảo vệ, y tế, phục vụ, lái xe, lễ tân, tình nguyện viên, sỹ quan liên lạc và các lực lượng phục vụ khác quy định trong kế hoạch, đề án tổ chức hội nghị) trong những ngày diễn ra hội nghị chính thức, thực hiện mức chi tiền ăn 500.000 đồng/người/ngày (đã bao gồm đồ uống); không phát tiền nếu không tổ chức ăn tập trung.\nCán bộ, chiến sỹ thuộc lực lượng vũ trang tham gia bảo đảm an toàn, an ninh trật tự, công chức, viên chức, nhân viên (bao gồm cả lực lượng bảo vệ, lái xe (trừ lái xe đi thuê), lễ tân, tình nguyện viên, sỹ quan liên lạc và các nhân viên khác) trực tiếp tham gia phục vụ hội nghị (bao gồm cả ngày lễ và ngày nghỉ theo quy định) được hưởng tiền bồi dưỡng làm nhiệm vụ theo danh sách phê duyệt của người có thẩm quyền, mức chi 300.000 đồng/người/ngày, số lượng và mức chi cụ thể cho mỗi cán bộ, chiến sỹ thuộc lực lượng vũ trang tham gia bảo đảm an toàn, an ninh trật tự, công chức, viên chức và nhân viên phục vụ hội nghị được quy định trong kế hoạch, đề án tổ chức hội nghị. Trường hợp một người làm nhiều nhiệm vụ khác nhau trong một ngày thì chỉ được hưởng một mức bồi dưỡng cao nhất.\nSố ngày được hưởng tiền bồi dưỡng là số ngày chính thức diễn ra các hội nghị. Trường hợp công việc phải triển khai sớm hoặc kết thúc muộn hơn so với số ngày hội nghị chính thức, thì thanh toán theo số ngày thực tế làm nhiệm vụ th…"
+      },
+      {
+        "rank": 5,
+        "score": 0.6628,
+        "chunk_id": "8efee340-7b5d-11f1-893e-83e862e4d275_000009_2f9ddf3cd249",
+        "doc_id": "8efee340-7b5d-11f1-893e-83e862e4d275",
+        "so_ky_hieu": "12/2026/NQ-HĐND",
+        "title": "Nghị quyết số 12/2026/NQ-HĐND Quy định mức chi tiếp khách nước ngoài, chi tổ chức hội nghị, hội thảo quốc tế và chi tiếp khách trong nước đối với các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Mức chi tiếp khách nước ngoài vào làm việc tại thành phố Cần Thơ do thành phố chi toàn bộ chi phí trong nước\"}}",
+        "text": "Chi ăn hàng ngày (bao gồm 2 bữa trưa, tối)\nTrong trường hợp cần thiết phải có cán bộ của cơ quan, đơn vị đón tiếp đi ăn cùng đoàn thì được tiêu chuẩn ăn như đối với đoàn viên của đoàn khách nước ngoài.\nTrường hợp cần thiết phải bố trí ăn tập trung cho lực lượng phục vụ đoàn, gồm bảo vệ, lái xe (trừ lái xe đi thuê), lễ tân, cảnh vệ, cảnh sát giao thông tham gia dẫn đoàn đối với đoàn khách hạng đặc biệt và đoàn khách hạng A theo kế hoạch, chương trình, đề án đón đoàn được cấp có thẩm quyền phê duyệt, thực hiện mức chi tiền ăn 500.000 đồng/người/ngày (đã bao gồm đồ uống); không phát tiền nếu không ăn tập trung."
+      },
+      {
+        "rank": 6,
+        "score": 0.6581,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000014_e0c22fa149b0",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Mức chi\"}}",
+        "text": "Các nội dung chi khác (vật tư, văn phòng phẩm, nhiên liệu, thông tin, liên lạc, các dịch vụ công cộng khác) có liên quan đến hoạt động của Ban Chỉ huy Phòng thủ dân sự các cấp trên địa bàn thành phố Cần Thơ thực hiện phù hợp với nhu cầu cần thiết, hợp lý theo thực tế phát sinh, có hóa đơn, chứng từ hợp pháp theo chế độ quy định hiện hành trong phạm vi dự toán được phê duyệt và phát sinh đột xuất không lường trước (nếu có)."
+      },
+      {
+        "rank": 7,
+        "score": 0.6555,
+        "chunk_id": "0fd937e0-7f6e-11f1-89f9-371fb57dfbd8_000030_2c6e822d1755",
+        "doc_id": "0fd937e0-7f6e-11f1-89f9-371fb57dfbd8",
+        "so_ky_hieu": "69/2026/TT-BTC",
+        "title": "Thông tư số 69/2026/TT-BTC Hướng dẫn một số nội dung chi, mức chi đặc thù trong nội dung chi ngân sách cho hoạt động phòng thủ dân sự quy định tại Điều 41 Nghị định số 200/2025/NĐ-CP ngày 09 tháng 7 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Phòng thủ dân sự",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Chi phí tiền ăn thêm, bồi dưỡng cho các lực lượng tham gia phòng thủ dân sự\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ VỀ CHI THANH TOÁN THỰC HIỆN NHIỆM VỤ ĐỘT XUẤT PHÁT SINH TRONG NĂM CHO HOẠT ĐỘNG PHÒNG THỦ DÂN SỰ\"}}",
+        "text": "Lực lượng trực tiếp được huy động thực hiện nhiệm vụ đột xuất phòng thủ dân sự được hưởng tiền ăn thêm tính theo ngày bằng mức tiền ăn cơ bản 01 ngày của Dân quân được huy động làm nhiệm vụ, áp dụng với đối tượng làm nhiệm vụ liên tục từ 04 giờ trở lên theo quyết định huy động của cấp có thẩm quyền."
+      },
+      {
+        "rank": 8,
+        "score": 0.6492,
+        "chunk_id": "0fd937e0-7f6e-11f1-89f9-371fb57dfbd8_000010_b7e9788b7126",
+        "doc_id": "0fd937e0-7f6e-11f1-89f9-371fb57dfbd8",
+        "so_ky_hieu": "69/2026/TT-BTC",
+        "title": "Thông tư số 69/2026/TT-BTC Hướng dẫn một số nội dung chi, mức chi đặc thù trong nội dung chi ngân sách cho hoạt động phòng thủ dân sự quy định tại Điều 41 Nghị định số 200/2025/NĐ-CP ngày 09 tháng 7 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Phòng thủ dân sự",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Chi hoạt động thường xuyên của Ban Chỉ đạo Phòng thủ dân sự quốc gia, cơ quan, đơn vị được giao nhiệm vụ thường trực của Ban Chỉ huy phòng thủ dân sự cấp bộ\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ VỀ CHI THƯỜNG XUYÊN\"}}",
+        "text": "Tiền lương làm thêm giờ, công tác phí và các chế độ chính sách có liên quan cho cán bộ tham gia công tác trực ban, họp chỉ đạo, điều hành hoạt động phòng thủ dân sự và tham gia các đoàn công tác thực địa để thực hiện nhiệm vụ phòng thủ dân sự;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6476,
+        "chunk_id": "179784_000271_217845bf0e7f",
+        "doc_id": "179784",
+        "so_ky_hieu": "200/2025/NĐ-CP",
+        "title": "Nghị định số 200/2025/NĐ-CP Quy định chi tiết một số điều của Luật Phòng thủ dân sự",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IX\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Chế độ đối với người làm nhiệm vụ trực\"}, \"tiêu_đề\": \"CHẾ ĐỘ, CHÍNH SÁCH ĐỐI VỚI LỰC LƯỢNG PHÒNG THỦ DÂN SỰ\"}}",
+        "text": "Chi phí tiền lương làm thêm giờ và tiền ăn thêm trực phòng thủ dân sự được tính vào ngân sách chi hoạt động thường xuyên thực hiện nhiệm vụ phòng thủ dân sự của các bộ, ngành, địa phương."
+      },
+      {
+        "rank": 10,
+        "score": 0.645,
+        "chunk_id": "137719b0-7b3d-11f1-a904-7901671d2ba9_000010_011fb10e229e",
+        "doc_id": "137719b0-7b3d-11f1-a904-7901671d2ba9",
+        "so_ky_hieu": "21/2026/NQ-HĐND",
+        "title": "Nghị quyết số 21/2026/NQ-HĐND Quy định nội dung chi và mức chi các Giải Báo chí thành phố Cần Thơ; chi hỗ trợ tác phẩm báo chí đạt giải thưởng cấp quốc gia, quốc tế",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Nội dung chi và mức chi giải thưởng các Giải Báo chí trên địa bàn thành phố Cần Thơ\"}}",
+        "text": "Tổ Thư ký: 250.000 đồng/người/ngày."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "keyword_search",
+    "reasoning": "Tìm các văn bản khác hoặc nội dung chi tiết hơn về chế độ tiền ăn trực đêm tại Cần Thơ để xác định chính xác mức 04h và 02h-04h",
+    "llm_ms": 3604,
+    "tool_ms": 138,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "ăn thêm trực đêm Ban Chỉ huy Phòng thủ dân sự Cần Thơ",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 52.8401,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000016_12ca9c6af869",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 9\"}, \"tiêu_đề\": \"Mức chi\"}}",
+        "text": "Người làm nhiệm vụ trực đêm, tính từ 22 giờ đến 06 giờ sáng ngày hôm sau tại Văn phòng thường trực Ban Chỉ huy Phòng thủ dân sự thành phố, Chi cục Thủy lợi; cơ quan giúp việc của Ban Chỉ huy Phòng thủ dân sự cấp xã được hưởng tiền ăn thêm tính theo ngày như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 45.8537,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000017_9e218afe3fdc",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 9\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Mức chi\"}}",
+        "text": "Mức 1: Trực có thời gian từ 04 giờ trở lên được hưởng mức tiền ăn thêm bằng mức tiền ăn cơ bản 01 ngày của dân quân được huy động làm nhiệm vụ."
+      },
+      {
+        "rank": 3,
+        "score": 45.0225,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000018_9516615af9f1",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 9\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Mức chi\"}}",
+        "text": "Mức 2: Trực có thời gian từ 02 giờ đến dưới 04 giờ được hưởng mức tiền ăn thêm bằng 0,5 mức tiền ăn cơ bản 01 ngày của dân quân được huy động làm nhiệm vụ."
+      },
+      {
+        "rank": 4,
+        "score": 43.1629,
+        "chunk_id": "179784_000270_3b321e9ee342",
+        "doc_id": "179784",
+        "so_ky_hieu": "200/2025/NĐ-CP",
+        "title": "Nghị định số 200/2025/NĐ-CP Quy định chi tiết một số điều của Luật Phòng thủ dân sự",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IX\", \"điều\": {\"nhãn\": \"Điều 42\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chế độ đối với người làm nhiệm vụ trực\"}, \"tiêu_đề\": \"CHẾ ĐỘ, CHÍNH SÁCH ĐỐI VỚI LỰC LƯỢNG PHÒNG THỦ DÂN SỰ\"}}",
+        "text": "Người làm nhiệm vụ trực đêm, tính từ 22 giờ đến 06 giờ sáng ngày hôm sau tại các cơ quan tham mưu, giúp việc cho Ban Chỉ đạo Phòng thủ dân sự quốc gia, Ban Chỉ huy Phòng thủ dân sự các cấp được hưởng tiền ăn thêm tính theo ngày như sau:\nMức 1: Trực có thời gian từ 04 giờ trở lên được hưởng mức tiền ăn thêm bằng mức tiền ăn cơ bản 01 ngày của Dân quân được huy động làm nhiệm vụ.\nMức 2: Trực có thời gian từ 02 giờ đến dưới 04 giờ được hưởng mức tiền ăn thêm bằng 0,5 mức tiền ăn cơ bản 01 ngày của Dân quân được huy động làm nhiệm vụ."
+      },
+      {
+        "rank": 5,
+        "score": 35.184,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000006_3cfe9f1b90d5",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Cán bộ, công chức, viên chức và các cá nhân thực hiện nhiệm vụ của Ban Chỉ huy Phòng thủ dân sự thành phố và cấp xã, Văn phòng thường trực Ban Chỉ huy Phòng thủ dân sự thành phố, Chi cục Thủy lợi, cơ quan giúp việc của Ban Chỉ huy Phòng thủ dân sự cấp xã."
+      },
+      {
+        "rank": 6,
+        "score": 34.8018,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000005_837cb4b1298a",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Ban Chỉ huy Phòng thủ dân sự thành phố và cấp xã; Văn phòng thường trực Ban Chỉ huy Phòng thủ dân sự thành phố, Chi cục Thủy lợi (cơ quan giúp việc của Sở Nông nghiệp và Môi trường tham mưu công tác phòng, chống thiên tai cho Ban Chỉ huy Phòng thủ dân sự thành phố); cơ quan giúp việc của Ban Chỉ huy Phòng thủ dân sự cấp xã."
+      },
+      {
+        "rank": 7,
+        "score": 34.2885,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000019_73e611991804",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Nguồn kinh phí thực hiện\"}}",
+        "text": "Nguồn kinh phí phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự cấp nào do ngân sách cấp đó đảm bảo và được bố trí trong dự toán chi thường xuyên hàng năm của Văn phòng thường trực Ban Chỉ huy Phòng thủ dân sự thành phố, Chi cục Thủy lợi; cơ quan giúp việc của Ban Chỉ huy Phòng thủ dân sự cấp xã."
+      },
+      {
+        "rank": 8,
+        "score": 34.2599,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000002_465ccdfa40e9",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Nghị quyết này quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự thành phố và cấp xã trên địa bàn thành phố Cần Thơ."
+      },
+      {
+        "rank": 9,
+        "score": 33.5736,
+        "chunk_id": "0fd937e0-7f6e-11f1-89f9-371fb57dfbd8_000031_730a26a7d110",
+        "doc_id": "0fd937e0-7f6e-11f1-89f9-371fb57dfbd8",
+        "so_ky_hieu": "69/2026/TT-BTC",
+        "title": "Thông tư số 69/2026/TT-BTC Hướng dẫn một số nội dung chi, mức chi đặc thù trong nội dung chi ngân sách cho hoạt động phòng thủ dân sự quy định tại Điều 41 Nghị định số 200/2025/NĐ-CP ngày 09 tháng 7 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Phòng thủ dân sự",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 12\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Chi phí tiền ăn thêm, bồi dưỡng cho các lực lượng tham gia phòng thủ dân sự\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ VỀ CHI THANH TOÁN THỰC HIỆN NHIỆM VỤ ĐỘT XUẤT PHÁT SINH TRONG NĂM CHO HOẠT ĐỘNG PHÒNG THỦ DÂN SỰ\"}}",
+        "text": "Người làm nhiệm vụ trực tăng cường (bao gồm người làm nhiệm vụ trực Tổng đài 112) tại các cơ quan tham mưu, giúp việc cho Ban Chỉ đạo Phòng thủ dân sự quốc gia, Ban Chỉ huy phòng thủ dân sự các cấp để thực hiện nhiệm vụ phòng thủ dân sự được hưởng tiền ăn thêm tính theo ngày bằng mức tiền ăn cơ bản 01 ngày của Dân quân được huy động làm nhiệm vụ, áp dụng với đối tượng làm nhiệm vụ liên tục từ 04 giờ trở lên;\nCăn cứ tình hình thực tế, số lượng người trực tại Ban Chỉ đạo Phòng thủ dân sự quốc gia do Trưởng Ban Chỉ đạo Phòng thủ dân sự quốc gia quyết định; số lượng người trực tại Ban Chỉ huy Phòng thủ dân sự cấp nào thì do Trưởng Ban Chỉ huy Phòng thủ dân sự cấp đó quyết định."
+      },
+      {
+        "rank": 10,
+        "score": 33.4998,
+        "chunk_id": "3b584c60-7b3d-11f1-841b-3d7299063703_000004_a0e58df10289",
+        "doc_id": "3b584c60-7b3d-11f1-841b-3d7299063703",
+        "so_ky_hieu": "24/2026/NQ-HĐND",
+        "title": "Nghị quyết số 24/2026/NQ-HĐND Quy định mức chi phục vụ hoạt động của Ban Chỉ huy Phòng thủ dân sự trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Đối tượng áp dụng"
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 6671,
+    "reasoning": "Đã tìm thấy đầy đủ căn cứ pháp lý trong Nghị quyết số 24/2026/NQ-HĐND (khoản 9 Điều 2) và Nghị định số 200/2025/NĐ-CP (khoản 3 Điều 42) về mức tiền ăn thêm cho người trực đêm tại Ban Chỉ huy Phòng thủ dân sự thành phố Cần Thơ. Cần tổng hợp trả lời theo yêu cầu."
+  }
+]

@@ -1,0 +1,614 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản về quản lý nhà nước về giá tại tỉnh Gia Lai để xác định phạm vi điều chỉnh.",
+    "llm_ms": 2270,
+    "tool_ms": 37,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%giá%' OR d.so_ky_hieu ILIKE '%giá%') AND d.loai_van_ban LIKE '%quy định%' AND (d.co_quan_ban_hanh ILIKE '%Gia Lai%' OR d.linh_vuc ILIKE '%Gia Lai%') ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-06-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Tại Gia Lai, quy định phân công thực hiện nhiệm vụ quản lý nhà nước về giá có phạm vi điều chỉnh thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 tìm theo tiêu đề/so_ky_hieu không kết quả, dùng tìm ngữ nghĩa để tìm các văn bản liên quan đến từ khóa 'giá', 'quy định', 'Gia Lai', 'quản lý' dù không khớp chính xác.",
+    "llm_ms": 1244,
+    "tool_ms": 255,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "quy định giá nhà nước phân công thực hiện nhiệm vụ quản lý tại tỉnh Gia Lai",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7552,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000012_911a9dd13b0f",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng hạ tầng trong khu công nghiệp, khu kinh tế, khu công nghệ số tập trung, khu công nghệ cao đầu tư từ nguồn vốn ngân sách nhà nước.\" đ) Bổ sung khoản 12 vào sau khoản 11 như sau: \"12. Ủy ban nhân dân cấp xã phân công cơ quan, đơn vị trực thuộc thực hiện việc thẩm định phương án giá đối với:"
+      },
+      {
+        "rank": 2,
+        "score": 0.751,
+        "chunk_id": "181675_000000_4765d4a07d2b",
+        "doc_id": "181675",
+        "so_ky_hieu": "18/2025/QĐ-UBND",
+        "title": "Quyết định số 18/2025/QĐ-UBND Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Giá số 16/2023/QH15;\nCăn cứ Nghị định số 85/2024/NĐ-CP ngày 10 tháng 7 năm 2024 của Chính phủ quy định chi tiết một số điều của Luật Giá;\nCăn cứ Nghị định số 125/2025/NĐ-CP ngày 11 tháng 6 năm 2025 của Chính phủ quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Tài chính;\nCăn cứ Nghị định số 217/2025/NĐ-CP ngày 05 tháng 8 năm 2025 của Chính phủ về hoạt động kiểm tra chuyên ngành;\nCăn cứ Thông tư số 28/2024/TT-BTC ngày 28 tháng 6 năm 2024 của Bộ trưởng Bộ Tài chính quy định về trình tự, thủ tục kiểm tra việc chấp hành pháp luật về giá, thẩm định giá;\nCăn cứ Thông tư số 57/2025/TT-BTC ngày 25 tháng 6 năm 2025 của Bộ trưởng Bộ Tài chính hướng dẫn chức năng, nhiệm vụ, quyền hạn của Sở Tài chính thuộc Ủy ban nhân dân cấp tỉnh và chức năng, nhiệm vụ, quyền hạn trong lĩnh vực Tài chính - Kế hoạch của cơ quan chuyên môn thuộc Ủy ban nhân dân cấp xã;\nTheo đề nghị của Giám đốc Sở Tài chính và ý kiến thống nhất của các Thành viên Ban Thường vụ Đảng ủy UBND tỉnh tại Phiếu lấy ý kiến ngày 22 tháng 8 năm 2025;\nỦy ban nhân dân ban hành Quyết định quy định phân công thực hiện nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 3,
+        "score": 0.7476,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000001_64364e4d16d1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 1 như sau: \"Điều 1. Phạm vi điều chỉnh Quyết định này quy định phân công, phân cấp các cơ quan, đơn vị chuyên môn, Ủy ban nhân dân các xã, phường (sau đây gọi là Ủy ban nhân dân cấp xã) để tổ chức thực hiện các nhiệm vụ quản lý nhà nước về bình ổn giá; lập, thẩm định, trình phương án giá, định giá; kê khai giá; xây dựng, quản lý cơ sở dữ liệu về giá; kiểm tra yếu tố hình thành giá; kiểm tra việc chấp hành pháp luật về giá trên địa bàn tỉnh.\""
+      },
+      {
+        "rank": 4,
+        "score": 0.7407,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000000_16e0ec1fcac1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15 ;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15 ;\nCăn cứ Luật Giá số 16/2023/QH15 được sửa đổi, bổ sung bởi Luật số 140/2025/QH15 ;\nCăn cứ Nghị định số 125/2025/NĐ-CP của Chính phủ quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Tài chính;\nCăn cứ Nghị định số 128/2026/NĐ-CP của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 85/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Giá số 16/2023/QH15 được sửa đổi, bổ sung bởi Luật số 44/2024/QH15 , Luật số 61/2024/QH15 , Luật số 95/2025/QH15 và Luật số 140/2025/QH15 ;\nCăn cứ Thông tư số 57/2025/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn chức năng, nhiệm vụ, quyền hạn của Sở Tài chính thuộc Ủy ban nhân dân cấp tỉnh và chức năng, nhiệm vụ, quyền hạn trong lĩnh vực Tài chính - Kế hoạch của cơ quan chuyên môn thuộc Ủy ban nhân dân cấp xã;\nCăn cứ Thông báo số 380/TB-UBND ngày 16/5/2026 của UBND tỉnh về kết luận phiên họp của Ủy ban nhân dân tỉnh thông qua nội dung về kinh tế - xã hội thuộc thẩm quyền của Ủy ban nhân dân tỉnh;\nTheo đề nghị của Giám đốc Sở Tài chính;\nỦy ban nhân dân ban hành Quyết định sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 5,
+        "score": 0.7366,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000014_4aff90612d75",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn nhà nước (trừ trường hợp thực hiện theo quy định của pháp luật về đấu giá).\" e) Bổ sung khoản 13 vào sau khoản 12 như sau: \"Cơ quan, đơn vị được giao nhiệm vụ thẩm định phương án giá quy định tại Điều này có trách nhiệm thẩm định phương án giá theo quy định tại Điều 10 Nghị định số 85/2024/NĐ-CP được sửa đổi, bổ sung bởi Điều 2 Nghị định số 128/2026/NĐ-CP.\" 5. Sửa đổi, bổ sung Điều 8 như sau: \"1. Cơ quan, đơn vị được giao nhiệm vụ thẩm định phương án giá hàng hóa, dịch vụ quy định tại Điều 7 Quyết định này tham mưu, trình cơ quan có thẩm quyền định giá theo quy định tại Điều 5 Quyết định này xem xét, ban hành văn bản định giá. Đối với hàng hóa, dịch vụ do hai cấp định giá quy định tại điểm c khoản 1 Điều 5 Quyết định này, Ủy ban nhân dân tỉnh phê duyệt kết quả thẩm định phương án giá, gửi một (01) bản chính hồ sơ theo quy định tại khoản 3 Điều 11 Nghị định số 85/2024/NĐ-CP cho Bộ Tài chính định khung giá (đối với nước sạch). Sau khi có văn bản định khung giá, Ủy ban nhân dân tỉnh giao cơ quan, đơn vị chuyên môn theo chức năng, nhiệm vụ về quản lý ngành, lĩnh vực (Sở Xây dựng hoặc Sở Nông nghiệp và Môi trường) có trách nhiệm rà soát các thông tin, số liệu tại phương án giá để tham mưu, trình Ủy ban nhân dân tỉnh ban hành văn bản định giá cụ thể. Văn bản định giá sau khi được ban hành được gửi để thông báo đến Bộ Tài chính."
+      },
+      {
+        "rank": 6,
+        "score": 0.7262,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000011_a89c081b9323",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể sản phẩm, dịch vụ công (dịch vụ sự nghiệp công và sản phẩm, dịch vụ công ích) thuộc lĩnh vực kinh tế và dịch vụ khác trong danh mục được cấp có thẩm quyền ban hành, sử dụng ngân sách nhà nước và thuộc thẩm quyền đặt hàng của cơ quan, tổ chức ở địa phương."
+      },
+      {
+        "rank": 7,
+        "score": 0.7251,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000007_faf09827994d",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Phân công cơ quan, đơn vị trực thuộc Sở Y tế thực hiện việc thẩm định phương án giá: b1. Giá cụ thể dịch vụ kiểm dịch y tế, y tế dự phòng tại cơ sở y tế công lập thuộc phạm vi quản lý của địa phương (không bao gồm dịch vụ công không sử dụng ngân sách nhà nước, dịch vụ theo yêu cầu). b2. Giá cụ thể dịch vụ điều trị nghiện bằng thuốc thay thế tại đơn vị sự nghiệp công lập thuộc phạm vi quản lý của địa phương (không bao gồm dịch vụ công không sử dụng ngân sách nhà nước, dịch vụ theo yêu cầu). b3. Giá cụ thể máu toàn phần và chế phẩm máu đạt tiêu chuẩn thuộc phạm vi quản lý của địa phương. b4. Giá cụ thể dịch vụ kiểm nghiệm mẫu thuốc, nguyên liệu làm thuốc tại đơn vị sự nghiệp công lập thuộc phạm vi quản lý của địa phương (không bao gồm dịch vụ công không sử dụng ngân sách nhà nước, dịch vụ theo yêu cầu).\" c) Sửa đổi, bổ sung khoản 5 như sau: \"5. Sở Công Thương chủ trì, phối hợp với các cơ quan, đơn vị có liên quan, thẩm định phương án giá đối với:"
+      },
+      {
+        "rank": 8,
+        "score": 0.7237,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000010_bec6e8255448",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng hạ tầng trong cụm công nghiệp đầu tư từ nguồn vốn ngân sách nhà nước.\" d) Sửa đổi, bổ sung khoản 10 như sau: \"10. Ban Quản lý khu kinh tế tỉnh chủ trì, phối hợp với các cơ quan, đơn vị có liên quan, thẩm định phương án giá đối với:"
+      },
+      {
+        "rank": 9,
+        "score": 0.7193,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000006_4287a86df54e",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Chủ trì, phối hợp với các cơ quan, đơn vị có liên quan thẩm định phương án giá đối với giá cụ thể sản phẩm, dịch vụ công (dịch vụ sự nghiệp công và sản phẩm, dịch vụ công ích) thuộc lĩnh vực y tế - dân số; bảo trợ xã hội, trẻ em và phòng chống tệ nạn xã hội trong danh mục được cấp có thẩm quyền ban hành, sử dụng ngân sách nhà nước từ nguồn chi thường xuyên và thuộc thẩm quyền đặt hàng của cơ quan, tổ chức ở địa phương."
+      },
+      {
+        "rank": 10,
+        "score": 0.7149,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000015_cbd3ebfc9285",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Cơ quan có thẩm quyền định giá; cơ quan, đơn vị được phân cấp định giá theo quy định tại Điều 5 Quyết định này ban hành văn bản định giá hoặc điều chỉnh mức giá dưới dạng quyết định hành chính theo quy định tại khoản 1 Điều 24 Luật số 16/2023/QH15 , khoản 5 Điều 11 Nghị định số 85/2024/NĐ-CP .\" 6. Sửa đổi, bổ sung một số khoản của Điều 9 như sau: a) Sửa đổi, bổ sung khoản 2 như sau: \"2. Hàng hóa, dịch vụ do Ủy ban nhân dân tỉnh định khung giá, giá tối đa để các tổ chức định mức giá cụ thể bán cho người tiêu dùng quy định tại điểm a, b khoản 1 Điều 5 Quyết định này.\" b) Sửa đổi, bổ sung điểm c khoản 4 như sau: \"c) Vật liệu xây dựng chủ yếu khác gồm cát xây; cát tô; đất san lấp; đá xây dựng (đá 1x2, đá 2x4, đá 4x6, đá cấp phối, đá mi)\" 7. Sửa đổi, bổ sung điểm b, c, d khoản 1 Điều 10 như sau: \"b) Sở Nông nghiệp và Môi trường tiếp nhận kê khai giá đối với hàng hóa, dịch vụ quy định tại khoản 4, 5, 6, 7, 8 Điều 3; tiết b2, b4 điểm b khoản 1 Điều 5; điểm h khoản 3 Điều 9 Quyết định này;"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản gốc (18/2025/QĐ-UBND) và văn bản sửa đổi (46/2026/QĐ-UBND). Cần kiểm tra xem 46/2026 có thay đổi/bãi bỏ điều khoản về phạm vi điều chỉnh trước ngày 2026-06-01 hay không.",
+    "llm_ms": 1856,
+    "tool_ms": 73,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "181675"
+      ],
+      "doc_ids_used": [
+        "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "181675"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "181675",
+        "so_ky_hieu": "18/2025/QĐ-UBND",
+        "affected_by": [
+          {
+            "document_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+            "so_ky_hieu": "46/2026/QĐ-UBND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-06-01",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung chi tiết về phạm vi điều chỉnh (điều chỉnh giá, thẩm định giá, cơ quan có thẩm quyền) trong văn bản Quyết định 46/2026/QĐ-UBND (doc_id: a2f074b0-54b4-11f1-a4b8-eda11642939f) để trả lời câu hỏi về phạm vi.",
+    "llm_ms": 2615,
+    "tool_ms": 153,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "phạm vi điều chỉnh thẩm định giá nhà nước Quyết định 46/2026/QĐ-UBND Gia Lai",
+      "doc_ids": [
+        "a2f074b0-54b4-11f1-a4b8-eda11642939f"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6807,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000004_7e8e72703b2b",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung một số khoản của Điều 7 như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6779,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000010_bec6e8255448",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng hạ tầng trong cụm công nghiệp đầu tư từ nguồn vốn ngân sách nhà nước.\" d) Sửa đổi, bổ sung khoản 10 như sau: \"10. Ban Quản lý khu kinh tế tỉnh chủ trì, phối hợp với các cơ quan, đơn vị có liên quan, thẩm định phương án giá đối với:"
+      },
+      {
+        "rank": 3,
+        "score": 0.6684,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000015_cbd3ebfc9285",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Cơ quan có thẩm quyền định giá; cơ quan, đơn vị được phân cấp định giá theo quy định tại Điều 5 Quyết định này ban hành văn bản định giá hoặc điều chỉnh mức giá dưới dạng quyết định hành chính theo quy định tại khoản 1 Điều 24 Luật số 16/2023/QH15 , khoản 5 Điều 11 Nghị định số 85/2024/NĐ-CP .\" 6. Sửa đổi, bổ sung một số khoản của Điều 9 như sau: a) Sửa đổi, bổ sung khoản 2 như sau: \"2. Hàng hóa, dịch vụ do Ủy ban nhân dân tỉnh định khung giá, giá tối đa để các tổ chức định mức giá cụ thể bán cho người tiêu dùng quy định tại điểm a, b khoản 1 Điều 5 Quyết định này.\" b) Sửa đổi, bổ sung điểm c khoản 4 như sau: \"c) Vật liệu xây dựng chủ yếu khác gồm cát xây; cát tô; đất san lấp; đá xây dựng (đá 1x2, đá 2x4, đá 4x6, đá cấp phối, đá mi)\" 7. Sửa đổi, bổ sung điểm b, c, d khoản 1 Điều 10 như sau: \"b) Sở Nông nghiệp và Môi trường tiếp nhận kê khai giá đối với hàng hóa, dịch vụ quy định tại khoản 4, 5, 6, 7, 8 Điều 3; tiết b2, b4 điểm b khoản 1 Điều 5; điểm h khoản 3 Điều 9 Quyết định này;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6656,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000017_1220e7d63e30",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sở Tư pháp tiếp nhận kê khai giá đối với hàng hóa, dịch vụ quy định tại tiết b5 điểm b khoản 1 Điều 5 Quyết định này;\" 8. Thay thế cụm từ như sau: Thay thế cụm từ \"Kiểm tra chuyên ngành về giá\" tại Mục 6, Điều 14, Điều 15 bằng cụm từ \"Kiểm tra việc chấp hành pháp luật về giá\"."
+      },
+      {
+        "rank": 5,
+        "score": 0.6603,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000012_911a9dd13b0f",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng hạ tầng trong khu công nghiệp, khu kinh tế, khu công nghệ số tập trung, khu công nghệ cao đầu tư từ nguồn vốn ngân sách nhà nước.\" đ) Bổ sung khoản 12 vào sau khoản 11 như sau: \"12. Ủy ban nhân dân cấp xã phân công cơ quan, đơn vị trực thuộc thực hiện việc thẩm định phương án giá đối với:"
+      },
+      {
+        "rank": 6,
+        "score": 0.65,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000003_6c7dbce869a1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau: \"Cơ quan, đơn vị, tổ chức, cá nhân kinh doanh cung ứng hàng hóa, dịch vụ có trách nhiệm lập phương án giá theo quy định tại khoản 1, 2, 4, 5 Điều 9 Nghị định số 85/2024/NĐ-CP được sửa đổi, bổ sung bởi Điều 1 Nghị định số 128/2026/NĐ-CP; gửi cơ quan, đơn vị chuyên môn theo chức năng, nhiệm vụ về quản lý ngành, lĩnh vực được giao nhiệm vụ thẩm định phương án giá hàng hóa, dịch vụ quy định tại Điều 7 Quyết định này.\""
+      },
+      {
+        "rank": 7,
+        "score": 0.6497,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000001_64364e4d16d1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 1 như sau: \"Điều 1. Phạm vi điều chỉnh Quyết định này quy định phân công, phân cấp các cơ quan, đơn vị chuyên môn, Ủy ban nhân dân các xã, phường (sau đây gọi là Ủy ban nhân dân cấp xã) để tổ chức thực hiện các nhiệm vụ quản lý nhà nước về bình ổn giá; lập, thẩm định, trình phương án giá, định giá; kê khai giá; xây dựng, quản lý cơ sở dữ liệu về giá; kiểm tra yếu tố hình thành giá; kiểm tra việc chấp hành pháp luật về giá trên địa bàn tỉnh.\""
+      },
+      {
+        "rank": 8,
+        "score": 0.6496,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000000_16e0ec1fcac1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15 ;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15 ;\nCăn cứ Luật Giá số 16/2023/QH15 được sửa đổi, bổ sung bởi Luật số 140/2025/QH15 ;\nCăn cứ Nghị định số 125/2025/NĐ-CP của Chính phủ quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Tài chính;\nCăn cứ Nghị định số 128/2026/NĐ-CP của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 85/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Giá số 16/2023/QH15 được sửa đổi, bổ sung bởi Luật số 44/2024/QH15 , Luật số 61/2024/QH15 , Luật số 95/2025/QH15 và Luật số 140/2025/QH15 ;\nCăn cứ Thông tư số 57/2025/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn chức năng, nhiệm vụ, quyền hạn của Sở Tài chính thuộc Ủy ban nhân dân cấp tỉnh và chức năng, nhiệm vụ, quyền hạn trong lĩnh vực Tài chính - Kế hoạch của cơ quan chuyên môn thuộc Ủy ban nhân dân cấp xã;\nCăn cứ Thông báo số 380/TB-UBND ngày 16/5/2026 của UBND tỉnh về kết luận phiên họp của Ủy ban nhân dân tỉnh thông qua nội dung về kinh tế - xã hội thuộc thẩm quyền của Ủy ban nhân dân tỉnh;\nTheo đề nghị của Giám đốc Sở Tài chính;\nỦy ban nhân dân ban hành Quyết định sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 9,
+        "score": 0.6487,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000011_a89c081b9323",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể sản phẩm, dịch vụ công (dịch vụ sự nghiệp công và sản phẩm, dịch vụ công ích) thuộc lĩnh vực kinh tế và dịch vụ khác trong danh mục được cấp có thẩm quyền ban hành, sử dụng ngân sách nhà nước và thuộc thẩm quyền đặt hàng của cơ quan, tổ chức ở địa phương."
+      },
+      {
+        "rank": 10,
+        "score": 0.6437,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000006_4287a86df54e",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Chủ trì, phối hợp với các cơ quan, đơn vị có liên quan thẩm định phương án giá đối với giá cụ thể sản phẩm, dịch vụ công (dịch vụ sự nghiệp công và sản phẩm, dịch vụ công ích) thuộc lĩnh vực y tế - dân số; bảo trợ xã hội, trẻ em và phòng chống tệ nạn xã hội trong danh mục được cấp có thẩm quyền ban hành, sử dụng ngân sách nhà nước từ nguồn chi thường xuyên và thuộc thẩm quyền đặt hàng của cơ quan, tổ chức ở địa phương."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung cụ thể về phạm vi điều chỉnh (phạm vi điều chỉnh) trong Quyết định 46/2026/QĐ-UBND theo kết quả đã có (khoản 1 định nghĩa phạm vi).",
+    "llm_ms": 1577,
+    "tool_ms": 117,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "phạm vi điều chỉnh Quyết định 46/2026/QĐ-UBND thẩm định giá Gia Lai",
+      "doc_ids": [
+        "a2f074b0-54b4-11f1-a4b8-eda11642939f"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6713,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000010_bec6e8255448",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng hạ tầng trong cụm công nghiệp đầu tư từ nguồn vốn ngân sách nhà nước.\" d) Sửa đổi, bổ sung khoản 10 như sau: \"10. Ban Quản lý khu kinh tế tỉnh chủ trì, phối hợp với các cơ quan, đơn vị có liên quan, thẩm định phương án giá đối với:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6668,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000015_cbd3ebfc9285",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Cơ quan có thẩm quyền định giá; cơ quan, đơn vị được phân cấp định giá theo quy định tại Điều 5 Quyết định này ban hành văn bản định giá hoặc điều chỉnh mức giá dưới dạng quyết định hành chính theo quy định tại khoản 1 Điều 24 Luật số 16/2023/QH15 , khoản 5 Điều 11 Nghị định số 85/2024/NĐ-CP .\" 6. Sửa đổi, bổ sung một số khoản của Điều 9 như sau: a) Sửa đổi, bổ sung khoản 2 như sau: \"2. Hàng hóa, dịch vụ do Ủy ban nhân dân tỉnh định khung giá, giá tối đa để các tổ chức định mức giá cụ thể bán cho người tiêu dùng quy định tại điểm a, b khoản 1 Điều 5 Quyết định này.\" b) Sửa đổi, bổ sung điểm c khoản 4 như sau: \"c) Vật liệu xây dựng chủ yếu khác gồm cát xây; cát tô; đất san lấp; đá xây dựng (đá 1x2, đá 2x4, đá 4x6, đá cấp phối, đá mi)\" 7. Sửa đổi, bổ sung điểm b, c, d khoản 1 Điều 10 như sau: \"b) Sở Nông nghiệp và Môi trường tiếp nhận kê khai giá đối với hàng hóa, dịch vụ quy định tại khoản 4, 5, 6, 7, 8 Điều 3; tiết b2, b4 điểm b khoản 1 Điều 5; điểm h khoản 3 Điều 9 Quyết định này;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6635,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000004_7e8e72703b2b",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung một số khoản của Điều 7 như sau:"
+      },
+      {
+        "rank": 4,
+        "score": 0.6537,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000017_1220e7d63e30",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sở Tư pháp tiếp nhận kê khai giá đối với hàng hóa, dịch vụ quy định tại tiết b5 điểm b khoản 1 Điều 5 Quyết định này;\" 8. Thay thế cụm từ như sau: Thay thế cụm từ \"Kiểm tra chuyên ngành về giá\" tại Mục 6, Điều 14, Điều 15 bằng cụm từ \"Kiểm tra việc chấp hành pháp luật về giá\"."
+      },
+      {
+        "rank": 5,
+        "score": 0.6519,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000012_911a9dd13b0f",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng hạ tầng trong khu công nghiệp, khu kinh tế, khu công nghệ số tập trung, khu công nghệ cao đầu tư từ nguồn vốn ngân sách nhà nước.\" đ) Bổ sung khoản 12 vào sau khoản 11 như sau: \"12. Ủy ban nhân dân cấp xã phân công cơ quan, đơn vị trực thuộc thực hiện việc thẩm định phương án giá đối với:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6453,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000003_6c7dbce869a1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau: \"Cơ quan, đơn vị, tổ chức, cá nhân kinh doanh cung ứng hàng hóa, dịch vụ có trách nhiệm lập phương án giá theo quy định tại khoản 1, 2, 4, 5 Điều 9 Nghị định số 85/2024/NĐ-CP được sửa đổi, bổ sung bởi Điều 1 Nghị định số 128/2026/NĐ-CP; gửi cơ quan, đơn vị chuyên môn theo chức năng, nhiệm vụ về quản lý ngành, lĩnh vực được giao nhiệm vụ thẩm định phương án giá hàng hóa, dịch vụ quy định tại Điều 7 Quyết định này.\""
+      },
+      {
+        "rank": 7,
+        "score": 0.6347,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000016_ad77f6d92269",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sở Xây dựng tiếp nhận kê khai giá đối với hàng hóa, dịch vụ quy định tại tiết b1, b3 điểm b khoản 1 Điều 5; điểm b, c, l, m khoản 3 và điểm b, c khoản 4 Điều 9 Quyết định này;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6331,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000001_64364e4d16d1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 1 như sau: \"Điều 1. Phạm vi điều chỉnh Quyết định này quy định phân công, phân cấp các cơ quan, đơn vị chuyên môn, Ủy ban nhân dân các xã, phường (sau đây gọi là Ủy ban nhân dân cấp xã) để tổ chức thực hiện các nhiệm vụ quản lý nhà nước về bình ổn giá; lập, thẩm định, trình phương án giá, định giá; kê khai giá; xây dựng, quản lý cơ sở dữ liệu về giá; kiểm tra yếu tố hình thành giá; kiểm tra việc chấp hành pháp luật về giá trên địa bàn tỉnh.\""
+      },
+      {
+        "rank": 9,
+        "score": 0.6321,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000014_4aff90612d75",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng diện tích bán hàng tại chợ được đầu tư từ nguồn vốn nhà nước (trừ trường hợp thực hiện theo quy định của pháp luật về đấu giá).\" e) Bổ sung khoản 13 vào sau khoản 12 như sau: \"Cơ quan, đơn vị được giao nhiệm vụ thẩm định phương án giá quy định tại Điều này có trách nhiệm thẩm định phương án giá theo quy định tại Điều 10 Nghị định số 85/2024/NĐ-CP được sửa đổi, bổ sung bởi Điều 2 Nghị định số 128/2026/NĐ-CP.\" 5. Sửa đổi, bổ sung Điều 8 như sau: \"1. Cơ quan, đơn vị được giao nhiệm vụ thẩm định phương án giá hàng hóa, dịch vụ quy định tại Điều 7 Quyết định này tham mưu, trình cơ quan có thẩm quyền định giá theo quy định tại Điều 5 Quyết định này xem xét, ban hành văn bản định giá. Đối với hàng hóa, dịch vụ do hai cấp định giá quy định tại điểm c khoản 1 Điều 5 Quyết định này, Ủy ban nhân dân tỉnh phê duyệt kết quả thẩm định phương án giá, gửi một (01) bản chính hồ sơ theo quy định tại khoản 3 Điều 11 Nghị định số 85/2024/NĐ-CP cho Bộ Tài chính định khung giá (đối với nước sạch). Sau khi có văn bản định khung giá, Ủy ban nhân dân tỉnh giao cơ quan, đơn vị chuyên môn theo chức năng, nhiệm vụ về quản lý ngành, lĩnh vực (Sở Xây dựng hoặc Sở Nông nghiệp và Môi trường) có trách nhiệm rà soát các thông tin, số liệu tại phương án giá để tham mưu, trình Ủy ban nhân dân tỉnh ban hành văn bản định giá cụ thể. Văn bản định giá sau khi được ban hành được gửi để thông báo đến Bộ Tài chính."
+      },
+      {
+        "rank": 10,
+        "score": 0.6294,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000011_a89c081b9323",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể sản phẩm, dịch vụ công (dịch vụ sự nghiệp công và sản phẩm, dịch vụ công ích) thuộc lĩnh vực kinh tế và dịch vụ khác trong danh mục được cấp có thẩm quyền ban hành, sử dụng ngân sách nhà nước và thuộc thẩm quyền đặt hàng của cơ quan, tổ chức ở địa phương."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm nội dung cụ thể về phạm vi điều chỉnh thẩm định giá theo Quyết định 46/2026/QĐ-UBND (đã được sửa đổi từ 18/2025) tại tỉnh Gia Lai",
+    "llm_ms": 2180,
+    "tool_ms": 119,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "phạm vi điều chỉnh thẩm định giá nhà nước Quyết định 46/2026/QĐ-UBND Gia Lai",
+      "doc_ids": [
+        "a2f074b0-54b4-11f1-a4b8-eda11642939f"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6807,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000004_7e8e72703b2b",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung một số khoản của Điều 7 như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6779,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000010_bec6e8255448",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng hạ tầng trong cụm công nghiệp đầu tư từ nguồn vốn ngân sách nhà nước.\" d) Sửa đổi, bổ sung khoản 10 như sau: \"10. Ban Quản lý khu kinh tế tỉnh chủ trì, phối hợp với các cơ quan, đơn vị có liên quan, thẩm định phương án giá đối với:"
+      },
+      {
+        "rank": 3,
+        "score": 0.6684,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000015_cbd3ebfc9285",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Cơ quan có thẩm quyền định giá; cơ quan, đơn vị được phân cấp định giá theo quy định tại Điều 5 Quyết định này ban hành văn bản định giá hoặc điều chỉnh mức giá dưới dạng quyết định hành chính theo quy định tại khoản 1 Điều 24 Luật số 16/2023/QH15 , khoản 5 Điều 11 Nghị định số 85/2024/NĐ-CP .\" 6. Sửa đổi, bổ sung một số khoản của Điều 9 như sau: a) Sửa đổi, bổ sung khoản 2 như sau: \"2. Hàng hóa, dịch vụ do Ủy ban nhân dân tỉnh định khung giá, giá tối đa để các tổ chức định mức giá cụ thể bán cho người tiêu dùng quy định tại điểm a, b khoản 1 Điều 5 Quyết định này.\" b) Sửa đổi, bổ sung điểm c khoản 4 như sau: \"c) Vật liệu xây dựng chủ yếu khác gồm cát xây; cát tô; đất san lấp; đá xây dựng (đá 1x2, đá 2x4, đá 4x6, đá cấp phối, đá mi)\" 7. Sửa đổi, bổ sung điểm b, c, d khoản 1 Điều 10 như sau: \"b) Sở Nông nghiệp và Môi trường tiếp nhận kê khai giá đối với hàng hóa, dịch vụ quy định tại khoản 4, 5, 6, 7, 8 Điều 3; tiết b2, b4 điểm b khoản 1 Điều 5; điểm h khoản 3 Điều 9 Quyết định này;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6656,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000017_1220e7d63e30",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sở Tư pháp tiếp nhận kê khai giá đối với hàng hóa, dịch vụ quy định tại tiết b5 điểm b khoản 1 Điều 5 Quyết định này;\" 8. Thay thế cụm từ như sau: Thay thế cụm từ \"Kiểm tra chuyên ngành về giá\" tại Mục 6, Điều 14, Điều 15 bằng cụm từ \"Kiểm tra việc chấp hành pháp luật về giá\"."
+      },
+      {
+        "rank": 5,
+        "score": 0.6603,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000012_911a9dd13b0f",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể dịch vụ sử dụng hạ tầng trong khu công nghiệp, khu kinh tế, khu công nghệ số tập trung, khu công nghệ cao đầu tư từ nguồn vốn ngân sách nhà nước.\" đ) Bổ sung khoản 12 vào sau khoản 11 như sau: \"12. Ủy ban nhân dân cấp xã phân công cơ quan, đơn vị trực thuộc thực hiện việc thẩm định phương án giá đối với:"
+      },
+      {
+        "rank": 6,
+        "score": 0.65,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000003_6c7dbce869a1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau: \"Cơ quan, đơn vị, tổ chức, cá nhân kinh doanh cung ứng hàng hóa, dịch vụ có trách nhiệm lập phương án giá theo quy định tại khoản 1, 2, 4, 5 Điều 9 Nghị định số 85/2024/NĐ-CP được sửa đổi, bổ sung bởi Điều 1 Nghị định số 128/2026/NĐ-CP; gửi cơ quan, đơn vị chuyên môn theo chức năng, nhiệm vụ về quản lý ngành, lĩnh vực được giao nhiệm vụ thẩm định phương án giá hàng hóa, dịch vụ quy định tại Điều 7 Quyết định này.\""
+      },
+      {
+        "rank": 7,
+        "score": 0.6497,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000001_64364e4d16d1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 1 như sau: \"Điều 1. Phạm vi điều chỉnh Quyết định này quy định phân công, phân cấp các cơ quan, đơn vị chuyên môn, Ủy ban nhân dân các xã, phường (sau đây gọi là Ủy ban nhân dân cấp xã) để tổ chức thực hiện các nhiệm vụ quản lý nhà nước về bình ổn giá; lập, thẩm định, trình phương án giá, định giá; kê khai giá; xây dựng, quản lý cơ sở dữ liệu về giá; kiểm tra yếu tố hình thành giá; kiểm tra việc chấp hành pháp luật về giá trên địa bàn tỉnh.\""
+      },
+      {
+        "rank": 8,
+        "score": 0.6496,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000000_16e0ec1fcac1",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15 ;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15 ;\nCăn cứ Luật Giá số 16/2023/QH15 được sửa đổi, bổ sung bởi Luật số 140/2025/QH15 ;\nCăn cứ Nghị định số 125/2025/NĐ-CP của Chính phủ quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp trong lĩnh vực quản lý nhà nước của Bộ Tài chính;\nCăn cứ Nghị định số 128/2026/NĐ-CP của Chính phủ sửa đổi, bổ sung một số điều của Nghị định số 85/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Giá số 16/2023/QH15 được sửa đổi, bổ sung bởi Luật số 44/2024/QH15 , Luật số 61/2024/QH15 , Luật số 95/2025/QH15 và Luật số 140/2025/QH15 ;\nCăn cứ Thông tư số 57/2025/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn chức năng, nhiệm vụ, quyền hạn của Sở Tài chính thuộc Ủy ban nhân dân cấp tỉnh và chức năng, nhiệm vụ, quyền hạn trong lĩnh vực Tài chính - Kế hoạch của cơ quan chuyên môn thuộc Ủy ban nhân dân cấp xã;\nCăn cứ Thông báo số 380/TB-UBND ngày 16/5/2026 của UBND tỉnh về kết luận phiên họp của Ủy ban nhân dân tỉnh thông qua nội dung về kinh tế - xã hội thuộc thẩm quyền của Ủy ban nhân dân tỉnh;\nTheo đề nghị của Giám đốc Sở Tài chính;\nỦy ban nhân dân ban hành Quyết định sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 9,
+        "score": 0.6487,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000011_a89c081b9323",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Giá cụ thể sản phẩm, dịch vụ công (dịch vụ sự nghiệp công và sản phẩm, dịch vụ công ích) thuộc lĩnh vực kinh tế và dịch vụ khác trong danh mục được cấp có thẩm quyền ban hành, sử dụng ngân sách nhà nước và thuộc thẩm quyền đặt hàng của cơ quan, tổ chức ở địa phương."
+      },
+      {
+        "rank": 10,
+        "score": 0.6437,
+        "chunk_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f_000006_4287a86df54e",
+        "doc_id": "a2f074b0-54b4-11f1-a4b8-eda11642939f",
+        "so_ky_hieu": "46/2026/QĐ-UBND",
+        "title": "Quyết định 46/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ-UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 18/2025/QĐ- UBND ngày 03 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh quy định phân công thực hiện các nhiệm vụ quản lý nhà nước về giá trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Chủ trì, phối hợp với các cơ quan, đơn vị có liên quan thẩm định phương án giá đối với giá cụ thể sản phẩm, dịch vụ công (dịch vụ sự nghiệp công và sản phẩm, dịch vụ công ích) thuộc lĩnh vực y tế - dân số; bảo trợ xã hội, trẻ em và phòng chống tệ nạn xã hội trong danh mục được cấp có thẩm quyền ban hành, sử dụng ngân sách nhà nước từ nguồn chi thường xuyên và thuộc thẩm quyền đặt hàng của cơ quan, tổ chức ở địa phương."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 13326,
+    "reasoning": "Đã tìm thấy văn bản Quyết định 46/2026/QĐ-UBND (còn hiệu lực từ 2026-06-01) sửa đổi, bổ sung Quyết định 18/2025/QĐ-UBND về phân công thực hiện nhiệm vụ quản lý nhà nước về giá tại tỉnh Gia Lai. Cần tổng hợp nội dung về phạm vi điều chỉnh thẩm định giá theo các điều khoản sửa đổi trong văn bản mới."
+  }
+]

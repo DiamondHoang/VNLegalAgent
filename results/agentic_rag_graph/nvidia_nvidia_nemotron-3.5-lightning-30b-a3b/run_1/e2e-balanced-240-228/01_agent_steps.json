@@ -1,0 +1,446 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản gốc về nhà ở và bảo vệ cây xanh đô thị tại Lào Cai để xác định căn cứ cũ.",
+    "llm_ms": 6455,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT d.id, d.so_ky_hieu, d.title, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc FROM documents d WHERE (d.title ILIKE '%l%C3%A0o Cai%' OR d.so_ky_hieu ILIKE '%l%C3%A0o Cai%') AND (d.title ILIKE '%n%E1%BA%A1i th%E1%BB%81%' OR d.title ILIKE '%b%E1%BA%A3o v%E1%BA%A1i c%E1%BA%A5y xanh%' OR d.title ILIKE '%cấp xã%' OR d.title ILIKE '%cấp huyện%') AND d.tinh_trang_hieu_luc = true ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-08-27.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Tại Lào Cai, việc đổi cụm từ cấp huyện thành cấp xã trong quy định về nhà ở và nhiệm vụ vận động người dân bảo vệ cây xanh đô thị có còn cùng căn cứ cũ vào cuối tháng 8/2026 không? Nêu nội dung ban đầu và thứ tự bãi bỏ.\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến Lào Cai, nhà ở, bảo vệ cây xanh đô thị tại cấp xã/huyện thông qua tìm kiếm ngữ nghĩa.",
+    "llm_ms": 1071,
+    "tool_ms": 184,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Lào Cai nhà ở bảo vệ cây xanh đô thị cấp xã huyện",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6676,
+        "chunk_id": "179348_000052_74fb85f6b98f",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 11\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 36/2016/QĐ-UBND ngày 15 tháng 6 năm 2016 của UBND tỉnh Lào Cai Ban hành Quy định một số nội dung cụ thể về quản lý cây xanh đô thị trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Lập kế hoạch hàng năm và tổ chức thực hiện về trồng, chăm sóc, quản lý, bảo vệ hệ thống cây xanh đô thị theo nhiệm vụ được giao hoặc theo hợp đồng đã ký với cơ quan chức năng;"
+      },
+      {
+        "rank": 2,
+        "score": 0.6614,
+        "chunk_id": "179348_000051_a4f359514287",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 11\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 36/2016/QĐ-UBND ngày 15 tháng 6 năm 2016 của UBND tỉnh Lào Cai Ban hành Quy định một số nội dung cụ thể về quản lý cây xanh đô thị trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Đối với các tổ chức, cá nhân được giao trực tiếp quản lý, chăm sóc cây xanh đô thị:"
+      },
+      {
+        "rank": 3,
+        "score": 0.643,
+        "chunk_id": "179348_000050_1d9ba81dff76",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 36/2016/QĐ-UBND ngày 15 tháng 6 năm 2016 của UBND tỉnh Lào Cai Ban hành Quy định một số nội dung cụ thể về quản lý cây xanh đô thị trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Bổ sung khoản 10, khoản 11 vào sau khoản 9 Điều 19 như sau:\n“10. Tuyên truyền vận động, kiểm tra các khu dân cư, tổ dân phố, nhân dân tham gia công tác quản lý, bảo vệ cây xanh đô thị, xã hội hóa phát triển cây xanh đô thị và thực hiện giám sát trên địa bàn."
+      },
+      {
+        "rank": 4,
+        "score": 0.6394,
+        "chunk_id": "179348_000049_a50554e1b4c9",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 36/2016/QĐ-UBND ngày 15 tháng 6 năm 2016 của UBND tỉnh Lào Cai Ban hành Quy định một số nội dung cụ thể về quản lý cây xanh đô thị trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Sửa đổi tên Điều 19 như sau:\n“Điều 19. Trách nhiệm Ủy ban nhân dân cấp xã, Ban Quản lý khu Kinh tế và các tổ chức, cá nhân được giao trực tiếp quản lý cây xanh đô thị”"
+      },
+      {
+        "rank": 5,
+        "score": 0.6374,
+        "chunk_id": "179348_000057_27bf53ab2200",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 36/2016/QĐ-UBND ngày 15 tháng 6 năm 2016 của UBND tỉnh Lào Cai Ban hành Quy định một số nội dung cụ thể về quản lý cây xanh đô thị trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Thay thế cụm từ “cấp huyện” bằng cụm từ “cấp xã” tại khoản 2, khoản 3, khoản 7 Điều 2, Điều 7, khoản 2 Điều 8, khoản 2 Điều 9, khoản 1 Điều 10, Điều 13, Điều 15, điểm b, đ khoản 1 Điều 18;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6353,
+        "chunk_id": "a23e05c0-9a9e-11f1-a6e3-1f853fb506a4_000004_0e25ae331138",
+        "doc_id": "a23e05c0-9a9e-11f1-a6e3-1f853fb506a4",
+        "so_ky_hieu": "65/2026/QĐ-UBND",
+        "title": "Quyết định số 65/2026/QĐ-UBND Ban hành Quy định phân công, phân cấp và tổ chức thực hiện quản lý công viên, cây xanh, mặt nước trên địa bàn tỉnh Lào Cai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 36/2016/QĐ-UBND ngày 15 tháng 6 năm 2016 của Ủy ban nhân dân tỉnh Lào Cai ban hành Quy định về quản lý cây xanh đô thị trên địa bàn tỉnh Lào Cai."
+      },
+      {
+        "rank": 7,
+        "score": 0.6337,
+        "chunk_id": "179348_000046_6ffe4dc1f0a1",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 36/2016/QĐ-UBND ngày 15 tháng 6 năm 2016 của UBND tỉnh Lào Cai Ban hành Quy định một số nội dung cụ thể về quản lý cây xanh đô thị trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Sửa đổi bổ sung điểm c, điểm d khoản 3 Điều 18 như sau:\n“c) Chủ trì, phối hợp các cơ quan liên quan nghiên cứu, tham mưu trình Ủy ban nhân dân tỉnh ban hành các cơ chế, chính sách về đầu tư, nguồn vốn đầu tư phát triển cây xanh đô thị và khuyến khích xã hội hóa đầu tư và phát triển vườn ươm, công viên, cây xanh;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6244,
+        "chunk_id": "179348_000054_60bd66314302",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 11\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 36/2016/QĐ-UBND ngày 15 tháng 6 năm 2016 của UBND tỉnh Lào Cai Ban hành Quy định một số nội dung cụ thể về quản lý cây xanh đô thị trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Thực hiện theo nội dung quy định tại các Điều 7, 8, 9, 15, 16 bản Quy định này.”."
+      },
+      {
+        "rank": 9,
+        "score": 0.6227,
+        "chunk_id": "182665_000468_91ba47acb8fb",
+        "doc_id": "182665",
+        "so_ky_hieu": "38/2025/QĐ-UBND",
+        "title": "Quyết định số 38/2025/QĐ-UBND Quy định phân cấp, quản lý kết cấu hạ tầng kỹ thuật trên địa bàn tỉnh Phú Thọ",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 70\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Bảo vệ cây xanh đô thị\"}, \"tiêu_đề\": \"PHÂN CẤP, QUẢN LÝ CÂY XANH ĐÔ THỊ\"}}",
+        "text": "Đơn vị thực hiện dịch vụ về quản lý cây xanh đô thị có trách nhiệm bảo vệ cây xanh đô thị trên địa bàn theo hợp đồng kí với Ủy ban nhân dân cấp xã."
+      },
+      {
+        "rank": 10,
+        "score": 0.6196,
+        "chunk_id": "181422_000062_1d9e9f89a3e3",
+        "doc_id": "181422",
+        "so_ky_hieu": "87/2025/QĐ-UBND",
+        "title": "Quyết định số 87/2025/QĐ-UBND Ban hành Quy định về quản lý cây xanh đô thị \ntrên địa bàn tỉnh Sơn La",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"2. Trách nhiệm của các tổ chức , hộ gia đình, cá nhân được giao quản lý cây xanh đô thị\"}, \"tiêu_đề\": \"II\"}}",
+        "text": "Chăm sóc, bảo vệ cây xanh trồng trong khuôn viên đất được giao quản lý."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản 58/2025/QĐ-UBND (tình trạng: 'Hết hiệu lực một phần') đã sửa đổi cụm từ 'cấp huyện' thành 'cấp xã'. Cần kiểm tra xem nó có bị bãi bỏ/sửa đổi thêm trước ngày 27/8/2026 không.",
+    "llm_ms": 4036,
+    "tool_ms": 38,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179348"
+      ],
+      "doc_ids_used": [
+        "179348"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "affected_by": [
+          {
+            "document_id": "184494",
+            "so_ky_hieu": "35/2025/QĐ-UBND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-25",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "184494",
+            "so_ky_hieu": "35/2025/QĐ-UBND",
+            "relationship": "THAY_THE",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-25",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "6638ff80-5d59-11f1-ad9d-fb1f3a44232b",
+            "so_ky_hieu": "36/2026/QĐ-UBND",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-06-07",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "a23e05c0-9a9e-11f1-a6e3-1f853fb506a4",
+            "so_ky_hieu": "65/2026/QĐ-UBND",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-08-26",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "",
+    "llm_ms": 3706,
+    "tool_ms": 80,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Lào Cai thay thế cụm từ cấp huyện thành cấp xã nhà ở",
+      "doc_ids": [
+        "179348"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7366,
+        "chunk_id": "179348_000003_f03bce92f71e",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Thay đổi, bãi bỏ một số cụm từ của Quyết định số 34/2024/QĐ-UBND ngày 27 tháng 9 năm 2024 của Ủy ban nhân dân tỉnh Lào Cai Ban hành Quy định chi tiết một số điều của Luật Nhà ở trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Thay thế cụm từ “cấp huyện” bằng cụm từ “cấp xã” tại điểm c khoản 1 Điều 8 của Quy định ban hành kèm theo Quyết định."
+      },
+      {
+        "rank": 2,
+        "score": 0.7067,
+        "chunk_id": "179348_000011_1c02ded70c1c",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Quyết định số 66/2024/QĐ-UBND ngày 30 tháng 12 năm 2024 của Ủy ban nhân dân tỉnh Lào Cai Ban hành Quy chế phối hợp xây dựng cơ sở dữ liệu, chia sẻ, cung cấp thông tin, dữ liệu về nhà ở và thị trường bất động sản tỉnh Lào Cai\"}}",
+        "text": "Thay thế cụm từ “cấp huyện” bằng cụm từ “cấp xã” tại khoản 3 Điều 4, điểm g khoản 2 Điều 5 và tên khoản 1, khoản 5 Điều 6 của Quy định ban hành kèm theo Quyết định;"
+      },
+      {
+        "rank": 3,
+        "score": 0.6839,
+        "chunk_id": "179348_000001_4435341f4b43",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Thay đổi, bãi bỏ một số cụm từ của Quyết định số 34/2024/QĐ-UBND ngày 27 tháng 9 năm 2024 của Ủy ban nhân dân tỉnh Lào Cai Ban hành Quy định chi tiết một số điều của Luật Nhà ở trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Thay thế cụm từ “các huyện, thị xã, thành phố” bằng cụm từ “các xã, phường” tại Điều 3 của Quyết định, điểm a khoản 3 Điều 10, tên khoản 5 Điều 10 của Quy định ban hành kèm theo Quyết định."
+      },
+      {
+        "rank": 4,
+        "score": 0.6695,
+        "chunk_id": "179348_000064_089d2cbc40a0",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 61/2024/QĐ-UBND ngày 09 tháng 12 năm 2024 của UBND tỉnh Lào Cai Quy định phân cấp việc tiếp nhận bàn giao quản lý trong các khu đô thị trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Thay thế cụm từ “các huyện, thị xã, thành phố” bằng cụm từ “các xã, phường” tại điểm b khoản 2 Điều 1, điểm a khoản 1, khoản 3 Điều 3; cụm từ “đơn vị hành chính cấp huyện” bằng cụm từ “đơn vị hành chính cấp xã” tại điểm b khoản 1 Điều 3; cụm từ “cấp huyện” bằng cụm từ “cấp xã” tại điểm c khoản 1 Điều 3, khoản 3 Điều 5."
+      },
+      {
+        "rank": 5,
+        "score": 0.6694,
+        "chunk_id": "179348_000036_924f17eef05c",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Thay thế, bãi bỏ một số cụm từ của Quyết định số 03/2018/QĐ-UBND ngày 12 tháng 02 năm 2018 của Ủy ban nhân dân tỉnh Lào Cai Ban hành Quy định một số nội dung cụ thể về quản lý hạ tầng kỹ thuật đô thị và nghĩa trang, cơ sở hoả táng trên địa bàn tỉnh Lào Cai (được sửa đổi, bãi bỏ năm 2019)\"}}",
+        "text": "Thay thế cụm từ “cấp huyện” bằng cụm từ “cấp xã” tại điểm b khoản 2, khoản 3 Điều 3; khoản 2 và khoản 3 Điều 4; điểm b khoản 5 Điều 5; khoản 1 Điều 6; khoản 2 Điều 10; điểm a khoản 1 và khoản 2 Điều 18; điểm a khoản 1 Điều 20, điểm a khoản 3 Điều 22, Điều 23, điểm d khoản 1 Điều 31; điểm b khoản 3 Điều 31, điểm a khoản 1 Điều 34; điểm b, c khoản 3 và điểm b khoản 4 Điều 38; khoản 2 và điểm a, b khoản 3 Điều 39; điểm a, b khoản 2 Điều 40; điểm b khoản 1 và khoản 2 Điều 42, khoản 4 Điều 44 Quy định ban hành kèm theo Quyết đinh."
+      },
+      {
+        "rank": 6,
+        "score": 0.6655,
+        "chunk_id": "179348_000015_1ff255469071",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi một số Điều của Quyết định số 12/2025/QĐ-UBND ngày 24 tháng 01 năm 2025 của Ủy ban nhân dân tỉnh Lào Cai Ban hành Quy định một số nội dung về quản lý, sử dụng nhà công vụ trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Thay thế cụm từ “các huyện, thị xã, thành phố” bằng cụm từ “các xã, phường” tại Điều 3 Quyết định, điểm a khoản 1, tên khoản 2 Điều 7 của Quy định ban hành kèm theo Quyết định;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6625,
+        "chunk_id": "179348_000057_27bf53ab2200",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 36/2016/QĐ-UBND ngày 15 tháng 6 năm 2016 của UBND tỉnh Lào Cai Ban hành Quy định một số nội dung cụ thể về quản lý cây xanh đô thị trên địa bàn tỉnh Lào Cai\"}}",
+        "text": "Thay thế cụm từ “cấp huyện” bằng cụm từ “cấp xã” tại khoản 2, khoản 3, khoản 7 Điều 2, Điều 7, khoản 2 Điều 8, khoản 2 Điều 9, khoản 1 Điều 10, Điều 13, Điều 15, điểm b, đ khoản 1 Điều 18;"
+      },
+      {
+        "rank": 8,
+        "score": 0.661,
+        "chunk_id": "179348_000029_84369682cb3f",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 32/2025/QĐ-UBND ngày 06 tháng 3 năm 2025 của Ủy ban nhân dân tỉnh Lào Cai Ban hành Quy định một số nội dung về quản lý hoạt động xây dựng\"}}",
+        "text": "Thay thế cụm từ “đơn vị hành chính cấp huyện” bằng cụm từ “đơn vị hành chính cấp xã” tại khoản 1 Điều 3 Quy định ban hành kèm theo Quyết định;"
+      },
+      {
+        "rank": 9,
+        "score": 0.6574,
+        "chunk_id": "179348_000030_0c2ba5cb1f65",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 32/2025/QĐ-UBND ngày 06 tháng 3 năm 2025 của Ủy ban nhân dân tỉnh Lào Cai Ban hành Quy định một số nội dung về quản lý hoạt động xây dựng\"}}",
+        "text": "Thay thế cụm từ “Ủy ban nhân dân cấp huyện” bằng cụm từ “Ủy ban nhân dân cấp xã ” tại khoản 2 Điều 3 Quy định ban hành kèm theo Quyết định;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6486,
+        "chunk_id": "179348_000009_675d64b40b0d",
+        "doc_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "title": "Quyết định số 58/2025/QĐ-UBND Sửa đổi, bổ sung một số Quyết định do Ủy ban nhân dân tỉnh Lào Cai ban hành thuộc lĩnh vực giao thông vận tải, xây dựng",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số Điều của Quyết định số 66/2024/QĐ-UBND ngày 30 tháng 12 năm 2024 của Ủy ban nhân dân tỉnh Lào Cai Ban hành Quy chế phối hợp xây dựng cơ sở dữ liệu, chia sẻ, cung cấp thông tin, dữ liệu về nhà ở và thị trường bất động sản tỉnh Lào Cai\"}}",
+        "text": "Thay thế cụm từ “Kế hoạch và Đầu tư” bằng cụm từ “Tài chính”; “các huyện, thị xã, thành phố” bằng cụm từ “các xã, phường”; Bỏ cụm từ “Bộ Chỉ huy Bộ đội Biên phòng tỉnh” tại Điều 3 của Quyết định;"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra các văn bản đã bị thay thế/bãi bỏ (35/2025, 36/2026, 65/2026) có tác động đến văn bản 58/2025 không và xác định thứ tự bãi bỏ thay thế.",
+    "llm_ms": 4655,
+    "tool_ms": 79,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179348",
+        "184494",
+        "6638ff80-5d59-11f1-ad9d-fb1f3a44232b",
+        "a23e05c0-9a9e-11f1-a6e3-1f853fb506a4"
+      ],
+      "doc_ids_used": [
+        "179348",
+        "184494",
+        "6638ff80-5d59-11f1-ad9d-fb1f3a44232b",
+        "a23e05c0-9a9e-11f1-a6e3-1f853fb506a4"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179348",
+        "so_ky_hieu": "58/2025/QĐ-UBND",
+        "affected_by": [
+          {
+            "document_id": "184494",
+            "so_ky_hieu": "35/2025/QĐ-UBND",
+            "relationship": "SUA_DOI_BO_SUNG",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-25",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "184494",
+            "so_ky_hieu": "35/2025/QĐ-UBND",
+            "relationship": "THAY_THE",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2025-12-25",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "6638ff80-5d59-11f1-ad9d-fb1f3a44232b",
+            "so_ky_hieu": "36/2026/QĐ-UBND",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-06-07",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          },
+          {
+            "document_id": "a23e05c0-9a9e-11f1-a6e3-1f853fb506a4",
+            "so_ky_hieu": "65/2026/QĐ-UBND",
+            "relationship": "BAI_BO",
+            "direction": "incoming",
+            "ngay_co_hieu_luc": "2026-08-26",
+            "tinh_trang_hieu_luc": "Còn hiệu lực",
+            "affected_by": []
+          }
+        ]
+      },
+      {
+        "document_id": "184494",
+        "so_ky_hieu": "35/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "6638ff80-5d59-11f1-ad9d-fb1f3a44232b",
+        "so_ky_hieu": "36/2026/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "a23e05c0-9a9e-11f1-a6e3-1f853fb506a4",
+        "so_ky_hieu": "65/2026/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 11065,
+    "reasoning": "Đã tìm thấy văn bản 58/2025/QĐ-UBND (Hết hiệu lực một phần) và các văn bản thay thế/bãi bỏ: 35/2025/QĐ-UBND (Còn hiệu lực từ 25/12/2025), 36/2026/QĐ-UBND (Còn hiệu lực từ 07/06/2026), 65/2026/QĐ-UBND (Còn hiệu lực từ 26/08/2026). Văn bản 58/2025 đã thay thế cụm từ 'cấp huyện' thành 'cấp xã' trong nhiều điều khoản về quản lý cây xanh đô thị. Ngày xét 27/8/2026, văn bản 65/2026/QĐ-UBND (Còn hiệu lực từ 26/8/2026) đã bãi bỏ Quyết định 36/2016 gốc, nhưng 58/2025 vẫn còn hiệu lực một phần và là văn bản sửa đổi/điều chỉnh hiện hành. Câu trả lời dựa trên nội dung đọc được."
+  }
+]

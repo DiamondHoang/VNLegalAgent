@@ -1,0 +1,222 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản hợp nhất theo từ khóa 'hợp nhất' hoặc 'hợp nhất văn bản' trong bảng documents.",
+    "llm_ms": 2333,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE title ILIKE '%hợp nhất%' OR so_ky_hieu ILIKE '%hợp nhất%' LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Văn bản hợp nhất phải được đăng tải trên Công báo điện tử trong thời hạn bao lâu, khi ký xác thực cùng ngày có hiệu lực của văn bản sửa đổi thì đăng tải thế nào, và việc khai thác có mất phí không?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Câu lệnh trước bị lỗi do có nhiều từ SELECT. Sử dụng FROM ... WHERE ... LIMIT 1 để tìm một văn bản hợp nhất đầu tiên.",
+    "llm_ms": 1786,
+    "tool_ms": 64,
+    "error": null,
+    "args": {
+      "sql": "SELECT * FROM documents WHERE title ILIKE '%hợp nhất%' OR so_ky_hieu ILIKE '%hợp nhất%' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "ngay_ban_hanh": "2026-06-10",
+        "loai_van_ban": "Pháp lệnh",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Tư pháp",
+        "linh_vuc": "Hợp nhất văn bản quy phạm pháp luật",
+        "co_quan_ban_hanh": "Uỷ ban Thường vụ Quốc hội",
+        "chuc_danh": "Chủ tịch",
+        "nguoi_ky": "Trần Thanh Mẫn",
+        "pham_vi": "Trung ương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản pháp lệnh 01/2026 sửa đổi Hợp nhất văn bản quy phạm pháp luật có hiệu lực từ 01/07/2026. Cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày xét (01/07/2026) hay không.",
+    "llm_ms": 2061,
+    "tool_ms": 143,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "4978cbd0-6aee-11f1-980c-d3fdbd60ea75"
+      ],
+      "doc_ids_used": [
+        "4978cbd0-6aee-11f1-980c-d3fdbd60ea75"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung các điều khoản về đăng tải Công báo điện tử và hiệu lực của văn bản sửa đổi trong văn bản pháp lệnh 01/2026/UBTVQH16 vừa tìm được.",
+    "llm_ms": 4789,
+    "tool_ms": 718,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "đăng tải công báo điện tử hiệu lực văn bản sửa đổi ngày ký xác thực",
+      "doc_ids": [
+        "4978cbd0-6aee-11f1-980c-d3fdbd60ea75"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6454,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000037_8fd1cf53a948",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Trường hợp văn bản hợp nhất được ký xác thực cùng ngày có hiệu lực của văn bản sửa đổi, bổ sung thì văn bản hợp nhất phải được đăng tải trên Công báo điện tử, Cơ sở dữ liệu quốc gia về pháp luật ngay khi nhận được văn bản hợp nhất."
+      },
+      {
+        "rank": 2,
+        "score": 0.6437,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000032_54f4e2a635e5",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Người có thẩm quyền ký xác thực văn bản hợp nhất phải gửi văn bản hợp nhất ngay trong ngày ký xác thực đến cơ quan có trách nhiệm đăng tải để thực hiện đăng tải trên Công báo điện tử, Cơ sở dữ liệu quốc gia về pháp luật, đồng thời đăng tải trên cổng thông tin điện tử hoặc trang thông tin điện tử của các cơ quan, trừ trường hợp văn bản hợp nhất có nội dung bí mật nhà nước hoặc có quy định không được đăng tải công khai trên mạng, cụ thể như sau:"
+      },
+      {
+        "rank": 3,
+        "score": 0.6175,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000014_9059252d0583",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Trường hợp văn bản sửa đổi, bổ sung có hiệu lực sau 15 ngày kể từ ngày thông qua thì văn bản hợp nhất phải được ký xác thực trong thời hạn 15 ngày kể từ ngày văn bản sửa đổi, bổ sung được công bố nhưng chậm nhất là ngày có hiệu lực của văn bản sửa đổi, bổ sung.\nTrường hợp văn bản sửa đổi, bổ sung có hiệu lực trong vòng 15 ngày kể từ ngày thông qua thì văn bản hợp nhất phải được ký xác thực chậm nhất là ngày có hiệu lực của văn bản sửa đổi, bổ sung.”."
+      },
+      {
+        "rank": 4,
+        "score": 0.6124,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000019_65525d4ee8a5",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Trường hợp văn bản sửa đổi, bổ sung có hiệu lực sau 15 ngày kể từ ngày ký ban hành thì văn bản hợp nhất phải được ký xác thực trong thời hạn 15 ngày kể từ ngày văn bản sửa đổi, bổ sung được ký ban hành.\nTrường hợp văn bản sửa đổi, bổ sung có hiệu lực trong vòng 15 ngày kể từ ngày ký ban hành thì văn bản hợp nhất phải được ký xác thực chậm nhất là ngày có hiệu lực của văn bản sửa đổi, bổ sung.”."
+      },
+      {
+        "rank": 5,
+        "score": 0.6026,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000030_a0834def0f91",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Trường hợp văn bản sửa đổi, bổ sung có hiệu lực sau 15 ngày kể từ ngày ký ban hành thì người có thẩm quyền quy định tại các khoản 1, 2, 3 và 4 Điều này hoàn thành việc hợp nhất văn bản và ký xác thực văn bản hợp nhất trong thời hạn 15 ngày kể từ ngày văn bản sửa đổi, bổ sung được ký ban hành. Trường hợp văn bản sửa đổi, bổ sung có hiệu lực trong vòng 15 ngày kể từ ngày ký ban hành thì văn bản hợp nhất phải được ký xác thực chậm nhất là ngày có hiệu lực của văn bản sửa đổi, bổ sung.\nTrường hợp văn bản sửa đổi, bổ sung có hiệu lực sau 07 ngày kể từ ngày thông qua hoặc ký ban hành, người có thẩm quyền quy định tại các khoản 5, 6, 7 và 8 Điều này hoàn thành việc hợp nhất văn bản và ký xác thực văn bản hợp nhất trong thời hạn 07 ngày kể từ ngày văn bản sửa đổi, bổ sung được thông qua hoặc ký ban hành. Trường hợp văn bản sửa đổi, bổ sung có hiệu lực trong vòng 07 ngày kể từ ngày thông qua hoặc ký ban hành thì văn bản hợp nhất phải được ký xác thực chậm nhất là ngày có hiệu lực của văn bản sửa đổi, bổ sung.”."
+      },
+      {
+        "rank": 6,
+        "score": 0.5931,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000036_ce741cabe7b8",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Trong thời hạn 01 ngày làm việc kể từ ngày nhận được văn bản hợp nhất, cơ quan có trách nhiệm phải đăng tải văn bản hợp nhất trên Công báo điện tử, Cơ sở dữ liệu quốc gia về pháp luật."
+      },
+      {
+        "rank": 7,
+        "score": 0.5649,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000038_d6242fc015a6",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Văn bản hợp nhất đăng trên Công báo điện tử, Cơ sở dữ liệu quốc gia về pháp luật, cổng thông tin điện tử hoặc trang thông tin điện tử của các cơ quan quy định tại khoản 1 Điều này được khai thác miễn phí.”."
+      },
+      {
+        "rank": 8,
+        "score": 0.5636,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000039_d5771b73b171",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 8\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Sửa đổi, bổ sung Điều 10 như sau:\n“Điều 10. Trách nhiệm của cơ quan, người có thẩm quyền ký xác thực văn bản hợp nhất"
+      },
+      {
+        "rank": 9,
+        "score": 0.5615,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000031_2e98abf0ed4d",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 7\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Sửa đổi, bổ sung Điều 8 như sau:\n“ Điều 8. Đăng tải văn bản hợp nhất"
+      },
+      {
+        "rank": 10,
+        "score": 0.5602,
+        "chunk_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75_000018_59cf91ef368c",
+        "doc_id": "4978cbd0-6aee-11f1-980c-d3fdbd60ea75",
+        "so_ky_hieu": "01/2026/UBTVQH16",
+        "title": "PHÁP LỆNH SỐ 01/2026/UBTVQH16 SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA PHÁP LỆNH HỢP NHẤT VĂN BẢN QUY PHẠM PHÁP LUẬT",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Pháp lệnh Hợp nhất văn bản quy phạm pháp luật\"}}",
+        "text": "Trường hợp cơ quan chủ trì soạn thảo văn bản sửa đổi, bổ sung không đồng thời là cơ quan chủ trì soạn thảo văn bản được sửa đổi, bổ sung thì trong thời hạn 02 ngày làm việc kể từ ngày văn bản sửa đổi, bổ sung được ký ban hành, cơ quan chủ trì soạn thảo văn bản sửa đổi, bổ sung có trách nhiệm gửi văn bản sửa đổi, bổ sung và dự thảo phần nội dung hợp nhất đến cơ quan có thẩm quyền theo quy định tại khoản 1 Điều này để hoàn thành việc hợp nhất và ký xác thực văn bản hợp nhất.\nĐối với trường hợp văn bản sửa đổi, bổ sung có hiệu lực kể từ ngày ký ban hành thì văn bản sửa đổi, bổ sung và dự thảo phần nội dung hợp nhất phải được gửi đến cơ quan có thẩm quyền theo quy định tại khoản 1 Điều này ngay trong ngày ký ban hành văn bản sửa đổi, bổ sung để bảo đảm thời hạn hợp nhất theo quy định tại khoản 4 Điều này."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4590,
+    "reasoning": "Đã tìm thấy văn bản pháp lệnh 01/2026/UBTVQH16 sửa đổi, bổ sung văn bản hợp nhất quy phạm pháp luật. Câu hỏi bao gồm 3 điểm: 1) Thời hạn đăng tải khi ký xác thực cùng ngày có hiệu lực: Theo chunk 37, văn bản hợp nhất phải đăng tải ngay khi nhận được. 2) Đăng tải khi ký xác thực cùng ngày có hiệu lực: Theo chunk 32, người ký gửi ngay trong ngày ký xác thực đến cơ quan đăng tải. 3) Khai thác có mất phí không: Theo chunk 36, văn bản đăng tải được khai thác miễn phí."
+  }
+]

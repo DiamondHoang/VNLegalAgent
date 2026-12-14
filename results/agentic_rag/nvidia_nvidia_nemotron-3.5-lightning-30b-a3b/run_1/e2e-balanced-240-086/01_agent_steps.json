@@ -1,0 +1,194 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến quyền quyết định giao đất, cho thuê đất, chuyển mục đích tại Trung tâm tài chính quốc tế tại TP.HCM và Đà Nẵng.",
+    "llm_ms": 4937,
+    "tool_ms": 27,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban, d.ngay_ban_hanh, dc.chunk_id, dc.content_text FROM documents d JOIN document_chunks dc ON d.id = dc.doc_id WHERE (d.title ILIKE '%Trung tâm tài chính quốc tế%' OR d.so_ky_hieu ILIKE '%Trung tâm tài chính quốc tế%') AND d.tinh_trang_hieu_luc = true AND dc.chunk_type IN ('điều', 'khoản', 'điểm') ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2025-12-18.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ai có thẩm quyền quyết định giao đất, cho thuê đất, chuyển mục đích sử dụng đất tại Trung tâm tài chính quốc tế ở Thành phố Hồ Chí Minh và Đà Nẵng?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Cần sửa lỗi kiểu dữ liệu trong câu SQL, ép cột ngày sang text để dùng ILIKE, và đảm bảo lọc đúng điều kiện hiệu lực.",
+    "llm_ms": 3214,
+    "tool_ms": 70,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.title, d.so_ky_hieu, d.ngay_co_hieu_luc::text, d.ngay_het_hieu_luc::text, d.loai_van_ban, d.ngay_ban_hanh, dc.chunk_id, dc.content_text FROM documents d JOIN document_chunks dc ON d.id = dc.doc_id WHERE (d.title ILIKE '%Trung tâm tài chính quốc tế%' OR d.so_ky_hieu ILIKE '%Trung tâm tài chính quốc tế%') AND d.tinh_trang_hieu_luc = true AND dc.chunk_type IN ('điều', 'khoản', 'điểm') ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 và 2 gặp lỗi do so sánh kiểu dữ liệu (boolean/text/DATE) trong SQL. Cần chuyển sang tìm kiếm ngữ nghĩa (semantic_search) trên Qdrant để tìm các đoạn văn bản liên quan đến 'Trung tâm tài chính quốc tế' và quyền quyết định giao/cho thuê/ chuyển mục đích đất, tránh lỗi schema SQL.",
+    "llm_ms": 1497,
+    "tool_ms": 5612,
+    "error": "ResponseHandlingException: ",
+    "args": {
+      "sql": null,
+      "query": "Trung tâm tài chính quốc tế giao đất cho thuê đất chuyển mục đích sử dụng Thành phố Hồ Chí Minh Đà Nẵng",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ResponseHandlingException: "
+    }
+  },
+  {
+    "step": 4,
+    "action": "keyword_search",
+    "reasoning": "Bước 1 và 2 gặp lỗi do so sánh kiểu dữ liệu ngày tháng với boolean. Bước 3 semantic_search thất bại. Sử dụng keyword_search với các từ khóa chính xác để tìm văn bản liên quan đến địa điểm và chủ thể giao đất.",
+    "llm_ms": 3280,
+    "tool_ms": 278,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Trung tâm tài chính quốc tế giao đất cho thuê đất chuyển mục đích sử dụng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 44.9008,
+        "chunk_id": "186279_000005_700faddf38c0",
+        "doc_id": "186279",
+        "so_ky_hieu": "326/2025/NĐ-CP",
+        "title": "Nghị định số 326/2025/NĐ-CP Về đất đai và môi trường trong Trung tâm tài chính quốc tế tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Giao đất, cho thuê đất, chuyển mục đích sử dụng đất, gia hạn, điều chỉnh thời hạn sử dụng đất, cấp giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; đối tượng được nhận quyền sử dụng đất và tài sản gắn liền với đất khi xử lý tài sản thế chấp\"}}",
+        "text": "Việc giao đất, cho thuê đất, chuyển mục đích sử dụng đất, gia hạn, điều chỉnh thời hạn sử dụng đất, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất được thực hiện như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 44.8761,
+        "chunk_id": "186279_000009_01f0a3647d41",
+        "doc_id": "186279",
+        "so_ky_hieu": "326/2025/NĐ-CP",
+        "title": "Nghị định số 326/2025/NĐ-CP Về đất đai và môi trường trong Trung tâm tài chính quốc tế tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Giao đất, cho thuê đất, chuyển mục đích sử dụng đất, gia hạn, điều chỉnh thời hạn sử dụng đất, cấp giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; đối tượng được nhận quyền sử dụng đất và tài sản gắn liền với đất khi xử lý tài sản thế chấp\"}}",
+        "text": "Giấy chứng nhận đăng ký đầu tư là một trong các căn cứ để cho thuê đất, chuyển mục đích sử dụng đất."
+      },
+      {
+        "rank": 3,
+        "score": 43.4503,
+        "chunk_id": "186279_000003_30c7d352c52d",
+        "doc_id": "186279",
+        "so_ky_hieu": "326/2025/NĐ-CP",
+        "title": "Nghị định số 326/2025/NĐ-CP Về đất đai và môi trường trong Trung tâm tài chính quốc tế tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Giao đất, cho thuê đất, chuyển mục đích sử dụng đất, gia hạn, điều chỉnh thời hạn sử dụng đất, cấp giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; đối tượng được nhận quyền sử dụng đất và tài sản gắn liền với đất khi xử lý tài sản thế chấp\"}}",
+        "text": "Chủ tịch Ủy ban nhân dân Thành phố Hồ Chí Minh, thành phố Đà Nẵng quyết định giao đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất, gia hạn sử dụng đất, điều chỉnh thời hạn sử dụng đất đối với Thành viên Trung tâm tài chính quốc tế thực hiện dự án đầu tư quy định tại khoản 1 Điều 22 Nghị quyết số 222/2025/QH15."
+      },
+      {
+        "rank": 4,
+        "score": 42.278,
+        "chunk_id": "186279_000007_861bf6479100",
+        "doc_id": "186279",
+        "so_ky_hieu": "326/2025/NĐ-CP",
+        "title": "Nghị định số 326/2025/NĐ-CP Về đất đai và môi trường trong Trung tâm tài chính quốc tế tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Giao đất, cho thuê đất, chuyển mục đích sử dụng đất, gia hạn, điều chỉnh thời hạn sử dụng đất, cấp giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; đối tượng được nhận quyền sử dụng đất và tài sản gắn liền với đất khi xử lý tài sản thế chấp\"}}",
+        "text": "Cơ quan điều hành Trung tâm tài chính quốc tế tại Thành phố Hồ Chí Minh, thành phố Đà Nẵng tiếp nhận hồ sơ và có trách nhiệm thực hiện các trình tự, thủ tục về đất đai theo quy định của pháp luật về đất đai thay cho Thành viên Trung tâm tài chính quốc tế; trả Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất, quyết định giao đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất, gia hạn sử dụng đất, điều chỉnh thời hạn sử dụng đất, các tài liệu khác (nếu có) cho Thành viên Trung tâm tài chính quốc tế;"
+      },
+      {
+        "rank": 5,
+        "score": 40.541,
+        "chunk_id": "179959_000192_a85679c3cd08",
+        "doc_id": "179959",
+        "so_ky_hieu": "222/2025/QH15",
+        "title": "Nghị quyết số 222/2025/QH15 Về Trung tâm tài chính quốc tế tại Việt Nam",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương V\", \"điều\": {\"nhãn\": \"Điều 23\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Chính sách về xây dựng, môi trường\"}, \"tiêu_đề\": \"CÁC CHÍNH SÁCH ĐẶC THÙ ÁP DỤNG TRONG TRUNG TÂM TÀI CHÍNH QUỐC TẾ\"}}",
+        "text": "Giấy chứng nhận đăng ký đầu tư là cơ sở để cho thuê đất, chuyển mục đích sử dụng đất; thực hiện các thủ tục hành chính; thanh tra, kiểm tra, giám sát, đánh giá, xử lý vi phạm hành chính và quản lý nhà nước đối với dự án."
+      },
+      {
+        "rank": 6,
+        "score": 39.3292,
+        "chunk_id": "186279_000008_a18ac30e64b9",
+        "doc_id": "186279",
+        "so_ky_hieu": "326/2025/NĐ-CP",
+        "title": "Nghị định số 326/2025/NĐ-CP Về đất đai và môi trường trong Trung tâm tài chính quốc tế tại Việt Nam",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Giao đất, cho thuê đất, chuyển mục đích sử dụng đất, gia hạn, điều chỉnh thời hạn sử dụng đất, cấp giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất; đối tượng được nhận quyền sử dụng đất và tài sản gắn liền với đất khi xử lý tài sản thế chấp\"}}",
+        "text": "Chủ tịch Ủy ban nhân dân, cơ quan có chức năng quản lý đất đai, cơ quan thuế, cơ quan tài chính Thành phố Hồ Chí Minh, thành phố Đà Nẵng có trách nhiệm thực hiện thủ tục giao đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất, gia hạn sử dụng đất, điều chỉnh thời hạn sử dụng đất, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất lần đầu theo quy định của pháp luật về đất đai. Cơ quan có chức năng quản lý đất đai Thành phố Hồ Chí Minh, thành phố Đà Nẵng bàn giao đất trên thực địa cho Thành viên Trung tâm tài chính quốc tế."
+      },
+      {
+        "rank": 7,
+        "score": 37.3231,
+        "chunk_id": "187250_000015_068b55a2fb5d",
+        "doc_id": "187250",
+        "so_ky_hieu": "19/2026/QĐ-UBND",
+        "title": "Quyết định số 19/2026/QĐ-UBND Quy định quy trình luân chuyển hồ sơ xác định nghĩa vụ tài chính về đất đai của người sử dụng đất trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 10\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}, \"tiêu_đề\": \"NHỮNG QUY ĐỊNH CHUNG\"}}",
+        "text": "Người sử dụng đất, chủ sở hữu tài sản gắn liền với đất được Nhà nước giao đất, cho thuê đất, thuê đất có mặt nước, cho phép chuyển mục đích sử dụng đất (bao gồm Nhà nước giao đất, cho thuê đất, thuê đất có mặt nước, cho phép chuyển mục đích sử dụng đất; Chuyển hình thức giao đất, cho thuê đất, thuê đất có mặt nước; Điều chỉnh quyết định giao đất, cho thuê đất, thuê đất có mặt nước, cho phép chuyển mục đích sử dụng đất; Công nhận quyền sử dụng đất; Gia hạn sử dụng đất; Điều chỉnh thời hạn sử dụng đất; Đăng ký biến động đất đai mà có phát sinh nghĩa vụ tài chính)."
+      },
+      {
+        "rank": 8,
+        "score": 36.2632,
+        "chunk_id": "180766_000016_2fc145bb8650",
+        "doc_id": "180766",
+        "so_ky_hieu": "'03/2025/QĐ-UBND",
+        "title": "Quyết định số '03/2025/QĐ-UBND Ban hành Quy định về quy trình luân chuyển hồ sơ xác định nghĩa vụ tài chính về đất đai trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Hết hiệu lực toàn bộ",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"tiêu_đề\": \"Quy trình luân chuyển hồ sơ\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Quy trình luân chuyển hồ sơ để tính, thu, nộp tiền sử dụng đất, tiền thuê đất trường hợp được Nhà nước giao đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất; chuyển hình thức giao đất, cho thuê đất; điều chỉnh quyết định giao đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất; quyết định điều chỉnh quy hoạch chi tiết; công nhận quyền sử dụng đất; gia hạn sử dụng đất; điều chỉnh thời hạn sử dụng đất (gọi chung là giao đất, cho thuê đất, chuyển mục đích sử dụng đất) giữa các cơ quan, đơn vị được thực hiện như sau:"
+      },
+      {
+        "rank": 9,
+        "score": 36.0678,
+        "chunk_id": "187250_000021_5f8182c5f44a",
+        "doc_id": "187250",
+        "so_ky_hieu": "19/2026/QĐ-UBND",
+        "title": "Quyết định số 19/2026/QĐ-UBND Quy định quy trình luân chuyển hồ sơ xác định nghĩa vụ tài chính về đất đai của người sử dụng đất trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quy trình luân chuyển hồ sơ xác định nghĩa vụ tài chính về đất đai của người sử dụng đất\"}, \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Trường hợp Nhà nước giao đất, cho thuê đất, thuê đất có mặt nước, chuyển mục đích sử dụng đất"
+      },
+      {
+        "rank": 10,
+        "score": 35.9715,
+        "chunk_id": "0ab9f4f0-7764-11f1-9ce5-77bd702639a1_000025_9ab0fd5cf702",
+        "doc_id": "0ab9f4f0-7764-11f1-9ce5-77bd702639a1",
+        "so_ky_hieu": "40/2026/QĐ-UBND",
+        "title": "Quyết định số 40/2026/QĐ-UBND Quy định trình tự, thủ tục hành chính về đất đai trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự, thủ tục hành chính trong lĩnh vực đất đai được thực hiện theo các Phụ lục ban hành kèm theo Quyết định này\"}}",
+        "text": "Phụ lục II: trình tự, thủ tục giao đất; cho thuê đất; giao đất và giao rừng; cho thuê đất và cho thuê rừng; cho phép chuyển mục đích sử dụng đất; chuyển hình thức giao đất, cho thuê đất; điều chỉnh quyết định giao đất, cho thuê đất, cho phép chuyển mục đích sử dụng đất."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 4812,
+    "reasoning": "Tìm thấy đủ bằng chứng: Nghị định 326/2025/NĐ-CP (khoản 3 Điều 3) và Nghị quyết 222/2025/QH15 xác định Chủ tịch UBND TP.HCM, UBND TP.Đà Nẵng là cơ quan có thẩm quyền quyết định giao đất, cho thuê đất, chuyển mục đích sử dụng đất cho thành viên Trung tâm tài chính quốc tế."
+  }
+]

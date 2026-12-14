@@ -1,0 +1,877 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến đất đai, thửa đất nhỏ hẹp, xen kẹt tại Huế và kiểm tra tình trạng hiệu lực ngày 2026-07-24.",
+    "llm_ms": 3269,
+    "tool_ms": 11,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%đất%' OR d.title ILIKE '%thuá%' OR d.content_text ILIKE '%thuá%' OR d.title ILIKE '%xen kẹt%' OR d.content_text ILIKE '%xen kẹt%') AND (d.title ILIKE '%Huế%' OR d.content_text ILIKE '%Huế%') AND d.tinh_trang_hieu_luc = 'Còn hiệu lực' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-24.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Huế, khi nhận báo cáo của cơ quan quản lý đất đai cấp xã về các thửa đất nhỏ hẹp, xen kẹt, thời hạn và trách nhiệm xử lý là gì?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm từ khóa.",
+    "llm_ms": 1712,
+    "tool_ms": 1418,
+    "error": null,
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%đất%' OR d.title ILIKE '%thuá%' OR c.content_text ILIKE '%thuá%' OR d.title ILIKE '%xen kẹt%' OR c.content_text ILIKE '%xen kẹt%') AND (d.title ILIKE '%Huế%' OR c.content_text ILIKE '%Huế%') AND d.tinh_trang_hieu_luc = 'Còn hiệu lực' ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "c0fbfb90-9f9c-11f1-a670-47c627d8dd0f",
+        "title": "Quyết định số 100/2026/QĐ-UBND Quy định mức nộp tiền để nhà nước bổ sung diện tích đất chuyên trồng lúa bị mất hoặc tăng hiệu quả sử dụng đất trồng lúa trên địa bàn tỉnh Đồng Tháp",
+        "so_ky_hieu": "100/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "c0fbfb90-9f9c-11f1-a670-47c627d8dd0f",
+        "title": "Quyết định số 100/2026/QĐ-UBND Quy định mức nộp tiền để nhà nước bổ sung diện tích đất chuyên trồng lúa bị mất hoặc tăng hiệu quả sử dụng đất trồng lúa trên địa bàn tỉnh Đồng Tháp",
+        "so_ky_hieu": "100/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "5608b820-a288-11f1-b27c-ff98a24f2f3b",
+        "title": "Quy định hạn mức giao đất nông nghiệp cho hộ gia đình, cá nhân; hạn mức giao đất chưa sử dụng cho cá nhân đưa vào sử dụng; hạn mức nhận chuyển quyền sử dụng đất nông nghiệp của cá nhân trên địa bàn tỉnh Vĩnh Long",
+        "so_ky_hieu": "92/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-04",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "a1f64d80-880a-11f1-9b25-77c2132ac1c0",
+        "title": "Quyết định số 100/2026/QĐ-UBND Ban hành Quy định quản lý thu gom, vận chuyển, xử lý chất thải rắn xây dựng, bùn thải; tuyến đường, thời gian vận chuyển chất thải và lộ trình bố trí quỹ đất xây dựng hệ thống thu gom xử lý nước thải đô thị trên địa bàn tỉnh Thái Nguyên",
+        "so_ky_hieu": "100/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-30",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "a1f64d80-880a-11f1-9b25-77c2132ac1c0",
+        "title": "Quyết định số 100/2026/QĐ-UBND Ban hành Quy định quản lý thu gom, vận chuyển, xử lý chất thải rắn xây dựng, bùn thải; tuyến đường, thời gian vận chuyển chất thải và lộ trình bố trí quỹ đất xây dựng hệ thống thu gom xử lý nước thải đô thị trên địa bàn tỉnh Thái Nguyên",
+        "so_ky_hieu": "100/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-30",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "a1f64d80-880a-11f1-9b25-77c2132ac1c0",
+        "title": "Quyết định số 100/2026/QĐ-UBND Ban hành Quy định quản lý thu gom, vận chuyển, xử lý chất thải rắn xây dựng, bùn thải; tuyến đường, thời gian vận chuyển chất thải và lộ trình bố trí quỹ đất xây dựng hệ thống thu gom xử lý nước thải đô thị trên địa bàn tỉnh Thái Nguyên",
+        "so_ky_hieu": "100/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-30",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "37f974e0-a77a-11f1-acc0-2b7aa56d732c",
+        "title": "Quyết định số 87/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của Quyết định số 47/2026/QĐ-UBND ngày 10 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Huế quy định hệ số điều chỉnh giá đất năm 2026 trên địa bàn thành phố Huế",
+        "so_ky_hieu": "87/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": "2026-12-31",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến đất đai, thửa đất nhỏ hẹp, xen kẹt tại Thành phố Huế",
+    "llm_ms": 1014,
+    "tool_ms": 402,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thúa đất nhỏ hẹp xen kẹt Huế",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6346,
+        "chunk_id": "181769_000000_71e317c86e81",
+        "doc_id": "181769",
+        "so_ky_hieu": "76/2025/QĐ-UBND",
+        "title": "Quyết định số 76/2025/QĐ-UBND Quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất\nnhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\n________________________________\nCăn cứ Luật Tổ chức Chính quyền địa phương số 72/2025/QH15 ;\nCăn cứ Luật Đất đai số 31/2024/QH15 ;\nCăn cứ Luật sửa đổi, bổ sung một số điều của Luật Đất đai số 31/2024/QH15 , Luật Nhà ở số 27/2023/QH15 , Luật Kinh doanh bất động sản số 29/2023/QH15 và Luật Các tổ chức tín dụng số 32/2024/QH15 ;\nCăn cứ Nghị định số 102/2024/NĐ-CP ngày 30 tháng 7 năm 2024 của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai ;\nCăn cứ Nghị định số 151/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ về việc phân định thẩm quyền của chính quyền địa phương 02 cấp, phân quyền, phân cấp trong lĩnh vực đất đai;\nTheo đề nghị của Sở Nông nghiệp và Môi trường;\nỦy ban nhân dân ban hành Quyết định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế"
+      },
+      {
+        "rank": 2,
+        "score": 0.6046,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000004_42e74ad316fe",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung Điều 3 như sau:\n“Điều 3. Rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\nHằng năm, Ủy ban nhân dân cấp xã có trách nhiệm chỉ đạo cơ quan có chức năng quản lý đất đai cấp xã căn cứ các tiêu chí quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai (được sửa đổi, bổ sung bởi điểm a khoản 4 Điều 7 Nghị định 226/2025/NĐ-CP của Chính phủ sửa đổi, bổ sung một số điều của các nghị định quy định chi tiết thi hành Luật Đất đai) để rà soát và lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt (theo mẫu số 01 Phụ lục kèm theo Quyết định này)”."
+      },
+      {
+        "rank": 3,
+        "score": 0.5972,
+        "chunk_id": "181769_000001_225174a5454d",
+        "doc_id": "181769",
+        "so_ky_hieu": "76/2025/QĐ-UBND",
+        "title": "Quyết định số 76/2025/QĐ-UBND Quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt (sau đây viết tắt là danh mục) và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế theo khoản 4 Điều 47 Nghị định số 102/2024/NĐ-CP ngày 30 tháng 7 năm 2024 của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai."
+      },
+      {
+        "rank": 4,
+        "score": 0.5888,
+        "chunk_id": "184085_000001_d581bfc77467",
+        "doc_id": "184085",
+        "so_ky_hieu": "118/2025/QĐ-UBND",
+        "title": "Quyết định số 118/2025/QĐ-UBND Sửa đổi một số điều của Quyết định số 66/2024/QĐ-UBND ngày 24 tháng 10 năm 2024 của Ủy ban nhân dân tỉnh quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Thanh Hóa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Thanh Hóa;"
+      },
+      {
+        "rank": 5,
+        "score": 0.579,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000005_3205cb5ef1ab",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 4 như sau:\n“3. Trong thời gian 03 ngày làm việc kể từ ngày kết thúc việc lấy ý kiến, cơ quan có chức năng quản lý đất đai cấp xã nơi có đất có trách nhiệm lập biên bản kết thúc việc niêm yết danh mục, trả lời các ý kiến (nếu có) bằng văn bản và tổng hợp, báo cáo trình Ủy ban nhân dân cấp xã phê duyệt danh mục. Nội dung báo cáo, bao gồm: danh mục; thời gian, hình thức; ý kiến của người dân; các đề xuất, kiến nghị (nếu có)”"
+      },
+      {
+        "rank": 6,
+        "score": 0.5695,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000007_dcbebc4d16f0",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Bãi bỏ điểm a khoản 3 Điều 7."
+      },
+      {
+        "rank": 7,
+        "score": 0.5618,
+        "chunk_id": "179335_000053_31968d72cf25",
+        "doc_id": "179335",
+        "so_ky_hieu": "40/2025/QĐ-UBND",
+        "title": "Quyết định số 40/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của các quy định liên quan đến đất đai trên địa bàn thành phố Hà Nội",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Mẫu số 01: Danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý tại xã/ phường… dự kiến để giao đất, cho thuê đất cho người sử dụng đất liền kề\nỦY BAN NHÂN DÂNXÃ/ PHƯỜNG…-------CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAMĐộc lập - Tự do - Hạnh phúc---------------\nDANH MỤC CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT DO NHÀ NƯỚC QUẢN LÝ TẠI XÃ/ PHƯỜNG … DỰ KIẾN ĐỂ GIAO ĐẤT, CHO THUÊ ĐẤT CHO NGƯỜI SỬ DỤNG ĐẤT LIỀN KỀ\nSTTĐịa điểm(Số tờ, số thửa, vị trí)Diện tích (m²)Nguồn gốc sử dụng đấtHiện trạng sử dụng đấtQuy hoạchGhi chú1 2 …\n(Có trích đo thửa đất kèm theo)\n...........................................................................................................................................\n...........................................................................................................................................\nNGƯỜI LẬP BIỂU(Ký và ghi rõ họ tên)….., ngày …. tháng ….. năm ….TM. UBND XÃ/ PHƯỜNG …CHỦ TỊCHKý tên (đóng dấu)"
+      },
+      {
+        "rank": 8,
+        "score": 0.5616,
+        "chunk_id": "181162_000138_ad15589baba4",
+        "doc_id": "181162",
+        "so_ky_hieu": "59/2025/QĐ-UBND",
+        "title": "Quyết định số 59/2025/QĐ-UBND Sửa đổi, bổ sung các Quyết định quy phạm pháp luật của UBND tỉnh Lào Cai ban hành thuộc lĩnh vực nông nghiệp và môi trường",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi một số nội dung chi tiết tại các quyết định\"}}",
+        "text": "Tổ chức quản lý các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý theo đúng quy định của pháp luật."
+      },
+      {
+        "rank": 9,
+        "score": 0.5563,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000006_100a7cd226ee",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 Điều 5 như sau:\n“1. Trong thời hạn 05 ngày làm việc, kể từ ngày nhận được báo cáo của Cơ quan có chức năng quản lý đất đai cấp xã tại khoản 3 Điều 4 Quyết định này, Ủy ban nhân dân cấp xã có trách nhiệm phê duyệt công bố công khai danh mục (theo mẫu số 2 Phụ lục kèm theo Quyết định này) để người sử dụng đất biết và đăng ký nhu cầu sử dụng đất.”"
+      },
+      {
+        "rank": 10,
+        "score": 0.5561,
+        "chunk_id": "181769_000003_05ef2d7ab5f5",
+        "doc_id": "181769",
+        "so_ky_hieu": "76/2025/QĐ-UBND",
+        "title": "Quyết định số 76/2025/QĐ-UBND Quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Cơ quan nhà nước có thẩm quyền; các tổ chức, cá nhân có liên quan đến việc quản lý và sử dụng các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn thành phố Huế."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu thêm về quy định xử lý thúa đất nhỏ hẹp xen kẹt tại Huế, đặc biệt là trách nhiệm của cơ quan quản lý đất đai cấp xã và thời gian xử lý",
+    "llm_ms": 2173,
+    "tool_ms": 468,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thua dat nhoep xen ket Hu xe quan ly dat dai cap xa thoi han xu ly",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.4858,
+        "chunk_id": "183637_000136_e534bb8dc058",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">112</td><td data-col=\"1\">Xã Nhôn Mai</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">113</td><td data-col=\"1\">Xã Hữu Khuông</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">114</td><td data-col=\"1\">Xã Quế Phong</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td …"
+      },
+      {
+        "rank": 2,
+        "score": 0.4797,
+        "chunk_id": "183637_000181_6d465b02b8a8",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">112</td><td data-col=\"1\">Xã Nhôn Mai</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">113</td><td data-col=\"1\">Xã Hữu Khuông</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">114</td><td data-col=\"1\">Xã Quế Phong</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td>…"
+      },
+      {
+        "rank": 3,
+        "score": 0.4766,
+        "chunk_id": "224b21d0-7d9e-11f1-bb7a-69f7cf2f90db_000130_1d85a84b4a37",
+        "doc_id": "224b21d0-7d9e-11f1-bb7a-69f7cf2f90db",
+        "so_ky_hieu": "236/2026/NĐ-CP",
+        "title": "Nghị định số 236/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 151/2024/NĐ-CP ngày 15 tháng 11 năm 2024 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Trật tự, an toàn giao thông đường bộ được sửa đổi, bổ sung bởi Nghị định số 184/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "SỔ THỐNG KÊ, THEO DÕI CÔNG TÁC CẤP, THU HỒI GIẤY PHÉP SỬ DỤNG THIẾT BỊ PHÁT TÍN HIỆU CỦA XE ƯU TIÊN"
+      },
+      {
+        "rank": 4,
+        "score": 0.47,
+        "chunk_id": "19569480-5b28-11f1-a741-d38502f5ca2c_000218_bfc0456b9b07",
+        "doc_id": "19569480-5b28-11f1-a741-d38502f5ca2c",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "title": "Quyết định 08/2026/QĐ-UBND Số lượng Đội Dân phòng cần thành lập, số lượng thành viên Đội Dân phòng trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"21\" data-col=\"0\"></td><td colspan=\"1\" rowspan=\"21\" data-col=\"1\">Xã Lộc Tấn</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">1</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">Âp l</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"5\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"6\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 10</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 11A</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 11B</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp K54</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">6</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp Măng Cải</td><td colspan=\"1\" rowspan=\"1\" data-c…"
+      },
+      {
+        "rank": 5,
+        "score": 0.4699,
+        "chunk_id": "19569480-5b28-11f1-a741-d38502f5ca2c_000180_2227d5e9a4cb",
+        "doc_id": "19569480-5b28-11f1-a741-d38502f5ca2c",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "title": "Quyết định 08/2026/QĐ-UBND Số lượng Đội Dân phòng cần thành lập, số lượng thành viên Đội Dân phòng trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">23</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp Đa Tôn</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"7\" data-col=\"0\">60</td><td colspan=\"1\" rowspan=\"7\" data-col=\"1\">Xã Đak Lua</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">1</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">Âp l</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"5\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"6\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">ÂD4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01…"
+      },
+      {
+        "rank": 6,
+        "score": 0.4666,
+        "chunk_id": "183637_000141_847b01183d5f",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">127</td><td data-col=\"1\">Xã Bắc Lý</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">128</td><td data-col=\"1\">Xã Keng Đu</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">129</td><td data-col=\"1\">Xã Huồi Tụ</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=…"
+      },
+      {
+        "rank": 7,
+        "score": 0.4664,
+        "chunk_id": "183637_000171_2c607ef6d785",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">82</td><td data-col=\"1\">Xã Nghĩa Thọ</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">83</td><td data-col=\"1\">Xã Nghĩa Lâm</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">84</td><td data-col=\"1\">Xã Nghĩa Mai</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td…"
+      },
+      {
+        "rank": 8,
+        "score": 0.4649,
+        "chunk_id": "186135_000087_33b327ebe394",
+        "doc_id": "186135",
+        "so_ky_hieu": "34/2025/NQ-HĐND",
+        "title": "Nghị quyết số 34/2025/NQ-HĐND Quy định Bảng giá đất lần đầu để công bố và áp dụng  từ ngày 01 tháng 01 năm 2026 trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Đoạn đường xóm Cốc Phung qua xóm Nà Hu đến xóm Hát Han (từ thửa đất số 95, tờ bản đồ số 92 đến hết thửa đất số 90, tờ bản đồ số 48)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Đoạn đường xóm Cốc Lỳ qua Cà Pẻn B, Cà Pẻn A (từ thửa đất số 36, tờ bản đồ số 229 đến hết thửa đất số 34, tờ bản đồ số 237)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Đoạn đường xóm Cốc Lỳ đến xóm Cà Đổng (từ thửa đất số 43, tờ bản đồ số 170 đến hết thửa đất số 78, tờ bản đồ số 166)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Đoạn đường qua xóm Chè Lỳ A đến xóm Hát Han (từ thửa đất số 27, tờ bản đồ 35 đến hết thửa đất số 90, tờ bản đồ 48)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr></table>"
+      },
+      {
+        "rank": 9,
+        "score": 0.4646,
+        "chunk_id": "183637_000186_d0cf741a9ca1",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">127</td><td data-col=\"1\">Xã Bắc Lý</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">128</td><td data-col=\"1\">Xã Keng Đu</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">129</td><td data-col=\"1\">Xã Huồi Tụ</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td dat…"
+      },
+      {
+        "rank": 10,
+        "score": 0.4624,
+        "chunk_id": "183637_000126_0db3ec426865",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">82</td><td data-col=\"1\">Xã Nghĩa Thọ</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">83</td><td data-col=\"1\">Xã Nghĩa Lâm</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">84</td><td data-col=\"1\">Xã Nghĩa Mai</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data…"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu thêm về quy định về trách nhiệm xử lý và thời hạn tại Huế dựa trên kết quả bước 3 (Quyết định 68/2026/QĐ-UBND và 76/2025/QĐ-UBND).",
+    "llm_ms": 3574,
+    "tool_ms": 150,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thua dat nhoep xen ket Hu xe quan ly dat dai cap xa thoi han xu ly",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.4858,
+        "chunk_id": "183637_000136_e534bb8dc058",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">112</td><td data-col=\"1\">Xã Nhôn Mai</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">113</td><td data-col=\"1\">Xã Hữu Khuông</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">114</td><td data-col=\"1\">Xã Quế Phong</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td …"
+      },
+      {
+        "rank": 2,
+        "score": 0.4797,
+        "chunk_id": "183637_000181_6d465b02b8a8",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">112</td><td data-col=\"1\">Xã Nhôn Mai</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">113</td><td data-col=\"1\">Xã Hữu Khuông</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">114</td><td data-col=\"1\">Xã Quế Phong</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td>…"
+      },
+      {
+        "rank": 3,
+        "score": 0.4766,
+        "chunk_id": "224b21d0-7d9e-11f1-bb7a-69f7cf2f90db_000130_1d85a84b4a37",
+        "doc_id": "224b21d0-7d9e-11f1-bb7a-69f7cf2f90db",
+        "so_ky_hieu": "236/2026/NĐ-CP",
+        "title": "Nghị định số 236/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 151/2024/NĐ-CP ngày 15 tháng 11 năm 2024 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Trật tự, an toàn giao thông đường bộ được sửa đổi, bổ sung bởi Nghị định số 184/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "SỔ THỐNG KÊ, THEO DÕI CÔNG TÁC CẤP, THU HỒI GIẤY PHÉP SỬ DỤNG THIẾT BỊ PHÁT TÍN HIỆU CỦA XE ƯU TIÊN"
+      },
+      {
+        "rank": 4,
+        "score": 0.47,
+        "chunk_id": "19569480-5b28-11f1-a741-d38502f5ca2c_000218_bfc0456b9b07",
+        "doc_id": "19569480-5b28-11f1-a741-d38502f5ca2c",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "title": "Quyết định 08/2026/QĐ-UBND Số lượng Đội Dân phòng cần thành lập, số lượng thành viên Đội Dân phòng trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"21\" data-col=\"0\"></td><td colspan=\"1\" rowspan=\"21\" data-col=\"1\">Xã Lộc Tấn</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">1</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">Âp l</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"5\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"6\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 10</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 11A</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 11B</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp K54</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">6</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp Măng Cải</td><td colspan=\"1\" rowspan=\"1\" data-c…"
+      },
+      {
+        "rank": 5,
+        "score": 0.4699,
+        "chunk_id": "19569480-5b28-11f1-a741-d38502f5ca2c_000180_2227d5e9a4cb",
+        "doc_id": "19569480-5b28-11f1-a741-d38502f5ca2c",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "title": "Quyết định 08/2026/QĐ-UBND Số lượng Đội Dân phòng cần thành lập, số lượng thành viên Đội Dân phòng trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">23</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp Đa Tôn</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"7\" data-col=\"0\">60</td><td colspan=\"1\" rowspan=\"7\" data-col=\"1\">Xã Đak Lua</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">1</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">Âp l</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"5\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"6\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">ÂD4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01…"
+      },
+      {
+        "rank": 6,
+        "score": 0.4666,
+        "chunk_id": "183637_000141_847b01183d5f",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">127</td><td data-col=\"1\">Xã Bắc Lý</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">128</td><td data-col=\"1\">Xã Keng Đu</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">129</td><td data-col=\"1\">Xã Huồi Tụ</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=…"
+      },
+      {
+        "rank": 7,
+        "score": 0.4664,
+        "chunk_id": "183637_000171_2c607ef6d785",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">82</td><td data-col=\"1\">Xã Nghĩa Thọ</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">83</td><td data-col=\"1\">Xã Nghĩa Lâm</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">84</td><td data-col=\"1\">Xã Nghĩa Mai</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td…"
+      },
+      {
+        "rank": 8,
+        "score": 0.4649,
+        "chunk_id": "186135_000087_33b327ebe394",
+        "doc_id": "186135",
+        "so_ky_hieu": "34/2025/NQ-HĐND",
+        "title": "Nghị quyết số 34/2025/NQ-HĐND Quy định Bảng giá đất lần đầu để công bố và áp dụng  từ ngày 01 tháng 01 năm 2026 trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Đoạn đường xóm Cốc Phung qua xóm Nà Hu đến xóm Hát Han (từ thửa đất số 95, tờ bản đồ số 92 đến hết thửa đất số 90, tờ bản đồ số 48)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Đoạn đường xóm Cốc Lỳ qua Cà Pẻn B, Cà Pẻn A (từ thửa đất số 36, tờ bản đồ số 229 đến hết thửa đất số 34, tờ bản đồ số 237)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Đoạn đường xóm Cốc Lỳ đến xóm Cà Đổng (từ thửa đất số 43, tờ bản đồ số 170 đến hết thửa đất số 78, tờ bản đồ số 166)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Đoạn đường qua xóm Chè Lỳ A đến xóm Hát Han (từ thửa đất số 27, tờ bản đồ 35 đến hết thửa đất số 90, tờ bản đồ 48)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr></table>"
+      },
+      {
+        "rank": 9,
+        "score": 0.4646,
+        "chunk_id": "183637_000186_d0cf741a9ca1",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">127</td><td data-col=\"1\">Xã Bắc Lý</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">128</td><td data-col=\"1\">Xã Keng Đu</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">129</td><td data-col=\"1\">Xã Huồi Tụ</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td dat…"
+      },
+      {
+        "rank": 10,
+        "score": 0.4624,
+        "chunk_id": "183637_000126_0db3ec426865",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">82</td><td data-col=\"1\">Xã Nghĩa Thọ</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">83</td><td data-col=\"1\">Xã Nghĩa Lâm</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">84</td><td data-col=\"1\">Xã Nghĩa Mai</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data…"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu thêm về quy định về trách nhiệm xử lý và thời hạn cho các thửa đất nhỏ hẹp, xen kẹt tại Huế dựa trên kết quả bước 3 (Quyết định 68/2026/QĐ-UBND) đã tìm thấy về cơ quan quản lý cấp xã và thời gian 03 ngày làm việc.",
+    "llm_ms": 4046,
+    "tool_ms": 170,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thua dat nhoep xen ket Hu xe quan ly dat dai cap xa thoi han xu ly",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.4858,
+        "chunk_id": "183637_000136_e534bb8dc058",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">112</td><td data-col=\"1\">Xã Nhôn Mai</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">113</td><td data-col=\"1\">Xã Hữu Khuông</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">114</td><td data-col=\"1\">Xã Quế Phong</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td …"
+      },
+      {
+        "rank": 2,
+        "score": 0.4797,
+        "chunk_id": "183637_000181_6d465b02b8a8",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">112</td><td data-col=\"1\">Xã Nhôn Mai</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">113</td><td data-col=\"1\">Xã Hữu Khuông</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">114</td><td data-col=\"1\">Xã Quế Phong</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td>…"
+      },
+      {
+        "rank": 3,
+        "score": 0.4766,
+        "chunk_id": "224b21d0-7d9e-11f1-bb7a-69f7cf2f90db_000130_1d85a84b4a37",
+        "doc_id": "224b21d0-7d9e-11f1-bb7a-69f7cf2f90db",
+        "so_ky_hieu": "236/2026/NĐ-CP",
+        "title": "Nghị định số 236/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 151/2024/NĐ-CP ngày 15 tháng 11 năm 2024 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Trật tự, an toàn giao thông đường bộ được sửa đổi, bổ sung bởi Nghị định số 184/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "SỔ THỐNG KÊ, THEO DÕI CÔNG TÁC CẤP, THU HỒI GIẤY PHÉP SỬ DỤNG THIẾT BỊ PHÁT TÍN HIỆU CỦA XE ƯU TIÊN"
+      },
+      {
+        "rank": 4,
+        "score": 0.47,
+        "chunk_id": "19569480-5b28-11f1-a741-d38502f5ca2c_000218_bfc0456b9b07",
+        "doc_id": "19569480-5b28-11f1-a741-d38502f5ca2c",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "title": "Quyết định 08/2026/QĐ-UBND Số lượng Đội Dân phòng cần thành lập, số lượng thành viên Đội Dân phòng trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"21\" data-col=\"0\"></td><td colspan=\"1\" rowspan=\"21\" data-col=\"1\">Xã Lộc Tấn</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">1</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">Âp l</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"5\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"6\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 10</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 11A</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 11B</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp K54</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">6</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp Măng Cải</td><td colspan=\"1\" rowspan=\"1\" data-c…"
+      },
+      {
+        "rank": 5,
+        "score": 0.4699,
+        "chunk_id": "19569480-5b28-11f1-a741-d38502f5ca2c_000180_2227d5e9a4cb",
+        "doc_id": "19569480-5b28-11f1-a741-d38502f5ca2c",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "title": "Quyết định 08/2026/QĐ-UBND Số lượng Đội Dân phòng cần thành lập, số lượng thành viên Đội Dân phòng trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">23</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp Đa Tôn</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"7\" data-col=\"0\">60</td><td colspan=\"1\" rowspan=\"7\" data-col=\"1\">Xã Đak Lua</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">1</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">Âp l</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"5\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"6\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">ÂD4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01…"
+      },
+      {
+        "rank": 6,
+        "score": 0.4666,
+        "chunk_id": "183637_000141_847b01183d5f",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">127</td><td data-col=\"1\">Xã Bắc Lý</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">128</td><td data-col=\"1\">Xã Keng Đu</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">129</td><td data-col=\"1\">Xã Huồi Tụ</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=…"
+      },
+      {
+        "rank": 7,
+        "score": 0.4664,
+        "chunk_id": "183637_000171_2c607ef6d785",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">82</td><td data-col=\"1\">Xã Nghĩa Thọ</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">83</td><td data-col=\"1\">Xã Nghĩa Lâm</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">84</td><td data-col=\"1\">Xã Nghĩa Mai</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td…"
+      },
+      {
+        "rank": 8,
+        "score": 0.4649,
+        "chunk_id": "186135_000087_33b327ebe394",
+        "doc_id": "186135",
+        "so_ky_hieu": "34/2025/NQ-HĐND",
+        "title": "Nghị quyết số 34/2025/NQ-HĐND Quy định Bảng giá đất lần đầu để công bố và áp dụng  từ ngày 01 tháng 01 năm 2026 trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Đoạn đường xóm Cốc Phung qua xóm Nà Hu đến xóm Hát Han (từ thửa đất số 95, tờ bản đồ số 92 đến hết thửa đất số 90, tờ bản đồ số 48)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Đoạn đường xóm Cốc Lỳ qua Cà Pẻn B, Cà Pẻn A (từ thửa đất số 36, tờ bản đồ số 229 đến hết thửa đất số 34, tờ bản đồ số 237)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Đoạn đường xóm Cốc Lỳ đến xóm Cà Đổng (từ thửa đất số 43, tờ bản đồ số 170 đến hết thửa đất số 78, tờ bản đồ số 166)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Đoạn đường qua xóm Chè Lỳ A đến xóm Hát Han (từ thửa đất số 27, tờ bản đồ 35 đến hết thửa đất số 90, tờ bản đồ 48)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr></table>"
+      },
+      {
+        "rank": 9,
+        "score": 0.4646,
+        "chunk_id": "183637_000186_d0cf741a9ca1",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">127</td><td data-col=\"1\">Xã Bắc Lý</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">128</td><td data-col=\"1\">Xã Keng Đu</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">129</td><td data-col=\"1\">Xã Huồi Tụ</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td dat…"
+      },
+      {
+        "rank": 10,
+        "score": 0.4624,
+        "chunk_id": "183637_000126_0db3ec426865",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">82</td><td data-col=\"1\">Xã Nghĩa Thọ</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">83</td><td data-col=\"1\">Xã Nghĩa Lâm</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">84</td><td data-col=\"1\">Xã Nghĩa Mai</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data…"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu thêm về quy định về trách nhiệm xử lý và thời hạn tại Huế dựa trên kết quả bước 3 (Quyết định 68/2026/QĐ-UBND) và kết quả trước đó (Quyết định 76/2025/QĐ-UBND).",
+    "llm_ms": 3724,
+    "tool_ms": 128,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thua dat nhoep xen ket Hu xe quan ly dat dai cap xa thoi han xu ly",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.4858,
+        "chunk_id": "183637_000136_e534bb8dc058",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">112</td><td data-col=\"1\">Xã Nhôn Mai</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">113</td><td data-col=\"1\">Xã Hữu Khuông</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">114</td><td data-col=\"1\">Xã Quế Phong</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td …"
+      },
+      {
+        "rank": 2,
+        "score": 0.4797,
+        "chunk_id": "183637_000181_6d465b02b8a8",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">112</td><td data-col=\"1\">Xã Nhôn Mai</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">113</td><td data-col=\"1\">Xã Hữu Khuông</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">114</td><td data-col=\"1\">Xã Quế Phong</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td>…"
+      },
+      {
+        "rank": 3,
+        "score": 0.4766,
+        "chunk_id": "224b21d0-7d9e-11f1-bb7a-69f7cf2f90db_000130_1d85a84b4a37",
+        "doc_id": "224b21d0-7d9e-11f1-bb7a-69f7cf2f90db",
+        "so_ky_hieu": "236/2026/NĐ-CP",
+        "title": "Nghị định số 236/2026/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 151/2024/NĐ-CP ngày 15 tháng 11 năm 2024 của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Trật tự, an toàn giao thông đường bộ được sửa đổi, bổ sung bởi Nghị định số 184/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "SỔ THỐNG KÊ, THEO DÕI CÔNG TÁC CẤP, THU HỒI GIẤY PHÉP SỬ DỤNG THIẾT BỊ PHÁT TÍN HIỆU CỦA XE ƯU TIÊN"
+      },
+      {
+        "rank": 4,
+        "score": 0.47,
+        "chunk_id": "19569480-5b28-11f1-a741-d38502f5ca2c_000218_bfc0456b9b07",
+        "doc_id": "19569480-5b28-11f1-a741-d38502f5ca2c",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "title": "Quyết định 08/2026/QĐ-UBND Số lượng Đội Dân phòng cần thành lập, số lượng thành viên Đội Dân phòng trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"21\" data-col=\"0\"></td><td colspan=\"1\" rowspan=\"21\" data-col=\"1\">Xã Lộc Tấn</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">1</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">Âp l</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"5\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"6\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 10</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 11A</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 11B</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp K54</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">6</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp Măng Cải</td><td colspan=\"1\" rowspan=\"1\" data-c…"
+      },
+      {
+        "rank": 5,
+        "score": 0.4699,
+        "chunk_id": "19569480-5b28-11f1-a741-d38502f5ca2c_000180_2227d5e9a4cb",
+        "doc_id": "19569480-5b28-11f1-a741-d38502f5ca2c",
+        "so_ky_hieu": "08/2026/QĐ-UBND",
+        "title": "Quyết định 08/2026/QĐ-UBND Số lượng Đội Dân phòng cần thành lập, số lượng thành viên Đội Dân phòng trên địa bàn thành phố Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">23</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp Đa Tôn</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"7\" data-col=\"0\">60</td><td colspan=\"1\" rowspan=\"7\" data-col=\"1\">Xã Đak Lua</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">1</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">Âp l</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"5\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"6\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 2</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 3</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">ÂD4</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01</td><td colspan=\"1\" rowspan=\"1\" data-col=\"3\">15</td><td colspan=\"1\" rowspan=\"1\" data-col=\"4\"></td></tr><tr><td colspan=\"1\" rowspan=\"1\" data-col=\"0\">5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"1\">Âp 5</td><td colspan=\"1\" rowspan=\"1\" data-col=\"2\">01…"
+      },
+      {
+        "rank": 6,
+        "score": 0.4666,
+        "chunk_id": "183637_000141_847b01183d5f",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">127</td><td data-col=\"1\">Xã Bắc Lý</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">128</td><td data-col=\"1\">Xã Keng Đu</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">129</td><td data-col=\"1\">Xã Huồi Tụ</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=…"
+      },
+      {
+        "rank": 7,
+        "score": 0.4664,
+        "chunk_id": "183637_000171_2c607ef6d785",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">82</td><td data-col=\"1\">Xã Nghĩa Thọ</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">83</td><td data-col=\"1\">Xã Nghĩa Lâm</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">84</td><td data-col=\"1\">Xã Nghĩa Mai</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td…"
+      },
+      {
+        "rank": 8,
+        "score": 0.4649,
+        "chunk_id": "186135_000087_33b327ebe394",
+        "doc_id": "186135",
+        "so_ky_hieu": "34/2025/NQ-HĐND",
+        "title": "Nghị quyết số 34/2025/NQ-HĐND Quy định Bảng giá đất lần đầu để công bố và áp dụng  từ ngày 01 tháng 01 năm 2026 trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Đoạn đường xóm Cốc Phung qua xóm Nà Hu đến xóm Hát Han (từ thửa đất số 95, tờ bản đồ số 92 đến hết thửa đất số 90, tờ bản đồ số 48)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Đoạn đường xóm Cốc Lỳ qua Cà Pẻn B, Cà Pẻn A (từ thửa đất số 36, tờ bản đồ số 229 đến hết thửa đất số 34, tờ bản đồ số 237)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Đoạn đường xóm Cốc Lỳ đến xóm Cà Đổng (từ thửa đất số 43, tờ bản đồ số 170 đến hết thửa đất số 78, tờ bản đồ số 166)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Đoạn đường qua xóm Chè Lỳ A đến xóm Hát Han (từ thửa đất số 27, tờ bản đồ 35 đến hết thửa đất số 90, tờ bản đồ 48)</td><td data-col=\"2\">304</td><td data-col=\"3\">228</td><td data-col=\"4\">170</td><td data-col=\"5\">137</td></tr></table>"
+      },
+      {
+        "rank": 9,
+        "score": 0.4646,
+        "chunk_id": "183637_000186_d0cf741a9ca1",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">127</td><td data-col=\"1\">Xã Bắc Lý</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">128</td><td data-col=\"1\">Xã Keng Đu</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\"></td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">129</td><td data-col=\"1\">Xã Huồi Tụ</td><td data-col=\"2\">100</td><td data-col=\"3\">x</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\">x</td><td data-col=\"12\">x</td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td dat…"
+      },
+      {
+        "rank": 10,
+        "score": 0.4624,
+        "chunk_id": "183637_000126_0db3ec426865",
+        "doc_id": "183637",
+        "so_ky_hieu": "77/2025/QĐ-UBND",
+        "title": "Quyết định số 77/2025/QĐ-UBND Ban hành quy định đánh giá, chấm điểm, xếp loại thi đua hàng năm đối với các cơ quan, đơn vị trên địa bàn tỉnh nghệ an",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">82</td><td data-col=\"1\">Xã Nghĩa Thọ</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\">x</td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">83</td><td data-col=\"1\">Xã Nghĩa Lâm</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data-col=\"17\"></td><td data-col=\"18\">x</td><td data-col=\"19\">x</td><td data-col=\"20\">x</td><td data-col=\"21\">x</td></tr><tr><td data-col=\"0\">84</td><td data-col=\"1\">Xã Nghĩa Mai</td><td data-col=\"2\">100</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\">x</td><td data-col=\"6\">x</td><td data-col=\"7\">x</td><td data-col=\"8\">x</td><td data-col=\"9\">x</td><td data-col=\"10\">x</td><td data-col=\"11\"></td><td data-col=\"12\"></td><td data-col=\"13\">x</td><td data-col=\"14\">x</td><td data-col=\"15\">x</td><td data-col=\"16\">x</td><td data…"
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 9580,
+    "reasoning": "Tìm thấy các văn bản liên quan đến thúas đất nhỏ hẹp, xen kẹt tại Thành phố Huế. Cần xác định thời hạn và trách nhiệm xử lý theo quy định hiện hành."
+  }
+]

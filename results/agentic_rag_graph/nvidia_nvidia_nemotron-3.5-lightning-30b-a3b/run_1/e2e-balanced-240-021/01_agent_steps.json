@@ -1,0 +1,508 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản gốc theo tiêu đề 'Quyết định 23/2025/QĐ-UBND' và điều khoản 'điểm d khoản 3 Điều 6'.",
+    "llm_ms": 1383,
+    "tool_ms": 70,
+    "error": null,
+    "args": {
+      "sql": "SELECT * FROM documents WHERE title ILIKE '%Quyết định 23/2025/QĐ-UBND%' AND so_ky_hieu ILIKE '%Điều 6%' LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-05-04.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Quyết định 23/2025/QĐ-UBND của UBND Tỉnh Gia Lai, nội dung điểm d khoản 3 Điều 6 được quy định như thế nào?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Tìm các đoạn văn bản (chunks) liên quan đến nội dung của Điều 6 trong Quyết định 23/2025/QĐ-UBND bằng mô tả nội dung.",
+    "llm_ms": 1803,
+    "tool_ms": 931,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Điều 6 điểm d khoản 3 Quyết định 23/2025/QĐ-UBND Tỉnh Gia Lai",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7036,
+        "chunk_id": "2d7562f0-857d-11f1-a354-1fd39561ef59_000011_47ebe4d1d761",
+        "doc_id": "2d7562f0-857d-11f1-a354-1fd39561ef59",
+        "so_ky_hieu": "79/2026/NQ-HĐND",
+        "title": "Nghị quyết số 79/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND\"}}",
+        "text": "Sửa đổi, bổ sung một số khoản của Điều 6 như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6936,
+        "chunk_id": "182274_000012_2f8ccd37b6b5",
+        "doc_id": "182274",
+        "so_ky_hieu": "20/2025/QĐ-UBND",
+        "title": "Quyết định số 20/2025/QĐ-UBND Quy định phân cấp thẩm quyền thực hiện thủ tục hành chính cấp Giấy chứng nhận xuất xứ hàng hóa (C/O) và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu (Văn bản chấp thuận) trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Ban hành kèm theo Quyết định số 20/2025/QĐ-UBND ngày 20 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Gia Lai)"
+      },
+      {
+        "rank": 3,
+        "score": 0.6814,
+        "chunk_id": "bece7aa0-5a37-11f1-9d85-37189971bddc_000036_06387fafb399",
+        "doc_id": "bece7aa0-5a37-11f1-9d85-37189971bddc",
+        "so_ky_hieu": "62/2026/QĐ-UBND",
+        "title": "Quyết định số 62/2026/QĐ-UBND Ban hành Quy chế phối hợp về xây dựng cơ sở dữ liệu, chia sẻ, cung cấp thông tin, dữ liệu về nhà ở và thị trường bất động sản trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Ban hành kèm theo Quyết định số /2026/QĐ-UBND ngày tháng năm 2026 của Ủy ban nhân dân tỉnh Gia Lai)"
+      },
+      {
+        "rank": 4,
+        "score": 0.6807,
+        "chunk_id": "184859_000006_d5b716340d00",
+        "doc_id": "184859",
+        "so_ky_hieu": "14/2025/NQ-HĐND",
+        "title": "Nghị quyết số 14/2025/NQ-HĐND Quy định về phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "QUY ĐỊNH\nPhân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp\nchính quyền địa phương tỉnh Gia Lai năm 2026 (Ban hành kèm theo Nghị quyết số: 14/2025/NQ-HĐND)"
+      },
+      {
+        "rank": 5,
+        "score": 0.6711,
+        "chunk_id": "2d7562f0-857d-11f1-a354-1fd39561ef59_000001_64df786f5018",
+        "doc_id": "2d7562f0-857d-11f1-a354-1fd39561ef59",
+        "so_ky_hieu": "79/2026/NQ-HĐND",
+        "title": "Nghị quyết số 79/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND\"}}",
+        "text": "Sửa đổi, bổ sung một số điểm tại khoản 1, khoản 2 Điều 3 như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6706,
+        "chunk_id": "181a3920-6319-11f1-b993-e79aa74ec615_000006_5f1b2b06960c",
+        "doc_id": "181a3920-6319-11f1-b993-e79aa74ec615",
+        "so_ky_hieu": "94/2026/QĐ-UBND",
+        "title": "Quyết định số 94/2026/QĐ-UBND Ban hành Quy chế xây dựng, quản lý và thực hiện Chương trình xúc tiến thương mại địa phương trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Quyết định số 29/2023/QĐ-UBND ngày 13/7/2023 của UBND tỉnh Gia Lai về việc sửa đổi, bổ sung một số điều của Quy định ban hành kèm theo Quyết định số 32/2016/QĐ-UBND ngày 15/7/2016 của UBND tỉnh Gia Lai ban hành Quy định nội dung xúc tiến thương mại được hỗ trợ và mức hỗ trợ kinh phí hoạt động xúc tiến thương mại địa phương trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 7,
+        "score": 0.6705,
+        "chunk_id": "179232_000072_4f06550cd910",
+        "doc_id": "179232",
+        "so_ky_hieu": "12/2025/QĐ-UBND",
+        "title": "Quyết định số 12/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Thanh tra tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 23/2025/QĐ-UBND ngày 10 tháng 3 năm 2025 của Ủy ban nhân dân tỉnh Gia Lai quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Thanh tra tỉnh Gia Lai."
+      },
+      {
+        "rank": 8,
+        "score": 0.6692,
+        "chunk_id": "9a11a660-60ae-11f1-be8c-ad37b195bf9c_000019_8e4e28046ba0",
+        "doc_id": "9a11a660-60ae-11f1-be8c-ad37b195bf9c",
+        "so_ky_hieu": "55/2026/NQ-HĐND",
+        "title": "Nghị quyết 55/2026/NQ-HĐND Kiện toàn mạng lưới thú y cấp xã trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Trường hợp các văn bản quy phạm pháp luật được viện dẫn tại Nghị quyết này được sửa đổi, bổ sung hoặc thay thế thì thực hiện theo văn bản mới được sửa đổi, bổ sung hoặc thay thế.\nNghị quyết này đã được Hội đồng nhân dân tỉnh Gia Lai khóa XIII, Kỳ họp thứ 3 (chuyên đề) thông qua ngày 29 tháng 5 năm 2026 ."
+      },
+      {
+        "rank": 9,
+        "score": 0.6692,
+        "chunk_id": "178666_000013_b12821d48764",
+        "doc_id": "178666",
+        "so_ky_hieu": "119/2025/NQ-HĐND",
+        "title": "Nghị quyết số 119/2025/NQ-HĐND Sửa đổi, bổ sung một số điều của các nghị quyết quy định phân cấp nguồn thu, nhiệm vụ chi, nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương cho thời kỳ 2022-2025 trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định kèm theo Nghị quyết số 05/2021/NQ-HĐND ban hành Quy định phân cấp nguồn thu, nhiệm vụ chi, nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương cho thời kỳ 2022-2025 trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau:\n“Điều 6. Phân cấp nguồn thu của các lĩnh vực còn lại"
+      },
+      {
+        "rank": 10,
+        "score": 0.6677,
+        "chunk_id": "2d7562f0-857d-11f1-a354-1fd39561ef59_000006_87dd76ae8e46",
+        "doc_id": "2d7562f0-857d-11f1-a354-1fd39561ef59",
+        "so_ky_hieu": "79/2026/NQ-HĐND",
+        "title": "Nghị quyết số 79/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND\"}}",
+        "text": "Sửa đổi, bổ sung điểm a khoản 1 và khoản 3 Điều 4 như sau:"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản có thể liên quan (Quyết định 23/2025/QĐ-UBND) nhưng cần kiểm tra xem Điều 6 điểm d khoản 3 có bị sửa đổi/bãi bỏ trước ngày 2026-05-04 hay không",
+    "llm_ms": 1436,
+    "tool_ms": 499,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179232"
+      ],
+      "doc_ids_used": [
+        "179232"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179232",
+        "so_ky_hieu": "12/2025/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung cụ thể của Điều 6 điểm d khoản 3 trong văn bản Quyết định 23/2025/QĐ-UBND dựa trên kết quả rank 8 có hierarchy_path trỏ đến Điều 6 Khoản 3.",
+    "llm_ms": 3704,
+    "tool_ms": 399,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Điều 6 điểm d khoản 3 Quyết định 23/2025/QĐ-UBND Tỉnh Gia Lai",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7036,
+        "chunk_id": "2d7562f0-857d-11f1-a354-1fd39561ef59_000011_47ebe4d1d761",
+        "doc_id": "2d7562f0-857d-11f1-a354-1fd39561ef59",
+        "so_ky_hieu": "79/2026/NQ-HĐND",
+        "title": "Nghị quyết số 79/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND\"}}",
+        "text": "Sửa đổi, bổ sung một số khoản của Điều 6 như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6936,
+        "chunk_id": "182274_000012_2f8ccd37b6b5",
+        "doc_id": "182274",
+        "so_ky_hieu": "20/2025/QĐ-UBND",
+        "title": "Quyết định số 20/2025/QĐ-UBND Quy định phân cấp thẩm quyền thực hiện thủ tục hành chính cấp Giấy chứng nhận xuất xứ hàng hóa (C/O) và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu (Văn bản chấp thuận) trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Ban hành kèm theo Quyết định số 20/2025/QĐ-UBND ngày 20 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Gia Lai)"
+      },
+      {
+        "rank": 3,
+        "score": 0.6814,
+        "chunk_id": "bece7aa0-5a37-11f1-9d85-37189971bddc_000036_06387fafb399",
+        "doc_id": "bece7aa0-5a37-11f1-9d85-37189971bddc",
+        "so_ky_hieu": "62/2026/QĐ-UBND",
+        "title": "Quyết định số 62/2026/QĐ-UBND Ban hành Quy chế phối hợp về xây dựng cơ sở dữ liệu, chia sẻ, cung cấp thông tin, dữ liệu về nhà ở và thị trường bất động sản trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Ban hành kèm theo Quyết định số /2026/QĐ-UBND ngày tháng năm 2026 của Ủy ban nhân dân tỉnh Gia Lai)"
+      },
+      {
+        "rank": 4,
+        "score": 0.6807,
+        "chunk_id": "184859_000006_d5b716340d00",
+        "doc_id": "184859",
+        "so_ky_hieu": "14/2025/NQ-HĐND",
+        "title": "Nghị quyết số 14/2025/NQ-HĐND Quy định về phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "QUY ĐỊNH\nPhân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp\nchính quyền địa phương tỉnh Gia Lai năm 2026 (Ban hành kèm theo Nghị quyết số: 14/2025/NQ-HĐND)"
+      },
+      {
+        "rank": 5,
+        "score": 0.6711,
+        "chunk_id": "2d7562f0-857d-11f1-a354-1fd39561ef59_000001_64df786f5018",
+        "doc_id": "2d7562f0-857d-11f1-a354-1fd39561ef59",
+        "so_ky_hieu": "79/2026/NQ-HĐND",
+        "title": "Nghị quyết số 79/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND\"}}",
+        "text": "Sửa đổi, bổ sung một số điểm tại khoản 1, khoản 2 Điều 3 như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6706,
+        "chunk_id": "181a3920-6319-11f1-b993-e79aa74ec615_000006_5f1b2b06960c",
+        "doc_id": "181a3920-6319-11f1-b993-e79aa74ec615",
+        "so_ky_hieu": "94/2026/QĐ-UBND",
+        "title": "Quyết định số 94/2026/QĐ-UBND Ban hành Quy chế xây dựng, quản lý và thực hiện Chương trình xúc tiến thương mại địa phương trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Quyết định số 29/2023/QĐ-UBND ngày 13/7/2023 của UBND tỉnh Gia Lai về việc sửa đổi, bổ sung một số điều của Quy định ban hành kèm theo Quyết định số 32/2016/QĐ-UBND ngày 15/7/2016 của UBND tỉnh Gia Lai ban hành Quy định nội dung xúc tiến thương mại được hỗ trợ và mức hỗ trợ kinh phí hoạt động xúc tiến thương mại địa phương trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 7,
+        "score": 0.6705,
+        "chunk_id": "179232_000072_4f06550cd910",
+        "doc_id": "179232",
+        "so_ky_hieu": "12/2025/QĐ-UBND",
+        "title": "Quyết định số 12/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Thanh tra tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 23/2025/QĐ-UBND ngày 10 tháng 3 năm 2025 của Ủy ban nhân dân tỉnh Gia Lai quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Thanh tra tỉnh Gia Lai."
+      },
+      {
+        "rank": 8,
+        "score": 0.6692,
+        "chunk_id": "9a11a660-60ae-11f1-be8c-ad37b195bf9c_000019_8e4e28046ba0",
+        "doc_id": "9a11a660-60ae-11f1-be8c-ad37b195bf9c",
+        "so_ky_hieu": "55/2026/NQ-HĐND",
+        "title": "Nghị quyết 55/2026/NQ-HĐND Kiện toàn mạng lưới thú y cấp xã trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Trường hợp các văn bản quy phạm pháp luật được viện dẫn tại Nghị quyết này được sửa đổi, bổ sung hoặc thay thế thì thực hiện theo văn bản mới được sửa đổi, bổ sung hoặc thay thế.\nNghị quyết này đã được Hội đồng nhân dân tỉnh Gia Lai khóa XIII, Kỳ họp thứ 3 (chuyên đề) thông qua ngày 29 tháng 5 năm 2026 ."
+      },
+      {
+        "rank": 9,
+        "score": 0.6692,
+        "chunk_id": "178666_000013_b12821d48764",
+        "doc_id": "178666",
+        "so_ky_hieu": "119/2025/NQ-HĐND",
+        "title": "Nghị quyết số 119/2025/NQ-HĐND Sửa đổi, bổ sung một số điều của các nghị quyết quy định phân cấp nguồn thu, nhiệm vụ chi, nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương cho thời kỳ 2022-2025 trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định kèm theo Nghị quyết số 05/2021/NQ-HĐND ban hành Quy định phân cấp nguồn thu, nhiệm vụ chi, nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương cho thời kỳ 2022-2025 trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau:\n“Điều 6. Phân cấp nguồn thu của các lĩnh vực còn lại"
+      },
+      {
+        "rank": 10,
+        "score": 0.6677,
+        "chunk_id": "2d7562f0-857d-11f1-a354-1fd39561ef59_000006_87dd76ae8e46",
+        "doc_id": "2d7562f0-857d-11f1-a354-1fd39561ef59",
+        "so_ky_hieu": "79/2026/NQ-HĐND",
+        "title": "Nghị quyết số 79/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND\"}}",
+        "text": "Sửa đổi, bổ sung điểm a khoản 1 và khoản 3 Điều 4 như sau:"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản Quyết định 23/2025/QĐ-UBND (doc_id 179232) có bị sửa đổi/bãi bỏ hay không trước ngày 2026-05-04",
+    "llm_ms": 1435,
+    "tool_ms": 56,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179232"
+      ],
+      "doc_ids_used": [
+        "179232"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179232",
+        "so_ky_hieu": "12/2025/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung cụ thể của Điều 6 điểm d khoản 3 trong văn bản Quyết định 23/2025/QĐ-UBND dựa trên kết quả tìm thấy liên quan đến Điều 6.",
+    "llm_ms": 2091,
+    "tool_ms": 113,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Điều 6 điểm d khoản 3 Quyết định 23/2025/QĐ-UBND Tỉnh Gia Lai",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7036,
+        "chunk_id": "2d7562f0-857d-11f1-a354-1fd39561ef59_000011_47ebe4d1d761",
+        "doc_id": "2d7562f0-857d-11f1-a354-1fd39561ef59",
+        "so_ky_hieu": "79/2026/NQ-HĐND",
+        "title": "Nghị quyết số 79/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND\"}}",
+        "text": "Sửa đổi, bổ sung một số khoản của Điều 6 như sau:"
+      },
+      {
+        "rank": 2,
+        "score": 0.6936,
+        "chunk_id": "182274_000012_2f8ccd37b6b5",
+        "doc_id": "182274",
+        "so_ky_hieu": "20/2025/QĐ-UBND",
+        "title": "Quyết định số 20/2025/QĐ-UBND Quy định phân cấp thẩm quyền thực hiện thủ tục hành chính cấp Giấy chứng nhận xuất xứ hàng hóa (C/O) và chấp thuận bằng văn bản cho thương nhân tự chứng nhận xuất xứ hàng hóa xuất khẩu (Văn bản chấp thuận) trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Ban hành kèm theo Quyết định số 20/2025/QĐ-UBND ngày 20 tháng 9 năm 2025 của Ủy ban nhân dân tỉnh Gia Lai)"
+      },
+      {
+        "rank": 3,
+        "score": 0.6814,
+        "chunk_id": "bece7aa0-5a37-11f1-9d85-37189971bddc_000036_06387fafb399",
+        "doc_id": "bece7aa0-5a37-11f1-9d85-37189971bddc",
+        "so_ky_hieu": "62/2026/QĐ-UBND",
+        "title": "Quyết định số 62/2026/QĐ-UBND Ban hành Quy chế phối hợp về xây dựng cơ sở dữ liệu, chia sẻ, cung cấp thông tin, dữ liệu về nhà ở và thị trường bất động sản trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC\n(Ban hành kèm theo Quyết định số /2026/QĐ-UBND ngày tháng năm 2026 của Ủy ban nhân dân tỉnh Gia Lai)"
+      },
+      {
+        "rank": 4,
+        "score": 0.6807,
+        "chunk_id": "184859_000006_d5b716340d00",
+        "doc_id": "184859",
+        "so_ky_hieu": "14/2025/NQ-HĐND",
+        "title": "Nghị quyết số 14/2025/NQ-HĐND Quy định về phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "QUY ĐỊNH\nPhân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp\nchính quyền địa phương tỉnh Gia Lai năm 2026 (Ban hành kèm theo Nghị quyết số: 14/2025/NQ-HĐND)"
+      },
+      {
+        "rank": 5,
+        "score": 0.6711,
+        "chunk_id": "2d7562f0-857d-11f1-a354-1fd39561ef59_000001_64df786f5018",
+        "doc_id": "2d7562f0-857d-11f1-a354-1fd39561ef59",
+        "so_ky_hieu": "79/2026/NQ-HĐND",
+        "title": "Nghị quyết số 79/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND\"}}",
+        "text": "Sửa đổi, bổ sung một số điểm tại khoản 1, khoản 2 Điều 3 như sau:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6706,
+        "chunk_id": "181a3920-6319-11f1-b993-e79aa74ec615_000006_5f1b2b06960c",
+        "doc_id": "181a3920-6319-11f1-b993-e79aa74ec615",
+        "so_ky_hieu": "94/2026/QĐ-UBND",
+        "title": "Quyết định số 94/2026/QĐ-UBND Ban hành Quy chế xây dựng, quản lý và thực hiện Chương trình xúc tiến thương mại địa phương trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Quyết định số 29/2023/QĐ-UBND ngày 13/7/2023 của UBND tỉnh Gia Lai về việc sửa đổi, bổ sung một số điều của Quy định ban hành kèm theo Quyết định số 32/2016/QĐ-UBND ngày 15/7/2016 của UBND tỉnh Gia Lai ban hành Quy định nội dung xúc tiến thương mại được hỗ trợ và mức hỗ trợ kinh phí hoạt động xúc tiến thương mại địa phương trên địa bàn tỉnh Gia Lai."
+      },
+      {
+        "rank": 7,
+        "score": 0.6705,
+        "chunk_id": "179232_000072_4f06550cd910",
+        "doc_id": "179232",
+        "so_ky_hieu": "12/2025/QĐ-UBND",
+        "title": "Quyết định số 12/2025/QĐ-UBND Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Thanh tra tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 23/2025/QĐ-UBND ngày 10 tháng 3 năm 2025 của Ủy ban nhân dân tỉnh Gia Lai quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Thanh tra tỉnh Gia Lai."
+      },
+      {
+        "rank": 8,
+        "score": 0.6692,
+        "chunk_id": "9a11a660-60ae-11f1-be8c-ad37b195bf9c_000019_8e4e28046ba0",
+        "doc_id": "9a11a660-60ae-11f1-be8c-ad37b195bf9c",
+        "so_ky_hieu": "55/2026/NQ-HĐND",
+        "title": "Nghị quyết 55/2026/NQ-HĐND Kiện toàn mạng lưới thú y cấp xã trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Trường hợp các văn bản quy phạm pháp luật được viện dẫn tại Nghị quyết này được sửa đổi, bổ sung hoặc thay thế thì thực hiện theo văn bản mới được sửa đổi, bổ sung hoặc thay thế.\nNghị quyết này đã được Hội đồng nhân dân tỉnh Gia Lai khóa XIII, Kỳ họp thứ 3 (chuyên đề) thông qua ngày 29 tháng 5 năm 2026 ."
+      },
+      {
+        "rank": 9,
+        "score": 0.6692,
+        "chunk_id": "178666_000013_b12821d48764",
+        "doc_id": "178666",
+        "so_ky_hieu": "119/2025/NQ-HĐND",
+        "title": "Nghị quyết số 119/2025/NQ-HĐND Sửa đổi, bổ sung một số điều của các nghị quyết quy định phân cấp nguồn thu, nhiệm vụ chi, nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương cho thời kỳ 2022-2025 trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định kèm theo Nghị quyết số 05/2021/NQ-HĐND ban hành Quy định phân cấp nguồn thu, nhiệm vụ chi, nguyên tắc, tiêu chí và định mức phân bổ dự toán chi thường xuyên ngân sách địa phương cho thời kỳ 2022-2025 trên địa bàn tỉnh Gia Lai\"}}",
+        "text": "Sửa đổi, bổ sung Điều 6 như sau:\n“Điều 6. Phân cấp nguồn thu của các lĩnh vực còn lại"
+      },
+      {
+        "rank": 10,
+        "score": 0.6677,
+        "chunk_id": "2d7562f0-857d-11f1-a354-1fd39561ef59_000006_87dd76ae8e46",
+        "doc_id": "2d7562f0-857d-11f1-a354-1fd39561ef59",
+        "so_ky_hieu": "79/2026/NQ-HĐND",
+        "title": "Nghị quyết số 79/2026/NQ-HĐND Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quy định phân cấp nguồn thu, nhiệm vụ chi ngân sách nhà nước giữa các cấp chính quyền địa phương tỉnh Gia Lai năm 2026 ban hành kèm theo Nghị quyết số 14/2025/NQ-HĐND\"}}",
+        "text": "Sửa đổi, bổ sung điểm a khoản 1 và khoản 3 Điều 4 như sau:"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem văn bản Quyết định 23/2025/QĐ-UBND có bị sửa đổi/bãi bỏ hay không trước ngày 2026-05-04",
+    "llm_ms": 1977,
+    "tool_ms": 96,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "179232"
+      ],
+      "doc_ids_used": [
+        "179232"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "179232",
+        "so_ky_hieu": "12/2025/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 5679,
+    "reasoning": "Tìm thấy văn bản Quyết định 23/2025/QĐ-UBND ngày 10/3/2025 của UBND Tỉnh Gia Lai quy định chức năng nhiệm vụ thanh tra. Cần kiểm tra nội dung Điều 6 điểm d khoản 3 nhưng kết quả tìm kiếm liên quan đến Điều 6 là của các văn bản khác (79/2026/NQ-HĐND, 14/2025/NQ-HĐND...). Cần xác định văn bản gốc Quyết định 23/2025/QĐ-UBND có Điều 6 không và nội dung điểm d khoản 3 như thế nào."
+  }
+]

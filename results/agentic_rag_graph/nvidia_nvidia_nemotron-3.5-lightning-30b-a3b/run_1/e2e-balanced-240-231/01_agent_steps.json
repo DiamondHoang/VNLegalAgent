@@ -1,0 +1,73 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản gốc theo số hiệu Thông tư 11/2026/TT-BCA",
+    "llm_ms": 2534,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%11/2026/TT-BCA%' OR title ILIKE '%11/2026/TT-BCA%' LIMIT 20",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-28.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Thông tư 11/2026/TT-BCA, mức chi cho thành viên hội đồng đánh giá luận văn thạc sĩ, mức chi cho phản biện độc lập luận án tiến sĩ và trường hợp nào không áp dụng mức chi?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Cần tìm bản gốc của Thông tư 11/2026/TT-BCA theo số hiệu để lấy doc_id để bước sau.",
+    "llm_ms": 3984,
+    "tool_ms": 60,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE so_ky_hieu ILIKE '%11/2026/TT-BCA%' LIMIT 20",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "title": "Thông tư số 11/2026/TT-BCA Quy định về chế độ chi cho hoạt động giáo dục, đào tạo trong Công an nhân dân",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "ngay_co_hieu_luc": "2026-01-28",
+        "ngay_het_hieu_luc": null,
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Văn bản Thông tư 11/2026/TT-BCA đã được tìm thấy (id: 03ee7d40-8cd5-11f1-97eb-b16c6966d6ad). Theo yêu cầu, cần kiểm tra xem văn bản này có bị sửa đổi, bãi bỏ hay thay thế trước ngày 2026-01-28 không.",
+    "llm_ms": 4061,
+    "tool_ms": 26,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad"
+      ],
+      "doc_ids_used": [
+        "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "03ee7d40-8cd5-11f1-97eb-b16c6966d6ad",
+        "so_ky_hieu": "11/2026/TT-BCA",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "error",
+    "error": "Traceback (most recent call last):\n  File \"D:\\Projects\\VNLegalAgent\\backend\\scripts\\experiments\\baseline_agentic_rag.py\", line 291, in run_case\n    step = await llm.generate_structured(prompt, AgentStep)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\backend\\src\\vnlegalagent\\infrastructure\\llm\\client.py\", line 188, in generate_structured\n    async for attempt in retrying:\n  File \"D:\\Projects\\VNLegalAgent\\.venv\\Lib\\site-packages\\tenacity\\asyncio\\__init__.py\", line 170, in __anext__\n    do = await self.iter(retry_state=self._retry_state)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\.venv\\Lib\\site-packages\\tenacity\\asyncio\\__init__.py\", line 157, in iter\n    result = await action(retry_state)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\.venv\\Lib\\site-packages\\tenacity\\_utils.py\", line 111, in inner\n    return call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\.venv\\Lib\\site-packages\\tenacity\\__init__.py\", line 393, in <lambda>\n    self._add_action_func(lambda rs: rs.outcome.result())\n                                     ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\huytr\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 449, in result\n    return self.__get_result()\n           ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\huytr\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"D:\\Projects\\VNLegalAgent\\backend\\src\\vnlegalagent\\infrastructure\\llm\\client.py\", line 191, in generate_structured\n    return await self._call_once(\n           ^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Projects\\VNLegalAgent\\backend\\src\\vnlegalagent\\infrastructure\\llm\\client.py\", line 272, in _call_once\n    raise error_cls(\nvnlegalagent.infrastructure.llm.client.SchemaMismatchError: đầu ra không khớp schema AgentStep: None [finish_reason=stop, dài=142, đầu='{\"sql\": \"SELECT chunk_id, content_text FROM document_chunks WHERE doc_id = \\'03ee7d40-8cd5-11f1-97eb-b16c6966d6ad\\' ORDER ', cuối='id, content_text FROM document_chunks WHERE doc_id = \\'03ee7d40-8cd5-11f1-97eb-b16c6966d6ad\\' ORDER BY chunk_id LIMIT 20\"}']\n"
+  }
+]

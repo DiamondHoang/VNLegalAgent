@@ -1,0 +1,522 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản theo tiêu đề 'Quyết định 191/2025/QĐ-CTUBND' của UBND thành phố Hải Phòng",
+    "llm_ms": 1305,
+    "tool_ms": 65,
+    "error": null,
+    "args": {
+      "sql": "SELECT id, title, so_ky_hieu, ngay_co_hieu_luc, ngay_het_hieu_luc, tinh_trang_hieu_luc FROM documents WHERE title ILIKE '%Quyết định 191/2025/QĐ-CTUBND%' LIMIT 1",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [],
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Quyết định 191/2025/QĐ-CTUBND của UBND thành phố Hải Phòng, cơ quan, đơn vị nào được phân cấp quyết định điều chuyển tài sản khác có nguyên giá đến 15.000 triệu đồng cho một đơn vị tài sản?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "semantic_search",
+    "reasoning": "Bước 1 tìm bằng title không kết quả, dùng tìm ngữ nghĩa để tìm văn bản liên quan đến quyết định và nội dung điều chuyển tài sản.",
+    "llm_ms": 1767,
+    "tool_ms": 258,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Quyết định 191/2025/QĐ-CTUBND điều chuyển tài sản",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6213,
+        "chunk_id": "d25c3660-6c53-11f1-8aee-2da2b62d8d02_000013_cf57944de784",
+        "doc_id": "d25c3660-6c53-11f1-8aee-2da2b62d8d02",
+        "so_ky_hieu": "68/2026/QĐ-CTUBND",
+        "title": "Quyết định số 68/2026/QĐ-CTUBND Sửa đổi, bổ sung một số điều của Quyết định số 13/2025/QĐ-CTUBND ngày 10 tháng 10 năm 2025 của Chủ tịch Ủy ban nhân dân tỉnh Thái Nguyên về phân cấp thẩm quyền quyết định quản lý tài sản công tại các cơ quan, đơn vị thuộc phạm vi quản lý của tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung Điều 1, Điều 4, Điều 6, Điều 7, Điều 8, Điều 9 và bổ sung Điều 7a, Điều 9a\"}}",
+        "text": "Thẩm quyền quyết định điều chuyển được thực hiện theo quy định tại Điều 7 Quyết định 13/2025/QĐ-CTUBND."
+      },
+      {
+        "rank": 2,
+        "score": 0.6143,
+        "chunk_id": "c57fc5e0-5b07-11f1-8b42-a1795e08475f_000274_aa525c4241af",
+        "doc_id": "c57fc5e0-5b07-11f1-8b42-a1795e08475f",
+        "so_ky_hieu": "99/2026/NĐ-CP",
+        "title": "Nghị định 99/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định quy định việc quản lý, sử dụng và khai thác tài sản kết cấu hạ tầng giao thông",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 33\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số khoản của Điều 20\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 12/2025/NĐ-CP NGÀY 20 THÁNG 01 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH VIỆC QUẢN LÝ, SỬ DỤNG VÀ KHAI THÁC TÀI SẢN KẾT CẤU HẠ TẦNG ĐƯỜNG THỦY NỘI ĐỊA\"}}",
+        "text": "Nội dung chủ yếu của Quyết định điều chuyển tài sản gồm: Tên cơ quan, đơn vị có tài sản điều chuyển; tên cơ quan, tổ chức, đơn vị tiếp nhận tài sản điều chuyển; danh mục tài sản điều chuyển (tên tài sản; địa chỉ; năm đưa vào sử dụng; thông số cơ bản (khối lượng, chiều dài,,..); diện tích; nguyên giá, giá trị còn lại (nếu có); tình trạng sử dụng của tài sản); lý do điều chuyển; trách nhiệm tổ chức thực hiện."
+      },
+      {
+        "rank": 3,
+        "score": 0.6119,
+        "chunk_id": "183473_000011_28d4b9e2e246",
+        "doc_id": "183473",
+        "so_ky_hieu": "205/2025/QĐ-UBND",
+        "title": "Quyết định số 205/2025/QĐ-UBND Quy định danh mục tài sản cố định đặc thù; danh mục, thời gian tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình thuộc phạm vi quản lý của thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "PHỤ LỤC I\nDANH MỤC TÀI SẢN CỐ ĐỊNH ĐẶC THÙ (Ban hành kèm theo Quyết định số 205/2025/QĐ-UBND)"
+      },
+      {
+        "rank": 4,
+        "score": 0.6061,
+        "chunk_id": "c57fc5e0-5b07-11f1-8b42-a1795e08475f_000593_a6f5ae4dd821",
+        "doc_id": "c57fc5e0-5b07-11f1-8b42-a1795e08475f",
+        "so_ky_hieu": "99/2026/NĐ-CP",
+        "title": "Nghị định 99/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định quy định việc quản lý, sử dụng và khai thác tài sản kết cấu hạ tầng giao thông",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 71\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản của Điều 20\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 84/2025/NĐ-CP NGÀY 04 THÁNG 4 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH VIỆC QUẢN LÝ, SỬ DỤNG VÀ KHAI THÁC TÀI SẢN KẾT CẤU HẠ TẦNG HÀNG HẢI\"}}",
+        "text": "Thẩm quyền quyết định điều chuyển tài sản trong trường hợp quy định tại điểm c khoản 1 Điều này được thực hiện theo quy định tại khoản 3 Điều 24 Nghị định này."
+      },
+      {
+        "rank": 5,
+        "score": 0.6059,
+        "chunk_id": "187171_000004_0290e0a77507",
+        "doc_id": "187171",
+        "so_ky_hieu": "17/2026/QĐ-CTUBND",
+        "title": "Quyết định số 17/2026/QĐ-CTUBND Sửa đổi, bổ sung một số điều của Quyết định số 86/2025/QĐ-CTUBND ngày 21/10/2025 của Chủ tịch UBND tỉnh phân cấp thẩm quyền quyết định quản lý, sử dụng tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Quảng Ninh",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 86/2025/QĐ- CTUBND ngày 21 tháng 10 năm 2025 phân cấp thẩm quyền quyết định quản lý, sử dụng tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Quảng Ninh.\"}}",
+        "text": "Điều chuyển tài sản công giữa các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6024,
+        "chunk_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc_000007_276d92ccc208",
+        "doc_id": "28d23c10-7c3a-11f1-9600-bfabed8bdfdc",
+        "so_ky_hieu": "51/2026/QĐ-CTUBND",
+        "title": "QUYẾT ĐỊNH SỐ 51/2026/QĐ-CTUBND PHÂN CẤP THẨM QUYỀN QUẢN LÝ, XỬ LÝ VÀ KHAI THÁC TÀI SẢN CÔNG TẠI CÁC CƠ QUAN, TỔ CHỨC, ĐƠN VỊ THUỘC ỦY BAN NHÂN DÂN TỈNH; ỦY BAN NHÂN DÂN CẤP XÃ TRÊN ĐỊA BÀN TỈNH QUẢNG TRỊ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Thẩm quyền quyết định điều chuyển tài sản công theo quy định tại điểm d khoản 1 Điều 20, khoản 2 Điều 57 Nghị định số 186/2025/NĐ-CP."
+      },
+      {
+        "rank": 7,
+        "score": 0.6013,
+        "chunk_id": "186459_000009_73e6fdecfd77",
+        "doc_id": "186459",
+        "so_ky_hieu": "113/2025/QĐ-UBND",
+        "title": "Quyết định số 113/2025/QĐ-UBND Phân cấp thẩm quyền quyết định quản lý, sử dụng, khai thác, xử lý tài sản công tại cơ quan, đơn vị thuộc phạm vi quản lý của tỉnh Bắc Ninh",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm g\"}}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Điều chuyển tài sản công theo quy định tại điểm d khoản 1 Điều 20 Nghị định số 186/2025/NĐ-CP;"
+      },
+      {
+        "rank": 8,
+        "score": 0.601,
+        "chunk_id": "187799_000192_a59b96e9b386",
+        "doc_id": "187799",
+        "so_ky_hieu": "286/2025/NĐ-CP",
+        "title": "Nghị định số 286/2025/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định trong lĩnh vực quản lý, sử dụng tài sản công",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Nghị định số 186/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Quản lý, sử dụng tài sản công\"}}",
+        "text": "Điều chuyển tài sản cho cơ quan, tổ chức, đơn vị thuộc bộ, cơ quan trung ương khác, địa phương khác trên cơ sở đề nghị của Bộ trưởng, Thủ trưởng cơ quan trung ương, Chủ tịch Ủy ban nhân dân cấp tỉnh có liên quan."
+      },
+      {
+        "rank": 9,
+        "score": 0.5987,
+        "chunk_id": "c57fc5e0-5b07-11f1-8b42-a1795e08475f_000597_8cf0c6a6d9b2",
+        "doc_id": "c57fc5e0-5b07-11f1-8b42-a1795e08475f",
+        "so_ky_hieu": "99/2026/NĐ-CP",
+        "title": "Nghị định 99/2026/NĐ-CP Sửa đổi, bổ sung một số điều của các Nghị định quy định việc quản lý, sử dụng và khai thác tài sản kết cấu hạ tầng giao thông",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 71\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điểm, khoản của Điều 20\"}, \"tiêu_đề\": \"SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA NGHỊ ĐỊNH SỐ 84/2025/NĐ-CP NGÀY 04 THÁNG 4 NĂM 2025 CỦA CHÍNH PHỦ QUY ĐỊNH VIỆC QUẢN LÝ, SỬ DỤNG VÀ KHAI THÁC TÀI SẢN KẾT CẤU HẠ TẦNG HÀNG HẢI\"}}",
+        "text": "Nội dung chủ yếu của Quyết định điều chuyển tài sản gồm: tên cơ quan có tài sản điều chuyển; tên cơ quan, tổ chức, đơn vị tiếp nhận tài sản điều chuyển; danh mục tài sản điều chuyển (tên tài sản; địa chỉ; năm đưa vào sử dụng; thông số cơ bản (số lượng hoặc khối lượng hoặc chiều dài hoặc diện tích,...); nguyên giá, giá trị còn lại; tình trạng sử dụng của tài sản); lý do điều chuyển; trách nhiệm tổ chức thực hiện."
+      },
+      {
+        "rank": 10,
+        "score": 0.5982,
+        "chunk_id": "183868_000005_9f2b1fd0d222",
+        "doc_id": "183868",
+        "so_ky_hieu": "44/2025/QĐ-CTUBND",
+        "title": "Quyết định số 44/2025/QĐ-CTUBND Phân cấp thẩm quyền quyết định trong quản lý, sử dụng tài sản công tại các cơ quan, tổ chức, đơn vị thuộc phạm vi quản lý của tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Điều chuyển tài sản công theo quy định tại điểm d khoản 1 Điều 20, khoản 2 Điều 57 Nghị định số 186/2025/NĐ-CP."
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản Quyết định 13/2025/QĐ-CTUBND (thành phố Thái Nguyên) được sửa đổi bởi Quyết định 68/2026/QĐ-CTUBND. Cần kiểm tra xem văn bản gốc có bị thay đổi/bãi bỏ trước ngày 2026-01-01 hay không.",
+    "llm_ms": 2648,
+    "tool_ms": 35,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "d25c3660-6c53-11f1-8aee-2da2b62d8d02"
+      ],
+      "doc_ids_used": [
+        "d25c3660-6c53-11f1-8aee-2da2b62d8d02"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "d25c3660-6c53-11f1-8aee-2da2b62d8d02",
+        "so_ky_hieu": "68/2026/QĐ-CTUBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản quy định về thẩm quyền quyết định điều chuyển tài sản có giá trị trên 15.000 triệu đồng tại thành phố Hải Phòng, dựa trên kết quả tìm thấy từ Bước 2 và Bước 3.",
+    "llm_ms": 1381,
+    "tool_ms": 252,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Quyết định điều chuyển tài sản nguyên giá trên 15.000 triệu đồng UBND thành phố Hải Phòng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6381,
+        "chunk_id": "182927_000001_e340eeeb31f5",
+        "doc_id": "182927",
+        "so_ky_hieu": "193/2025/QĐ-UBND",
+        "title": "Quyết định số 193/2025/QĐ-UBND Phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn thành phố Hải Phòng quy định tại khoản 3 Điều 10, khoản 3 Điều 20, khoản 2 Điều 43, khoản 4 Điều 47 Nghị định số 77/2025/NĐ-CP."
+      },
+      {
+        "rank": 2,
+        "score": 0.6368,
+        "chunk_id": "183355_000001_a5936069cdc6",
+        "doc_id": "183355",
+        "so_ky_hieu": "193/2025/QĐ-UBND",
+        "title": "Quyết định số 193/2025/QĐ-UBND Phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn thành phố Hải Phòng quy định tại khoản 3 Điều 10, khoản 3 Điều 20, khoản 2 Điều 43, khoản 4 Điều 47 Nghị định số 77/2025/NĐ-CP."
+      },
+      {
+        "rank": 3,
+        "score": 0.6358,
+        "chunk_id": "182926_000001_c500d8a5537b",
+        "doc_id": "182926",
+        "so_ky_hieu": "192/2025/QĐ-UBND",
+        "title": "Quyết định số 192/2025/QĐ-UBND Ban hành Quy chế về xây dựng và ban hành văn bản quy phạm pháp luật của thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ban hành văn bản quy phạm pháp luật của thành phố Hải Phòng."
+      },
+      {
+        "rank": 4,
+        "score": 0.6335,
+        "chunk_id": "183354_000001_e57c50348ca5",
+        "doc_id": "183354",
+        "so_ky_hieu": "192/2025/QĐ-UBND",
+        "title": "Quyết định số 192/2025/QĐ-UBND Ban hành Quy chế về xây dựng và ban hành văn bản quy phạm pháp luật của thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ban hành văn bản quy phạm pháp luật của thành phố Hải Phòng."
+      },
+      {
+        "rank": 5,
+        "score": 0.6306,
+        "chunk_id": "9b1405f0-5e63-11f1-8eb2-75368a3d346c_000003_87e395528025",
+        "doc_id": "9b1405f0-5e63-11f1-8eb2-75368a3d346c",
+        "so_ky_hieu": "1654/QĐ-UBND",
+        "title": "Quyết định 1654/QĐ-UBND Ban hành giá cụ thể dịch vụ thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt đối với cơ quan, tổ chức, cơ sở sản xuất kinh doanh, dịch vụ, khu sản xuất, kinh doanh, dịch vụ tập trung, cụm công nghiệp, hộ gia đình, cá nhân trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "nghiệp, hộ gia đình, cá nhân trên địa bàn thành phố Hải Phòng.\nQUYẾT ĐỊNH:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6203,
+        "chunk_id": "183473_000001_eb3d4f813ed0",
+        "doc_id": "183473",
+        "so_ky_hieu": "205/2025/QĐ-UBND",
+        "title": "Quyết định số 205/2025/QĐ-UBND Quy định danh mục tài sản cố định đặc thù; danh mục, thời gian tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình thuộc phạm vi quản lý của thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định danh mục tài sản cố định đặc thù; danh mục, thời gian tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình thuộc phạm vi quản lý của thành phố Hải Phòng."
+      },
+      {
+        "rank": 7,
+        "score": 0.6189,
+        "chunk_id": "184959_000001_eaa7a44094c7",
+        "doc_id": "184959",
+        "so_ky_hieu": "228/2025/QĐ-UBND",
+        "title": "Quyết định số 228/2025/QĐ-UBND Bảng giá tính lệ phí trước bạ đối với nhà và tỷ lệ phần trăm (%) chất lượng còn lại của nhà chịu lệ phí trước bạ trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Ban hành kèm theo Quyết định này:\"}}",
+        "text": "Bảng giá tính lệ phí trước bạ đối với nhà trên địa bàn thành phố Hải Phòng: Phụ lục số 01, Phụ lục số 02 và Phụ lục số 03 kèm theo."
+      },
+      {
+        "rank": 8,
+        "score": 0.6185,
+        "chunk_id": "184995_000001_c2f1763d0ac5",
+        "doc_id": "184995",
+        "so_ky_hieu": "228/2025/QĐ-UBND",
+        "title": "Quyết định số 228/2025/QĐ-UBND Bảng giá tính lệ phí trước bạ đối với nhà và tỷ lệ phần trăm (%) chất lượng còn lại của nhà chịu lệ phí trước bạ trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Ban hành kèm theo Quyết định này:\"}}",
+        "text": "Bảng giá tính lệ phí trước bạ đối với nhà trên địa bàn thành phố Hải Phòng: Phụ lục số 01, Phụ lục số 02 và Phụ lục số 03 kèm theo."
+      },
+      {
+        "rank": 9,
+        "score": 0.6179,
+        "chunk_id": "183461_000001_793df2728b3e",
+        "doc_id": "183461",
+        "so_ky_hieu": "205/2025/QĐ-UBND",
+        "title": "Quyết định số 205/2025/QĐ-UBND Quy định danh mục tài sản cố định đặc thù; danh mục, thời gian tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình thuộc phạm vi quản lý của thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định danh mục tài sản cố định đặc thù; danh mục, thời gian tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình thuộc phạm vi quản lý của thành phố Hải Phòng."
+      },
+      {
+        "rank": 10,
+        "score": 0.614,
+        "chunk_id": "185440_000007_4cdb03b79191",
+        "doc_id": "185440",
+        "so_ky_hieu": "241/2025/QĐ-UBND",
+        "title": "Quyết định số 241/2025/QĐ-UBND Ban hành Quy định chi tiết một số điều của Luật Nhà ở số 27/2023/QH15 trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Quyết định này Quy định chi tiết thi hành một số điều của Luật Nhà ở số 27/2023/QH15 trên địa bàn thành phố Hải Phòng, bao gồm:"
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem các văn bản tìm được (đặc biệt là 193/2025/QĐ-UBND) có bị sửa đổi/bãi bỏ trước ngày 2026-01-01 hay không",
+    "llm_ms": 1509,
+    "tool_ms": 100,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "183355",
+        "183354"
+      ],
+      "doc_ids_used": [
+        "183355",
+        "183354"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "183355",
+        "so_ky_hieu": "193/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "183354",
+        "so_ky_hieu": "192/2025/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm kiếm các văn bản quy định về thẩm quyền quyết định điều chuyển tài sản có nguyên giá trên 15.000 tỷ đồng tại thành phố Hải Phòng, liên quan đến các văn bản tìm được ở bước 5 (193/2025/QĐ-UBND, 192/2025/QĐ-UBND).",
+    "llm_ms": 2454,
+    "tool_ms": 178,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Quyết định điều chuyển tài sản nguyên giá trên 15.000 triệu đồng UBND thành phố Hải Phòng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6381,
+        "chunk_id": "182927_000001_e340eeeb31f5",
+        "doc_id": "182927",
+        "so_ky_hieu": "193/2025/QĐ-UBND",
+        "title": "Quyết định số 193/2025/QĐ-UBND Phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn thành phố Hải Phòng quy định tại khoản 3 Điều 10, khoản 3 Điều 20, khoản 2 Điều 43, khoản 4 Điều 47 Nghị định số 77/2025/NĐ-CP."
+      },
+      {
+        "rank": 2,
+        "score": 0.6368,
+        "chunk_id": "183355_000001_a5936069cdc6",
+        "doc_id": "183355",
+        "so_ky_hieu": "193/2025/QĐ-UBND",
+        "title": "Quyết định số 193/2025/QĐ-UBND Phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn thành phố Hải Phòng quy định tại khoản 3 Điều 10, khoản 3 Điều 20, khoản 2 Điều 43, khoản 4 Điều 47 Nghị định số 77/2025/NĐ-CP."
+      },
+      {
+        "rank": 3,
+        "score": 0.6358,
+        "chunk_id": "182926_000001_c500d8a5537b",
+        "doc_id": "182926",
+        "so_ky_hieu": "192/2025/QĐ-UBND",
+        "title": "Quyết định số 192/2025/QĐ-UBND Ban hành Quy chế về xây dựng và ban hành văn bản quy phạm pháp luật của thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ban hành văn bản quy phạm pháp luật của thành phố Hải Phòng."
+      },
+      {
+        "rank": 4,
+        "score": 0.6335,
+        "chunk_id": "183354_000001_e57c50348ca5",
+        "doc_id": "183354",
+        "so_ky_hieu": "192/2025/QĐ-UBND",
+        "title": "Quyết định số 192/2025/QĐ-UBND Ban hành Quy chế về xây dựng và ban hành văn bản quy phạm pháp luật của thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "ban hành văn bản quy phạm pháp luật của thành phố Hải Phòng."
+      },
+      {
+        "rank": 5,
+        "score": 0.6306,
+        "chunk_id": "9b1405f0-5e63-11f1-8eb2-75368a3d346c_000003_87e395528025",
+        "doc_id": "9b1405f0-5e63-11f1-8eb2-75368a3d346c",
+        "so_ky_hieu": "1654/QĐ-UBND",
+        "title": "Quyết định 1654/QĐ-UBND Ban hành giá cụ thể dịch vụ thu gom, vận chuyển, xử lý chất thải rắn sinh hoạt đối với cơ quan, tổ chức, cơ sở sản xuất kinh doanh, dịch vụ, khu sản xuất, kinh doanh, dịch vụ tập trung, cụm công nghiệp, hộ gia đình, cá nhân trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "nghiệp, hộ gia đình, cá nhân trên địa bàn thành phố Hải Phòng.\nQUYẾT ĐỊNH:"
+      },
+      {
+        "rank": 6,
+        "score": 0.6203,
+        "chunk_id": "183473_000001_eb3d4f813ed0",
+        "doc_id": "183473",
+        "so_ky_hieu": "205/2025/QĐ-UBND",
+        "title": "Quyết định số 205/2025/QĐ-UBND Quy định danh mục tài sản cố định đặc thù; danh mục, thời gian tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình thuộc phạm vi quản lý của thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định danh mục tài sản cố định đặc thù; danh mục, thời gian tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình thuộc phạm vi quản lý của thành phố Hải Phòng."
+      },
+      {
+        "rank": 7,
+        "score": 0.6189,
+        "chunk_id": "184959_000001_eaa7a44094c7",
+        "doc_id": "184959",
+        "so_ky_hieu": "228/2025/QĐ-UBND",
+        "title": "Quyết định số 228/2025/QĐ-UBND Bảng giá tính lệ phí trước bạ đối với nhà và tỷ lệ phần trăm (%) chất lượng còn lại của nhà chịu lệ phí trước bạ trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Ban hành kèm theo Quyết định này:\"}}",
+        "text": "Bảng giá tính lệ phí trước bạ đối với nhà trên địa bàn thành phố Hải Phòng: Phụ lục số 01, Phụ lục số 02 và Phụ lục số 03 kèm theo."
+      },
+      {
+        "rank": 8,
+        "score": 0.6185,
+        "chunk_id": "184995_000001_c2f1763d0ac5",
+        "doc_id": "184995",
+        "so_ky_hieu": "228/2025/QĐ-UBND",
+        "title": "Quyết định số 228/2025/QĐ-UBND Bảng giá tính lệ phí trước bạ đối với nhà và tỷ lệ phần trăm (%) chất lượng còn lại của nhà chịu lệ phí trước bạ trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Ban hành kèm theo Quyết định này:\"}}",
+        "text": "Bảng giá tính lệ phí trước bạ đối với nhà trên địa bàn thành phố Hải Phòng: Phụ lục số 01, Phụ lục số 02 và Phụ lục số 03 kèm theo."
+      },
+      {
+        "rank": 9,
+        "score": 0.6179,
+        "chunk_id": "183461_000001_793df2728b3e",
+        "doc_id": "183461",
+        "so_ky_hieu": "205/2025/QĐ-UBND",
+        "title": "Quyết định số 205/2025/QĐ-UBND Quy định danh mục tài sản cố định đặc thù; danh mục, thời gian tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình thuộc phạm vi quản lý của thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định danh mục tài sản cố định đặc thù; danh mục, thời gian tính hao mòn và tỷ lệ hao mòn tài sản cố định vô hình thuộc phạm vi quản lý của thành phố Hải Phòng."
+      },
+      {
+        "rank": 10,
+        "score": 0.614,
+        "chunk_id": "185440_000007_4cdb03b79191",
+        "doc_id": "185440",
+        "so_ky_hieu": "241/2025/QĐ-UBND",
+        "title": "Quyết định số 241/2025/QĐ-UBND Ban hành Quy định chi tiết một số điều của Luật Nhà ở số 27/2023/QH15 trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương I\", \"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}, \"tiêu_đề\": \"QUY ĐỊNH CHUNG\"}}",
+        "text": "Quyết định này Quy định chi tiết thi hành một số điều của Luật Nhà ở số 27/2023/QH15 trên địa bàn thành phố Hải Phòng, bao gồm:"
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "get_relationships",
+    "reasoning": "Cần kiểm tra xem các văn bản tìm được (193/2025/QĐ-UBND, 192/2025/QĐ-UBND) có bị sửa đổi/bãi bỏ trước ngày 2026-01-01 hay không trước khi xác định cơ quan/đơn vị phán quyết.",
+    "llm_ms": 3720,
+    "tool_ms": 20,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "183355",
+        "183354"
+      ],
+      "doc_ids_used": [
+        "183355",
+        "183354"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "183355",
+        "so_ky_hieu": "193/2025/QĐ-UBND",
+        "affected_by": []
+      },
+      {
+        "document_id": "183354",
+        "so_ky_hieu": "192/2025/QĐ-UBND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 9461,
+    "reasoning": "Tìm thấy Quyết định 193/2025/QĐ-UBND là văn bản phân cấp thẩm quyền quyết định xác lập, phê duyệt phương án xử lý tài sản được xác lập quyền sở hữu toàn dân trên địa bàn thành phố Hải Phòng, quy định tại khoản 3 Điều 10, khoản 3 Điều 20, khoản 2 Điều 43, khoản 4 Điều 47 Nghị định số 77/2025/NĐ-CP. Tuy nhiên, nội dung cụ thể về điều kiện điều chuyển tài sản có nguyên giá trên 15.000 triệu đồng không được nêu rõ trong các chunk đã đọc. Cần kiểm tra thêm nội dung chi tiết của Quyết định 193/2025/QĐ-UBND hoặc các văn bản liên quan."
+  }
+]

@@ -17,16 +17,16 @@ Hệ thống dùng 7 agent để lập kế hoạch, tìm văn bản, truy xuấ
 
 ## Kết quả so sánh với baseline
 
-| Hệ thống | Answer Correctness | Citation Accuracy | Validity Accuracy | Hit@5 | Context Recall | Thời gian TB (giây/câu) |
-|---|---|---|---|---|---|---|
-| BM25 + LLM | 0,669 | 0,192 | 0,812 | 0,771 | 0,729 | 12,0 |
-| Naive RAG (dense) | 0,661 | 0,163 | 0,758 | 0,700 | 0,715 | 16,1 |
-| Hybrid RAG (BM25 + dense, không rerank) | 0,698 | 0,138 | 0,792 | 0,800 | 0,805 | 18,0 |
-| Agentic RAG (SQL + vector, không đồ thị) | 0,632 | 0,229 | 0,717 | 0,562 | 0,682 | 132,6 |
-| Agentic RAG + đồ thị (SQL + vector + Neo4j) | 0,630 | 0,229 | 0,654 | 0,521 | 0,634 | 224,9 |
-| **VNLegalAgent (Multi-agent, top 20, không rerank)** | **0,784** | **0,512** | **0,958** | **0,750** | **0,866** | 104,3 |
+| Hệ thống | Answer Correctness | Citation Accuracy | Validity Accuracy | Context Recall | Thời gian TB (giây/câu) |
+|---|---|---|---|---|---|
+| BM25 + LLM | 0,612 | 0,242 | 0,625 | 0,620 | 5,0 |
+| Naive RAG (dense) | 0,618 | 0,221 | 0,588 | 0,610 | 4,8 |
+| Hybrid RAG (BM25 + dense, không rerank) | 0,666 | 0,296 | 0,617 | 0,704 | 5,1 |
+| Agentic RAG (SQL + vector, không đồ thị) | 0,636 | 0,300 | 0,604 | 0,562 | 21,5 |
+| Agentic RAG + đồ thị (SQL + vector + Neo4j) | 0,557 | 0,233 | 0,683 | 0,449 | 30,0 |
+| **VNLegalAgent (Multi-agent, top 20, không rerank)** | **0,769** | **0,454** | **0,933** | **0,870** | 58,7 |
 
-Định nghĩa metric, thời gian trung vị/P95, nhóm 42 câu có thay đổi nguồn và các hạn chế (nhãn do một người gán, chưa có chuyên gia pháp lý duyệt) xem [thiết kế so sánh baseline](docs/baseline-comparison.md). Cách chạy lại ở mục [Test từng agent và các baseline](#test-từng-agent-và-các-baseline).
+Định nghĩa metric, thời gian trung vị/P95, nhóm 120 câu có thay đổi nguồn và các hạn chế (nhãn do một người gán, chưa có chuyên gia pháp lý duyệt) xem [thiết kế so sánh baseline](docs/baseline-comparison.md). Cách chạy lại ở mục [Test từng agent và các baseline](#test-từng-agent-và-các-baseline).
 
 ## Tải dữ liệu và mô hình (làm trước tiên)
 
@@ -128,7 +128,7 @@ Copy-Item .env.example .env
 |---|---|---|
 | Kết nối DB | `POSTGRES_HOST` (`localhost`), `POSTGRES_PORT` (`5432`), `POSTGRES_USER` (`vnla`), `POSTGRES_DB` (`vnla_full`), `QDRANT_URL` (`http://localhost:6333`), `NEO4J_URI` (`bolt://localhost:7687`), `NEO4J_USER` (`neo4j`) | Khớp `docker-compose.yml`, thường không cần đổi |
 | LLM | `NVIDIA_MODEL` (`nvidia/nemotron-3.5-lightning-30b-a3b`), `NVIDIA_BASE_URL` (`https://integrate.api.nvidia.com/v1`), `NVIDIA_REASONING_EFFORT` (`off`) | Mô hình, endpoint tương thích OpenAI và mức suy luận |
-| Tốc độ và retry | `NVIDIA_REQUESTS_PER_MINUTE` (`30`), `NVIDIA_TIMEOUT_SECONDS` (`120`), `NVIDIA_MAX_ATTEMPTS` (`8`), `NVIDIA_RETRY_INITIAL/MAX/JITTER_SECONDS` (`30`/`120`/`10`), `NVIDIA_MAX_OUTPUT_TOKENS` (`12288`), `NVIDIA_AGENT_TIMEOUT_SECONDS` (`5`) | Giới hạn request/phút, timeout, số lần thử và thời gian chờ giữa các lần thử lại, số token đầu ra tối đa |
+| Tốc độ và retry | `NVIDIA_REQUESTS_PER_MINUTE` (`35`), `NVIDIA_TIMEOUT_SECONDS` (`120`), `NVIDIA_MAX_ATTEMPTS` (`8`), `NVIDIA_RETRY_INITIAL/MAX/JITTER_SECONDS` (`30`/`120`/`10`), `NVIDIA_MAX_OUTPUT_TOKENS` (`12288`), `NVIDIA_AGENT_TIMEOUT_SECONDS` (`5`) | Giới hạn request/phút, timeout, số lần thử và thời gian chờ giữa các lần thử lại, số token đầu ra tối đa |
 | Mô hình cục bộ | `EMBEDDING_MODEL_DIR` (`data/models/bge-m3-smoke`), `RERANKER_MODEL_DIR` (`data/models/bge-reranker-v2-m3`), `BM25_INDEX_DIR` (`data/bm25`) | Đường dẫn tính từ gốc repo, trỏ vào dữ liệu đã tải |
 | Embedding | `EMBEDDING_VERSION` (`v2`) | Chọn bộ embedding (và collection Qdrant tương ứng) dùng khi chạy e2e và truy xuất: `v1` là `document_chunks_full`, `v2` là `document_chunks_full_v2`. Cả hai đã nạp sẵn, đổi giá trị này là đổi bộ embedding chạy |
 
@@ -152,7 +152,7 @@ Workflow e2e đọc các biến này. Script test riêng của 4 agent có nhi�
 |---|---|---|
 | `TEST_LIMIT` | tắt | Chỉ chạy N câu đầu; bỏ `#` để bật, ví dụ `TEST_LIMIT=5` |
 | `TEST_CONCURRENCY` | `3` | Test từng agent: số câu chạy song song |
-| `E2E_CONCURRENCY` | `2` | e2e: số câu song song (`1` là tuần tự); mọi lần gọi LLM dùng chung hạn mức `NVIDIA_REQUESTS_PER_MINUTE` |
+| `E2E_CONCURRENCY` | `3` | e2e: số câu song song (`1` là tuần tự); mọi lần gọi LLM dùng chung hạn mức `NVIDIA_REQUESTS_PER_MINUTE` |
 | `E2E_DATASET` | `dataset/e2e/e2e_240.jsonl` | Tập câu hỏi cho e2e và baseline |
 | `RAG_MODE` / `RAG_TOP_K` | `bm25` / `20` | `baseline_rag.py`: `bm25`, `dense` hoặc `hybrid`; số đoạn đưa vào prompt |
 | `AGENTIC_MAX_STEPS` / `AGENTIC_GRAPH` | `8` / `0` | `baseline_agentic_rag.py`: số bước tối đa; `1` thêm công cụ `get_relationships` (Neo4j) |

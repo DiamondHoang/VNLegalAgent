@@ -1,0 +1,522 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm văn bản Thông tư 73/2026/TT-BCA theo tiêu đề hoặc số hiệu",
+    "llm_ms": 1279,
+    "tool_ms": 0,
+    "error": "ValueError: chỉ cho phép một câu SELECT/WITH",
+    "args": {
+      "sql": null,
+      "query": "SELECT * FROM documents WHERE title ILIKE '%Thông tư 73/2026/TT-BCA%' OR so_ky_hieu ILIKE '%73/2026/TT-BCA%';",
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: chỉ cho phép một câu SELECT/WITH"
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Theo Thông tư 73/2026/TT-BCA, Cục trưởng, các Phó Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng và Cục trưởng Cục Cảnh sát quản lý tạm giữ, tạm giam và thi hành án hình sự tại cộng đồng được bổ nhiệm làm chức danh gì?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Câu lệnh trước bị lỗi do nhiều từ khóa SELECT, cần tìm theo tiêu đề đơn lẻ hơn.",
+    "llm_ms": 1734,
+    "tool_ms": 84,
+    "error": null,
+    "args": {
+      "sql": "SELECT * FROM documents WHERE title ILIKE '%Thông tư 73/2026/TT-BCA%' LIMIT 1;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": []
+  },
+  {
+    "step": 3,
+    "action": "sql_query",
+    "reasoning": "Câu lệnh trước trả về rỗng, có thể do ký tự hoa/thường hoặc cấu trúc tên khác. Thử tìm theo phần đuôi '73/2026/TT-BCA' hoặc tìm tất cả văn bản có năm 2026 để xác định chính xác tài liệu.",
+    "llm_ms": 2278,
+    "tool_ms": 10,
+    "error": null,
+    "args": {
+      "sql": "SELECT * FROM documents WHERE so_ky_hieu ILIKE '%73/2026%' LIMIT 10;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "a8af5410-8570-11f1-a163-d13c16a68d54",
+        "title": "Nghị quyết số 73/2026/NQ-HĐND Quy định mức hỗ trợ một (01) dự án, định mức hỗ trợ các đối tượng tham gia dự án phát triển sản xuất trên địa bàn tỉnh Quảng Ngãi",
+        "so_ky_hieu": "73/2026/NQ-HĐND",
+        "ngay_ban_hanh": "2026-07-17",
+        "loai_van_ban": "Nghị quyết",
+        "ngay_co_hieu_luc": "2026-07-17",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Nông nghiệp và Môi trường",
+        "linh_vuc": "Lĩnh vực khác",
+        "co_quan_ban_hanh": "HĐND Tỉnh Quảng Ngãi",
+        "chuc_danh": "Chủ tịch",
+        "nguoi_ky": "Nguyễn Đức Tuy",
+        "pham_vi": "Địa phương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      },
+      {
+        "id": "b9a86890-8630-11f1-b11e-e74c1523c2bc",
+        "title": "Nghị quyết số 73/2026/NQ-HĐND Quy định một số mức chi tổ chức thực hiện công tác thi đua, khen thưởng trên địa bàn tỉnh Thái Nguyên",
+        "so_ky_hieu": "73/2026/NQ-HĐND",
+        "ngay_ban_hanh": "2026-07-17",
+        "loai_van_ban": "Nghị quyết",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Nội vụ",
+        "linh_vuc": "Thi đua, khen thưởng",
+        "co_quan_ban_hanh": "HĐND Tỉnh Thái Nguyên",
+        "chuc_danh": "Chủ tịch",
+        "nguoi_ky": "Bùi Văn Lương",
+        "pham_vi": "Địa phương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      },
+      {
+        "id": "1df2ba00-a768-11f1-9372-6bae0599ba35",
+        "title": "Quyết định số 73/2026/QĐ-UBND Ban hành Quy định về đánh giá, xếp loại chất lượng đối với cơ quan hành chính nhà nước trên địa bàn thành phố Đồng Nai",
+        "so_ky_hieu": "73/2026/QĐ-UBND",
+        "ngay_ban_hanh": "2026-08-27",
+        "loai_van_ban": "Quyết định",
+        "ngay_co_hieu_luc": "2026-09-08",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Nội vụ",
+        "linh_vuc": "Tổ chức chính quyền địa phương",
+        "co_quan_ban_hanh": "UBND Thành phố Đồng Nai",
+        "chuc_danh": "Chủ tịch",
+        "nguoi_ky": "Nguyễn Văn Út",
+        "pham_vi": "Địa phương",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "has_relationship": true
+      },
+      {
+        "id": "687a0320-9d05-11f1-9592-51bc8142f648",
+        "title": "Quyết định số 173/2026/QĐ-UBND Bãi bỏ các văn bản quy phạm pháp luật do Ủy ban nhân dân tỉnh ban hành",
+        "so_ky_hieu": "173/2026/QĐ-UBND",
+        "ngay_ban_hanh": "2026-08-16",
+        "loai_van_ban": "Quyết định",
+        "ngay_co_hieu_luc": "2026-08-30",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Nông nghiệp và Môi trường",
+        "linh_vuc": "Giá",
+        "co_quan_ban_hanh": "UBND Tỉnh Cà Mau",
+        "chuc_danh": "Phó Chủ tịch",
+        "nguoi_ky": "Lê Văn Sử",
+        "pham_vi": "Địa phương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      },
+      {
+        "id": "6b015430-9aea-11f1-b16b-1931551e9eac",
+        "title": "Quyết định số 73/2026/QĐ-UBND Ban hành định mức kinh tế - kỹ thuật đo đạc lập bản đồ địa chính trên địa bàn tỉnh Quảng Trị",
+        "so_ky_hieu": "73/2026/QĐ-UBND",
+        "ngay_ban_hanh": "2026-08-17",
+        "loai_van_ban": "Quyết định",
+        "ngay_co_hieu_luc": "2026-08-27",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Nông nghiệp và Môi trường",
+        "linh_vuc": "Đất đai",
+        "co_quan_ban_hanh": "UBND Tỉnh Quảng Trị",
+        "chuc_danh": "Phó Chủ tịch",
+        "nguoi_ky": "Hoàng Nam",
+        "pham_vi": "Địa phương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      },
+      {
+        "id": "45388630-8bc0-11f1-a598-65444dd0a893",
+        "title": "Quyết định số 73/2026/QĐ-UBND Về việc phân cấp một số nhiệm vụ quản lý nhà nước trong lĩnh vực an toàn đập, hồ chứa thủy điện trên địa bàn tỉnh Quảng Ninh",
+        "so_ky_hieu": "73/2026/QĐ-UBND",
+        "ngay_ban_hanh": "2026-07-29",
+        "loai_van_ban": "Quyết định",
+        "ngay_co_hieu_luc": "2026-08-15",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Nông nghiệp và Môi trường",
+        "linh_vuc": "Thủy lợi",
+        "co_quan_ban_hanh": "UBND Tỉnh Quảng Ninh",
+        "chuc_danh": "Phó  Chủ tịch",
+        "nguoi_ky": "Lê Văn Ánh",
+        "pham_vi": "Địa phương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      },
+      {
+        "id": "8545acf0-913b-11f1-9c1b-93d1aca979da",
+        "title": "Quyết định số 73/2026/QĐ-UBND Ban hành Quy chế phối hợp công tác bảo vệ an ninh quốc gia và bảo đảm trật tự, an toàn xã hội trong lĩnh vực văn hóa, gia đình, thể dục, thể thao và du lịch trên địa bàn tỉnh Đắk Lắk",
+        "so_ky_hieu": "73/2026/QĐ-UBND",
+        "ngay_ban_hanh": "2026-07-29",
+        "loai_van_ban": "Quyết định",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Văn hóa Thể thao và Du lịch",
+        "linh_vuc": "An ninh quốc gia",
+        "co_quan_ban_hanh": "UBND Tỉnh Đắk Lắk",
+        "chuc_danh": "Phó Chủ tịch",
+        "nguoi_ky": "Trương Công Thái",
+        "pham_vi": "Địa phương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      },
+      {
+        "id": "f8fc0770-8033-11f1-9ecb-65d57157638f",
+        "title": "Nghị định số 273/2026/NĐ-CP Về kinh doanh hàng miễn thuế",
+        "so_ky_hieu": "273/2026/NĐ-CP",
+        "ngay_ban_hanh": "2026-07-07",
+        "loai_van_ban": "Nghị định",
+        "ngay_co_hieu_luc": "2026-08-21",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Tài chính",
+        "linh_vuc": "Quản lý thuế",
+        "co_quan_ban_hanh": "Chính phủ",
+        "chuc_danh": "Phó Thủ tướng",
+        "nguoi_ky": "Nguyễn Văn Thắng",
+        "pham_vi": "Trung ương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      },
+      {
+        "id": "5cb1afe0-5f05-11f1-9481-57487a853907",
+        "title": "Nghị định 73/2026/NĐ-CP Quy định chi tiết và hướng dẫn thi hành một số điều của Luật Ngân sách nhà nước",
+        "so_ky_hieu": "73/2026/NĐ-CP",
+        "ngay_ban_hanh": "2026-03-10",
+        "loai_van_ban": "Nghị định",
+        "ngay_co_hieu_luc": "2026-01-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Tài chính",
+        "linh_vuc": "Ngân sách nhà nước",
+        "co_quan_ban_hanh": "Chính phủ",
+        "chuc_danh": "Phó Thủ tướng",
+        "nguoi_ky": "Hồ Đức Phớc",
+        "pham_vi": "Trung ương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      },
+      {
+        "id": "56014550-7f6e-11f1-bfbb-6fb8bcf67caf",
+        "title": "Thông tư số 73/2026/TT-BTC Quy định về hệ thống mẫu biểu sử dụng trong công tác quyết toán vốn đầu tư dự án",
+        "so_ky_hieu": "73/2026/TT-BTC",
+        "ngay_ban_hanh": "2026-06-25",
+        "loai_van_ban": "Thông tư",
+        "ngay_co_hieu_luc": "2026-07-01",
+        "ngay_het_hieu_luc": null,
+        "nganh": "Tài chính",
+        "linh_vuc": "Ngân sách nhà nước, Đầu tư công",
+        "co_quan_ban_hanh": "Bộ Tài chính",
+        "chuc_danh": "Thứ trưởng",
+        "nguoi_ky": "Tạ Anh Tuấn",
+        "pham_vi": "Trung ương",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "has_relationship": true
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm nội dung về Thông tư 73/2026/TT-BCA theo mô tả chức danh trong câu hỏi",
+    "llm_ms": 1648,
+    "tool_ms": 348,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 73 2026 TT-BCA chức danh Cục trưởng Cục Cảnh sát trại giam cơ sở giáo dục trường giáo dưỡng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6883,
+        "chunk_id": "c93e93d0-743b-11f1-99ea-512ccc105793_000375_22d0df2194cb",
+        "doc_id": "c93e93d0-743b-11f1-99ea-512ccc105793",
+        "so_ky_hieu": "79/2026/TT-BCA",
+        "title": "Thông tư số 79/2026/TT-BCA Quy định về khung danh mục vị trí việc làm, điều kiện nhân sự, quy trình cai nghiện ma túy và chế độ của người cai nghiện ma túy tại cơ sở cai nghiện ma túy công lập, trường giáo dưỡng; trang phục của lao động hợp đồng tại cơ sở cai nghiện ma túy công lập",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 54\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành và tổ chức thực hiện\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Trách nhiệm của Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng"
+      },
+      {
+        "rank": 2,
+        "score": 0.651,
+        "chunk_id": "34f89340-5a52-11f1-8d36-7f4f609dcbdb_000049_d1cc5746f860",
+        "doc_id": "34f89340-5a52-11f1-8d36-7f4f609dcbdb",
+        "so_ky_hieu": "65/2026/TT-BCA",
+        "title": "Thông tư 65/2026/TT-BCA Quy định về đồ vật cấm đưa vào nơi chấp hành án phạt tù và việc thu giữ, xử lý đồ vật cấm",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng có trách nhiệm tổ chức kiểm tra, hướng dẫn thực hiện Thông tư này."
+      },
+      {
+        "rank": 3,
+        "score": 0.6473,
+        "chunk_id": "50db14e0-7440-11f1-bfef-3d76b5210224_000113_3960ebb550e8",
+        "doc_id": "50db14e0-7440-11f1-bfef-3d76b5210224",
+        "so_ky_hieu": "88/2026/TT-BCA",
+        "title": "Thông tư số 88/2026/TT-BCA Quy định về chế độ gặp, nhận quà và liên lạc của phạm nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm theo dõi, hướng dẫn, kiểm tra việc thi hành Thông tư này."
+      },
+      {
+        "rank": 4,
+        "score": 0.6472,
+        "chunk_id": "3d8fead0-8f9f-11f1-86db-dd76410ea374_000132_dd67e38f973d",
+        "doc_id": "3d8fead0-8f9f-11f1-86db-dd76410ea374",
+        "so_ky_hieu": "100/2026/TT-BCA",
+        "title": "Thông tư số 100/2026/TT-BCA Quy định việc thu thập, nhập, cập nhật thông tin; quản lý, khai thác, sử dụng và cung cấp dữ liệu về thi hành án hình sự; quản lý cơ sở dữ liệu về thi hành án hình sự trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm tổ chức triển khai, hướng dẫn, kiểm tra, đôn đốc việc thực hiện Thông tư này."
+      },
+      {
+        "rank": 5,
+        "score": 0.6469,
+        "chunk_id": "516bb440-8427-11f1-a3d0-3b7510efee0e_000019_cdc5d32e94d0",
+        "doc_id": "516bb440-8427-11f1-a3d0-3b7510efee0e",
+        "so_ky_hieu": "73/2026/TT-BCA",
+        "title": "Thông tư số 73/2026/TT-BCA Quy định về tổ chức bộ máy của Cơ quan quản lý thi hành án hình sự, Cơ quan thi hành án hình sự, Cơ quan quản lý tạm giữ, tạm giam và cấm đi khỏi nơi cư trú, Cơ quan thi hành tạm giữ, tạm giam trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đối tượng được bổ nhiệm Thủ trưởng, Phó Thủ trưởng Cơ quan quản lý thi hành án hình sự Bộ Công an\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng được bổ nhiệm làm Phó Thủ trưởng Thường trực Cơ quan quản lý thi hành án hình sự Bộ Công an;"
+      },
+      {
+        "rank": 6,
+        "score": 0.6444,
+        "chunk_id": "516bb440-8427-11f1-a3d0-3b7510efee0e_000020_c9bf403e157a",
+        "doc_id": "516bb440-8427-11f1-a3d0-3b7510efee0e",
+        "so_ky_hieu": "73/2026/TT-BCA",
+        "title": "Thông tư số 73/2026/TT-BCA Quy định về tổ chức bộ máy của Cơ quan quản lý thi hành án hình sự, Cơ quan thi hành án hình sự, Cơ quan quản lý tạm giữ, tạm giam và cấm đi khỏi nơi cư trú, Cơ quan thi hành tạm giữ, tạm giam trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đối tượng được bổ nhiệm Thủ trưởng, Phó Thủ trưởng Cơ quan quản lý thi hành án hình sự Bộ Công an\"}}",
+        "text": "Các Phó Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng được bổ nhiệm làm Phó Thủ trưởng Cơ quan quản lý thi hành án hình sự Bộ Công an;"
+      },
+      {
+        "rank": 7,
+        "score": 0.6414,
+        "chunk_id": "70dddd40-84a3-11f1-8944-6df2189722a5_000059_580446dd46c7",
+        "doc_id": "70dddd40-84a3-11f1-8944-6df2189722a5",
+        "so_ky_hieu": "98/2026/TT-BCA",
+        "title": "Thông tư số 98/2026/TT-BCA Quy định trình tự, thủ tục nhận xét, đánh giá và xếp loại chấp hành án phạt tù cho phạm nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm theo dõi, hướng dẫn, kiểm tra, đôn đốc thực hiện Thông tư này."
+      },
+      {
+        "rank": 8,
+        "score": 0.6373,
+        "chunk_id": "24180e80-7abd-11f1-b7da-3353596abeef_000060_5819e8edeb86",
+        "doc_id": "24180e80-7abd-11f1-b7da-3353596abeef",
+        "so_ky_hieu": "94/2026/TT-BCA",
+        "title": "Thông tư số 94/2026/TT-BCA Quy định việc tổ chức xét, đề nghị và thẩm định hồ sơ đề nghị tạm đình chỉ, giảm thời hạn chấp hành án phạt tù",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm theo dõi, hướng dẫn, kiểm tra, đôn đốc triển khai thực hiện Thông tư này."
+      },
+      {
+        "rank": 9,
+        "score": 0.6189,
+        "chunk_id": "942fb8b0-6bc9-11f1-b2b3-bbf3b39968e2_000134_051fb4897042",
+        "doc_id": "942fb8b0-6bc9-11f1-b2b3-bbf3b39968e2",
+        "so_ky_hieu": "85/2026/TT-BCA",
+        "title": "Thông tư số 85/2026/TT-BCA Quy định về khen thưởng phạm nhân, tổ, đội phạm nhân và xử lý phạm nhân vi phạm",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm theo dõi, hướng dẫn, kiểm tra việc thi hành Thông tư này."
+      },
+      {
+        "rank": 10,
+        "score": 0.6151,
+        "chunk_id": "ba6c12d0-8424-11f1-a50d-8fec4546f7b0_000157_9601374acc02",
+        "doc_id": "ba6c12d0-8424-11f1-a50d-8fec4546f7b0",
+        "so_ky_hieu": "55/2026/TT-BCA",
+        "title": "Thông tư số 55/2026/TT-BCA Quy định danh mục các công trình xây dựng trong trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VI\", \"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng, Cục trưởng Cục Quản lý xây dựng và doanh trại, Cục trưởng Cục Kế hoạch và Tài chính, Giám thị các trại giam, Giám đốc các cơ sở giáo dục bắt buộc, Hiệu trưởng các trường giáo dưỡng và Thủ trưởng các đơn vị, cá nhân có liên quan chịu trách nhiệm thi hành Thông tư này."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy Thông tư 73/2026/TT-BCA (rank 5,6). Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-07-01 không bằng get_relationships.",
+    "llm_ms": 1937,
+    "tool_ms": 37,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "516bb440-8427-11f1-a3d0-3b7510efee0e"
+      ],
+      "doc_ids_used": [
+        "516bb440-8427-11f1-a3d0-3b7510efee0e"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "516bb440-8427-11f1-a3d0-3b7510efee0e",
+        "so_ky_hieu": "73/2026/TT-BCA",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản khác có so_ky_hieu là 73/2026/TT-BCA hoặc liên quan đến chức danh Cục trưởng/Các Phó Cục trưởng Cục Cảnh sát để xác nhận nội dung bổ nhiệm.",
+    "llm_ms": 1866,
+    "tool_ms": 544,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "Thông tư 73 2026 TT-BCA chức danh Cục trưởng Cục Cảnh sát trại giam cơ sở giáo dục trường giáo dưỡng bổ nhiệm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6865,
+        "chunk_id": "c93e93d0-743b-11f1-99ea-512ccc105793_000375_22d0df2194cb",
+        "doc_id": "c93e93d0-743b-11f1-99ea-512ccc105793",
+        "so_ky_hieu": "79/2026/TT-BCA",
+        "title": "Thông tư số 79/2026/TT-BCA Quy định về khung danh mục vị trí việc làm, điều kiện nhân sự, quy trình cai nghiện ma túy và chế độ của người cai nghiện ma túy tại cơ sở cai nghiện ma túy công lập, trường giáo dưỡng; trang phục của lao động hợp đồng tại cơ sở cai nghiện ma túy công lập",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương VII\", \"điều\": {\"nhãn\": \"Điều 54\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành và tổ chức thực hiện\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Trách nhiệm của Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng"
+      },
+      {
+        "rank": 2,
+        "score": 0.6637,
+        "chunk_id": "3d8fead0-8f9f-11f1-86db-dd76410ea374_000132_dd67e38f973d",
+        "doc_id": "3d8fead0-8f9f-11f1-86db-dd76410ea374",
+        "so_ky_hieu": "100/2026/TT-BCA",
+        "title": "Thông tư số 100/2026/TT-BCA Quy định việc thu thập, nhập, cập nhật thông tin; quản lý, khai thác, sử dụng và cung cấp dữ liệu về thi hành án hình sự; quản lý cơ sở dữ liệu về thi hành án hình sự trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 25\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm tổ chức triển khai, hướng dẫn, kiểm tra, đôn đốc việc thực hiện Thông tư này."
+      },
+      {
+        "rank": 3,
+        "score": 0.6594,
+        "chunk_id": "34f89340-5a52-11f1-8d36-7f4f609dcbdb_000049_d1cc5746f860",
+        "doc_id": "34f89340-5a52-11f1-8d36-7f4f609dcbdb",
+        "so_ky_hieu": "65/2026/TT-BCA",
+        "title": "Thông tư 65/2026/TT-BCA Quy định về đồ vật cấm đưa vào nơi chấp hành án phạt tù và việc thu giữ, xử lý đồ vật cấm",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 4\"}, \"tiêu_đề\": \"Điều khoản thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng có trách nhiệm tổ chức kiểm tra, hướng dẫn thực hiện Thông tư này."
+      },
+      {
+        "rank": 4,
+        "score": 0.6587,
+        "chunk_id": "516bb440-8427-11f1-a3d0-3b7510efee0e_000020_c9bf403e157a",
+        "doc_id": "516bb440-8427-11f1-a3d0-3b7510efee0e",
+        "so_ky_hieu": "73/2026/TT-BCA",
+        "title": "Thông tư số 73/2026/TT-BCA Quy định về tổ chức bộ máy của Cơ quan quản lý thi hành án hình sự, Cơ quan thi hành án hình sự, Cơ quan quản lý tạm giữ, tạm giam và cấm đi khỏi nơi cư trú, Cơ quan thi hành tạm giữ, tạm giam trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Đối tượng được bổ nhiệm Thủ trưởng, Phó Thủ trưởng Cơ quan quản lý thi hành án hình sự Bộ Công an\"}}",
+        "text": "Các Phó Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng được bổ nhiệm làm Phó Thủ trưởng Cơ quan quản lý thi hành án hình sự Bộ Công an;"
+      },
+      {
+        "rank": 5,
+        "score": 0.6582,
+        "chunk_id": "50db14e0-7440-11f1-bfef-3d76b5210224_000113_3960ebb550e8",
+        "doc_id": "50db14e0-7440-11f1-bfef-3d76b5210224",
+        "so_ky_hieu": "88/2026/TT-BCA",
+        "title": "Thông tư số 88/2026/TT-BCA Quy định về chế độ gặp, nhận quà và liên lạc của phạm nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm theo dõi, hướng dẫn, kiểm tra việc thi hành Thông tư này."
+      },
+      {
+        "rank": 6,
+        "score": 0.6575,
+        "chunk_id": "70dddd40-84a3-11f1-8944-6df2189722a5_000059_580446dd46c7",
+        "doc_id": "70dddd40-84a3-11f1-8944-6df2189722a5",
+        "so_ky_hieu": "98/2026/TT-BCA",
+        "title": "Thông tư số 98/2026/TT-BCA Quy định trình tự, thủ tục nhận xét, đánh giá và xếp loại chấp hành án phạt tù cho phạm nhân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 14\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm theo dõi, hướng dẫn, kiểm tra, đôn đốc thực hiện Thông tư này."
+      },
+      {
+        "rank": 7,
+        "score": 0.6567,
+        "chunk_id": "516bb440-8427-11f1-a3d0-3b7510efee0e_000019_cdc5d32e94d0",
+        "doc_id": "516bb440-8427-11f1-a3d0-3b7510efee0e",
+        "so_ky_hieu": "73/2026/TT-BCA",
+        "title": "Thông tư số 73/2026/TT-BCA Quy định về tổ chức bộ máy của Cơ quan quản lý thi hành án hình sự, Cơ quan thi hành án hình sự, Cơ quan quản lý tạm giữ, tạm giam và cấm đi khỏi nơi cư trú, Cơ quan thi hành tạm giữ, tạm giam trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Đối tượng được bổ nhiệm Thủ trưởng, Phó Thủ trưởng Cơ quan quản lý thi hành án hình sự Bộ Công an\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng được bổ nhiệm làm Phó Thủ trưởng Thường trực Cơ quan quản lý thi hành án hình sự Bộ Công an;"
+      },
+      {
+        "rank": 8,
+        "score": 0.6533,
+        "chunk_id": "24180e80-7abd-11f1-b7da-3353596abeef_000060_5819e8edeb86",
+        "doc_id": "24180e80-7abd-11f1-b7da-3353596abeef",
+        "so_ky_hieu": "94/2026/TT-BCA",
+        "title": "Thông tư số 94/2026/TT-BCA Quy định việc tổ chức xét, đề nghị và thẩm định hồ sơ đề nghị tạm đình chỉ, giảm thời hạn chấp hành án phạt tù",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 9\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm theo dõi, hướng dẫn, kiểm tra, đôn đốc triển khai thực hiện Thông tư này."
+      },
+      {
+        "rank": 9,
+        "score": 0.6306,
+        "chunk_id": "516bb440-8427-11f1-a3d0-3b7510efee0e_000038_3743a89baeb7",
+        "doc_id": "516bb440-8427-11f1-a3d0-3b7510efee0e",
+        "so_ky_hieu": "73/2026/TT-BCA",
+        "title": "Thông tư số 73/2026/TT-BCA Quy định về tổ chức bộ máy của Cơ quan quản lý thi hành án hình sự, Cơ quan thi hành án hình sự, Cơ quan quản lý tạm giữ, tạm giam và cấm đi khỏi nơi cư trú, Cơ quan thi hành tạm giữ, tạm giam trong Công an nhân dân",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 10\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình tự, thủ tục đề nghị bổ nhiệm, miễn nhiệm, cách chức Thủ trưởng, Phó Thủ trưởng Cơ quan quản lý thi hành án hình sự, Cơ quan quản lý tạm giữ, tạm giam và cấm đi khỏi nơi cư trú, Cơ quan thi hành án hình sự\"}}",
+        "text": "Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng làm văn bản báo cáo Bộ Công an (qua Cục Tổ chức cán bộ) đề nghị bổ nhiệm, miễn nhiệm, cách chức các Phó Thủ trưởng Cơ quan quản lý thi hành án hình sự Bộ Công an là lãnh đạo Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng."
+      },
+      {
+        "rank": 10,
+        "score": 0.63,
+        "chunk_id": "942fb8b0-6bc9-11f1-b2b3-bbf3b39968e2_000134_051fb4897042",
+        "doc_id": "942fb8b0-6bc9-11f1-b2b3-bbf3b39968e2",
+        "so_ky_hieu": "85/2026/TT-BCA",
+        "title": "Thông tư số 85/2026/TT-BCA Quy định về khen thưởng phạm nhân, tổ, đội phạm nhân và xử lý phạm nhân vi phạm",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 15\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trách nhiệm thi hành\"}, \"tiêu_đề\": \"ĐIỀU KHOẢN THI HÀNH\"}}",
+        "text": "Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng chịu trách nhiệm theo dõi, hướng dẫn, kiểm tra việc thi hành Thông tư này."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 5345,
+    "reasoning": "Đã tìm thấy văn bản Thông tư 73/2026/TT-BCA (chunk_id 516bb440-8427-11f1-a3d0-3b7510efee0e_000019_cdc5d32e94d0 và 516bb440-8427-11f1-a3d0-3b7510efee0e_000020_c9bf403e157a) xác định rõ chức danh bổ nhiệm cho Cục trưởng và các Phó Cục trưởng Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng. Không cần tìm thêm bằng chứng."
+  }
+]

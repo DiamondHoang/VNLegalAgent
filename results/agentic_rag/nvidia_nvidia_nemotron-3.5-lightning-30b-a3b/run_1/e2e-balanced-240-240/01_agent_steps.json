@@ -1,0 +1,583 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản liên quan đến đất đai, thửa đất nhỏ hẹp, xen kẹt tại tỉnh/thành phố Huế",
+    "llm_ms": 3438,
+    "tool_ms": 8,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%đất%' OR d.title ILIKE '%thuá%' OR d.content_text ILIKE '%đất%' OR d.content_text ILIKE '%thuá%') AND (d.title ILIKE '%Huế%' OR d.title ILIKE '%Huệ%') AND d.tinh_trang_hieu_luc = true ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-07-25.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở Huế, khi nhận báo cáo của cơ quan quản lý đất đai cấp xã về các thửa đất nhỏ hẹp, xen kẹt, thời hạn và trách nhiệm xử lý là gì?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text không tồn tại ở bảng documents, cần JOIN với document_chunks để tìm nội dung đất đai tại Huế.",
+    "llm_ms": 3667,
+    "tool_ms": 4,
+    "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.title, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (d.title ILIKE '%Huế%' OR d.title ILIKE '%Huệ%') AND (c.content_text ILIKE '%đất%' OR c.content_text ILIKE '%thuá%') AND d.tinh_trang_hieu_luc = true ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedFunctionError: operator does not exist: text = boolean\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts. [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    }
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến đất đai, thửa đất nhỏ hẹp tại Huế qua tìm kiếm ngữ nghĩa trong Qdrant, lọc kết quả theo địa phương.",
+    "llm_ms": 3151,
+    "tool_ms": 244,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "đất đai thửa đất nhỏ hẹp Huế xử lý trách nhiệm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.667,
+        "chunk_id": "181769_000000_71e317c86e81",
+        "doc_id": "181769",
+        "so_ky_hieu": "76/2025/QĐ-UBND",
+        "title": "Quyết định số 76/2025/QĐ-UBND Quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất\nnhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\n________________________________\nCăn cứ Luật Tổ chức Chính quyền địa phương số 72/2025/QH15 ;\nCăn cứ Luật Đất đai số 31/2024/QH15 ;\nCăn cứ Luật sửa đổi, bổ sung một số điều của Luật Đất đai số 31/2024/QH15 , Luật Nhà ở số 27/2023/QH15 , Luật Kinh doanh bất động sản số 29/2023/QH15 và Luật Các tổ chức tín dụng số 32/2024/QH15 ;\nCăn cứ Nghị định số 102/2024/NĐ-CP ngày 30 tháng 7 năm 2024 của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai ;\nCăn cứ Nghị định số 151/2025/NĐ-CP ngày 12 tháng 6 năm 2025 của Chính phủ về việc phân định thẩm quyền của chính quyền địa phương 02 cấp, phân quyền, phân cấp trong lĩnh vực đất đai;\nTheo đề nghị của Sở Nông nghiệp và Môi trường;\nỦy ban nhân dân ban hành Quyết định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế"
+      },
+      {
+        "rank": 2,
+        "score": 0.6428,
+        "chunk_id": "795e82c0-859e-11f1-bea1-3feb4912fc04_000033_b282dd7482f0",
+        "doc_id": "795e82c0-859e-11f1-bea1-3feb4912fc04",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương III\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Trách nhiệm của các cơ quan quản lý Nhà nước\"}, \"tiêu_đề\": \"TỔ CHỨC THỰC HIỆN\"}}",
+        "text": "Chịu trách nhiệm chỉ đạo, quản lý, sử dụng các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý theo đúng quy định của pháp luật và quy định này."
+      },
+      {
+        "rank": 3,
+        "score": 0.6422,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000004_42e74ad316fe",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung Điều 3 như sau:\n“Điều 3. Rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\nHằng năm, Ủy ban nhân dân cấp xã có trách nhiệm chỉ đạo cơ quan có chức năng quản lý đất đai cấp xã căn cứ các tiêu chí quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai (được sửa đổi, bổ sung bởi điểm a khoản 4 Điều 7 Nghị định 226/2025/NĐ-CP của Chính phủ sửa đổi, bổ sung một số điều của các nghị định quy định chi tiết thi hành Luật Đất đai) để rà soát và lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt (theo mẫu số 01 Phụ lục kèm theo Quyết định này)”."
+      },
+      {
+        "rank": 4,
+        "score": 0.638,
+        "chunk_id": "183559_000025_2113210f09e8",
+        "doc_id": "183559",
+        "so_ky_hieu": "'31/2025/QĐ-UBND",
+        "title": "Quyết định số '31/2025/QĐ-UBND Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Cần Thơ",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "Trách nhiệm của người sử dụng đất\nNgười được Nhà nước giao đất, cho thuê đất các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý phải thực hiện thủ tục hợp thửa đất theo quy định."
+      },
+      {
+        "rank": 5,
+        "score": 0.635,
+        "chunk_id": "181769_000001_225174a5454d",
+        "doc_id": "181769",
+        "so_ky_hieu": "76/2025/QĐ-UBND",
+        "title": "Quyết định số 76/2025/QĐ-UBND Quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt (sau đây viết tắt là danh mục) và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế theo khoản 4 Điều 47 Nghị định số 102/2024/NĐ-CP ngày 30 tháng 7 năm 2024 của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai."
+      },
+      {
+        "rank": 6,
+        "score": 0.6344,
+        "chunk_id": "187227_000031_30820e738ac7",
+        "doc_id": "187227",
+        "so_ky_hieu": "35/2026/QĐ-UBND",
+        "title": "Quyết định số 35/2026/QĐ-UBND Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn tỉnh Đồng Tháp",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 7\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Trách nhiệm của các cơ quan quản lý nhà nước\"}}",
+        "text": "Chịu trách nhiệm trước Chủ tịch Ủy ban nhân dân tỉnh và trước pháp luật về việc quản lý, sử dụng đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý theo Quyết định này."
+      },
+      {
+        "rank": 7,
+        "score": 0.6323,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000005_3205cb5ef1ab",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 4 như sau:\n“3. Trong thời gian 03 ngày làm việc kể từ ngày kết thúc việc lấy ý kiến, cơ quan có chức năng quản lý đất đai cấp xã nơi có đất có trách nhiệm lập biên bản kết thúc việc niêm yết danh mục, trả lời các ý kiến (nếu có) bằng văn bản và tổng hợp, báo cáo trình Ủy ban nhân dân cấp xã phê duyệt danh mục. Nội dung báo cáo, bao gồm: danh mục; thời gian, hình thức; ý kiến của người dân; các đề xuất, kiến nghị (nếu có)”"
+      },
+      {
+        "rank": 8,
+        "score": 0.6292,
+        "chunk_id": "182156_000025_c08676486d75",
+        "doc_id": "182156",
+        "so_ky_hieu": "44/2025/QĐ-UBND",
+        "title": "Quyết định số 44/2025/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định do Ủy ban nhân dân tỉnh ban hành thuộc lĩnh vực đất đai trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm e\"}}, \"tiêu_đề\": \"Sửa đổi, bổ sung, thay thế, bãi bỏ một số điều của Quyết định số 45/2024/QĐ-UBND ngày 14 ngày 10 năm 2024 của Ủy ban nhân dân tỉnh Cao Bằng Quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn tỉnh Cao Bằng.\"}}",
+        "text": "Chịu trách nhiệm trước Ủy ban nhân dân tỉnh và trước pháp luật trong việc quản lý, sử dụng đối với quỹ đất nhỏ hẹp do Nhà nước quản lý. Tổ chức thanh tra, kiểm tra và xử lý kịp thời theo thẩm quyền các hành vi vi phạm pháp luật trong quá trình quản lý, sử dụng quỹ đất này."
+      },
+      {
+        "rank": 9,
+        "score": 0.6269,
+        "chunk_id": "183454_000031_637ad583cc85",
+        "doc_id": "183454",
+        "so_ky_hieu": "56/2025/QĐ-UBND",
+        "title": "Quyết định số 56/2025/QĐ-UBND Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 3\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "Chịu trách nhiệm chỉ đạo việc quản lý, sử dụng các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước trực tiếp quản lý theo đúng quy định của pháp luật và Quyết định này;"
+      },
+      {
+        "rank": 10,
+        "score": 0.6259,
+        "chunk_id": "48ace070-541d-11f1-a50a-975519622984_000071_45391660003d",
+        "doc_id": "48ace070-541d-11f1-a50a-975519622984",
+        "so_ky_hieu": "41/2026/QĐ-UBND",
+        "title": "Quyết định 41/2026/QĐ-UBND Ban hành Quy chế phối hợp thực hiện chức năng, nhiệm vụ, quyền hạn giữa Văn phòng Đăng ký đất đai, Chi nhánh Văn phòng Đăng ký đất đai với các cơ quan, đơn vị có liên quan trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"mục\": {\"nhãn\": \"Mục 1\", \"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Trách nhiệm của Cơ quan có chức năng quản lý đất đai cấp xã\"}, \"tiêu_đề\": \"PHỐI HỢP TRONG CÔNG TÁC TIẾP NHẬN, GIẢI QUYẾT VÀ\"}, \"nhãn\": \"Chương II\", \"tiêu_đề\": \"QUY ĐỊNH CỤ THỂ\"}}",
+        "text": "Kịp thời tham mưu Ủy ban nhân dân cấp xã phối hợp Ban Quản lý Khu kinh tế (nếu có) kiểm tra, xác nhận đầy đủ các nội dung về điều kiện, diện tích tối thiểu được tách thửa đất, hợp thửa đất đối với từng loại đất theo quyết định của Ủy ban nhân dân tỉnh quy định về điều kiện, diện tích tối thiểu được tách thửa đất, hợp thửa đất đối với từng loại đất do Sở Nông nghiệp và Môi trường, Văn phòng Đăng ký đất đai, Chi nhánh Văn phòng Đăng ký đất đai chuyển đến đảm bảo thời gian theo quy định tại quy trình nội bộ giải quyết thủ tục hành chính trong lĩnh vực đất đai."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "semantic_search",
+    "reasoning": "Tìm hiểu thêm về trách nhiệm xử lý theo quy định tại Khoản 3 Điều 4 của Quyết định 68/2026/QĐ-UBND (chứa thời hạn 03 ngày làm việc) và các quy định liên quan về trách nhiệm cấp xã",
+    "llm_ms": 2016,
+    "tool_ms": 161,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn xử lý báo cáo danh mục thửa đất nhỏ hẹp Huế cơ quan xã",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.729,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000005_3205cb5ef1ab",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 4 như sau:\n“3. Trong thời gian 03 ngày làm việc kể từ ngày kết thúc việc lấy ý kiến, cơ quan có chức năng quản lý đất đai cấp xã nơi có đất có trách nhiệm lập biên bản kết thúc việc niêm yết danh mục, trả lời các ý kiến (nếu có) bằng văn bản và tổng hợp, báo cáo trình Ủy ban nhân dân cấp xã phê duyệt danh mục. Nội dung báo cáo, bao gồm: danh mục; thời gian, hình thức; ý kiến của người dân; các đề xuất, kiến nghị (nếu có)”"
+      },
+      {
+        "rank": 2,
+        "score": 0.7241,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000006_100a7cd226ee",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 Điều 5 như sau:\n“1. Trong thời hạn 05 ngày làm việc, kể từ ngày nhận được báo cáo của Cơ quan có chức năng quản lý đất đai cấp xã tại khoản 3 Điều 4 Quyết định này, Ủy ban nhân dân cấp xã có trách nhiệm phê duyệt công bố công khai danh mục (theo mẫu số 2 Phụ lục kèm theo Quyết định này) để người sử dụng đất biết và đăng ký nhu cầu sử dụng đất.”"
+      },
+      {
+        "rank": 3,
+        "score": 0.6522,
+        "chunk_id": "187418_000018_2674e3f513cd",
+        "doc_id": "187418",
+        "so_ky_hieu": "18/2026/QĐ-UBND",
+        "title": "Quyết định số 18/2026/QĐ-UBND Quy định việc rà soát, công bố công khai, lập danh mục và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước\nquản lý trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Trình phê duyệt danh mục các thửa đất nhỏ hẹp, nằm xen kẹt\"}}",
+        "text": "Trong thời gian không quá 05 ngày kể từ ngày nhận hồ sơ của cơ quan chuyên môn về nông nghiệp và môi trường trình phê duyệt, Ủy ban nhân dân cấp xã xem xét, phê duyệt danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do địa phương quản lý."
+      },
+      {
+        "rank": 4,
+        "score": 0.6516,
+        "chunk_id": "4879b8b0-9b7d-11f1-850b-e36504db303e_000010_69392b941694",
+        "doc_id": "4879b8b0-9b7d-11f1-850b-e36504db303e",
+        "so_ky_hieu": "61/2026/QĐ-UBND",
+        "title": "Quyết định 61/2026/QĐ-UBND Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Khánh Hòa",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Công bố công khai, lấy ý kiến người dân, phê duyệt và bổ sung danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}}",
+        "text": "Trong thời hạn không quá 05 (năm) ngày kể từ ngày nhận được báo cáo của cơ quan chuyên môn về nông nghiệp và môi trường thuộc Ủy ban nhân dân cấp xã tại điểm c khoản 1 Điều này, Ủy ban nhân dân cấp xã xem xét, thẩm định và phê duyệt danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý.\nViệc thẩm định đảm bảo nguyên tắc tại điểm a khoản 2 Điều 47 Nghị định số 102/2024/NĐ-CP ."
+      },
+      {
+        "rank": 5,
+        "score": 0.6507,
+        "chunk_id": "795e82c0-859e-11f1-bea1-3feb4912fc04_000016_4e65a3cc4abb",
+        "doc_id": "795e82c0-859e-11f1-bea1-3feb4912fc04",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phê duyệt danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}, \"tiêu_đề\": \"VIỆC RÀ SOÁT, CÔNG BỐ CÔNG KHAI, LẬP DANH MỤC CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT VÀ VIỆC GIAO ĐẤT, CHO THUÊ ĐẤT ĐỐI VỚI CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT DO NHÀ NƯỚC QUẢN LÝ\"}}",
+        "text": "Trong thời gian không quá 15 (mười lăm) ngày làm việc, Phòng chuyên môn của Ủy ban nhân dân cấp xã có trách nhiệm kiểm tra tính pháp lý hồ sơ đảm bảo theo quy định pháp luật, trình Ủy ban nhân dân cấp xã phê duyệt."
+      },
+      {
+        "rank": 6,
+        "score": 0.6507,
+        "chunk_id": "187418_000046_7d351dec6d82",
+        "doc_id": "187418",
+        "so_ky_hieu": "18/2026/QĐ-UBND",
+        "title": "Quyết định số 18/2026/QĐ-UBND Quy định việc rà soát, công bố công khai, lập danh mục và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước\nquản lý trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Tổ chức thực hiện\"}}",
+        "text": "Báo cáo tình hình quản lý, sử dụng các thửa đất nhỏ hẹp, nằm xen kẹt tại địa phương gửi về Sở Nông nghiệp và Môi trường trước ngày 15 tháng 12 hằng năm để tổng hợp báo cáo Ủy ban nhân dân tỉnh."
+      },
+      {
+        "rank": 7,
+        "score": 0.6491,
+        "chunk_id": "7a350550-6ee4-11f1-81ed-5368d5cbcc00_000024_3d355040da4f",
+        "doc_id": "7a350550-6ee4-11f1-81ed-5368d5cbcc00",
+        "so_ky_hieu": "84/2026/QĐ-UBND",
+        "title": "Quyết định số 84/2026/QĐ-UBND Quy định chi tiết một số điều của Nghị định số 102/2024/NĐ-CP của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai được sửa đổi, bổ sung bởi Nghị định số 175/2024/NĐ-CP, Nghị định số 151/2025/NĐ-CP, Nghị định số 226/2025/NĐ-CP, Nghị định số 49/2026/NĐ-CP trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}}",
+        "text": "Trong thời hạn 05 ngày kể từ ngày nhận được Tờ trình của cơ quan có chức năng quản lý đất đai cấp xã, Ủy ban nhân dân cấp xã có trách nhiệm phê duyệt danh mục và phương án sử dụng thửa đất nhỏ hẹp, nằm xen kẹt để công bố, công khai."
+      },
+      {
+        "rank": 8,
+        "score": 0.648,
+        "chunk_id": "181162_000128_cdb17c994aa3",
+        "doc_id": "181162",
+        "so_ky_hieu": "59/2025/QĐ-UBND",
+        "title": "Quyết định số 59/2025/QĐ-UBND Sửa đổi, bổ sung các Quyết định quy phạm pháp luật của UBND tỉnh Lào Cai ban hành thuộc lĩnh vực nông nghiệp và môi trường",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi một số nội dung chi tiết tại các quyết định\"}}",
+        "text": "Trong thời gian không quá 10 (mười) ngày làm việc Ủy ban nhân dân cấp xã phê duyệt danh mục và phương án sử dụng đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý (Theo mẫu số 02 và mẫu số 03 kèm theo quy định này)."
+      },
+      {
+        "rank": 9,
+        "score": 0.647,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000004_42e74ad316fe",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung Điều 3 như sau:\n“Điều 3. Rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\nHằng năm, Ủy ban nhân dân cấp xã có trách nhiệm chỉ đạo cơ quan có chức năng quản lý đất đai cấp xã căn cứ các tiêu chí quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai (được sửa đổi, bổ sung bởi điểm a khoản 4 Điều 7 Nghị định 226/2025/NĐ-CP của Chính phủ sửa đổi, bổ sung một số điều của các nghị định quy định chi tiết thi hành Luật Đất đai) để rà soát và lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt (theo mẫu số 01 Phụ lục kèm theo Quyết định này)”."
+      },
+      {
+        "rank": 10,
+        "score": 0.6463,
+        "chunk_id": "181769_000025_d6669a1e4790",
+        "doc_id": "181769",
+        "so_ky_hieu": "76/2025/QĐ-UBND",
+        "title": "Quyết định số 76/2025/QĐ-UBND Quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 8\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định này có hiệu lực thi hành kể từ ngày 09 tháng 9 năm 2025 và thay thế Quyết định số 97/2024/QĐ-UBND ngày 13 tháng 12 năm 2024 của Ủy ban nhân dân tỉnh Thừa Thiên Huế quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn tỉnh Thừa Thiên Huế."
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm thêm nội dung về thời hạn xử lý và trách nhiệm của cơ quan xã theo các văn bản cụ thể cho Huế (76/2025/QĐ-UBND và 68/2026/QĐ-UBND) để bổ sung bằng chứng cho câu trả lời.",
+    "llm_ms": 5048,
+    "tool_ms": 116,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.6101,
+        "chunk_id": "184423_000085_f07240797e03",
+        "doc_id": "184423",
+        "so_ky_hieu": "225/2025/QĐ-UBND",
+        "title": "Quyết định số 225/2025/QĐ-UBND Ban hành Quy chế phối hợp về xây dựng cơ sở dữ liệu, chia sẻ, cung cấp thông tin, dữ liệu về nhà ở và thị trường bất động sản trên địa bàn thành phố Hải Phòng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">3</td><td colspan=\"5\" data-col=\"1\">11,16 5,58</td><td data-col=\"2\">17,78 7,12</td><td data-col=\"3\">33,08 13,23</td><td data-col=\"4\">110,84 44,35</td><td data-col=\"5\">201,53 80,64</td></tr><tr><td data-col=\"0\">4</td><td colspan=\"5\" data-col=\"1\">13,39 6,70</td><td data-col=\"2\">22,76 11,39</td><td data-col=\"3\">43,00 21,50</td><td data-col=\"4\">133,01 53,22</td><td data-col=\"5\">241,83 96,77</td></tr><tr><td data-col=\"0\">5</td><td colspan=\"5\" data-col=\"1\">16,07 8,04</td><td data-col=\"2\">27,32 13,66</td><td data-col=\"3\">55,90 27,95</td><td data-col=\"4\"></td><td data-col=\"5\"></td></tr><tr><td rowspan=\"5\" data-col=\"0\">1.5</td><td colspan=\"8\" rowspan=\"5\" data-col=\"1\">Đối soát, kiểm tra</td><td rowspan=\"5\" data-col=\"2\">1KTV6</td><td data-col=\"3\">1</td><td colspan=\"5\" data-col=\"4\">2,27 1,48</td><td data-col=\"5\">5,73 2,30</td><td data-col=\"6\">9,73 3,89</td><td data-col=\"7\">26,29 10,52</td><td data-col=\"8\">59,74 23,91</td></tr><tr><td data-col=\"0\">2</td><td colspan=\"5\" data-col=\"1\">2,84 1,85</td><td data-col=\"2\">6,89 2,75</td><td data-col=\"3\">11,47 4,59</td><td data-col=\"4\">31,55 12,63</td><td data-col=\"5\">71,69 28,69</td></tr><tr><td data-col=\"0\">3</td><td colspan=\"5\" data-col=\"1\">3,85 2,50</td><td data-col=\"2\">8,26 3,30</td><td data-col=\"3\">13,55 5,42</td><td data-col=\"4\">37,85 15,15</td><td data-col=\"5\">86,03 34,43</td></tr><tr><td data-col=\"0\">4</td><td colspan=\"5\" data-col=\"1\">5,22 3,39</td><td data-col=\"2\">12,47 8,10</td><td data-col=\"3\">20,77 13,50</td><t…"
+      },
+      {
+        "rank": 2,
+        "score": 0.609,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000165_4b9efb16f39e",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">143.162.298</td><td data-col=\"3\">151.058.871</td><td data-col=\"4\">62.094.526</td><td data-col=\"5\">47.258.041</td><td data-col=\"6\">81.067.773</td><td data-col=\"7\">103.800.829</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">153.011.914</td><td data-col=\"3\">163.796.733</td><td data-col=\"4\">66.418.423</td><td data-col=\"5\">50.493.144</td><td data-col=\"6\">86.593.490</td><td data-col=\"7\">113.303.589</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">162.926.743</td><td data-col=\"3\">176.368.648</td><td data-col=\"4\">71.028.563</td><td data-col=\"5\">53.942.410</td><td data-col=\"6\">91.898.180</td><td data-col=\"7\">122.426.239</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">172.925.734</td><td data-col=\"3\">188.788.795</td><td data-col=\"4\">75.943.894</td><td data-col=\"5\">57.620.017</td><td data-col=\"6\">96.981.840</td><td data-col=\"7\">131.168.778</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">183.029.091</td><td data-col=\"3\">201.072.289</td><td data-col=\"4\">81.184.620</td><td data-col=\"5\">61.541.082</td><td data-col=\"6\">101.844.472</td><td data-col=\"7\">139.531.206</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">193.258.356</td><td data-col=\"3\">213.235.246</td><td data-col=\"4\">86.772.281</td><td data-col=\"5\">65.721.722</td><td data-col=\"6\">106.486.0…"
+      },
+      {
+        "rank": 3,
+        "score": 0.6076,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000200_d03e9de33edb",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">134.652.231</td><td data-col=\"3\">152.815.164</td><td data-col=\"4\">57.521.677</td><td data-col=\"5\">47.565.217</td><td data-col=\"6\">77.130.554</td><td data-col=\"7\">105.249.948</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">143.935.743</td><td data-col=\"3\">165.705.051</td><td data-col=\"4\">61.542.852</td><td data-col=\"5\">50.820.654</td><td data-col=\"6\">82.392.891</td><td data-col=\"7\">114.884.398</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">153.274.964</td><td data-col=\"3\">178.425.071</td><td data-col=\"4\">65.830.229</td><td data-col=\"5\">54.291.601</td><td data-col=\"6\">87.444.735</td><td data-col=\"7\">124.133.469</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">162.687.516</td><td data-col=\"3\">190.989.489</td><td data-col=\"4\">70.401.430</td><td data-col=\"5\">57.992.325</td><td data-col=\"6\">92.286.086</td><td data-col=\"7\">132.997.163</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">172.192.188</td><td data-col=\"3\">203.413.516</td><td data-col=\"4\">75.275.245</td><td data-col=\"5\">61.938.037</td><td data-col=\"6\">96.916.943</td><td data-col=\"7\">141.475.479</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">181.809.012</td><td data-col=\"3\">215.713.372</td><td data-col=\"4\">80.471.706</td><td data-col=\"5\">66.144.955</td><td data-col=\"6\">101.337.30…"
+      },
+      {
+        "rank": 4,
+        "score": 0.6071,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000173_f59023ac3042",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">132.254.931</td><td data-col=\"3\">147.990.483</td><td data-col=\"4\">62.094.526</td><td data-col=\"5\">47.258.041</td><td data-col=\"6\">70.160.405</td><td data-col=\"7\">100.732.442</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">141.423.448</td><td data-col=\"3\">157.994.073</td><td data-col=\"4\">66.418.423</td><td data-col=\"5\">50.493.144</td><td data-col=\"6\">75.005.024</td><td data-col=\"7\">107.500.930</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">151.198.920</td><td data-col=\"3\">168.659.901</td><td data-col=\"4\">71.028.563</td><td data-col=\"5\">53.942.410</td><td data-col=\"6\">80.170.357</td><td data-col=\"7\">114.717.491</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">161.621.528</td><td data-col=\"3\">180.031.806</td><td data-col=\"4\">75.943.894</td><td data-col=\"5\">57.620.017</td><td data-col=\"6\">85.677.634</td><td data-col=\"7\">122.411.789</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">172.734.113</td><td data-col=\"3\">192.156.532</td><td data-col=\"4\">81.184.620</td><td data-col=\"5\">61.541.082</td><td data-col=\"6\">91.549.494</td><td data-col=\"7\">130.615.450</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">184.582.352</td><td data-col=\"3\">205.083.914</td><td data-col=\"4\">86.772.281</td><td data-col=\"5\">65.721.722</td><td data-col=\"6\">97.810.070…"
+      },
+      {
+        "rank": 5,
+        "score": 0.606,
+        "chunk_id": "186020_000084_636451661afd",
+        "doc_id": "186020",
+        "so_ky_hieu": "05/2026/QĐ-UBND",
+        "title": "Quyết định số 05/2026/QĐ-UBND Ban hành Bảng giá tính thuế tài nguyên năm 2026 trên địa bàn tỉnh Lai Châu",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\"></td><td data-col=\"3\">III11603</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">D≥ 50 cm</td><td data-col=\"7\">m 3</td><td data-col=\"8\">21.000.000</td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\">III117</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">Sơn huyết</td><td data-col=\"7\">m 3</td><td data-col=\"8\">8.500.000</td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\">III118</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">Trai</td><td data-col=\"7\">m 3</td><td data-col=\"8\">9.350.000</td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\">III119</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">Trắc</td><td data-col=\"7\"></td><td data-col=\"8\"></td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\"></td><td data-col=\"3\">III11901</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">D&lt;25cm</td><td data-col=\"7\">m 3</td><td data-col=\"8\">7.400.000</td></tr><tr><td colspan=\"6\" data-col=\"0\"></td><td data-col=\"1\"></td><td data-col=\"2\"></td><td data-col=\"3\">III11902</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">25cm≤D&lt;35cm</td><td data-col=\"7\">m 3</td><td data-col=\"8\">13.450.000</td></tr><tr><td colspan=\"6\" data-co…"
+      },
+      {
+        "rank": 6,
+        "score": 0.6059,
+        "chunk_id": "186460_000061_f29e8d884f91",
+        "doc_id": "186460",
+        "so_ky_hieu": "04/2026/QĐ-UBND",
+        "title": "Quyết định số 04/2026/QĐ-UBND Ban hành Quy định phân cấp quản lý công trình thủy lợi trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Hồ Gia Măng</td><td data-col=\"2\">Xã Xuân Lộc</td><td data-col=\"3\">590</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">3.287</td><td data-col=\"7\"></td><td data-col=\"8\">4,01</td><td data-col=\"9\">14,50</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Lớn</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Hồ Sông Mây</td><td data-col=\"2\">Xã Bình Minh</td><td data-col=\"3\">1.100</td><td data-col=\"4\">4.238</td><td data-col=\"5\"></td><td data-col=\"6\">658</td><td data-col=\"7\"></td><td data-col=\"8\">13,75</td><td data-col=\"9\">14,00</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Lớn</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Hồ Cầu Dầu</td><td data-col=\"2\">Phường Hàng Gòn</td><td data-col=\"3\">450</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">4.000</td><td data-col=\"7\"></td><td data-col=\"8\">3,759</td><td data-col=\"9\">9,00</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Lớn</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Hồ Suối Tre 1</td><td data-col=\"2\">Phường Bình Lộc</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\">1.500</td><td data-col=\"7\"></td><td data-col=\"8\">0,635</td><td data-col=\"9\">16,5</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Lớn</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">11…"
+      },
+      {
+        "rank": 7,
+        "score": 0.6031,
+        "chunk_id": "178846_000108_6d07256cb91f",
+        "doc_id": "178846",
+        "so_ky_hieu": "18/2025/QĐ-UBND",
+        "title": "Quyết định số 18/2025/QĐ-UBND Ban hành Quy định định mức kinh tế - kỹ thuật đo đạc và lập bản đồ địa chính trên địa bàn tỉnh Cao Bằng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">3</td><td data-col=\"1\">8,59 4,29</td><td data-col=\"2\">11,16 5,58</td><td data-col=\"3\">17,78 7,12</td><td data-col=\"4\">33,08 13,23</td><td data-col=\"5\">110,84 44,35</td><td data-col=\"6\">201,53 80,64</td></tr><tr><td data-col=\"0\">4</td><td data-col=\"1\">10,31 5,15</td><td data-col=\"2\">13,39 6,70</td><td data-col=\"3\">22,76 11,39</td><td data-col=\"4\">43,00 21,50</td><td data-col=\"5\">133,01 53,22</td><td data-col=\"6\">241,83 96,77</td></tr><tr><td data-col=\"0\">5</td><td data-col=\"1\"></td><td data-col=\"2\">16,07 8,04</td><td data-col=\"3\">27,32 13,66</td><td data-col=\"4\">55,90 27,95</td><td data-col=\"5\"></td><td data-col=\"6\"></td></tr><tr><td rowspan=\"5\" data-col=\"0\">1.5</td><td rowspan=\"5\" data-col=\"1\">Đối soát, kiểm tra</td><td rowspan=\"5\" data-col=\"2\">1KTV6</td><td data-col=\"3\">1</td><td data-col=\"4\">0,90 0,59</td><td data-col=\"5\">2,27 1,48</td><td data-col=\"6\">5,73 2,30</td><td data-col=\"7\">9,73 3,89</td><td data-col=\"8\">26,29 10,52</td><td data-col=\"9\">59,74 23,91</td></tr><tr><td data-col=\"0\">2</td><td data-col=\"1\">1,10 0,71</td><td data-col=\"2\">2,84 1,85</td><td data-col=\"3\">6,89 2,75</td><td data-col=\"4\">11,47 4,59</td><td data-col=\"5\">31,55 12,63</td><td data-col=\"6\">71,69 28,69</td></tr><tr><td data-col=\"0\">3</td><td data-col=\"1\">1,35 0,88</td><td data-col=\"2\">3,85 2,50</td><td data-col=\"3\">8,26 3,30</td><td data-col=\"4\">13,55 5,42</td><td data-col=\"5\">37,85 15,15</td><td data-col=\"6\">86,03 34,43</td></tr><tr><td data-col=\"0\">4</td><td data-col=\"1\"…"
+      },
+      {
+        "rank": 8,
+        "score": 0.6028,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000119_c751b5a13402",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">143.162.298</td><td data-col=\"3\">149.405.893</td><td data-col=\"4\">62.094.526</td><td data-col=\"5\">49.952.418</td><td data-col=\"6\">81.067.773</td><td data-col=\"7\">99.453.475</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">153.011.914</td><td data-col=\"3\">161.927.052</td><td data-col=\"4\">66.418.423</td><td data-col=\"5\">53.365.888</td><td data-col=\"6\">86.593.490</td><td data-col=\"7\">108.561.164</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">162.926.743</td><td data-col=\"3\">174.309.876</td><td data-col=\"4\">71.028.563</td><td data-col=\"5\">57.005.330</td><td data-col=\"6\">91.898.180</td><td data-col=\"7\">117.304.546</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">172.925.734</td><td data-col=\"3\">186.569.323</td><td data-col=\"4\">75.943.894</td><td data-col=\"5\">60.885.703</td><td data-col=\"6\">96.981.840</td><td data-col=\"7\">125.683.620</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">183.029.091</td><td data-col=\"3\">198.721.343</td><td data-col=\"4\">81.184.620</td><td data-col=\"5\">65.022.956</td><td data-col=\"6\">101.844.472</td><td data-col=\"7\">133.698.387</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">193.258.356</td><td data-col=\"3\">210.782.942</td><td data-col=\"4\">86.772.281</td><td data-col=\"5\">69.434.096</td><td data-col=\"6\">106.486.07…"
+      },
+      {
+        "rank": 9,
+        "score": 0.6025,
+        "chunk_id": "186460_000101_a747e84d7b68",
+        "doc_id": "186460",
+        "so_ky_hieu": "04/2026/QĐ-UBND",
+        "title": "Quyết định số 04/2026/QĐ-UBND Ban hành Quy định phân cấp quản lý công trình thủy lợi trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">57</td><td data-col=\"1\">Đập Sa Cá</td><td data-col=\"2\">Xã Bình An</td><td data-col=\"3\">90</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\"></td><td data-col=\"7\"></td><td data-col=\"8\"></td><td data-col=\"9\">2,00</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Nhỏ</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">58</td><td data-col=\"1\">Đập Bàu Tre</td><td data-col=\"2\">Xã Bình An</td><td data-col=\"3\">75</td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\"></td><td data-col=\"7\"></td><td data-col=\"8\"></td><td data-col=\"9\">3,00</td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Nhỏ</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">59</td><td data-col=\"1\">Kênh tiêu Bàu Cá</td><td data-col=\"2\">Xã Bình An</td><td data-col=\"3\"></td><td data-col=\"4\">100</td><td data-col=\"5\"></td><td data-col=\"6\"></td><td data-col=\"7\"></td><td data-col=\"8\"></td><td data-col=\"9\"></td><td data-col=\"10\"></td><td data-col=\"11\">1.100</td><td data-col=\"12\">Nhỏ</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">60</td><td data-col=\"1\">Đập Bàu Đumg</td><td data-col=\"2\">Xã Tân Tiến</td><td data-col=\"3\"></td><td data-col=\"4\"></td><td data-col=\"5\"></td><td data-col=\"6\"></td><td data-col=\"7\"></td><td data-col=\"8\"></td><td data-col=\"9\"></td><td data-col=\"10\"></td><td data-col=\"11\"></td><td data-col=\"12\">Nhỏ</td><td data-col=\"13\"></td></tr><tr><td data-col=\"0\">61</td><td data-col=\"1\">Đập K2</td><td data-col=\"2\">Xã Tân …"
+      },
+      {
+        "rank": 10,
+        "score": 0.602,
+        "chunk_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c_000123_3317fcabdd69",
+        "doc_id": "4d8dc3c0-63db-11f1-bf0a-97cd64fc4d2c",
+        "so_ky_hieu": "49/2026/QĐ-UBND",
+        "title": "Quyết định 49/2026/QĐ-UBND Ban hành định khung giá rừng trên địa bàn tỉnh Thái Nguyên",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "<table><tr><td data-col=\"0\">7</td><td data-col=\"1\">Tuổi 7</td><td data-col=\"2\">116.576.472</td><td data-col=\"3\">122.789.636</td><td data-col=\"4\">69.584.369</td><td data-col=\"5\">55.604.383</td><td data-col=\"6\">46.992.103</td><td data-col=\"7\">67.185.253</td></tr><tr><td data-col=\"0\">8</td><td data-col=\"1\">Tuổi 8</td><td data-col=\"2\">124.707.074</td><td data-col=\"3\">131.124.930</td><td data-col=\"4\">74.404.094</td><td data-col=\"5\">59.392.013</td><td data-col=\"6\">50.302.980</td><td data-col=\"7\">71.732.917</td></tr><tr><td data-col=\"0\">9</td><td data-col=\"1\">Tuổi 9</td><td data-col=\"2\">133.375.922</td><td data-col=\"3\">140.012.020</td><td data-col=\"4\">79.542.885</td><td data-col=\"5\">63.430.384</td><td data-col=\"6\">53.833.037</td><td data-col=\"7\">76.581.636</td></tr><tr><td data-col=\"0\">10</td><td data-col=\"1\">Tuổi 10</td><td data-col=\"2\">142.618.649</td><td data-col=\"3\">149.487.436</td><td data-col=\"4\">85.021.864</td><td data-col=\"5\">67.736.096</td><td data-col=\"6\">57.596.784</td><td data-col=\"7\">81.751.340</td></tr><tr><td data-col=\"0\">11</td><td data-col=\"1\">Tuổi 11</td><td data-col=\"2\">152.473.243</td><td data-col=\"3\">159.590.124</td><td data-col=\"4\">90.863.552</td><td data-col=\"5\">72.326.845</td><td data-col=\"6\">61.609.691</td><td data-col=\"7\">87.263.279</td></tr><tr><td data-col=\"0\">12</td><td data-col=\"1\">Tuổi 12</td><td data-col=\"2\">162.980.212</td><td data-col=\"3\">170.361.610</td><td data-col=\"4\">97.091.959</td><td data-col=\"5\">77.221.502</td><td data-col=\"6\">65.888.253</td>…"
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm thêm nội dung về thời hạn xử lý báo cáo và trách nhiệm của cơ quan xã theo các quy định cụ thể tại Huế (Quyết định 68/2026/QĐ-UBND và 76/2025/QĐ-UBND) để bổ sung bằng chứng cho câu trả lời.",
+    "llm_ms": 5050,
+    "tool_ms": 167,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thời hạn xử lý báo cáo danh mục thửa đất nhỏ hẹp Huế cơ quan xã trách nhiệm",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7141,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000005_3205cb5ef1ab",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 3 Điều 4 như sau:\n“3. Trong thời gian 03 ngày làm việc kể từ ngày kết thúc việc lấy ý kiến, cơ quan có chức năng quản lý đất đai cấp xã nơi có đất có trách nhiệm lập biên bản kết thúc việc niêm yết danh mục, trả lời các ý kiến (nếu có) bằng văn bản và tổng hợp, báo cáo trình Ủy ban nhân dân cấp xã phê duyệt danh mục. Nội dung báo cáo, bao gồm: danh mục; thời gian, hình thức; ý kiến của người dân; các đề xuất, kiến nghị (nếu có)”"
+      },
+      {
+        "rank": 2,
+        "score": 0.7125,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000006_100a7cd226ee",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung khoản 1 Điều 5 như sau:\n“1. Trong thời hạn 05 ngày làm việc, kể từ ngày nhận được báo cáo của Cơ quan có chức năng quản lý đất đai cấp xã tại khoản 3 Điều 4 Quyết định này, Ủy ban nhân dân cấp xã có trách nhiệm phê duyệt công bố công khai danh mục (theo mẫu số 2 Phụ lục kèm theo Quyết định này) để người sử dụng đất biết và đăng ký nhu cầu sử dụng đất.”"
+      },
+      {
+        "rank": 3,
+        "score": 0.6598,
+        "chunk_id": "7a350550-6ee4-11f1-81ed-5368d5cbcc00_000024_3d355040da4f",
+        "doc_id": "7a350550-6ee4-11f1-81ed-5368d5cbcc00",
+        "so_ky_hieu": "84/2026/QĐ-UBND",
+        "title": "Quyết định số 84/2026/QĐ-UBND Quy định chi tiết một số điều của Nghị định số 102/2024/NĐ-CP của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai được sửa đổi, bổ sung bởi Nghị định số 175/2024/NĐ-CP, Nghị định số 151/2025/NĐ-CP, Nghị định số 226/2025/NĐ-CP, Nghị định số 49/2026/NĐ-CP trên địa bàn tỉnh Tuyên Quang",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 4\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}}",
+        "text": "Trong thời hạn 05 ngày kể từ ngày nhận được Tờ trình của cơ quan có chức năng quản lý đất đai cấp xã, Ủy ban nhân dân cấp xã có trách nhiệm phê duyệt danh mục và phương án sử dụng thửa đất nhỏ hẹp, nằm xen kẹt để công bố, công khai."
+      },
+      {
+        "rank": 4,
+        "score": 0.6571,
+        "chunk_id": "795e82c0-859e-11f1-bea1-3feb4912fc04_000016_4e65a3cc4abb",
+        "doc_id": "795e82c0-859e-11f1-bea1-3feb4912fc04",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phê duyệt danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}, \"tiêu_đề\": \"VIỆC RÀ SOÁT, CÔNG BỐ CÔNG KHAI, LẬP DANH MỤC CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT VÀ VIỆC GIAO ĐẤT, CHO THUÊ ĐẤT ĐỐI VỚI CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT DO NHÀ NƯỚC QUẢN LÝ\"}}",
+        "text": "Trong thời gian không quá 15 (mười lăm) ngày làm việc, Phòng chuyên môn của Ủy ban nhân dân cấp xã có trách nhiệm kiểm tra tính pháp lý hồ sơ đảm bảo theo quy định pháp luật, trình Ủy ban nhân dân cấp xã phê duyệt."
+      },
+      {
+        "rank": 5,
+        "score": 0.6555,
+        "chunk_id": "766c3260-8bc0-11f1-8992-091fb773a58d_000007_bc0a99fbb1cb",
+        "doc_id": "766c3260-8bc0-11f1-8992-091fb773a58d",
+        "so_ky_hieu": "118/2026/QĐ-UBND",
+        "title": "Quyết định số 118/2026/QĐ-UBND quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Quy định việc rà soát, lập danh mục và công bố công khai các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}}",
+        "text": "Cơ quan có chức năng quản lý đất đai cấp xã tổ chức rà soát các tiêu chí quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP, kiểm tra tính pháp lý của hồ sơ theo quy định pháp luật và tiếp thu, giải trình ý kiến đóng góp của người sử dụng đất (nếu có) để tổng hợp danh mục và đề xuất phương án sử dụng (theo Mẫu số 02 Phụ lục kèm theo Quyết định này) trình Chủ tịch Ủy ban nhân dân cấp xã trong thời gian không quá 15 ngày làm việc kể từ ngày cơ quan có chức năng quản lý đất đai cấp xã lập biên bản kết thúc việc công bố công khai."
+      },
+      {
+        "rank": 6,
+        "score": 0.6511,
+        "chunk_id": "7cb4f2c0-a384-11f1-8cba-4ff0ff017f60_000028_5f747fed4c7e",
+        "doc_id": "7cb4f2c0-a384-11f1-8cba-4ff0ff017f60",
+        "so_ky_hieu": "63/2026/QĐ-UBND",
+        "title": "Quyết định số 63/2026/QĐ-UBND Quy định trình tự, thủ tục cho thuê quỹ đất ngắn hạn; tiêu chí, điều kiện chuyển mục đích sử dụng đất trồng lúa, đất rừng phòng hộ, đất rừng đặc dụng, đất rừng sản xuất sang mục đích khác; việc rà soát, công bố công khai các thửa đất nhỏ hẹp, nằm xen kẹt; điều kiện, tiêu chí, quy mô, tỷ lệ để tách thành dự án độc lập trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương IV\", \"điều\": {\"nhãn\": \"Điều 6\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}, \"tiêu_đề\": \"CHI TIẾT VIỆC RÀ SOÁT, CÔNG BỐ CÔNG KHAI, QUY ĐỊNH\"}}",
+        "text": "Trong thời hạn 15 ngày kể từ ngày kết thúc công bố công khai tại khoản 2 Điều này, Ủy ban nhân dân cấp xã có trách nhiệm:"
+      },
+      {
+        "rank": 7,
+        "score": 0.6443,
+        "chunk_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b_000004_42e74ad316fe",
+        "doc_id": "fbaf8e60-8196-11f1-b8f3-530bc26af76b",
+        "so_ky_hieu": "68/2026/QĐ-UBND",
+        "title": "Quyết định số 68/2026/QĐ-UBND Sửa đổi, bổ sung một số điều của các Quyết định của Ủy ban nhân dân thành phố Huế trong lĩnh vực quản lý Nhà nước về đất đai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Sửa đổi, bổ sung một số điều của Quyết định số 76/2025/QĐ-UBND ngày 30 tháng 8 năm 2025 của Ủy ban nhân dân thành phố Huế quy định về việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn thành phố Huế\"}}",
+        "text": "Sửa đổi, bổ sung Điều 3 như sau:\n“Điều 3. Rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\nHằng năm, Ủy ban nhân dân cấp xã có trách nhiệm chỉ đạo cơ quan có chức năng quản lý đất đai cấp xã căn cứ các tiêu chí quy định tại khoản 1 Điều 47 Nghị định số 102/2024/NĐ-CP của Chính phủ quy định chi tiết thi hành một số điều của Luật Đất đai (được sửa đổi, bổ sung bởi điểm a khoản 4 Điều 7 Nghị định 226/2025/NĐ-CP của Chính phủ sửa đổi, bổ sung một số điều của các nghị định quy định chi tiết thi hành Luật Đất đai) để rà soát và lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt (theo mẫu số 01 Phụ lục kèm theo Quyết định này)”."
+      },
+      {
+        "rank": 8,
+        "score": 0.6431,
+        "chunk_id": "187418_000011_0416809e6665",
+        "doc_id": "187418",
+        "so_ky_hieu": "18/2026/QĐ-UBND",
+        "title": "Quyết định số 18/2026/QĐ-UBND Quy định việc rà soát, công bố công khai, lập danh mục và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước\nquản lý trên địa bàn tỉnh Vĩnh Long",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Rà soát, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt\"}}",
+        "text": "Trong quá trình rà soát, cập nhật, bổ sung, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt, cơ quan chuyên môn về nông nghiệp và môi trường thuộc Ủy ban nhân dân cấp xã có trách nhiệm niêm yết công khai thông tin các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý tại trụ sở Ủy ban nhân dân cấp xã; nhà văn hóa cộng đồng ấp/khóm; phối hợp với cơ quan, đơn vị có chức năng thông báo trên phương tiện truyền thanh ở địa phương; đăng tải trên trang thông tin điện tử của Ủy ban nhân dân cấp xã về thông tin các thửa đất này để lấy ý kiến người dân về tình trạng tranh chấp, khiếu nại, vi phạm đất đai. Thời gian thông báo công khai, lấy ý kiến là 30 ngày kể từ ngày thông báo."
+      },
+      {
+        "rank": 9,
+        "score": 0.6409,
+        "chunk_id": "e4adc8f0-511a-11f1-ac02-8f6e04d42095_000012_af34783336ec",
+        "doc_id": "e4adc8f0-511a-11f1-ac02-8f6e04d42095",
+        "so_ky_hieu": "71/2026/QĐ-UBND",
+        "title": "Quyết định 71/2026/QĐ-UBND Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt trên địa bàn tỉnh Cà Mau",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Rà soát, công bố công khai danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và lấy ý kiến của người sử dụng đất liền kề\"}, \"tiêu_đề\": \"QUY ĐỊNH VIỆC RÀ SOÁT, CÔNG BỐ CÔNG KHAI, LẤY Ý KIẾN CỦA NGƯỜI SỬ DỤNG ĐẤT LIỀN KỀ VIỆC GIAO ĐẤT, CHO THUÊ ĐẤT ĐỐI VỚI CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT\"}}",
+        "text": "Trong thời gian không quá 15 (mười lăm) ngày làm việc kể từ ngày kết thúc niêm yết, Cơ quan quản lý đất đai cấp xã có trách nhiệm: Lập biên bản kết thúc việc niêm yết, tổng hợp bằng văn bản ghi rõ số lượng ý kiến không đồng ý, ý kiến khác; giải quyết yêu cầu, kiến nghị liên quan theo thẩm quyền (nếu có); hoàn thiện phương án lựa chọn, trình Ủy ban nhân dân cấp xã phê duyệt danh mục và phương án sử dụng đất các thửa đất nhỏ hẹp, nằm xen kẹt trong thời gian không quá 05 (năm) ngày làm việc."
+      },
+      {
+        "rank": 10,
+        "score": 0.6388,
+        "chunk_id": "795e82c0-859e-11f1-bea1-3feb4912fc04_000017_62b9855bc54c",
+        "doc_id": "795e82c0-859e-11f1-bea1-3feb4912fc04",
+        "so_ky_hieu": "89/2026/QĐ-UBND",
+        "title": "Quyết định số 89/2026/QĐ-UBND Ban hành Quy định việc rà soát, công bố công khai, lập danh mục các thửa đất nhỏ hẹp, nằm xen kẹt và việc giao đất, cho thuê đất đối với các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý trên địa bàn tỉnh Quảng Ngãi",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"chương\": {\"nhãn\": \"Chương II\", \"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 3\"}, \"tiêu_đề\": \"Phê duyệt danh mục các thửa đất nhỏ hẹp, nằm xen kẹt do Nhà nước quản lý\"}, \"tiêu_đề\": \"VIỆC RÀ SOÁT, CÔNG BỐ CÔNG KHAI, LẬP DANH MỤC CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT VÀ VIỆC GIAO ĐẤT, CHO THUÊ ĐẤT ĐỐI VỚI CÁC THỬA ĐẤT NHỎ HẸP, NẰM XEN KẸT DO NHÀ NƯỚC QUẢN LÝ\"}}",
+        "text": "Trong thời gian 07 (bảy) ngày kể từ khi nhận được Tờ trình của Phòng chuyên môn, Ủy ban nhân dân cấp xã quyết định phê duyệt theo quy định."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 10963,
+    "reasoning": "Tìm thấy các văn bản liên quan đến Huế: Quyết định 68/2026/QĐ-UBND (sửa đổi 76/2025) và 76/2025/QĐ-UBND. Cần tổng hợp thời hạn và trách nhiệm theo quy định của Huế."
+  }
+]

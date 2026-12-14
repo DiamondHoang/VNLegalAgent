@@ -1,0 +1,635 @@
+[
+  {
+    "step": 1,
+    "action": "sql_query",
+    "reasoning": "Tìm các văn bản quy định về tổ bảo vệ an ninh trật tự tại tỉnh Lâm Đồng, lọc theo điều kiện về số hộ và thôn/xã biên giới.",
+    "llm_ms": 5038,
+    "tool_ms": 10,
+    "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối.",
+    "args": {
+      "sql": "SELECT d.id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban, d.tinh_trang_hieu_luc FROM documents d WHERE (d.title ILIKE '%tổ bảo vệ%' OR d.title ILIKE '%trật tự%' OR d.content_text ILIKE '%tổ bảo vệ%' OR d.content_text ILIKE '%trật tự%') AND (d.title ILIKE '%Lâm Đồng%' OR d.content_text ILIKE '%Lâm Đồng%') AND (d.so_ky_hieu ILIKE '%%' OR d.content_text ILIKE '%%') GROUP BY d.id ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": {
+      "error": "ValueError: UndefinedColumnError: column d.content_text does not exist [Gợi ý schema] documents(id, title, so_ky_hieu, ngay_ban_hanh DATE, loai_van_ban, ngay_co_hieu_luc DATE, ngay_het_hieu_luc DATE, nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship); document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path JSONB, content_text). Nội dung đoạn luật nằm ở document_chunks.content_text (nối: document_chunks c JOIN documents d ON c.doc_id = d.id); documents không có content_text. ILIKE chỉ dùng cho cột văn bản (cột ngày/jsonb phải ép ::text). Chỉ một câu SELECT, không có dấu ; ở cuối."
+    },
+    "prompt": "Bạn là trợ lý pháp luật Việt Nam. Trả lời câu hỏi CHỈ dựa trên nội dung đọc được từ kho dữ liệu qua công cụ; không dùng kiến thức bên ngoài.\nHiệu lực pháp luật xét tại ngày: 2026-01-01.\n\nKho dữ liệu:\n- Postgres, bảng documents(id, title, so_ky_hieu, ngay_ban_hanh, loai_van_ban, ngay_co_hieu_luc, ngay_het_hieu_luc,\n  nganh, linh_vuc, co_quan_ban_hanh, pham_vi, tinh_trang_hieu_luc, has_relationship)\n  và document_chunks(chunk_id, doc_id, chunk_type, hierarchy_path jsonb, content_text). chunk_type: điều/khoản/điểm...\n- Qdrant: chunk văn bản, tìm theo ngữ nghĩa (dense) hoặc từ khóa (BM25).\n\nCông cụ (mỗi bước dùng đúng một):\n- sql_query: chỉ SELECT/WITH, ví dụ tìm văn bản theo so_ky_hieu/title (ILIKE) hoặc đọc chunk của một doc_id. Tối đa 20 dòng/lần.\n- semantic_search: query = câu mô tả nội dung; doc_ids tùy chọn để giới hạn văn bản. Trả 10 chunk.\n- keyword_search: query = từ khóa/cụm từ chính xác; doc_ids tùy chọn. Trả 10 chunk.\n- get_relationships: chỉ gọi SAU KHI đã tìm thấy văn bản (có doc_id) bằng các công cụ trên. doc_ids = văn bản cần kiểm tra\n  (bỏ trống thì dùng các văn bản đã gặp ở các bước trước). Trả cây các văn bản sửa đổi/bổ sung/thay thế/bãi bỏ/đình chỉ/tạm ngừng\n  tác động lên chúng (document_id, so_ky_hieu, relationship, ngày hiệu lực). Chỉ cho biết văn bản nào tác động; muốn biết nội dung\n  thay đổi thì đọc chunk của văn bản tác động bằng sql_query/semantic_search/keyword_search.\n- final: khi đã đủ bằng chứng (hoặc hết bước). Trả answer, citations (chunk_id đã đọc). Nếu không tìm thấy căn cứ thì nói rõ không tìm thấy, không bịa.\n\nLưu ý: văn bản có thể đã bị sửa đổi/bãi bỏ/thay thế; hãy kiểm tra nội dung đọc được và cột tình trạng hiệu lực.\nVới câu hỏi về điều khoản hiện hành: sau khi đã tìm được văn bản gốc, hãy gọi get_relationships cho văn bản đó để biết nó có bị sửa đổi/bãi bỏ trước ngày xét hay không.\nTối đa 8 bước; ở bước cuối bắt buộc action=final.\n\nCâu hỏi: Ở tỉnh Lâm Đồng, thôn có từ 350 đến dưới 800 hộ, từ 800 hộ trở lên và thôn ở xã biên giới được bố trí bao nhiêu thành viên tổ bảo vệ an ninh, trật tự?\n\nLịch sử các bước:\n(chưa có bước nào)\n\nBước 1/8. Chọn bước tiếp theo."
+  },
+  {
+    "step": 2,
+    "action": "sql_query",
+    "reasoning": "Sửa lỗi truy vấn: Cột content_text nằm ở bảng document_chunks, không phải documents. Cần JOIN bảng document_chunks để tìm từ khóa 'tổ bảo vệ', 'trật tự' và 'Lâm Đồng'.",
+    "llm_ms": 3614,
+    "tool_ms": 7677,
+    "error": null,
+    "args": {
+      "sql": "SELECT DISTINCT d.id, d.so_ky_hieu, d.ngay_co_hieu_luc, d.ngay_het_hieu_luc, d.loai_van_ban, d.tinh_trang_hieu_luc FROM documents d JOIN document_chunks c ON c.doc_id = d.id WHERE (c.content_text ILIKE '%tổ bảo vệ%' OR c.content_text ILIKE '%trật tự%' OR c.content_text ILIKE '%Lâm Đồng%') AND (d.title ILIKE '%Lâm Đồng%' OR c.content_text ILIKE '%Lâm Đồng%') ORDER BY d.ngay_co_hieu_luc DESC LIMIT 20;",
+      "query": null,
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "id": "179474",
+        "so_ky_hieu": "81/2025/UBTVQH15",
+        "ngay_co_hieu_luc": null,
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Nghị quyết",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "95daeb70-93fc-11f1-a478-7f7469f5a8d1",
+        "so_ky_hieu": "17/2026/TT-BNV",
+        "ngay_co_hieu_luc": "2026-10-01",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Thông tư",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "06277560-a744-11f1-be3b-cb9e54e6f175",
+        "so_ky_hieu": "64/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "7cb4f2c0-a384-11f1-8cba-4ff0ff017f60",
+        "so_ky_hieu": "63/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-09-10",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Chưa có hiệu lực"
+      },
+      {
+        "id": "0f915bb0-a83a-11f1-bb33-fb50cdd016d5",
+        "so_ky_hieu": "60/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-29",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "347bf280-a1ca-11f1-beb3-49d313c70ac7",
+        "so_ky_hieu": "61/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-25",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "015e7eb0-9a2a-11f1-8d77-e9e180aa93d6",
+        "so_ky_hieu": "59/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-24",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "d0eb7220-9a23-11f1-baca-5352f7fda26a",
+        "so_ky_hieu": "55/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-24",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "9b555da0-96eb-11f1-bf19-3bf1817e2b0f",
+        "so_ky_hieu": "56/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-21",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "e0438ec0-962b-11f1-9f92-43e0d6050a08",
+        "so_ky_hieu": "57/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-21",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "790889c0-9524-11f1-aa09-b5dbd0ff4482",
+        "so_ky_hieu": "54/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-20",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "f60ad390-914d-11f1-8e83-b138faeeac14",
+        "so_ky_hieu": "51/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-18",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "341e3750-9151-11f1-ad0c-93898ed5c241",
+        "so_ky_hieu": "52/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-17",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "41d51c60-9151-11f1-89a8-21b75be073ac",
+        "so_ky_hieu": "53/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-17",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "39279db0-97ad-11f1-a554-59f5b94b45cc",
+        "so_ky_hieu": "58/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "cdc4d080-8f1c-11f1-b7fb-db2e75d15f02",
+        "so_ky_hieu": "50/2026/QĐ-CTUBND",
+        "ngay_co_hieu_luc": "2026-08-12",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "5dde6560-8c7e-11f1-97a1-a3f750ae7b9c",
+        "so_ky_hieu": "42/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Nghị quyết",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "8929ec30-8c7e-11f1-9ca5-c3e2ad8fcfe9",
+        "so_ky_hieu": "44/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Nghị quyết",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "aade7670-8c7e-11f1-90fa-d19f09cb3c9a",
+        "so_ky_hieu": "45/2026/NQ-HĐND",
+        "ngay_co_hieu_luc": "2026-08-07",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Nghị quyết",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      },
+      {
+        "id": "812b4e20-8413-11f1-ace4-25bc9e306e87",
+        "so_ky_hieu": "44/2026/QĐ-UBND",
+        "ngay_co_hieu_luc": "2026-08-01",
+        "ngay_het_hieu_luc": null,
+        "loai_van_ban": "Quyết định",
+        "tinh_trang_hieu_luc": "Còn hiệu lực"
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "action": "semantic_search",
+    "reasoning": "Tìm các văn bản liên quan đến tổ bảo vệ an ninh trật tự tại Lâm Đồng với nội dung mô tả",
+    "llm_ms": 2125,
+    "tool_ms": 239,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "tổ bảo vệ an ninh trật tự thôn Lâm Đồng",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7051,
+        "chunk_id": "184162_000004_9a2591650940",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Mỗi thôn, buôn, bon, bản (sau đây gọi chung là thôn); khu phố, tổ dân phố (sau đây gọi chung là tổ dân phố) trên địa bàn tỉnh Lâm Đồng thành lập 01 Tổ bảo vệ an ninh, trật tự gồm có Tổ trưởng, Tổ phó và Tổ viên."
+      },
+      {
+        "rank": 2,
+        "score": 0.7051,
+        "chunk_id": "184162_000008_9d2ee7f858a0",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Đối với thôn có từ 800 hộ gia đình trở lên, tổ dân phố có từ 1.000 hộ gia đình trở lên được bố trí 01 Tổ trưởng, 01 Tổ phó và không quá 05 Tổ viên."
+      },
+      {
+        "rank": 3,
+        "score": 0.7003,
+        "chunk_id": "184162_000006_18d3cd073706",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Đối với thôn có dưới 350 hộ gia đình, tổ dân phố có dưới 500 hộ gia đình được bố trí 01 Tổ trưởng, 01 Tổ phó và 01 Tổ viên;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6968,
+        "chunk_id": "184162_000007_c884d29c3516",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Đối với thôn có từ 350 đến dưới 800 hộ gia đình, tổ dân phố có từ 500 đến dưới 1.000 hộ gia đình được bố trí 01 Tổ trưởng, 01 Tổ phó và không quá 03 Tổ viên."
+      },
+      {
+        "rank": 5,
+        "score": 0.6966,
+        "chunk_id": "187422_000004_f32469857500",
+        "doc_id": "187422",
+        "so_ky_hieu": "15/2026/QĐ-UBND",
+        "title": "Quyết định số 15/2026/QĐ-UBND Quy định số lượng Tổ bảo vệ an ninh, trật tự và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Quy định về số lượng Tổ bảo vệ an ninh, trật tự; số lượng thành viên Tổ bảo vệ an ninh, trật tự\"}}",
+        "text": "Số lượng Tổ bảo vệ an ninh, trật tự tại các thôn, tổ dân phố trên địa bàn tỉnh Lâm Đồng gồm 2.772 tổ."
+      },
+      {
+        "rank": 6,
+        "score": 0.6864,
+        "chunk_id": "187422_000005_4d7998ca3a69",
+        "doc_id": "187422",
+        "so_ky_hieu": "15/2026/QĐ-UBND",
+        "title": "Quyết định số 15/2026/QĐ-UBND Quy định số lượng Tổ bảo vệ an ninh, trật tự và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Quy định về số lượng Tổ bảo vệ an ninh, trật tự; số lượng thành viên Tổ bảo vệ an ninh, trật tự\"}}",
+        "text": "Số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố trên địa bàn tỉnh Lâm Đồng gồm 9.700 người. Số lượng thành viên của từng Tổ bảo vệ an ninh, trật tự được quy định tại Phụ lục kèm theo Quyết định này."
+      },
+      {
+        "rank": 7,
+        "score": 0.6839,
+        "chunk_id": "184162_000009_754f4a62a9a7",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Đối với thôn tại các xã có đường biên giới trên đất liền có dưới 350 hộ gia đình được bố trí 01 Tổ trưởng, 01 Tổ phó và không quá 03 Tổ viên; thôn tại các xã có đường biên giới trên đất liền có trên 350 hộ gia đình được bố trí 01 Tổ trưởng, 01 Tổ phó và không quá 05 Tổ viên."
+      },
+      {
+        "rank": 8,
+        "score": 0.6756,
+        "chunk_id": "187422_000008_c670a05f1076",
+        "doc_id": "187422",
+        "so_ky_hieu": "15/2026/QĐ-UBND",
+        "title": "Quyết định số 15/2026/QĐ-UBND Quy định số lượng Tổ bảo vệ an ninh, trật tự và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 4\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Quyết định số 16/2024/QĐ-UBND ngày 27 tháng 6 năm 2024 của Ủy ban nhân dân tỉnh Lâm Đồng quy định số lượng Tổ bảo vệ an ninh, trật tự và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố trên địa bàn tỉnh Lâm Đồng."
+      },
+      {
+        "rank": 9,
+        "score": 0.6735,
+        "chunk_id": "187422_000001_8c0b98d6e450",
+        "doc_id": "187422",
+        "so_ky_hieu": "15/2026/QĐ-UBND",
+        "title": "Quyết định số 15/2026/QĐ-UBND Quy định số lượng Tổ bảo vệ an ninh, trật tự và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Quyết định này quy định số lượng Tổ bảo vệ an ninh, trật tự và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại các thôn, buôn, bon, bản (sau đây gọi chung là thôn), khu phố, tổ dân phố (sau đây gọi chung là tổ dân phố) trên địa bàn tỉnh Lâm Đồng theo quy định tại khoản 4 Điều 14 Luật Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở số 30/2023/QH15."
+      },
+      {
+        "rank": 10,
+        "score": 0.6522,
+        "chunk_id": "187422_000000_2a5a07cbc570",
+        "doc_id": "187422",
+        "so_ky_hieu": "15/2026/QĐ-UBND",
+        "title": "Quyết định số 15/2026/QĐ-UBND Quy định số lượng Tổ bảo vệ an ninh, trật tự và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15; Luật sửa đổi, bổ sung một số điều của Luật Ban hành văn bản quy phạm pháp luật số 87/2025/QH15;\nCăn cứ Luật lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở số 30/2023/QH15;\nCăn cứ Nghị định số 40/2024/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở;\nCăn cứ Thông tư số 14/2024/TT-BCA của Bộ trưởng Bộ Công an quy định chi tiết một số điều của Luật Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở;\nCăn cứ Nghị định số 57/2025/NQ-HĐND của Hội đồng nhân dân tỉnh Lâm Đồng quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tư trên địa bàn tỉnh Lâm Đồng;\nXét đề nghị của Giám đốc Công an tỉnh Lâm Đồng tại Tờ trình số 82/TTr-CAT-PV01-XDPT ngày 30/01/2026 và Giám đốc Sở Tư pháp tại Công văn số 441/STP-XDKTVB ngày 25/02/2026;\nỦy ban nhân dân tỉnh Lâm Đồng ban hành Quyết định quy định số lượng Tổ bảo vệ an ninh, trật tự và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố trên địa bàn tỉnh Lâm Đồng."
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "action": "get_relationships",
+    "reasoning": "Tìm thấy văn bản 57/2025/NQ-HĐND (id: 184162) chứa các quy định cụ thể về số thành viên tổ theo nhóm hộ gia đình. Cần kiểm tra xem văn bản này có bị sửa đổi/bãi bỏ trước ngày 2026-01-01 hay không.",
+    "llm_ms": 3998,
+    "tool_ms": 27,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": null,
+      "doc_ids": [
+        "184162"
+      ],
+      "doc_ids_used": [
+        "184162"
+      ],
+      "doc_ids_defaulted": false
+    },
+    "observation": [
+      {
+        "document_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "affected_by": []
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "action": "semantic_search",
+    "reasoning": "Tìm thêm văn bản mới hơn (15/2026/QĐ-UBND) có thể bổ sung hoặc sửa đổi quy định về số lượng thành viên tổ, đặc biệt là trường hợp thôn biên giới.",
+    "llm_ms": 3844,
+    "tool_ms": 238,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thôn xã biên giới tổ bảo vệ an ninh trật tự số lượng thành viên",
+      "doc_ids": null
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.76,
+        "chunk_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7_000011_3d0633e0f4b5",
+        "doc_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7",
+        "so_ky_hieu": "63/2026/NQ-HĐND",
+        "title": "Nghị quyết số 63/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự và một số chế độ, chính sách đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm đ\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; Tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự\"}}",
+        "text": "Tổ bảo vệ an ninh, trật tự ở thôn có trên 1.000 hộ gia đình (đối với thôn ở xã biên giới, xã đảo có trên 700 hộ gia đình) , tổ dân phố có trên 1.400 hộ gia đình, bố trí mỗi Tổ bảo vệ an ninh, trật tự 07 thành viên."
+      },
+      {
+        "rank": 2,
+        "score": 0.7573,
+        "chunk_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7_000009_250ac83e3ad9",
+        "doc_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7",
+        "so_ky_hieu": "63/2026/NQ-HĐND",
+        "title": "Nghị quyết số 63/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự và một số chế độ, chính sách đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; Tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự\"}}",
+        "text": "Tổ bảo vệ an ninh, trật tự ở thôn có trên 500 hộ gia đình đến 750 hộ gia đình (đối với thôn ở xã biên giới, xã đảo có trên 350 hộ gia đình đến 525 hộ gia đình) , tổ dân phố có trên 700 hộ gia đình đến 1.050 hộ gia đình, bố trí mỗi Tổ bảo vệ an ninh, trật tự 05 thành viên."
+      },
+      {
+        "rank": 3,
+        "score": 0.7568,
+        "chunk_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7_000010_dfbf7ea54d45",
+        "doc_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7",
+        "so_ky_hieu": "63/2026/NQ-HĐND",
+        "title": "Nghị quyết số 63/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự và một số chế độ, chính sách đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; Tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự\"}}",
+        "text": "Tổ bảo vệ an ninh, trật tự ở thôn có trên 750 hộ gia đình đến 1.000 hộ gia đình (đối với thôn ở xã biên giới, xã đảo có trên 525 hộ gia đình đến 700 hộ gia đình) , tổ dân phố có trên 1.050 hộ gia đình đến 1.400 hộ gia đình, bố trí mỗi Tổ bảo vệ an ninh, trật tự 06 thành viên."
+      },
+      {
+        "rank": 4,
+        "score": 0.7449,
+        "chunk_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7_000008_60ecea158555",
+        "doc_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7",
+        "so_ky_hieu": "63/2026/NQ-HĐND",
+        "title": "Nghị quyết số 63/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự và một số chế độ, chính sách đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; Tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự\"}}",
+        "text": "Tổ bảo vệ an ninh, trật tự ở thôn có trên 350 hộ gia đình đến 500 hộ gia đình (đối với thôn ở xã biên giới, xã đảo có trên 200 hộ gia đình đến 350 hộ gia đình) , tổ dân phố có trên 500 hộ gia đình đến 700 hộ gia đình, bố trí mỗi Tổ bảo vệ an ninh, trật tự 04 thành viên."
+      },
+      {
+        "rank": 5,
+        "score": 0.7434,
+        "chunk_id": "183562_000010_8e4fb9022a3d",
+        "doc_id": "183562",
+        "so_ky_hieu": "20/2025/NQ-HĐND",
+        "title": "Nghị quyết số 20/2025/NQ-HĐND Quy định tiêu chí thành lập, số lượng thành viên, mức hỗ trợ, bồi thường và bảo đảm điều kiện hoạt động của Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự ở cơ sở; tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự ở cơ sở\"}}",
+        "text": "Tại thôn, tổ dân phố có số lượng dân cư trên 7.000 người: Mỗi Tổ 09 thành viên.\nĐối với địa bàn biên giới hoặc địa bàn phức tạp về trật tự an toàn xã hội, mỗi Tổ được bố trí tối đa thêm 02 thành viên so với định mức bố trí theo quy mô dân số."
+      },
+      {
+        "rank": 6,
+        "score": 0.7421,
+        "chunk_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7_000007_44172cb3d9cd",
+        "doc_id": "c2eaf660-646c-11f1-9b88-5580e4d27ec7",
+        "so_ky_hieu": "63/2026/NQ-HĐND",
+        "title": "Nghị quyết số 63/2026/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự và một số chế độ, chính sách đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; Tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự\"}}",
+        "text": "Tổ bảo vệ an ninh, trật tự ở thôn có từ 350 hộ gia đình trở xuống (đối với thôn ở xã biên giới, xã đảo có từ 200 hộ gia đình trở xuống) , tổ dân phố có từ 500 hộ gia đình trở xuống, bố trí mỗi Tổ bảo vệ an ninh, trật tự 03 thành viên ."
+      },
+      {
+        "rank": 7,
+        "score": 0.7345,
+        "chunk_id": "187221_000003_f142b338fecf",
+        "doc_id": "187221",
+        "so_ky_hieu": "16/2026/QĐ-UBND",
+        "title": "Quyết định số 16/2026/QĐ-UBND Số lượng Tổ bảo vệ an ninh, trật tự cần thành lập, số lượng thành viên Tổ bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Đồng Nai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Phạm vi điều chỉnh và đối tượng áp dụng\"}}",
+        "text": "Số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, ấp, khu phố trên địa bàn các xã, phường là 7.367 thành viên. (Phụ lục kèm theo)."
+      },
+      {
+        "rank": 8,
+        "score": 0.7317,
+        "chunk_id": "ac658a90-5eea-11f1-ae51-bd3535020008_000007_ae60c03539e2",
+        "doc_id": "ac658a90-5eea-11f1-ae51-bd3535020008",
+        "so_ky_hieu": "78/2026/QĐ-UBND",
+        "title": "Quyết định số 78/2026/QĐ-UBND quy định số lượng Tổ bảo vệ an ninh, trật tự cần thành lập và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố trên địa bàn tỉnh Gia Lai",
+        "tinh_trang_hieu_luc": "Hết hiệu lực một phần",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Số lượng Tổ bảo vệ an ninh, trật tự cần thành lập và số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố\"}}",
+        "text": "Số lượng thành viên Tổ bảo vệ an ninh, trật tự tại thôn, tổ dân phố của các xã, phường trên địa bàn tỉnh là 9.297 thành viên."
+      },
+      {
+        "rank": 9,
+        "score": 0.7293,
+        "chunk_id": "185859_000010_2b0a5caf4ec0",
+        "doc_id": "185859",
+        "so_ky_hieu": "40/2025/NQ-HĐND",
+        "title": "Nghị quyết số 40/2025/NQ-HĐND Về việc thành lập và chính sách hỗ trợ đối với Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lào Cai",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự\"}}",
+        "text": "Thôn (bản) có từ 350 hộ gia đình, tổ dân phố có từ 500 hộ gia đình trở lên: Tổ bảo vệ an ninh, trật tự có 04 thành viên, gồm: Tổ trưởng, Tổ phó và 02 Tổ viên;"
+      },
+      {
+        "rank": 10,
+        "score": 0.729,
+        "chunk_id": "185740_000005_ad10e3dd087c",
+        "doc_id": "185740",
+        "so_ky_hieu": "21/2025/NQ-HĐND",
+        "title": "Nghị quyết số 21/2025/NQ-HĐND quy định tiêu chí thành lập, số lượng thành viên Tổ bảo vệ an ninh, trật tự và mức hỗ trợ, bồi dưỡng đối với lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Quảng Trị",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự; tiêu chí số lượng thành viên Tổ bảo vệ an ninh, trật tự\"}}",
+        "text": "Đối với thôn có quy mô dân số dưới 400 hộ gia đình: Tổ bảo vệ an ninh, trật tự bố trí 03 thành viên gồm có 01 Tổ trưởng, 01 Tổ phó và 01 Tổ viên. Từ 400 hộ gia đình trở lên, cứ tăng thêm 200 hộ gia đình thì Tổ bảo vệ an ninh, trật tự được tăng thêm 01 thành viên nhưng không vượt quá 05 thành viên."
+      }
+    ]
+  },
+  {
+    "step": 6,
+    "action": "semantic_search",
+    "reasoning": "Cần tìm thêm nội dung cụ thể về thôn ở xã biên giới trong văn bản 57/2025/NQ-HĐND (đã tìm thấy ở bước 3) để xác định quy định cho thôn từ 350-800 hộ và thôn biên giới.",
+    "llm_ms": 4210,
+    "tool_ms": 216,
+    "error": null,
+    "args": {
+      "sql": null,
+      "query": "thôn xã biên giới tổ bảo vệ an ninh trật tự 350 800 hộ Lâm Đồng 57/2025",
+      "doc_ids": [
+        "184162"
+      ]
+    },
+    "observation": [
+      {
+        "rank": 1,
+        "score": 0.7176,
+        "chunk_id": "184162_000009_754f4a62a9a7",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm d\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Đối với thôn tại các xã có đường biên giới trên đất liền có dưới 350 hộ gia đình được bố trí 01 Tổ trưởng, 01 Tổ phó và không quá 03 Tổ viên; thôn tại các xã có đường biên giới trên đất liền có trên 350 hộ gia đình được bố trí 01 Tổ trưởng, 01 Tổ phó và không quá 05 Tổ viên."
+      },
+      {
+        "rank": 2,
+        "score": 0.6923,
+        "chunk_id": "184162_000007_c884d29c3516",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm b\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Đối với thôn có từ 350 đến dưới 800 hộ gia đình, tổ dân phố có từ 500 đến dưới 1.000 hộ gia đình được bố trí 01 Tổ trưởng, 01 Tổ phó và không quá 03 Tổ viên."
+      },
+      {
+        "rank": 3,
+        "score": 0.6795,
+        "chunk_id": "184162_000006_18d3cd073706",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Đối với thôn có dưới 350 hộ gia đình, tổ dân phố có dưới 500 hộ gia đình được bố trí 01 Tổ trưởng, 01 Tổ phó và 01 Tổ viên;"
+      },
+      {
+        "rank": 4,
+        "score": 0.6786,
+        "chunk_id": "184162_000008_9d2ee7f858a0",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm c\"}}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Đối với thôn có từ 800 hộ gia đình trở lên, tổ dân phố có từ 1.000 hộ gia đình trở lên được bố trí 01 Tổ trưởng, 01 Tổ phó và không quá 05 Tổ viên."
+      },
+      {
+        "rank": 5,
+        "score": 0.6207,
+        "chunk_id": "184162_000004_9a2591650940",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Mỗi thôn, buôn, bon, bản (sau đây gọi chung là thôn); khu phố, tổ dân phố (sau đây gọi chung là tổ dân phố) trên địa bàn tỉnh Lâm Đồng thành lập 01 Tổ bảo vệ an ninh, trật tự gồm có Tổ trưởng, Tổ phó và Tổ viên."
+      },
+      {
+        "rank": 6,
+        "score": 0.6098,
+        "chunk_id": "184162_000005_38bf3794180d",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 3\", \"khoản\": {\"nhãn\": \"Khoản 2\"}, \"tiêu_đề\": \"Tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng\"}}",
+        "text": "Tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự"
+      },
+      {
+        "rank": 7,
+        "score": 0.6094,
+        "chunk_id": "184162_000000_efaaa1480f18",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": null,
+        "hierarchy_path": "{}",
+        "text": "Căn cứ Luật Tổ chức chính quyền địa phương số 72/2025/QH15;\nCăn cứ Luật Ban hành văn bản quy phạm pháp luật số 64/2025/QH15 được sửa đổi, bổ sung bởi Luật số 87/2025/QH15;\nCăn cứ Luật Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở số 30/2023/QH15;\nXét Tờ trình số 6788/TTr-UBND ngày 08 tháng 11 năm 2025 của Ủy ban nhân dân tỉnh về quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng; Báo cáo thẩm tra của Ban Pháp chế Hội đồng nhân dân tỉnh và ý kiến thảo luận của các đại biểu Hội đồng nhân dân tại kỳ họp;\nHội đồng nhân dân ban hành Nghị quyết quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng."
+      },
+      {
+        "rank": 8,
+        "score": 0.6062,
+        "chunk_id": "184162_000014_986c1a4dfa2f",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điểm",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 5\", \"khoản\": {\"nhãn\": \"Khoản 2\", \"điểm\": {\"nhãn\": \"Điểm a\"}}, \"tiêu_đề\": \"Hiệu lực thi hành\"}}",
+        "text": "Nghị quyết số 285/2024/NQ-HĐND ngày 27 tháng 6 năm 2024 của Hội đồng nhân dân tỉnh Lâm Đồng quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng."
+      },
+      {
+        "rank": 9,
+        "score": 0.5872,
+        "chunk_id": "184162_000001_68ce993f6c37",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "điều",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 1\", \"tiêu_đề\": \"Phạm vi điều chỉnh\"}}",
+        "text": "Nghị quyết này quy định chi tiết khoản 3 Điều 14 Luật Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở số 30/2023/QH15 về tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng."
+      },
+      {
+        "rank": 10,
+        "score": 0.5327,
+        "chunk_id": "184162_000002_ee4a1be0da78",
+        "doc_id": "184162",
+        "so_ky_hieu": "'57/2025/NQ-HĐND",
+        "title": "Nghị quyết số '57/2025/NQ-HĐND Quy định tiêu chí thành lập Tổ bảo vệ an ninh, trật tự và tiêu chí về số lượng thành viên Tổ bảo vệ an ninh, trật tự trên địa bàn tỉnh Lâm Đồng",
+        "tinh_trang_hieu_luc": "Còn hiệu lực",
+        "chunk_type": "khoản",
+        "hierarchy_path": "{\"điều\": {\"nhãn\": \"Điều 2\", \"khoản\": {\"nhãn\": \"Khoản 1\"}, \"tiêu_đề\": \"Đối tượng áp dụng\"}}",
+        "text": "Lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở trên địa bàn tỉnh Lâm Đồng."
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "action": "final",
+    "args": {},
+    "observation": null,
+    "llm_ms": 8263,
+    "reasoning": "Đã tìm thấy đầy đủ nội dung tại Nghị quyết số 57/2025/NQ-HĐND (chunk_id 184162_000004_9a2591650940 đến 184162_000009_754f4a62a9a7). Câu hỏi yêu cầu bố trí thành viên tổ cho 3 nhóm thôn: dưới 350 hộ, từ 350-800 hộ, trên 800 hộ (kèm điều kiện xã biên giới). Có 3 đoạn văn bản chính xác: (1) Dưới 350 hộ: 01 Tổ trưởng, 01 Tổ phó, 01 Tổ viên. (2) Từ 350 đến dưới 800 hộ: 01 Tổ trưởng, 01 Tổ phó, không quá 03 Tổ viên. (3) Trên 800 hộ: 01 Tổ trưởng, 01 Tổ phó, không quá 05 Tổ viên. Kèm điều kiện xã biên giới: dưới 350 hộ: 03 viên; trên 350 hộ: 05 viên."
+  }
+]
