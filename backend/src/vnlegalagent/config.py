@@ -105,7 +105,8 @@ class Settings(BaseSettings):
     e2e_concurrency: int = Field(
         default=1, ge=1
     )  # số câu e2e chạy song song (1 = tuần tự; gói free hay 429 nên tăng từ từ)
-    e2e_rerun_failed: bool = False  # chạy tiếp run dở: chạy lại cả câu failed (mặc định chỉ câu error)
+    # chạy tiếp run dở: chạy lại cả câu failed (mặc định chỉ câu error)
+    e2e_rerun_failed: bool = False
     query_planning_prompt: Literal["zero_shot_description", "zero_shot_rules", "few_shot"] = (
         "zero_shot_rules"
     )
