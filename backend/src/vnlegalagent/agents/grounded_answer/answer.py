@@ -190,7 +190,18 @@ _QUOTE_CHARS = str.maketrans({"“": "'", "”": "'", "‘": "'", "’": "'", '"
 _ELLIPSIS = re.compile(r"\.{3,}|…")
 
 
+def _fold(text: str) -> str:
+    """Bỏ dấu tiếng Việt, GIỮ NGUYÊN độ dài (văn bản đã ở dạng NFC) để ánh xạ vị trí về nguồn."""
+    return "".join("d" if ch == "đ" else unicodedata.normalize("NFD", ch)[0] for ch in text)
+
+
 def _repair_quote(quote: str, texts: list[str]) -> str | None:
+    """Như `_longest_match`; không khớp thì so lại sau khi bỏ dấu (model đôi khi chép quote không dấu).
+    Cả hai cách đều trả về đoạn cắt NGUYÊN VĂN, có dấu, từ nguồn."""
+    return _longest_match(quote, texts) or _longest_match(quote, texts, fold=True)
+
+
+def _longest_match(quote: str, texts: list[str], *, fold: bool = False) -> str | None:
     """Đoạn dài nhất của `quote` khớp nguyên văn (không phân biệt hoa thường) trong một nguồn.
 
     Quote có dấu "..." được tách thành các đoạn riêng (mỗi đoạn xét độc lập); các loại nháy được coi như nhau
@@ -201,10 +212,14 @@ def _repair_quote(quote: str, texts: list[str]) -> str | None:
         if not q:
             continue
         qn = q.translate(_QUOTE_CHARS).lower()
+        if fold:
+            qn = _fold(qn)
         best = ""
         for text in texts:
             t = _collapse(text)
             tn = t.translate(_QUOTE_CHARS).lower()
+            if fold:
+                tn = _fold(tn)
             if len(qn) != len(q) or len(tn) != len(t):
                 continue  # chữ đặc biệt đổi độ dài khi hạ chữ: không ánh xạ được vị trí, bỏ qua
             m = SequenceMatcher(None, qn, tn, autojunk=False).find_longest_match(
@@ -478,9 +493,13 @@ def _empty(
 
 
 def _ground_claims(
-    draft: AnswerDraft, by_id: dict[str, ScoredDocumentChunk]
+    draft: AnswerDraft,
+    by_id: dict[str, ScoredDocumentChunk],
+    names: dict[str, str] | None = None,
 ) -> tuple[list[SupportedClaim], list[Citation], list[RejectedClaim]]:
-    """Giữ lại claim có nguồn và trích dẫn khớp nguyên văn; claim còn lại bị loại kèm lý do."""
+    """Giữ lại claim có nguồn và trích dẫn khớp nguyên văn; claim còn lại bị loại kèm lý do.
+
+    `names`: mã văn bản -> số hiệu, để hiểu nguồn mà model ghi bằng số hiệu."""
     supported: list[SupportedClaim] = []
     citations: list[Citation] = []
     rejected: list[RejectedClaim] = []
@@ -488,8 +507,20 @@ def _ground_claims(
     by_doc: dict[str, list[str]] = {}
     for cid, ch in by_id.items():
         by_doc.setdefault(ch.doc_id, []).append(cid)
+    by_number: dict[str, list[str]] = {}
+    for doc_id, number in (names or {}).items():
+        by_number.setdefault(_norm(number), []).extend(by_doc.get(doc_id, []))
 
-    def resolve(ref: str) -> list[str]:
+    def resolve_label(ref: str, quote: str) -> list[str]:
+        """Nguồn ghi theo nhãn trong prompt ("189/2025/NĐ-CP", "id 179347; vị trí: Điều 8"): chỉ nhận những đoạn
+        của văn bản đó CHỨA nguyên văn `quote`; không đoạn nào chứa thì coi như nguồn lạ."""
+        head = re.split(r"[,;]", ref, maxsplit=1)[0].strip()
+        head = re.sub(r"^(?:văn bản|id)\s+", "", head, flags=re.IGNORECASE)
+        wanted = _norm(quote)
+        pool = by_doc.get(head) or by_number.get(_norm(head), [])
+        return [c for c in pool if wanted and wanted in _norm(by_id[c].content_text)]
+
+    def resolve(ref: str, quote: str) -> list[str]:
         """Model hay ghi mã văn bản (hoặc mã đoạn cụt) thay vì mã đoạn: đổi về các đoạn có thật.
         Claim vẫn phải có `quote` khớp nguyên văn trong các đoạn đó nên không nới lỏng việc kiểm nguồn."""
         ref = ref.strip(" []'\"")
@@ -501,13 +532,13 @@ def _ground_claims(
             hits = [c for c in by_id if c.startswith(ref)]
             if len(hits) == 1:
                 return hits
-        return []
+        return resolve_label(ref, quote)
 
     for claim in draft.claims:
         resolved: list[str] = []
         unresolved: list[str] = []
         for ref in claim.chunk_ids:
-            got = resolve(ref)
+            got = resolve(ref, claim.quote)
             resolved.extend(got) if got else unresolved.append(ref)
         claim = claim.model_copy(update={"chunk_ids": list(dict.fromkeys(resolved)) + unresolved})
         docs = list(dict.fromkeys(by_id[c].doc_id for c in claim.chunk_ids if c in by_id))
@@ -704,7 +735,7 @@ async def _answer_map_reduce(
             if n.claim.strip()
         ],
     )
-    supported, citations, rejected = _ground_claims(draft, by_id)
+    supported, citations, rejected = _ground_claims(draft, by_id, _doc_names(request))
     if not supported:
         return None
     lines = "\n".join(
@@ -790,7 +821,7 @@ async def answer_question(
             if attempt + 1 >= _MAX_DRAFT_ATTEMPTS:
                 raise
             continue
-        supported, citations, rejected = _ground_claims(draft, by_id)
+        supported, citations, rejected = _ground_claims(draft, by_id, _doc_names(request))
         if supported or (not draft.claims and not _looks_malformed(draft)):
             break
 

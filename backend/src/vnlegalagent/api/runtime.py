@@ -107,6 +107,7 @@ class ProductionRuntime:
             clock=SystemClock(),
             now=lambda: datetime.now(UTC),
             lexical=self._lexical,
+            prompt_variants={"planner": self._settings.query_planning_prompt},
         )
 
     def probes(self) -> Mapping[str, HealthProbe]:

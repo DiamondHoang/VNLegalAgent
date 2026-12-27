@@ -392,3 +392,27 @@ async def test_prompt_contains_doc_info_and_changes_blocks() -> None:
     await answer_question(req, llm)
     prompt = llm.prompts[0]
     assert "CÓ HIỆU LỰC TỪ 15/04/2026" in prompt and "sửa đổi, bổ sung 01/2025/NĐ-CP" in prompt
+
+
+async def _cite(ref: str, quote: str):
+    request = _request([("c1", "D1", TEXT), ("c2", "D2", "Nội dung khác.")])
+    for d in request.retrieval_context.documents:
+        d.so_ky_hieu = {"D1": "10/2025/NĐ-CP", "D2": "20/2025/NĐ-CP"}[d.id]
+    claim = DraftClaim(claim_id="k1", claim="x", chunk_ids=[ref], quote=quote)
+    return await answer_question(request, ScriptedLlm(_draft(claim), _draft(claim)))
+
+
+async def test_source_written_as_document_number_is_resolved_when_quote_is_there() -> None:
+    for ref in ("10/2025/NĐ-CP", "id D1; vị trí: Điều 8 > Khoản 5"):
+        out = await _cite(ref, "tối đa là 60 ngày")
+        assert [c.chunk_id for c in out.citations] == ["c1"]
+
+
+async def test_source_written_as_document_number_is_rejected_without_the_quote() -> None:
+    out = await _cite("20/2025/NĐ-CP", "tối đa là 60 ngày")
+    assert out.answer is None and out.citations == []
+
+
+async def test_quote_without_diacritics_is_replaced_by_source_text() -> None:
+    out = await _cite("c1", "Thoi gian thu viec toi da la 60 ngay doi voi cong viec")
+    assert out.citations[0].quote == "Thời gian thử việc tối đa là 60 ngày đối với công việc"

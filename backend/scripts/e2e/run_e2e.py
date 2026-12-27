@@ -3,7 +3,8 @@
 Chạy:  cd backend && .venv/Scripts/python.exe scripts/e2e/run_e2e.py
 Không có tham số dòng lệnh: mọi cấu hình lấy từ `.env` (cấu hình tốt nhất đã đặt ở đó):
   QUERY_PLANNING_PROMPT, LEGAL_DOCUMENT_RETRIEVAL_MODE, EMBEDDING_VERSION, HYBRID_RETRIEVAL_RERANK,
-  LEGAL_RELATIONSHIP_RETRIEVAL_MAX_DEPTH, khóa/model NVIDIA, TEST_LIMIT.
+  LEGAL_RELATIONSHIP_RETRIEVAL_MAX_DEPTH, khóa/model NVIDIA, TEST_LIMIT,
+  E2E_RERUN_FAILED (1 = khi chạy tiếp run dở, chạy lại cả câu failed; mặc định chỉ câu error).
 Tập test: dataset/e2e/e2e_240.jsonl (DatasetSample; chuyển đổi khi nạp).
 
 Luồng (theo sơ đồ): Query Planning -> [Legal Document Retrieval <-> Hybrid Retrieval] -> kiểm tra có quan hệ?
@@ -599,9 +600,8 @@ async def main() -> None:
                 resumed and final_path.exists()
             ):  # câu đã xong (không lỗi) ở lần chạy dở trước -> dùng lại
                 prev = json.loads(final_path.read_text(encoding="utf-8"))
-                if (
-                    prev.get("status") != "error"
-                ):  # chỉ chạy lại câu error; failed giữ nguyên kết quả
+                rerun = {"error", "failed"} if settings.e2e_rerun_failed else {"error"}
+                if prev.get("status") not in rerun:  # failed chỉ chạy lại khi E2E_RERUN_FAILED=1
                     log(f"câu {case['case_id']}: đã có kết quả, bỏ qua")
                     return prev
             async with sem:

@@ -24,9 +24,9 @@ Hệ thống dùng 7 agent để lập kế hoạch, tìm văn bản, truy xuấ
 | Hybrid RAG (BM25 + dense, không rerank) | 0,666 | 0,296 | 0,617 | 0,704 | 5,1 |
 | Agentic RAG (SQL + vector, không đồ thị) | 0,636 | 0,300 | 0,604 | 0,562 | 21,5 |
 | Agentic RAG + đồ thị (SQL + vector + Neo4j) | 0,557 | 0,233 | 0,683 | 0,449 | 30,0 |
-| **VNLegalAgent (Multi-agent, top 20, không rerank)** | **0,769** | **0,454** | **0,933** | **0,870** | 58,7 |
+| **VNLegalAgent (Multi-agent, top 20, không rerank)** | **0,703** | **0,454** | **0,933** | **0,859** | 165,3 |
 
-Định nghĩa metric, thời gian trung vị/P95, nhóm 120 câu có thay đổi nguồn và các hạn chế (nhãn do một người gán, chưa có chuyên gia pháp lý duyệt) xem [thiết kế so sánh baseline](docs/baseline-comparison.md). Cách chạy lại ở mục [Test từng agent và các baseline](#test-từng-agent-và-các-baseline).
+Answer Correctness của VNLegalAgent được chấm lại theo cách đếm nhận định chặt hơn, còn năm baseline vẫn theo lượt chấm trước, nên cột này chưa so sánh trực tiếp được; 17 câu của VNLegalAgent chưa có câu trả lời ở lượt đầu đã được chạy lại. Định nghĩa metric, thời gian trung vị/P95, nhóm 120 câu có thay đổi nguồn và các hạn chế (nhãn do một người gán, chưa có chuyên gia pháp lý duyệt) xem [thiết kế so sánh baseline](docs/baseline-comparison.md). Cách chạy lại ở mục [Test từng agent và các baseline](#test-từng-agent-và-các-baseline).
 
 ## Tải dữ liệu và mô hình (làm trước tiên)
 
@@ -138,7 +138,7 @@ Workflow e2e đọc các biến này. Script test riêng của 4 agent có nhi�
 
 | Biến | Mặc định | Giá trị chọn được |
 |---|---|---|
-| `QUERY_PLANNING_PROMPT` | `few_shot` | `zero_shot_description`, `zero_shot_rules`, `few_shot` |
+| `QUERY_PLANNING_PROMPT` | `zero_shot_rules` | `zero_shot_description`, `zero_shot_rules`, `few_shot` |
 | `LEGAL_DOCUMENT_RETRIEVAL_MODE` | `agent` | `deterministic`, `ladder`, `agent` |
 | `HYBRID_RETRIEVAL_RERANK` | `true` | `true`, `false`. Chỉ có tác dụng khi có GPU CUDA, không có thì tự tắt |
 | `HYBRID_RETRIEVAL_RERANK_TOP_K` | `200` | Số ứng viên sau RRF đưa vào reranker (cross-encoder) |

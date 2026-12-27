@@ -12,6 +12,7 @@ from vnlegalagent.agents.legal_document_retrieval.tools import (
     DOCUMENT_TOOL_NAMES,
     document_retrieval_tools,
 )
+from vnlegalagent.ports.hierarchy import compile_hierarchy
 
 
 def _store() -> FakeDocumentStore:
@@ -42,6 +43,21 @@ def test_find_documents_registers_rows_with_collector() -> None:
     assert collector.tool_calls == ["find_documents"]
 
 
+def test_number_inside_title_returns_every_document_sharing_it() -> None:
+    number = "76/2026/QĐ-UBND"
+    store = FakeDocumentStore(
+        [
+            make_doc("tq", number, "UBND Tỉnh Tuyên Quang", title=f"Quyết định {number} Phân cấp"),
+            make_doc("nb", number, "UBND Tỉnh Ninh Bình", title=f"Quyết định số {number} Giá đất"),
+        ],
+        [],
+    )
+    collector = EvidenceCollector()
+    args = {"title": f"Quyết định {number}"}
+    out = json.loads(asyncio.run(_tools(store, collector)["find_documents"].ainvoke(args)))
+    assert out["count"] == 2 and set(collector.documents) == {"tq", "nb"}
+
+
 def test_keyword_search_scoped_to_given_documents() -> None:
     collector = EvidenceCollector()
     tools = _tools(_store(), collector)
@@ -64,6 +80,20 @@ def test_get_chunks_by_document_collects_chunks() -> None:
         )
     )
     assert out["count"] >= 1
+
+
+def test_get_chunks_by_document_label_wins_over_no_hierarchy() -> None:
+    store, seen = _store(), []
+    original = store.get_chunks_page
+
+    async def spy(document_ids, *, hierarchy, **kwargs):
+        seen.append(hierarchy)
+        return await original(document_ids, hierarchy=hierarchy, **kwargs)
+
+    store.get_chunks_page = spy
+    args = {"document_ids": ["d1"], "dieu": "Điều 5", "no_hierarchy": True}
+    asyncio.run(_tools(store, EvidenceCollector())["get_chunks_by_document"].ainvoke(args))
+    assert seen == [compile_hierarchy(dieu="Điều 5")]
 
 
 def test_cap_refuses_without_counting_the_refused_call() -> None:

@@ -39,5 +39,5 @@ class Deps:
     corpus_snapshot: str | None = None
     # Kênh BM25 (Bm25LexicalStore, chỉ mục có tên văn bản); None thì hybrid_search chỉ chạy kênh dense (chỉ dùng trong test).
     lexical: LexicalSearch | None = None
-    # Biến thể prompt theo agent ("planner", "answering"); thiếu khóa là "v1".
+    # Biến thể prompt theo agent; app đặt "planner" từ QUERY_PLANNING_PROMPT, thiếu khóa là "zero_shot_description".
     prompt_variants: Mapping[str, str] = field(default_factory=dict)

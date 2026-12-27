@@ -1,4 +1,7 @@
-"""Dựng lại dataset/agent-tests/query_planning.jsonl: 120 hybrid (tình huống, viết tay) + 120 document (hỏi 1 trường metadata)."""
+"""Dựng lại tập query planning CŨ (120 hybrid tình huống viết tay + 120 document hỏi 1 trường metadata).
+
+dataset/agent-tests/query_planning.jsonl nay là bản sao của bộ e2e, nên script ghi ra tệp riêng để không đè.
+"""
 import json, random, re, sys
 from pathlib import Path
 import pandas as pd
@@ -7,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from qp_hybrid_v2 import H
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "dataset" / "agent-tests" / "query_planning.jsonl"
+OUT = ROOT / "dataset" / "agent-tests" / "query_planning_v2.jsonl"
 rnd = random.Random(20261127)
 
 KW = {

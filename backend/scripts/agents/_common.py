@@ -105,6 +105,7 @@ class AgentTest:
         settings: Settings | None = None,
         key: str = "sample_id",
         variant: str | None = None,
+        dataset_path: Path | None = None,
     ) -> None:
         assert agent in AGENTS, agent
         self.agent = agent
@@ -113,7 +114,7 @@ class AgentTest:
         self.settings = settings or Settings()
         self.knobs = knobs or {}  # lựa chọn riêng của agent lấy từ .env, ghi vào report.md
         self.key = key
-        self.dataset_path = DATASET_DIR / f"{agent}.{dataset_ext}"
+        self.dataset_path = dataset_path or DATASET_DIR / f"{agent}.{dataset_ext}"
         self.variant = variant  # một biến thể (prompt/chế độ/profile) -> thư mục con riêng
         base = model_root(RESULTS_DIR / agent, self.settings, uses_llm)  # <agent>/<model>
         self.dir, self.resumed = pick_run_dir(base / variant if variant else base)  # .../run_N
@@ -132,6 +133,12 @@ class AgentTest:
     @property
     def concurrency(self) -> int:
         return self.settings.test_concurrency
+
+    @property
+    def dataset_label(self) -> str:
+        """Đường dẫn tập test tính từ gốc repo (tệp ngoài repo thì để nguyên)."""
+        path = self.dataset_path.resolve()
+        return (path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path).as_posix()
 
     def model_line(self) -> str:
         s = self.settings
@@ -207,6 +214,7 @@ class AgentTest:
             "title": self.title,
             "started": self.started.isoformat(timespec="seconds"),
             "elapsed_seconds": round(elapsed, 1),
+            "dataset": self.dataset_label,
             "llm": self.model_line(),
             "llm_provider": "nvidia" if self.uses_llm else None,
             "llm_model": self.settings.llm_model if self.uses_llm else None,
@@ -242,7 +250,7 @@ class AgentTest:
             "",
             f"- Thời điểm chạy: {meta['started']} ({meta['elapsed_seconds']} giây)",
             f"- Model (theo .env): **{meta['llm']}**",
-            f"- Tập test: `dataset/agent-tests/{self.dataset_path.name}` ({meta['n_cases']} câu, {meta['n_errors']} lỗi)",
+            f"- Tập test: `{self.dataset_label}` ({meta['n_cases']} câu, {meta['n_errors']} lỗi)",
             f"- Lệnh chạy: `python {script}`",
         ]
         if self.knobs:
@@ -287,8 +295,8 @@ def _cell(v: Any) -> str:
     return str(v)
 
 
-async def run_all(agent: str, variants: list[str], runner) -> None:
-    """Chạy TẤT CẢ biến thể của agent (mỗi biến thể một thư mục con), rồi ghi bảng so sánh `report.md` ở thư mục agent.
+async def run_all(agent: str, variants: list[str], runner, report_name: str = "report.md") -> None:
+    """Chạy TẤT CẢ biến thể của agent (mỗi biến thể một thư mục con), rồi ghi bảng so sánh `report_name` ở thư mục model.
 
     `runner(variant)` chạy một biến thể và trả AgentTest đã finish(). Cấu hình tốt nhất cho e2e đặt trong .env
     (các biến *_PROMPT / *_MODE / *_PROFILE...), không ảnh hưởng tập biến thể được test ở đây.
@@ -311,6 +319,7 @@ async def run_all(agent: str, variants: list[str], runner) -> None:
         f"# {AGENTS[agent]} — so sánh các biến thể",
         "",
         f"- Model (theo .env): **{first.model_line()}**",
+        f"- Tập test: `{first.dataset_label}`",
         "- Biến thể đã chạy: "
         + ", ".join(
             f"[{v}]({Path(os.path.relpath(done[v].dir, root)).as_posix()}/report.md)"
@@ -325,5 +334,5 @@ async def run_all(agent: str, variants: list[str], runner) -> None:
         f"| {k} | " + " | ".join(_cell(flat[v].get(k, "")) for v in variants) + " |" for k in keys
     ]
     text = "\n".join(lines) + "\n"
-    (root / "report.md").write_text(text, encoding="utf-8")
+    (root / report_name).write_text(text, encoding="utf-8")
     print(text)
