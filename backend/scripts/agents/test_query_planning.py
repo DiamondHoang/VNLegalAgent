@@ -2,15 +2,18 @@
 
 Chạy:  cd backend && ../.venv/Scripts/python.exe scripts/agents/test_query_planning.py
 Cấu hình từ .env: khóa/model NVIDIA_*, QUERY_PLANNING_PROMPT (zero_shot_description|zero_shot_rules|few_shot), TEST_CONCURRENCY, TEST_LIMIT.
-Tập test: dataset/agent-tests/query_planning.jsonl (240 câu: nửa hỏi metadata một văn bản cụ thể -> LEGAL_DOCUMENT_RETRIEVAL,
-nửa câu tình huống -> HYBRID_RETRIEVAL).
+Tập test mặc định: dataset/agent-tests/query_planning.jsonl, bản sao của bộ e2e (dataset/e2e/e2e_240.jsonl, 240 câu,
+120 câu mỗi route); sửa bộ e2e thì chép lại tệp này.
+Đổi tập test: đặt biến môi trường QUERY_PLANNING_DATASET (đường dẫn tính từ gốc repo, vd. dataset/e2e/<tập_khác>.jsonl);
+bảng so sánh khi đó ghi vào report_<tên_tập>.md để không đè report.md của tập mặc định.
 Chỉ số: route accuracy (chia theo độ khó/loại câu hỏi), số lỗi schema/gọi LLM, ma trận nhầm, token, độ trễ.
-Kết quả: results/agent-tests/query_planning/{trace.jsonl,result.json,report.md,run.log} (mỗi lần chạy ghi đè kết quả cũ).
+Kết quả: results/agent-tests/query_planning/<model>/<biến_thể>/run_N/ (run dở thì chạy tiếp, đủ rồi thì mở run mới).
 """
 
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 import time
 from collections import Counter, defaultdict
@@ -20,13 +23,24 @@ from types import SimpleNamespace
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import AgentTest, dump, run_all
+from _common import REPO_ROOT, AgentTest, dump, run_all
 
 from vnlegalagent.agents.query_planning.planner import PLANNER_PROMPTS, SystemClock, plan_query
 
+_custom = os.environ.get("QUERY_PLANNING_DATASET")
+DATASET = REPO_ROOT / _custom if _custom else None  # None = tập mặc định của agent
+if DATASET and not DATASET.is_file():
+    sys.exit(f"Không thấy tập test: {DATASET}")
+
 
 async def main(variant: str):
-    t = AgentTest("query_planning", uses_llm=True, dataset_ext="jsonl", variant=variant)
+    t = AgentTest(
+        "query_planning",
+        uses_llm=True,
+        dataset_ext="jsonl",
+        variant=variant,
+        dataset_path=DATASET,
+    )
     t.knobs = {"QUERY_PLANNING_PROMPT": variant, "TEST_CONCURRENCY": t.concurrency}
     new_llm = t.llm_factory()
     clock = SystemClock()
@@ -34,6 +48,8 @@ async def main(variant: str):
         SimpleNamespace(**{**r, "as_of_date": date.fromisoformat(r["as_of_date"])})
         for r in t.load_cases()
     ]
+    if t.prev.keys() - {s.sample_id for s in samples}:
+        sys.exit(f"{t.dir} đang chạy dở với tập test khác; chạy tiếp bằng đúng tập đó trước.")
     sem = asyncio.Semaphore(t.concurrency)
     done = 0
 
@@ -103,4 +119,5 @@ async def main(variant: str):
 
 
 if __name__ == "__main__":
-    asyncio.run(run_all("query_planning", list(PLANNER_PROMPTS), main))
+    report_name = f"report_{DATASET.stem}.md" if DATASET else "report.md"
+    asyncio.run(run_all("query_planning", list(PLANNER_PROMPTS), main, report_name))

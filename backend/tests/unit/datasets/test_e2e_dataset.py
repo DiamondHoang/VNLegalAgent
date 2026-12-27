@@ -72,3 +72,8 @@ def test_v3_evidence_is_complete_and_dated_after_effect():
         assert s.difficulty in {"easy", "medium", "hard"}
     raw = [json.loads(x) for x in DATASET.read_text(encoding="utf-8").splitlines()]
     assert all(r["groundtruth"] for r in raw)
+
+
+def test_query_planning_agent_test_uses_the_e2e_set():
+    copy = ROOT / "dataset/agent-tests/query_planning.jsonl"
+    assert copy.read_text(encoding="utf-8") == DATASET.read_text(encoding="utf-8")

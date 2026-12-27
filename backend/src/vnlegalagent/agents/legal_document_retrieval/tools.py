@@ -14,6 +14,7 @@ when deciding which tool to call, so they state the traps explicitly.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from langchain_core.tools import BaseTool, tool
@@ -29,6 +30,9 @@ from vnlegalagent.ports.title_search import TitleStrategy
 
 from .collector import EvidenceCollector
 from .title_ladder import DEFAULT_LADDER_LIMIT, search_title
+
+#: Số hiệu đầy đủ nằm trong một chuỗi tiêu đề, vd. "Quyết định 76/2026/QĐ-UBND tỉnh Ninh Bình".
+_NUMBER_IN_TITLE = re.compile(r"\d+/\d{4}/[A-Za-zĐđ][\w\-]*")
 
 
 def _json(payload: Any) -> str:
@@ -170,6 +174,18 @@ def document_retrieval_tools(
                 metadata_filters=metadata_filters or None,
                 limit=DEFAULT_LADDER_LIMIT,
             )
+            # Model hay chép số hiệu vào `title`. Nhiều cơ quan dùng chung một số hiệu và tiêu đề ghi khác nhau
+            # ("Quyết định 76/..." / "Quyết định số 76/..."), nên tìm theo tiêu đề có thể chỉ ra bản của tỉnh khác.
+            # Tra thêm đúng số hiệu để model thấy đủ các văn bản trùng số mà chọn theo cơ quan ban hành.
+            number = _NUMBER_IN_TITLE.search(title or "")
+            if number and not so_ky_hieu and not metadata_filters:
+                same_number = await store.find_documents(
+                    so_ky_hieu=number.group(0), limit=DEFAULT_LADDER_LIMIT
+                )
+                known = {d.id for d in same_number}
+                documents = [*same_number, *(d for d in documents if d.id not in known)][
+                    :DEFAULT_LADDER_LIMIT
+                ]
         except DocumentStoreError as error:
             return as_tool_error(error)
         payload: dict[str, Any] = {}
@@ -271,13 +287,17 @@ def document_retrieval_tools(
         titles, such as "Điều 5. Mức phạt tiền" — use it to read and cite).
 
         Set no_hierarchy=true to fetch only the preamble chunks, which carry
-        no position at all.
+        no position at all. It is ignored when any level label is given.
 
         A single document can hold up to 1.884 chunks, so results are paginated:
         use `offset` to continue. Text is truncated in this response; the full
         wording is preserved internally and returned as final evidence.
         """
         document_ids = collector.resolve_document_ids(document_ids)
+        # LLM đôi khi gửi cả nhãn lẫn no_hierarchy=true; compile_hierarchy sẽ ném ValueError làm hỏng cả câu.
+        # Nhãn cụ thể hơn nên được ưu tiên.
+        if any((chuong, muc, dieu, khoan, diem)):
+            no_hierarchy = False
         refusal = cap_reached(
             "get_chunks_by_document",
             document_ids=document_ids,

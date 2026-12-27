@@ -41,7 +41,7 @@ results with their original metrics and conditions, separate from current `depth
 
 | # | Agent | Script | Tập test (`dataset/agent-tests/`) |
 |---|---|---|---|
-| 1 | Query Planning | `test_query_planning.py` | `query_planning.jsonl` |
+| 1 | Query Planning | `test_query_planning.py` | `query_planning.jsonl` (bản sao của `dataset/e2e/e2e_240.jsonl`) |
 | 2 | Legal Document Retrieval | `test_legal_document_retrieval.py` | `legal_document_retrieval.json` |
 | 3 | Hybrid Retrieval | `test_hybrid_retrieval.py` | `hybrid_retrieval.json` |
 | 4 | Legal Relationship Retrieval | `test_legal_relationship_retrieval.py` | `legal_relationship_retrieval.jsonl` |
